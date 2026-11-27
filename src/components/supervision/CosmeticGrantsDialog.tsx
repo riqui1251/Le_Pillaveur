@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { COSMETICS, VIP_FRAME_LABELS, cosmeticKey, type CosmeticKind } from '@/lib/online/cosmetics'
+import { PAWN_VIP_GRANT_KEY } from '@/lib/pawns/catalog'
 import { PLAYER_EFFECTS, PLAYER_FRAMES } from '@/lib/players'
 import { cn } from '@/lib/utils'
 
@@ -69,9 +70,9 @@ export function CosmeticGrantsDialog({
     }
   }, [target])
 
-  const toggle = async (kind: CosmeticKind, id: string, granted: boolean) => {
+  const toggle = async (kind: CosmeticKind | 'pion', id: string, granted: boolean) => {
     if (!target) return
-    const key = cosmeticKey(kind, id)
+    const key = kind === 'pion' ? PAWN_VIP_GRANT_KEY : cosmeticKey(kind, id)
     setBusyKey(key)
     try {
       const res = await fetch('/api/admin/users/cosmetics', {
@@ -94,7 +95,7 @@ export function CosmeticGrantsDialog({
     }
   }
 
-  /** Débloque (ou retire) TOUT le catalogue d'un coup — effets, cadres, icônes. */
+  /** Débloque (ou retire) TOUT le catalogue d'un coup — effets, cadres, icônes, Carré VIP des pions. */
   const bulk = async (action: 'grant-all' | 'revoke-all') => {
     if (!target) return
     setBusyKey(action)
@@ -154,6 +155,34 @@ export function CosmeticGrantsDialog({
                 <Square className="mr-1 h-3 w-3" />
                 {t('revokeAll')}
               </Button>
+            </div>
+            <div>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-white/40">{t('pawns')}</p>
+              {(() => {
+                const granted = progression.grantedKeys.includes(PAWN_VIP_GRANT_KEY)
+                return (
+                  <div className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-3 py-1.5">
+                    <span className="min-w-0 flex-1 text-sm">
+                      {t('pawnVip')}
+                      <span className="block text-[10px] text-white/35">{t('pawnVipHint')}</span>
+                    </span>
+                    <span className={cn('flex items-center gap-1 text-[10px]', granted ? 'text-amber-300' : 'text-white/30')}>
+                      {granted ? <Gift className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+                      {granted ? t('stateGranted') : t('stateLocked')}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant={granted ? 'secondary' : 'outline'}
+                      disabled={busyKey === PAWN_VIP_GRANT_KEY}
+                      className="h-7 px-2 text-xs"
+                      onClick={() => void toggle('pion', 'vip', granted)}
+                    >
+                      {granted ? <Square className="mr-1 h-3 w-3" /> : <Gift className="mr-1 h-3 w-3" />}
+                      {granted ? t('revoke') : t('grant')}
+                    </Button>
+                  </div>
+                )
+              })()}
             </div>
             {sections.map(({ kind, title }) => (
               <div key={kind}>

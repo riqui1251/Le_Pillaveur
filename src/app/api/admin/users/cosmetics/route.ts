@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { normalizeRole } from '@/lib/roles'
 import { COSMETICS, cosmeticKey, findCosmetic, type CosmeticKind } from '@/lib/online/cosmetics'
 import { buildProgression } from '@/lib/online/progression-server'
+import { PAWN_VIP_GRANT_KEY } from '@/lib/pawns/catalog'
 import { prisma } from '@/lib/prisma'
 import { adminErrorResponse, requireRole } from '../../_guard'
 
@@ -10,6 +11,7 @@ import { adminErrorResponse, requireRole } from '../../_guard'
  *
  * GET  ?userId=…                    → progression du compte cible (grants inclus)
  * POST { userId, kind, id, action } → 'grant' | 'revoke'
+ *   (kind 'pion' + id 'vip' = le Carré VIP des pions, une seule clé pour toutes ses pièces)
  */
 
 /** Seul le fondateur débloque des cosmétiques à la main. */
@@ -42,7 +44,15 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}))
     const userId = typeof body.userId === 'string' ? body.userId : ''
     const kind =
-      body.kind === 'frame' ? 'frame' : body.kind === 'effect' ? 'effect' : body.kind === 'icon' ? 'icon' : null
+      body.kind === 'frame'
+        ? 'frame'
+        : body.kind === 'effect'
+          ? 'effect'
+          : body.kind === 'icon'
+            ? 'icon'
+            : body.kind === 'pion'
+              ? 'pion'
+              : null
     const id = typeof body.id === 'string' ? body.id : ''
     const action =
       body.action === 'revoke'
@@ -54,7 +64,8 @@ export async function POST(request: Request) {
             : 'grant'
 
     const isBulk = action === 'grant-all' || action === 'revoke-all'
-    if (!userId || (!isBulk && (!kind || !id || !findCosmetic(kind as CosmeticKind, id)))) {
+    const isPawnVip = kind === 'pion' && id === 'vip'
+    if (!userId || (!isBulk && (!kind || !id || (!isPawnVip && (kind === 'pion' || !findCosmetic(kind, id)))))) {
       return NextResponse.json({ error: 'Paramètres invalides' }, { status: 400 })
     }
 
@@ -65,9 +76,9 @@ export async function POST(request: Request) {
     if (!target) return NextResponse.json({ error: 'Compte introuvable' }, { status: 404 })
 
     if (action === 'grant-all') {
-      // TOUT le catalogue (effets + cadres + icônes) d'un coup — SQLite ne
+      // TOUT le catalogue (effets + cadres + icônes + Carré VIP des pions) d'un coup — SQLite ne
       // supporte pas skipDuplicates, on n'insère que les clés manquantes.
-      const allKeys = COSMETICS.map((c) => cosmeticKey(c.kind, c.id))
+      const allKeys = [...COSMETICS.map((c) => cosmeticKey(c.kind, c.id)), PAWN_VIP_GRANT_KEY]
       const existing = await prisma.cosmeticGrant.findMany({
         where: { userId },
         select: { cosmeticKey: true },
@@ -82,7 +93,7 @@ export async function POST(request: Request) {
     } else if (action === 'revoke-all') {
       await prisma.cosmeticGrant.deleteMany({ where: { userId } })
     } else {
-      const key = cosmeticKey(kind as CosmeticKind, id)
+      const key = isPawnVip ? PAWN_VIP_GRANT_KEY : cosmeticKey(kind as CosmeticKind, id)
       if (action === 'revoke') {
         await prisma.cosmeticGrant.deleteMany({ where: { userId, cosmeticKey: key } })
       } else {

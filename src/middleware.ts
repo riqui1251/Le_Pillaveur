@@ -71,6 +71,7 @@ const KNOWN_SEGMENTS = new Set([
   'joueurs',
   'legal',
   'online',
+  'pion',
   'regles',
   'soiree',
   'stats',

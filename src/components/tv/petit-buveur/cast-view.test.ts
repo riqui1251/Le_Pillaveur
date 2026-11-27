@@ -4,6 +4,8 @@ import fr from '../../../../messages/fr.json'
 import { withAmbiance } from '@/app/[locale]/games/petit-buveur/ambiance'
 import type { PetitBuveurT } from '@/app/[locale]/games/petit-buveur/case-config'
 import type { PetitBuveurCastState } from '@/lib/cast-types'
+import type { PawnLook } from '@/lib/pawns/look'
+import { localTablePawns } from '@/lib/table-pawns'
 import { LOCAL_DICE_RESULT_MS } from '@/app/[locale]/games/petit-buveur/board-display'
 import { castCues, TV_CAST_ROLLING_MAX_MS, TV_DICE_ROLL_MS } from '../petit-buveur-cues'
 import { castCard, castEffects, castHeld, castPending, castScreenModel, type CastSequence } from './cast-view'
@@ -188,10 +190,25 @@ describe('castScreenModel — rien avant le pion', () => {
     expect(settled.turnCount).toBe(3)
   })
 
-  it('icônes du téléphone, initiale sinon ; Soft transmis', () => {
-    const m = model(state, {}, softTexts)
-    expect(m.players.map((p) => p.icon)).toEqual(['🦊', null, null])
+  it('pions du téléphone : pion choisi revalidé en pièces gratuites, pion de base sinon, initiale des doublons ; Soft transmis', () => {
+    const chosen: PawnLook = { shape: 'cavalier', finish: 'rouge', hat: 'beret', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
+    const prefs = [{ pawn: chosen }, { pawn: { ...chosen } }, {}]
+    const phone = localTablePawns(state.players.map((p, i) => ({ id: p.id, preferences: prefs[i] })))
+    // Payload brut (ancien téléphone ou forgé) : la TV revalide comme le téléphone.
+    const cast = { ...state, players: state.players.map((p, i) => ({ ...p, ...prefs[i] })) }
+    const m = model(cast, {}, softTexts)
+    expect(m.players.map((p) => p.look)).toEqual(state.players.map((p) => phone.looks.get(p.id)))
+    expect(m.players.map((p) => p.initial)).toEqual(['J', 'M', undefined])
     expect(m.soft).toBe(true)
+  })
+
+  it('la traînée et la victoire voyagent avec le pion (pièces gratuites du joueur local)', () => {
+    const pawn: PawnLook = { shape: 'pion', finish: 'ivoire', hat: 'none', acc: 'none', base: 'bois', trail: 'bulles', win: 'saut' }
+    const m = model({ ...state, players: state.players.map((p, i) => (i === 0 ? { ...p, pawn } : p)) })
+    expect(m.players[0].look).toMatchObject({ trail: 'bulles', win: 'saut' })
+    // Pièces réservées aux comptes, glissées dans le payload : la TV les retire comme le téléphone.
+    const forged = model({ ...state, players: state.players.map((p, i) => (i === 0 ? { ...p, pawn: { ...pawn, trail: 'jetons', win: 'maison' } } : p)) })
+    expect(forged.players[0].look).toMatchObject({ trail: 'none', win: 'saut' })
   })
 })
 

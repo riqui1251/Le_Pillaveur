@@ -1,16 +1,18 @@
 "use client"
 
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Beer, Dice6, Leaf, Sparkles, Trophy } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getCaseMeta, CASE_FAMILY_STYLE } from '@/lib/petit-buveur/case-families'
-import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import { PhaseCountdown } from '@/components/online/PhaseCountdown'
 import { DiceFace } from '@/components/petit-buveur/DiceOverlay'
 import { useDrinkDeltas } from '@/components/petit-buveur/drink-feedback'
+import { PB_PAWN_SCALE } from '@/components/petit-buveur/PbPawn'
 import { tvColor } from '../tv-shared'
+import { TvPawn } from '../TvPawn'
+import { PawnTrails } from '@/components/game/PawnFxLayer'
 import {
   ABSENTS_VISIBLE,
   absentsBlockRem,
@@ -62,33 +64,32 @@ export function TvPbScreen({ model, texts }: { model: TvPbScreenModel; texts: Pb
   )
 }
 
-/** Pion TV : pastille sombre cerclée de la couleur du joueur, avec son icône (ou son initiale). Taille en rem. */
+/**
+ * Pion TV d'un joueur, debout sur l'anneau de sa couleur (rang dans la table).
+ * `size` (rem) : hauteur du pion dans les listes, dont les rangées sont
+ * comptées au rem près. Sur une case (`standing`), le pion garde le carré de
+ * l'ancien jeton dans la grille (pawnGrid), plus haut d'autant qu'au téléphone
+ * (PB_PAWN_SCALE), et en déborde de 0,2 × `size` en haut et en bas : `inset-1`
+ * laisse la marge, la case ne grandit pas.
+ */
 export function TvPbPawn({
   player,
   size,
   active = false,
+  standing = false,
 }: {
-  player: Pick<TvPbPlayer, 'name' | 'index' | 'icon'>
+  player: Pick<TvPbPlayer, 'index' | 'look' | 'initial'>
   size: number
   active?: boolean
+  standing?: boolean
 }) {
-  const color = tvColor(player.index)
-  const ring = Math.max(0.1, size * 0.08)
+  const pawn = (height: number) => (
+    <TvPawn look={player.look} height={height} ringColor={tvColor(player.index)} active={active} initial={player.initial} />
+  )
+  if (!standing) return pawn(size)
   return (
-    <span
-      aria-hidden
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-felt-deep font-black leading-none"
-      style={{
-        width: `${size}rem`,
-        height: `${size}rem`,
-        fontSize: `${size * 0.6}rem`,
-        color,
-        boxShadow: active
-          ? `0 0 0 ${ring}rem ${color}, 0 0 0 ${ring + 0.15}rem rgba(255, 255, 255, 0.9)`
-          : `0 0 0 ${ring}rem ${color}`,
-      }}
-    >
-      {player.icon ? <PlayerAvatarGlyph value={player.icon} /> : (player.name.trim()[0] ?? '?').toUpperCase()}
+    <span aria-hidden className="relative inline-flex shrink-0 items-center justify-center" style={{ width: `${size}rem`, height: `${size}rem` }}>
+      <span className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2">{pawn(size * PB_PAWN_SCALE)}</span>
     </span>
   )
 }
@@ -136,7 +137,7 @@ function TurnBanner({ model, texts }: { model: TvPbScreenModel; texts: PbTexts }
             transition={{ duration: reduced ? 0 : 0.2 }}
             className="flex min-w-0 flex-1 items-center gap-3"
           >
-            <TvPbPawn player={player} size={3} active />
+            <TvPbPawn player={player} size={3.5} active />
             <span className="truncate text-5xl font-black leading-tight text-cream">{player.name}</span>
           </motion.div>
         )}
@@ -152,6 +153,7 @@ function TurnBanner({ model, texts }: { model: TvPbScreenModel; texts: PbTexts }
 
 function Board({ model }: { model: TvPbScreenModel }) {
   const reduced = useReducedMotion()
+  const root = useRef<HTMLDivElement>(null)
   const byCell = useMemo(() => {
     const map = new Map<number, TvPbPlayer[]>()
     for (const p of model.players) {
@@ -164,7 +166,8 @@ function Board({ model }: { model: TvPbScreenModel }) {
   const leaderPos = model.players.length > 0 ? Math.max(...model.players.map((p) => p.position)) : -1
 
   return (
-    <div className="shrink-0 rounded-2xl border border-gold/20 bg-felt-deep/80 p-1.5">
+    <div ref={root} className="shrink-0 rounded-2xl border border-gold/20 bg-felt-deep/80 p-1.5">
+      <PawnTrails root={root} pawns={model.players.map((p) => ({ id: p.id, position: p.position, trail: p.look.trail }))} />
       <div className="grid grid-cols-10 gap-1.5">
         {Array.from({ length: BOARD_SIZE }, (_, i) => {
           const here = byCell.get(i) ?? []
@@ -214,11 +217,12 @@ function Board({ model }: { model: TvPbScreenModel }) {
                 {drawn.map((p) => (
                   <motion.span
                     key={p.id}
+                    data-pawn-id={p.id}
                     layoutId={`tv-pb-pawn-${p.id}`}
                     transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 28 }}
                     className="inline-flex"
                   >
-                    <TvPbPawn player={p} size={size} active={p.id === model.turnPlayerId} />
+                    <TvPbPawn player={p} size={size} active={p.id === model.turnPlayerId} standing />
                   </motion.span>
                 ))}
                 {drawn.length < here.length && (

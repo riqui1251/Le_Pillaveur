@@ -8,6 +8,8 @@ import { resolveAmbianceMode } from '@/app/[locale]/games/petit-buveur/ambiance'
 import { useBoardSequence } from '@/components/online/petit-buveur/useBoardSequence'
 import type { EngineView } from '@/components/online/petit-buveur/view-helpers'
 import { useSteppedPositions } from '@/components/petit-buveur/useSteppedPositions'
+import { useLocalTablePawns, useOnlineTablePawns } from '@/hooks/useTablePawns'
+import { PawnFxLayer } from '@/components/game/PawnFxLayer'
 import { LOCAL_DICE_RESULT_MS } from '@/app/[locale]/games/petit-buveur/board-display'
 import { castCues, onlineInteractionKey, onlineRollCue } from './petit-buveur-cues'
 import { castHeld, castScreenModel } from './petit-buveur/cast-view'
@@ -56,20 +58,22 @@ export function TvPetitBuveur({ room, state }: { room: TvRoomDto; state: EngineV
   const board = useBoardSequence(view, frozen, { silent: true, keepPace: true })
   const finished = view.phase === 'finished' || Boolean(view.winner)
   const endRevealed = useEndReveal(finished, !frozen && !board.animating)
+  const pawns = useOnlineTablePawns(view.players, room.members)
 
   const model = onlineScreenModel(
     view,
     room.members,
     texts,
     { diceActive: dice.active, diceRolling: dice.phase === 'rolling', spectacleActive: spectacle.active, board },
-    roll
+    roll,
+    pawns
   )
   const players = model.players
 
   const finalPlayers = view.players.map((p, index) => ({ ...players[index], position: p.position, drinks: p.drinks }))
 
   return (
-    <>
+    <PawnFxLayer tv>
       {endRevealed ? (
         <TvPbVictory
           players={finalPlayers}
@@ -94,7 +98,7 @@ export function TvPetitBuveur({ room, state }: { room: TvRoomDto; state: EngineV
         players={players}
         texts={texts}
       />
-    </>
+    </PawnFxLayer>
   )
 }
 
@@ -136,15 +140,16 @@ export function TvPetitBuveurCast({ state }: { room: TvRoomDto; state: PetitBuve
   const held = useHeldWhile(live, JSON.stringify(live), !settled)
   const finished = Boolean(state.winner) || state.phase === 'finished'
   const endRevealed = useEndReveal(finished, settled)
+  const pawns = useLocalTablePawns(state.players.map((p) => ({ id: p.id, preferences: { pawn: p.pawn } })))
 
   const roll =
     cues.dice !== null && dice.phase !== 'rolling' && dice.actorId ? { actorId: dice.actorId, value: cues.dice } : null
-  const model = castScreenModel(state, cues, texts, { positions, settled, roll, held })
+  const model = castScreenModel(state, cues, texts, { positions, settled, roll, held }, pawns)
   const players = model.players
   const finalPlayers = state.players.map((p, index) => ({ ...players[index], position: p.position, drinks: p.drinks }))
 
   return (
-    <>
+    <PawnFxLayer tv>
       {endRevealed ? (
         <TvPbVictory
           players={finalPlayers}
@@ -162,6 +167,6 @@ export function TvPetitBuveurCast({ state }: { room: TvRoomDto; state: PetitBuve
         player={players.find((p) => p.id === dice.actorId) ?? null}
         texts={texts}
       />
-    </>
+    </PawnFxLayer>
   )
 }

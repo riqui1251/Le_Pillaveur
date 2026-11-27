@@ -1,9 +1,10 @@
 import type { PlayerPreferences } from '@/lib/players'
 import { DEFAULT_ONLINE_ICON, ONLINE_EFFECT_IDS, ONLINE_FRAME_IDS, ONLINE_ICON_IDS } from '@/lib/online/cosmetics'
+import { sanitizePawnLook } from '@/lib/pawns/look'
 
 /**
- * Personnalisation du joueur EN LIGNE (compte) — icône, effet de pseudo et
- * cadre. Séparée du catalogue local (PLAYER_ICONS/EFFECTS/FRAMES) : les
+ * Personnalisation du joueur EN LIGNE (compte) — icône, effet de pseudo,
+ * cadre et pion des plateaux. Séparée du catalogue local (PLAYER_ICONS/EFFECTS/FRAMES) : les
  * valeurs valides viennent du catalogue de progression en ligne
  * (src/lib/online/cosmetics.ts), pas de la grille libre du local. Le
  * déblocage par niveau/rôle/grant est vérifié séparément (voir la route
@@ -13,7 +14,7 @@ import { DEFAULT_ONLINE_ICON, ONLINE_EFFECT_IDS, ONLINE_FRAME_IDS, ONLINE_ICON_I
 
 export type OnlinePreferences = Pick<
   PlayerPreferences,
-  'color' | 'icon' | 'specialEffect' | 'iconFrame'
+  'color' | 'icon' | 'specialEffect' | 'iconFrame' | 'pawn'
 >
 
 export const DEFAULT_ONLINE_PREFERENCES: OnlinePreferences = {
@@ -45,10 +46,12 @@ export function sanitizeOnlinePreferences(input: Partial<OnlinePreferences>): On
   const iconFrame = (ONLINE_FRAME_IDS as readonly string[]).includes(input.iconFrame ?? '')
     ? (input.iconFrame ?? null)
     : null
+  const pawn = input.pawn == null ? null : sanitizePawnLook(input.pawn)
   return {
     color: DEFAULT_ONLINE_PREFERENCES.color,
     icon,
     specialEffect,
     iconFrame,
+    ...(pawn ? { pawn } : {}),
   }
 }

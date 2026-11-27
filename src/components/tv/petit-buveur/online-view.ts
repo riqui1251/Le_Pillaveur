@@ -1,9 +1,8 @@
 import type { LastOutcome } from '@/lib/petit-buveur/engine'
 import type { EngineCase } from '@/lib/petit-buveur/types'
 import { getCaseMeta } from '@/lib/petit-buveur/case-families'
-import { PLAYER_ICONS } from '@/lib/players'
-import { botAvatarFromName } from '@/lib/online/bot-personas'
 import type { TvRoomDto } from '@/lib/online-room'
+import { onlineTablePawns, tablePawnOf, type TablePawns } from '@/lib/table-pawns'
 import { ALCOHOL_DEFI_INDEXES } from '@/app/[locale]/games/petit-buveur/ambiance'
 import type { PetitBuveurT } from '@/app/[locale]/games/petit-buveur/case-config'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
@@ -26,14 +25,6 @@ import { engineEffects, type TvPbCard, type TvPbPending, type TvPbPlayer, type T
  * : le même sans ambiance (liste brute des défis).
  */
 export type PbTexts = { t: PetitBuveurT; base: PetitBuveurT; soft: boolean }
-
-/** Icône d'un joueur comme sur les téléphones : portrait du bot, icône du compte, sinon icône stable par rang. */
-export function onlineIconOf(view: Pick<EngineView, 'players'>, members: TvRoomDto['members'], id: string): string {
-  const index = Math.max(0, view.players.findIndex((p) => p.id === id))
-  const player = view.players[index]
-  if (player?.id === id && player.isBot) return botAvatarFromName(player.name)
-  return members.find((m) => m.userId === id)?.preferences?.icon ?? PLAYER_ICONS[index % PLAYER_ICONS.length]
-}
 
 function caseLabel(texts: PbTexts, type: string): string {
   return texts.t(`caseTypes.${type}`)
@@ -181,7 +172,9 @@ export function onlineScreenModel(
   members: TvRoomDto['members'],
   texts: PbTexts,
   seq: OnlineSequence,
-  roll: { actorId: string; value: number } | null
+  roll: { actorId: string; value: number } | null,
+  /** Pions de la table, mémorisés par l'appelant ; sinon calculés ici. */
+  pawns: TablePawns = onlineTablePawns(view.players, members)
 ): TvPbScreenModel {
   const finished = view.phase === 'finished' || Boolean(view.winner)
   const settled = !seq.diceActive && !seq.spectacleActive && !seq.board.animating
@@ -193,7 +186,7 @@ export function onlineScreenModel(
     id: p.id,
     name: p.name,
     index,
-    icon: onlineIconOf(view, members, p.id),
+    ...tablePawnOf(pawns, p.id, p.name),
     position: seq.board.positions[p.id] ?? p.position,
     drinks: drinksById[p.id] ?? p.drinks,
   }))

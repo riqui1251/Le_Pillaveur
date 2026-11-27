@@ -10,6 +10,7 @@ import { canCustomizePlayerFrame } from '@/lib/roles'
 import { cosmeticKey, findCosmetic, type CosmeticKind } from '@/lib/online/cosmetics'
 import { PlayerIcon } from '@/components/ui/PlayerIcon'
 import { PlayerName } from '@/components/ui/PlayerName'
+import { LocalPlayerPawnLink } from '@/components/pawns/PawnEntryLink'
 import {
   Dialog,
   DialogContent,
@@ -209,6 +210,9 @@ export function PlayerCustomizer({ player, open, onOpenChange, onSave, progressi
               </div>
             </div>
           )}
+
+          {/* Le pion se choisit sur son propre écran : la grille des pièces ne tient pas dans cette feuille. */}
+          {!progression && <LocalPlayerPawnLink player={player} onNavigate={() => onOpenChange(false)} />}
 
           <DialogFooter className="gap-2 sm:gap-0">
             <Button

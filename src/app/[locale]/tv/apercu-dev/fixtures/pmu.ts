@@ -99,6 +99,8 @@ function castState(
   }
 ): PmuCastState {
   const betOf = (name: string) => table.bets?.[name] ?? 2
+  // Le téléphone identifie ses joueurs par id : ici, un id par nom (noms uniques dans ces tables).
+  const idOf = (name: string) => `joueur-${name}`
   const winner = opts.winner ?? null
   const parisEnd = table.mode === 'paris' && winner != null && opts.phase === 'finished'
   return {
@@ -112,6 +114,7 @@ function castState(
       colorFrom: h.colorFrom,
       colorTo: h.colorTo,
       players: table.riders[h.key],
+      riderIds: table.riders[h.key].map(idOf),
       position: Math.min(opts.positions?.[h.key] ?? 0, FINISH),
       ...(table.mode === 'paris' && opts.stage !== 'setup' ? { bets: table.riders[h.key].map(betOf) } : {}),
     })),
@@ -121,8 +124,12 @@ function castState(
     race: opts.race,
     distSips: table.mode === 'libre' && opts.stage === 'results' ? (opts.distSips ?? null) : null,
     payouts: parisEnd
-      ? table.riders[winner].map((name) => ({ name, sips: betOf(name) * 2, target: opts.targets?.[name] ?? null }))
+      ? table.riders[winner].map((name) => {
+          const target = opts.targets?.[name] ?? null
+          return { name, sips: betOf(name) * 2, target, id: idOf(name), targetId: target ? idOf(target) : null }
+        })
       : [],
+    seats: HORSE_DEFS.flatMap((h) => table.riders[h.key]).map((name) => ({ id: idOf(name) })),
     ...(parisEnd ? { noTargets: HORSE_DEFS.every((h) => h.key === winner || table.riders[h.key].length === 0) } : {}),
   }
 }

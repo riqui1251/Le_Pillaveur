@@ -69,3 +69,26 @@ describe('parseOnlinePreferences', () => {
     expect(parseOnlinePreferences(json).icon).toBe(DEFAULT_ONLINE_ICON)
   })
 })
+
+describe('pion dans les préférences en ligne', () => {
+  const look = { shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
+
+  it('pion valide → conservé tel quel', () => {
+    expect(sanitizeOnlinePreferences({ pawn: look }).pawn).toEqual(look)
+  })
+
+  it('pion absent ou null → aucune clé (pion par défaut)', () => {
+    expect('pawn' in sanitizeOnlinePreferences({})).toBe(false)
+    expect('pawn' in sanitizeOnlinePreferences({ pawn: null as never })).toBe(false)
+  })
+
+  it('pièce inconnue → valeur par défaut de l’emplacement, le reste gardé', () => {
+    const out = sanitizeOnlinePreferences({ pawn: { ...look, hat: 'casquette' } }).pawn
+    expect(out?.shape).toBe('cavalier')
+    expect(out?.hat).not.toBe('casquette')
+  })
+
+  it('survit à un aller-retour JSON', () => {
+    expect(parseOnlinePreferences(JSON.stringify({ icon: 'renard', pawn: look })).pawn).toEqual(look)
+  })
+})

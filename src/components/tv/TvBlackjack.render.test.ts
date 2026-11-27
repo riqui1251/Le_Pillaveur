@@ -52,6 +52,13 @@ describe('TvBlackjack — écran TV', () => {
     expect(html).toContain('+6')
   })
 
+  it('le pion de chaque joueur à sa place, et au bilan de fin', () => {
+    for (const step of steps) {
+      const { html, view } = render(step)
+      expect(html.match(/<img src="data:image\/svg\+xml/g)?.length, `${step.fixture} / ${step.label}`).toBe(view.players.length)
+    }
+  })
+
   it('montre le bilan en fin de partie', () => {
     const { html } = find('fin-6', 'fin')
     expect(html).toContain('Partie terminée')

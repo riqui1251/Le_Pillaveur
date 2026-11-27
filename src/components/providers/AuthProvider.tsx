@@ -13,12 +13,15 @@ import {
 import { useTranslations } from 'next-intl'
 import type { PlayerIconFrame, PlayerSpecialEffect } from '@/lib/players'
 import { readLocalAmbianceMode } from '@/lib/ambiance-mode'
+import type { PawnLook } from '@/lib/pawns/look'
 
 export type OnlineUserPreferences = {
   color: string
   icon?: string
   specialEffect?: PlayerSpecialEffect
   iconFrame?: PlayerIconFrame
+  /** Pion des plateaux ; absent = pion par défaut tiré de l'id du compte. */
+  pawn?: PawnLook
 }
 
 export type AuthUser = {

@@ -18,6 +18,7 @@ type StaticPageKey =
   | 'compte'
   | 'supervision'
   | 'achievements'
+  | 'pion'
   | 'stats'
   | 'application'
   | 'regles'
@@ -34,6 +35,7 @@ const STATIC_PAGE_KEYS: Record<string, StaticPageKey> = {
   '/compte': 'compte',
   '/supervision': 'supervision',
   '/achievements': 'achievements',
+  '/pion': 'pion',
   '/stats': 'stats',
   '/application': 'application',
   '/regles': 'regles',

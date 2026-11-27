@@ -4,10 +4,11 @@ import { getCurrentUser } from '@/lib/auth-server'
 import { DEFAULT_ONLINE_ICON, isCosmeticUnlocked, type UnlockContext } from '@/lib/online/cosmetics'
 import { loadGrantedKeys } from '@/lib/online/progression-server'
 import { sanitizeOnlinePreferences, type OnlinePreferences } from '@/lib/online-preferences'
+import { gatePawnLook } from '@/lib/pawns/look'
 import { apiError, readApiJson, withApiRoute } from '@/lib/api-route'
 
 /**
- * Personnalisation du joueur en ligne (icône, effet de pseudo, cadre).
+ * Personnalisation du joueur en ligne (icône, effet de pseudo, cadre, pion).
  * Les valeurs sont validées contre les catalogues online PUIS contre la
  * progression : un cosmétique non débloqué (niveau/grant/rôle — voir
  * src/lib/online/cosmetics.ts) est ignoré et l'équipement existant conservé
@@ -20,10 +21,16 @@ export const PATCH = withApiRoute('auth/online-preferences PATCH', async (reques
 
   const parsed = await readApiJson<Partial<OnlinePreferences>>(request)
   if (!parsed.ok) return parsed.response
+  if (!parsed.body || typeof parsed.body !== 'object' || Array.isArray(parsed.body)) return apiError('invalid_json', 400)
   const sanitized = sanitizeOnlinePreferences(parsed.body)
 
   const grantedKeys = await loadGrantedKeys(user.id)
   const ctx: UnlockContext = { xp: user.onlineXp, role: user.role, grantedKeys }
+
+  const previous = user.onlinePreferences
+  // Une clé absente du corps garde la valeur enregistrée : l'écran « Mon pion »
+  // n'envoie que le pion, l'éditeur de profil n'envoie pas le pion.
+  const sent = (key: keyof OnlinePreferences) => Object.prototype.hasOwnProperty.call(parsed.body, key)
 
   const iconAllowed =
     sanitized.icon === DEFAULT_ONLINE_ICON || isCosmeticUnlocked(ctx, 'icon', sanitized.icon ?? '')
@@ -32,12 +39,23 @@ export const PATCH = withApiRoute('auth/online-preferences PATCH', async (reques
     isCosmeticUnlocked(ctx, 'effect', sanitized.specialEffect)
   const frameAllowed =
     sanitized.iconFrame == null || isCosmeticUnlocked(ctx, 'frame', sanitized.iconFrame)
+  // Pion envoyé à null : retour au pion par défaut. Pièce verrouillée : celle d'avant, sinon la gratuite.
+  const pawn = !sent('pawn')
+    ? previous.pawn
+    : sanitized.pawn
+      ? gatePawnLook(sanitized.pawn, ctx, previous.pawn)
+      : undefined
 
   const next: OnlinePreferences = {
-    ...sanitized,
-    icon: iconAllowed ? sanitized.icon : (user.onlinePreferences.icon ?? DEFAULT_ONLINE_ICON),
-    specialEffect: effectAllowed ? sanitized.specialEffect : user.onlinePreferences.specialEffect ?? null,
-    iconFrame: frameAllowed ? sanitized.iconFrame : user.onlinePreferences.iconFrame ?? null,
+    color: sanitized.color,
+    icon: !sent('icon')
+      ? (previous.icon ?? DEFAULT_ONLINE_ICON)
+      : iconAllowed
+        ? sanitized.icon
+        : (previous.icon ?? DEFAULT_ONLINE_ICON),
+    specialEffect: !sent('specialEffect') || !effectAllowed ? (previous.specialEffect ?? null) : sanitized.specialEffect,
+    iconFrame: !sent('iconFrame') || !frameAllowed ? (previous.iconFrame ?? null) : sanitized.iconFrame,
+    ...(pawn ? { pawn } : {}),
   }
 
   await prisma.user.update({

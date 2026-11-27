@@ -3,14 +3,17 @@
 import { useTranslations } from 'next-intl'
 import type { TvRoomDto } from '@/lib/online-room'
 import type { BlackjackSyncedState } from '@/lib/online-game-state'
-import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import { PhaseCountdown } from '@/components/online/PhaseCountdown'
 import { rematchCounter } from '@/components/online/end-screen'
-import { botAvatarFromName } from '@/lib/online/bot-personas'
+import { useOnlineTablePawns } from '@/hooks/useTablePawns'
+import { tablePawnOf } from '@/lib/table-pawns'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import { BjTable } from '@/app/[locale]/games/blackjack/components/blackjack-table'
 import { useBjUnits } from '@/app/[locale]/games/blackjack/components/blackjack-ui'
-import { bjNetPoints } from '@/app/[locale]/games/blackjack/components/blackjack-tally'
+import { bjNetPoints, bjWinnerIds } from '@/app/[locale]/games/blackjack/components/blackjack-tally'
+import { PawnFxLayer, WinPawn } from '@/components/game/PawnFxLayer'
+import { TvPawn } from './TvPawn'
+import { tvColor } from './tv-shared'
 
 const netLabel = (net: number) => (net > 0 ? `+${net}` : net < 0 ? `−${-net}` : '0')
 
@@ -23,11 +26,7 @@ export function TvBlackjack({ room, state }: { room: TvRoomDto; state: Blackjack
   const tv = useTranslations('tv')
   const { soft } = useBjUnits()
 
-  const iconOf = (userId: string) => {
-    const player = state.players.find((p) => p.id === userId)
-    if (player?.isBot) return botAvatarFromName(player.name)
-    return room.members.find((m) => m.userId === userId)?.preferences?.icon ?? '👤'
-  }
+  const pawns = useOnlineTablePawns(state.players, room.members)
 
   if (state.phase === 'finished') {
     const ranking = [...state.players].sort((a, b) =>
@@ -36,39 +35,46 @@ export function TvBlackjack({ room, state }: { room: TvRoomDto; state: Blackjack
         : (state.totals[b.id]?.drunk ?? 0) - (state.totals[a.id]?.drunk ?? 0)
     )
     const counter = rematchCounter(room.members, state.rematchVotes ?? [], null)
+    const winners = bjWinnerIds(state.players.map((p) => ({ id: p.id, tally: state.totals[p.id] })))
     return (
-      <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-6 px-10 py-6">
-        <p className="text-6xl font-black text-gold">{t('finishedTitle')}</p>
-        <p className="text-2xl font-semibold text-white/80">{t('roundsPlayed', { count: state.round })}</p>
-        <div className="grid w-[48rem] gap-3">
-          {ranking.map((p) => {
-            const tally = state.totals[p.id]
-            return (
-              <div key={p.id} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/5 px-5 py-3">
-                <span className="text-3xl" aria-hidden>
-                  <PlayerAvatarGlyph value={iconOf(p.id)} />
-                </span>
-                <span className="min-w-0 flex-1 truncate text-2xl font-bold text-white">{p.name}</span>
-                <span className="text-xl text-white/70">
-                  {soft
-                    ? t('soft.tallyLine', { wins: tally?.wins ?? 0, hands: tally?.hands ?? 0 })
-                    : t('tallyLine', { wins: tally?.wins ?? 0, hands: tally?.hands ?? 0, given: tally?.given ?? 0 })}
-                </span>
-                <span className="text-3xl font-black tabular-nums text-amber-300">
-                  {soft
-                    ? t('soft.net', { value: netLabel(bjNetPoints(tally)) })
-                    : t('drunk', { count: tally?.drunk ?? 0 })}
-                </span>
-              </div>
-            )
-          })}
+      <PawnFxLayer tv>
+        <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-6 px-10 py-6">
+          <p className="text-6xl font-black text-gold">{t('finishedTitle')}</p>
+          <p className="text-2xl font-semibold text-white/80">{t('roundsPlayed', { count: state.round })}</p>
+          <div className="grid w-[48rem] gap-3">
+            {ranking.map((p) => {
+              const tally = state.totals[p.id]
+              return (
+                <div key={p.id} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/5 px-5 py-3">
+                  <WinPawn win={winners.includes(p.id) ? tablePawnOf(pawns, p.id, p.name).look.win : null} soft={soft}>
+                    <TvPawn
+                      {...tablePawnOf(pawns, p.id, p.name)}
+                      height={2.25}
+                      ringColor={tvColor(state.players.findIndex((x) => x.id === p.id))}
+                    />
+                  </WinPawn>
+                  <span className="min-w-0 flex-1 truncate text-2xl font-bold text-white">{p.name}</span>
+                  <span className="text-xl text-white/70">
+                    {soft
+                      ? t('soft.tallyLine', { wins: tally?.wins ?? 0, hands: tally?.hands ?? 0 })
+                      : t('tallyLine', { wins: tally?.wins ?? 0, hands: tally?.hands ?? 0, given: tally?.given ?? 0 })}
+                  </span>
+                  <span className="text-3xl font-black tabular-nums text-amber-300">
+                    {soft
+                      ? t('soft.net', { value: netLabel(bjNetPoints(tally)) })
+                      : t('drunk', { count: tally?.drunk ?? 0 })}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+          {counter.total > 1 && counter.count > 0 && (
+            <p className="text-2xl font-bold text-gold">
+              {tv('rematchPending')} {t('online.rematchWaiting', { count: counter.count, total: counter.total })}
+            </p>
+          )}
         </div>
-        {counter.total > 1 && counter.count > 0 && (
-          <p className="text-2xl font-bold text-gold">
-            {tv('rematchPending')} {t('online.rematchWaiting', { count: counter.count, total: counter.total })}
-          </p>
-        )}
-      </div>
+      </PawnFxLayer>
     )
   }
 
@@ -103,7 +109,7 @@ export function TvBlackjack({ room, state }: { room: TvRoomDto; state: Blackjack
             seats={state.players.map((p, i) => ({
               id: p.id,
               name: p.name,
-              avatar: <PlayerAvatarGlyph value={iconOf(p.id)} />,
+              pawn: tablePawnOf(pawns, p.id, p.name),
               stake: p.stake,
               hands: p.hands,
               results: p.results,

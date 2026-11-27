@@ -53,7 +53,7 @@ export function TvPbDiceOverlay({
           <div className="flex flex-col items-center gap-6">
             {player && (
               <div className="flex max-w-[50rem] items-center gap-4 rounded-full border border-gold/30 bg-felt-deep/90 py-2 pl-2 pr-8">
-                <TvPbPawn player={player} size={3.5} active />
+                <TvPbPawn player={player} size={4.5} active />
                 <span className="truncate text-4xl font-black text-cream">{player.name}</span>
               </div>
             )}
@@ -264,7 +264,7 @@ export function TvPbSpectacle({
               <span className="shrink-0 rounded-full border border-gold/40 bg-gold/[0.15] px-4 py-1 text-2xl font-bold text-gold">
                 {texts.t(`caseTypes.${interaction.kind}`)}
               </span>
-              {actor && <TvPbPawn player={actor} size={3} />}
+              {actor && <TvPbPawn player={actor} size={4} />}
               <span className="truncate text-4xl font-black text-cream">{actor?.name ?? ''}</span>
             </div>
             {(interaction.kind === 'roue' || interaction.kind === 'roue-defis') && (

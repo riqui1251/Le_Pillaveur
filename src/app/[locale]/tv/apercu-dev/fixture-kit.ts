@@ -1,4 +1,5 @@
 import { DEFAULT_ONLINE_PREFERENCES } from '@/lib/online-preferences'
+import { DEFAULT_PAWN_LOOK, type PawnLook } from '@/lib/pawns/look'
 import { stripEngineSecretForSpectator, type TvRoomDto } from '@/lib/online-room'
 import type { CastFrame, CastState } from '@/lib/cast-types'
 
@@ -48,17 +49,33 @@ const PREVIEW_ICONS = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦄', '🐯', '
 
 export type PreviewMember = TvRoomDto['members'][number]
 
+/*
+ * Pions choisis par quelques comptes (pièces de compte, tous différents), par
+ * rang de membre : traînées et victoires se voient dans l'aperçu (Inès marche
+ * dans les séquences, Hugo gagne « fin-12 »). Les autres ont leur pion de base.
+ */
+const PREVIEW_PAWNS: Readonly<Record<number, PawnLook>> = {
+  0: { ...DEFAULT_PAWN_LOOK, shape: 'cavalier', finish: 'rouge', trail: 'confettis', win: 'champagne' },
+  1: { ...DEFAULT_PAWN_LOOK, shape: 'chope', finish: 'ambre', trail: 'mousse', win: 'culsec' },
+  3: { ...DEFAULT_PAWN_LOOK, finish: 'bleu', trail: 'etincelles', win: 'feu' },
+  5: { ...DEFAULT_PAWN_LOOK, shape: 'bouchon', finish: 'rose', trail: 'bulles', win: 'toupie' },
+  9: { ...DEFAULT_PAWN_LOOK, shape: 'loup', finish: 'vert', trail: 'jetons', win: 'maison' },
+}
+
 /** `count` membres humains `u1…uN` (u1 = hôte). */
 export function previewMembers(count: number, names: readonly string[] = PREVIEW_NAMES): PreviewMember[] {
-  return Array.from({ length: count }, (_, i) => ({
-    userId: `u${i + 1}`,
-    displayName: names[i % names.length] ?? `Joueur ${i + 1}`,
-    isHost: i === 0,
-    isReady: i % 3 !== 2,
-    preferences: { ...DEFAULT_ONLINE_PREFERENCES, icon: PREVIEW_ICONS[i % PREVIEW_ICONS.length] },
-    level: 0,
-    role: 'user',
-  }))
+  return Array.from({ length: count }, (_, i) => {
+    const pawn = PREVIEW_PAWNS[i]
+    return {
+      userId: `u${i + 1}`,
+      displayName: names[i % names.length] ?? `Joueur ${i + 1}`,
+      isHost: i === 0,
+      isReady: i % 3 !== 2,
+      preferences: { ...DEFAULT_ONLINE_PREFERENCES, icon: PREVIEW_ICONS[i % PREVIEW_ICONS.length], ...(pawn ? { pawn } : {}) },
+      level: 0,
+      role: 'user',
+    }
+  })
 }
 
 /** Salle en ligne en partie : l'état brut du moteur est masqué comme pour une vraie TV. */

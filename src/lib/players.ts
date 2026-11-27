@@ -1,4 +1,5 @@
 import { getSafeStorage } from './storage';
+import type { PawnLook } from '@/lib/pawns/look';
 import { noteLocalGameDrinks, type LocalTallyOptions } from './local-drink-tally';
 import {
   validateLocalPlayerName,
@@ -66,6 +67,8 @@ export interface PlayerPreferences {
   icon?: string;
   specialEffect?: PlayerSpecialEffect;
   iconFrame?: PlayerIconFrame;
+  /** Pion des plateaux ; absent = pion par défaut tiré de l'id du joueur. */
+  pawn?: PawnLook;
 }
 
 export const PLAYER_EFFECTS: { id: PlayerSpecialEffect; label: string }[] = [

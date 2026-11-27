@@ -17,7 +17,12 @@ import { EndActionDock } from '@/components/game/EndActionDock'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { PassPhoneOverlay } from '@/components/game/PassPhoneOverlay'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
+import { PlayerPawn } from '@/components/pawns/PlayerPawn'
+import { tvColor } from '@/components/tv/tv-shared'
+import { useLocalTablePawns } from '@/hooks/useTablePawns'
+import { localPlayerPawn } from '@/lib/pawns/players'
+import { tablePawnOf } from '@/lib/table-pawns'
+import { PawnFxLayer, WinPawn } from '@/components/game/PawnFxLayer'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -98,7 +103,10 @@ function HorseBadge({ horse, size = 'md' }: { horse: Pick<Horse, 'number' | 'col
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep'
 
-function PlayerChip({ player, selected, onClick }: { player: BasePlayer; selected: boolean; onClick: () => void }) {
+/** Pion d'un joueur à une hauteur donnée (px) : celui de la table, à la couleur de son rang. */
+type PawnOf = (player: BasePlayer, height: number) => ReactNode
+
+function PlayerChip({ player, pawn, selected, onClick }: { player: BasePlayer; pawn: ReactNode; selected: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -110,7 +118,7 @@ function PlayerChip({ player, selected, onClick }: { player: BasePlayer; selecte
         selected ? 'border-gold bg-gold/[0.15] ring-2 ring-gold' : 'border-gold/20 bg-black/25 hover:bg-black/40',
       )}
     >
-      <PlayerIcon player={player} size="sm" />
+      {pawn}
       <span className="min-w-0 truncate">
         <PlayerName player={player} />
       </span>
@@ -157,11 +165,12 @@ interface GameProps {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function SetupPhase({
-  horses, allPlayers, totalAssigned, next, t, headerRight, castInfo,
+  horses, allPlayers, pawnOf, totalAssigned, next, t, headerRight, castInfo,
   assignToHorse, unassignPlayer, onDraw, onBack, onNext,
 }: {
   horses: Horse[]
   allPlayers: BasePlayer[]
+  pawnOf: PawnOf
   totalAssigned: number
   next: ReactNode
   t: PmuT
@@ -251,7 +260,7 @@ function SetupPhase({
           {unassigned.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {unassigned.map(p => (
-                <PlayerChip key={p.id} player={p} selected={selectedPlayer?.id === p.id} onClick={() => toggleSelect(p)} />
+                <PlayerChip key={p.id} player={p} pawn={pawnOf(p, 30)} selected={selectedPlayer?.id === p.id} onClick={() => toggleSelect(p)} />
               ))}
             </div>
           ) : (
@@ -303,7 +312,7 @@ function SetupPhase({
                 {horse.players.length > 0 && (
                   <div className="pointer-events-none relative flex flex-wrap gap-1.5">
                     {horse.players.map(p => (
-                      <PlayerChip key={p.id} player={p} selected={selectedPlayer?.id === p.id} onClick={() => toggleSelect(p)} />
+                      <PlayerChip key={p.id} player={p} pawn={pawnOf(p, 30)} selected={selectedPlayer?.id === p.id} onClick={() => toggleSelect(p)} />
                     ))}
                   </div>
                 )}
@@ -352,6 +361,12 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
   const FINISH = 100
 
   const allPlayers = initialPlayersRef.current
+  const tablePawns = useLocalTablePawns(allPlayers)
+  const seatOf = (id: string) => Math.max(0, allPlayers.findIndex((p) => p.id === id))
+  const pawnOf: PawnOf = (player, height) => {
+    const { look, initial } = tablePawnOf(tablePawns, player.id, player.name)
+    return <PlayerPawn look={look} height={height} ringColor={tvColor(seatOf(player.id))} initial={initial} />
+  }
   const betOf = (id: string) => bets[id] ?? DEFAULT_BET
   const { mode: ambiance } = useAmbianceMode()
   /** Les gorgées d'une course ne se comptent qu'une fois, à l'arrivée sur l'écran des résultats. */
@@ -410,6 +425,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
         colorFrom: h.colorFrom,
         colorTo: h.colorTo,
         players: h.players.map((p) => p.name),
+        riderIds: h.players.map((p) => p.id),
         position: Math.min(h.position, FINISH),
         ...(mode === 'paris' && stage !== 'setup' ? { bets: h.players.map((p) => castBetOf(p.id)) } : {}),
       })),
@@ -425,8 +441,14 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
               name: p.name,
               sips: castBetOf(p.id) * 2,
               target: allPlayers.find((x) => x.id === payoutTargetsById[p.id])?.name ?? null,
+              id: p.id,
+              targetId: payoutTargetsById[p.id] ?? null,
             }))
           : [],
+      seats: allPlayers.map((p) => {
+        const pawn = localPlayerPawn(p.preferences)
+        return pawn ? { id: p.id, pawn } : { id: p.id }
+      }),
       ...(mode === 'paris' && winner && castPhase === 'finished'
         ? { noTargets: payoutTargets(allPlayers, winner.players).length === 0 }
         : {}),
@@ -606,6 +628,13 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
 
   useEffect(() => () => { if (intervalId) clearInterval(intervalId) }, [intervalId])
 
+  // Cavalier gagnant : sa victoire se joue une fois par course, sur la distribution ou, sans elle, aux résultats.
+  const winOf = (player: BasePlayer) => ({
+    win: tablePawnOf(tablePawns, player.id, player.name).look.win,
+    soft: ambiance === 'soft',
+    playKey: `${raceSeqRef.current}:${player.id}`,
+  })
+
   let screen: ReactNode = null
 
   // ══════════════════════════════════════════════════════════════════════════
@@ -652,6 +681,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
       <SetupPhase
         horses={horses}
         allPlayers={allPlayers}
+        pawnOf={pawnOf}
         totalAssigned={totalAssigned}
         next={next}
         t={t}
@@ -697,7 +727,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
               const bet = betOf(player.id)
               return (
                 <li key={player.id} className="flex items-center gap-2 rounded-2xl border border-gold/20 bg-black/20 p-3">
-                  <PlayerIcon player={player} size="md" />
+                  {pawnOf(player, 40)}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-semibold text-cream">
                       <PlayerName player={player} />
@@ -847,7 +877,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
         <PassPhoneOverlay
           playerKey={missing?.id ?? null}
           name={missing?.name ?? ''}
-          avatar={missing ? <PlayerIcon player={missing} size="lg" className="h-20 w-20 text-6xl" /> : undefined}
+          avatar={missing ? pawnOf(missing, 76) : undefined}
         />
         {castInfo}
         <div className="space-y-4 text-cream">
@@ -866,7 +896,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
                 className="space-y-3 rounded-2xl border border-gold/20 bg-felt-deep/70 p-4"
               >
                 <div className="flex items-center gap-3">
-                  <PlayerIcon player={player} size="lg" />
+                  <WinPawn {...winOf(player)}>{pawnOf(player, 52)}</WinPawn>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-semibold text-cream">
                       <PlayerName player={player} />
@@ -893,7 +923,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
                               : 'border-gold/20 bg-black/20 text-cream/80 hover:bg-black/30 hover:text-cream',
                           )}
                         >
-                          <PlayerIcon player={target} size="sm" />
+                          {pawnOf(target, 30)}
                           <span className="min-w-0 flex-1 truncate">
                             <PlayerName player={target} />
                           </span>
@@ -943,7 +973,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
             const target = allPlayers.find(x => x.id === payoutTargetsById[p.id])
             return (
               <li key={p.id} className="flex items-center gap-3 rounded-xl border border-gold/20 bg-black/20 px-3 py-3">
-                <PlayerIcon player={p} size="md" />
+                <WinPawn {...winOf(p)}>{pawnOf(p, 36)}</WinPawn>
                 <p className="min-w-0 flex-1 text-base text-cream/80">
                   {t.rich('results.distribute', {
                     name: p.name,
@@ -1013,9 +1043,9 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
   }
 
   return (
-    <>
+    <PawnFxLayer>
       {confirmDialog}
       {screen}
-    </>
+    </PawnFxLayer>
   )
 }

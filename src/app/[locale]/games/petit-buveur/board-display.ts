@@ -6,6 +6,7 @@ import type {
   PetitBuveurCastStage,
   PetitBuveurCastState,
 } from '@/lib/cast-types'
+import type { PawnLook } from '@/lib/pawns/look'
 import type { AmbianceMode } from './ambiance'
 import type { PetitBuveurT } from './case-config'
 
@@ -68,7 +69,7 @@ export function nextCastCue<T extends object>(
 }
 
 export function buildLocalCastState(input: {
-  players: readonly { id: string; name: string; position: number; drinks: number; icon?: string | null }[]
+  players: readonly { id: string; name: string; position: number; drinks: number; icon?: string | null; pawn?: PawnLook | null }[]
   currentPlayer: number
   winnerId: string | null
   dice: PetitBuveurCastState['dice']
@@ -88,6 +89,7 @@ export function buildLocalCastState(input: {
       position: p.position,
       drinks: p.drinks,
       ...(p.icon ? { icon: p.icon } : {}),
+      ...(p.pawn ? { pawn: p.pawn } : {}),
     })),
     currentPlayer: input.currentPlayer,
     phase: input.winnerId ? 'finished' : 'playing',

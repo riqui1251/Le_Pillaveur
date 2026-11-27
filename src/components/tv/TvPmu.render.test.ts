@@ -140,8 +140,21 @@ describe('TvPmu — écran TV de la Course PMU', () => {
 
   it('reste compatible avec un payload sans champs optionnels', () => {
     const step = steps.find((s) => s.fixture === 'ancien-payload')!
-    const html = text(render(step).html)
+    const { html: raw } = render(step)
+    const html = text(raw)
     expect(html).toContain('Tonnerre a gagné')
     expect(html).toContain('Classement')
+    // Ancien téléphone, sans `seats` : pas de pion.
+    expect(raw).not.toContain('data:image/svg+xml')
+  })
+
+  it('le pion de chaque parieur dans sa pastille, et ceux des gagnants et de leurs cibles', () => {
+    const betting = render(steps.find((s) => s.fixture === 'paris-12' && s.label === 'paris')!)
+    // Une pastille par parieur affiché (les autres passent dans « +N »), un pion dans chacune.
+    const chips = betting.html.match(/rounded-full bg-black\/30 py-0\.5 pr-3 text-xl font-bold text-white\/90 pl-1"/g)?.length ?? 0
+    expect(chips).toBeGreaterThanOrEqual(10)
+    expect(betting.html.match(/<img src="data:image\/svg\+xml/g)?.length).toBe(chips)
+    const results = render(steps.find((s) => s.fixture === 'paris-12' && s.label === 'résultats')!)
+    expect(results.html.match(/<img src="data:image\/svg\+xml/g)?.length).toBe(results.state.payouts!.length * 2)
   })
 })

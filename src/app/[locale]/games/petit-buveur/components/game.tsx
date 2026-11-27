@@ -20,7 +20,6 @@ import { useAuth } from '@/components/providers/AuthProvider'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import { ALCOHOL_WHEEL_CHALLENGE_INDEX, resolveAmbianceMode, withAmbiance } from '../ambiance'
 import { PlayerName, isSpecialPlayer } from '@/components/ui/PlayerName'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
 import { formatPlayerNameHtml } from '@/lib/playerUtils'
 import { cn } from '@/lib/utils'
 import { EndConfetti } from '@/components/online/EndConfetti'
@@ -124,7 +123,10 @@ import { CaseToken } from '@/components/petit-buveur/CaseToken'
 import { PbPawn, pbPawnColumns, pbPawnSize } from '@/components/petit-buveur/PbPawn'
 import { PbDifficultyIcon, PbEffectIcon, PB_EFFECT_STYLE, pbEffectKindOf } from '@/components/petit-buveur/effects'
 import { PbDialogClose, allowEscapeClose } from '@/components/petit-buveur/PbDialogClose'
-import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
+import { useLocalTablePawns } from '@/hooks/useTablePawns'
+import { PawnFxLayer, PawnTrails, WinPawn } from '@/components/game/PawnFxLayer'
+import { tablePawnOf } from '@/lib/table-pawns'
+import { localPlayerPawn } from '@/lib/pawns/players'
 
 // Vérifier si le navigateur supporte certaines fonctionnalités avancées
 const checkBrowserSupport = () => {
@@ -392,6 +394,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
   );
   const [newPlayerName, setNewPlayerName] = useState('')
   const [newPlayerNameError, setNewPlayerNameError] = useState<string | null>(null)
+  const tablePawns = useLocalTablePawns(players)
   const [currentPlayer, setCurrentPlayer] = useState<number>(0);
   const [gameStarted, setGameStarted] = useState(false);
   const [caseNotification, setCaseNotification] = useState<CaseNotificationState | null>(null);
@@ -589,6 +592,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
     el?.focus({ preventScroll: true })
   }, [])
   const shellRef = useRef<HTMLDivElement | null>(null)
+  const boardRef = useRef<HTMLDivElement | null>(null)
   const customModalOpen =
     showDuelDialog ||
     showTargetDialog ||
@@ -1060,7 +1064,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
 
     const result = Math.floor(Math.random() * 6) + 1;
     castDiceRoll();
-    const overlayIcon = <PlayerIcon player={player} size="sm" />;
+    const overlayIcon = renderPawn(player, 17);
     setDiceOverlay({ phase: 'rolling', playerName: player.name, playerIcon: overlayIcon });
 
     // Séquence skippable : un tap sur l'overlay saute à l'étape suivante.
@@ -2087,18 +2091,23 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
   const renderPawn = (
     player: GamePlayer,
     size: number,
-    opts?: { active?: boolean; className?: string; children?: ReactNode }
-  ) => (
-    <PbPawn
-      icon={player.preferences?.icon ? <PlayerAvatarGlyph value={player.preferences.icon} /> : initialOf(player.name)}
-      colorIndex={playerIndexOf(player.id)}
-      size={size}
-      active={opts?.active}
-      className={opts?.className}
-    >
-      {opts?.children}
-    </PbPawn>
-  )
+    opts?: { active?: boolean; standing?: boolean; className?: string; children?: ReactNode }
+  ) => {
+    const { look, initial } = tablePawnOf(tablePawns, player.id, player.name)
+    return (
+      <PbPawn
+        look={look}
+        initial={initial}
+        colorIndex={playerIndexOf(player.id)}
+        size={size}
+        active={opts?.active}
+        standing={opts?.standing}
+        className={opts?.className}
+      >
+        {opts?.children}
+      </PbPawn>
+    )
+  }
 
   /** Cible des dialogues « Qui cibler ? » et défi en chaîne : une ligne de 56 px (pion, nom, case). */
   const renderTargetTile = (player: GamePlayer, onPick: () => void) => (
@@ -2284,12 +2293,14 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
     return (
       <motion.span
         key={player.id}
+        data-pawn-id={player.id}
         layoutId={`pb-token-${player.id}`}
         transition={{ type: 'spring', stiffness: 380, damping: 28 }}
         className={cn('relative flex items-center justify-center', isActive ? 'z-10' : 'z-0')}
       >
         {renderPawn(player, pbPawnSize(onCase), {
           active: isActive,
+          standing: true,
           children: (
             <FloatingDrinkBadge placement="above" deltas={drinkDeltas.filter(d => d.playerId === player.id)} />
           ),
@@ -2590,6 +2601,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
         position: p.position,
         drinks: p.drinks,
         icon: p.preferences?.icon,
+        pawn: localPlayerPawn(p.preferences),
       })),
       currentPlayer,
       winnerId: winner?.id ?? null,
@@ -2673,7 +2685,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
   )
 
   return (
-    <>
+    <PawnFxLayer>
       {/* Enveloppe rendue inerte quand une fenêtre maison est ouverte (les
           fenêtres vivent hors d'elle) : sinon Tab atteint « ← » sous le voile. */}
       <div ref={shellRef} className="flex min-h-0 w-full flex-1 flex-col">
@@ -2728,7 +2740,15 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
 
           {/* Plateau EN TÊTE : le pion qui marche reste sous les yeux (rien au-dessus
               ne le repousse sous le pli, même avec des effets en cours). */}
-          <div className="pb-board">
+          <div ref={boardRef} className="pb-board">
+            <PawnTrails
+              root={boardRef}
+              pawns={players.map(p => ({
+                id: p.id,
+                position: shownPosition(p, shownPositions),
+                trail: tablePawnOf(tablePawns, p.id, p.name).look.trail,
+              }))}
+            />
             <div className="pb-board-grid grid grid-cols-6 gap-1.5 sm:gap-2.5">
               {Array.from({ length: boardSize }).map((_, index) => {
                 const playersOnCase = players.filter(p => shownPosition(p, shownPositions) === index)
@@ -2875,7 +2895,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
       <PassPhoneOverlay
         playerKey={!diceOverlay ? currentGamePlayer?.id ?? null : null}
         name={currentGamePlayer?.name ?? ''}
-        avatar={currentGamePlayer ? renderPawn(currentGamePlayer, 64) : undefined}
+        avatar={currentGamePlayer ? renderPawn(currentGamePlayer, 56) : undefined}
         enabled={gameStarted && !winner}
       />
 
@@ -3721,7 +3741,9 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         {renderRankBadge(index, 'sm')}
-                        {renderPawn(player, 22)}
+                        <WinPawn win={player.id === winner.id ? tablePawnOf(tablePawns, player.id, player.name).look.win : null} soft={ambiance === 'soft'}>
+                          {renderPawn(player, 22)}
+                        </WinPawn>
                         <PlayerName player={player} className="truncate text-sm font-semibold text-cream" />
                       </div>
                       <div className="flex shrink-0 gap-3 text-xs text-cream/80">
@@ -3995,6 +4017,6 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
           )
         })()}
       </AnimatePresence>
-    </>
+    </PawnFxLayer>
   );
 }

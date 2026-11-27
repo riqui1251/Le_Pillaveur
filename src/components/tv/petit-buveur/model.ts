@@ -1,4 +1,5 @@
 import type { EnginePlayer } from '@/lib/petit-buveur/engine'
+import type { PawnLook } from '@/lib/pawns/look'
 
 /**
  * Ce que l'écran TV du Petit Buveur affiche, déjà calé sur la chronologie du
@@ -10,10 +11,12 @@ import type { EnginePlayer } from '@/lib/petit-buveur/engine'
 export type TvPbPlayer = {
   id: string
   name: string
-  /** Rang dans l'ordre de jeu : couleur stable du pion. */
+  /** Rang dans l'ordre de jeu : couleur stable de l'anneau du pion. */
   index: number
-  /** Icône du joueur comme sur les téléphones (emoji ou portrait), sinon l'initiale. */
-  icon: string | null
+  /** Pion du joueur, le même que sur les téléphones de la table. */
+  look: PawnLook
+  /** Initiale posée sur le pion quand un autre joueur a choisi le même. */
+  initial?: string
   /** Case affichée (0..29) : le pion marche, l'état a déjà sauté. */
   position: number
   /** Gorgées affichées : celles d'un effet pas encore joué à l'écran en sont retirées. */

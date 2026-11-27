@@ -165,6 +165,10 @@
         "title": "Succès",
         "subtitle": "Trophées débloqués"
       },
+      "pion": {
+        "title": "Mon pion",
+        "subtitle": "Ton pion sur les plateaux"
+      },
       "stats": {
         "title": "Statistiques",
         "subtitle": "Historique"
@@ -8335,6 +8339,9 @@
       "loading": "Chargement…",
       "effects": "Effets de pseudo",
       "frames": "Cadres d'icône",
+      "pawns": "Pions",
+      "pawnVip": "Carré VIP des pions",
+      "pawnVipHint": "Diamant, Machine à sous, Velours, Holographique, Plumes, Masque vénitien, Coussin, Paillettes d’or, Champagne",
       "levelRequired": "Nv. {level}",
       "stateGranted": "offert",
       "stateUnlocked": "débloqué",
@@ -9648,6 +9655,482 @@
       "error": "Vote non envoyé : vérifiez la connexion et réessayez.",
       "tooMany": "Trop de votes d’un coup : réessayez dans un moment.",
       "note": "Votre vote nous aide à améliorer le Mode Soirée."
+    }
+  },
+  "pawns": {
+    "title": "Mon pion",
+    "back": "Retour",
+    "loading": "Chargement du pion…",
+    "subtitle": {
+      "account": "Compte niveau {level} · {unlocked} pièces sur {total}",
+      "local": "{name}, joueur local · {unlocked} pièces sur {total}"
+    },
+    "chip": {
+      "local": "Local",
+      "fondateur": "Fondateur",
+      "vip": "VIP",
+      "level": "Niv. {level}"
+    },
+    "stage": {
+      "label": "Aperçu de ton pion : {name}",
+      "win": "Victoire",
+      "trail": "Traînée",
+      "tryTag": "Essai",
+      "noTrail": "Aucune traînée équipée : le pion avance sans rien laisser derrière lui."
+    },
+    "banner": {
+      "maison": "La Maison gagne toujours",
+      "champagne": "Champagne !",
+      "champagneSoft": "Bulles !"
+    },
+    "inGame": {
+      "label": "Aperçu en partie",
+      "one": "Sur une case",
+      "four": "Case à quatre",
+      "table": "À table",
+      "you": "Toi"
+    },
+    "tabsLabel": "Emplacements",
+    "tabCount": "{unlocked} sur {total} débloquées",
+    "slots": {
+      "shape": {
+        "label": "Silhouette",
+        "hint": "La forme du pion. Les six premières sont gratuites ; une silhouette verrouillée s’essaie quand même."
+      },
+      "finish": {
+        "label": "Finition",
+        "hint": "Couleur et matière. Huit laques gratuites, puis les matières nobles."
+      },
+      "hat": {
+        "label": "Coiffe",
+        "hint": "Ce qu’il porte sur la tête."
+      },
+      "acc": {
+        "label": "Accessoire",
+        "hint": "Lunettes, nœud, moustache, médaille…"
+      },
+      "base": {
+        "label": "Socle",
+        "hint": "Ce sur quoi il se tient. L’anneau de siège vient autour."
+      },
+      "trail": {
+        "label": "Traînée",
+        "hint": "Ce qu’il laisse derrière lui quand il avance."
+      },
+      "win": {
+        "label": "Victoire",
+        "hint": "Sa célébration quand il gagne une manche."
+      }
+    },
+    "rarity": {
+      "commun": "Commun",
+      "rare": "Rare",
+      "epique": "Épique",
+      "legendaire": "Légendaire",
+      "vip": "Carré VIP",
+      "staff": "Staff",
+      "maison": "La Maison"
+    },
+    "req": {
+      "free": "Gratuit",
+      "level": "Niv. {level}",
+      "vip": "VIP",
+      "moderator": "Modo +",
+      "admin": "Admin +",
+      "superadmin": "Super admin",
+      "fondateur": "Fondateur"
+    },
+    "source": {
+      "free": "Pièce de base, joueurs locaux compris",
+      "level": "Niveau {level} du compte ({xp, number} XP)",
+      "vip": "Carré VIP, offert par un fondateur",
+      "maison": "La Maison, fondateurs seulement",
+      "staff": "Staff, grade {role} et au-dessus"
+    },
+    "lock": {
+      "local": "Il faut un compte en ligne : un joueur local porte les pièces de base.",
+      "level": "Se débloque au niveau {level} : encore {xp, number} XP, soit {wins, plural, one {# victoire} other {# victoires}} environ.",
+      "vip": "Carré VIP : offert à la main par un fondateur.",
+      "fondateur": "Réservé aux fondateurs.",
+      "staff": "Réservé au grade {role} et au-dessus."
+    },
+    "roles": {
+      "moderator": "Modérateur",
+      "admin": "Admin",
+      "superadmin": "Super admin",
+      "fondateur": "Fondateur"
+    },
+    "item": {
+      "unlocked": "{name}, {rarity}",
+      "locked": "{name}, {rarity}, verrouillé : {req}",
+      "lockedBadge": "Verrouillé"
+    },
+    "tryOn": {
+      "text": "Essai de <b>{name}</b>. {lock}",
+      "stop": "Retirer l’essai"
+    },
+    "actions": {
+      "cancel": "Annuler",
+      "save": "Enregistrer mon pion",
+      "saving": "Enregistrement…"
+    },
+    "toast": {
+      "saved": "Pion enregistré.",
+      "savedLocal": "Pion de {name} enregistré.",
+      "savedTryOn": "Pion enregistré, sans la pièce essayée.",
+      "cancelled": "Retour au dernier pion enregistré.",
+      "error": "Le pion n’a pas pu être enregistré. Réessaie dans un instant.",
+      "close": "Fermer"
+    },
+    "local": {
+      "pickTitle": "Quel joueur ?",
+      "pickHint": "Choisis le joueur local dont tu veux changer le pion. Il garde les pièces de base.",
+      "none": "Aucun joueur local sur cet appareil pour l’instant.",
+      "addPlayers": "Ajouter des joueurs",
+      "notFound": "Ce joueur n’existe plus sur cet appareil.",
+      "otherPlayer": "Changer de joueur",
+      "loginTitle": "Toutes les pièces avec un compte",
+      "loginHint": "Les silhouettes, finitions et victoires de niveau se débloquent en jouant en ligne.",
+      "loginCta": "Se connecter"
+    },
+    "entry": {
+      "account": "Mon pion",
+      "accountHint": "Ton pion sur les plateaux",
+      "player": "Pion",
+      "playerHint": "Son pion sur les plateaux (Petit Buveur, Black Jack, PMU)"
+    },
+    "pieces": {
+      "shape": {
+        "pion": {
+          "name": "Pion classique",
+          "desc": "Le pion des jeux de société."
+        },
+        "bouchon": {
+          "name": "Bouchon",
+          "desc": "Le bouchon de la fin de soirée."
+        },
+        "de": {
+          "name": "Dé",
+          "desc": "Un dé à six faces qui avance tout seul."
+        },
+        "jeton": {
+          "name": "Jetons",
+          "desc": "Les jetons de la table de jeu."
+        },
+        "shooter": {
+          "name": "Shooter",
+          "desc": "Le petit verre des tournées."
+        },
+        "boule": {
+          "name": "Boule",
+          "desc": "Billard ou pétanque : une boule bien ronde."
+        },
+        "chope": {
+          "name": "Chope",
+          "desc": "La chope de bière, mousse comprise."
+        },
+        "bouteille": {
+          "name": "Bouteille",
+          "desc": "La bouteille du comptoir. La finition colore le verre."
+        },
+        "cavalier": {
+          "name": "Cavalier",
+          "desc": "Le cheval du PMU : tête de tissu, crinière de laine et bride, sur son bâton rayé."
+        },
+        "loup": {
+          "name": "Loup",
+          "desc": "Pour les fidèles du Loup-Garou."
+        },
+        "cocktail": {
+          "name": "Cocktail",
+          "desc": "Le verre des soirées chics. La finition colore la boisson."
+        },
+        "quille": {
+          "name": "Quille",
+          "desc": "La quille du bowling du coin."
+        },
+        "tonneau": {
+          "name": "Tonneau",
+          "desc": "Le tonneau de la cave. La finition colore les douelles."
+        },
+        "valet": {
+          "name": "Valet de trèfle",
+          "desc": "Première figure de la cour."
+        },
+        "dame": {
+          "name": "Dame de carreau",
+          "desc": "La dame de la cour."
+        },
+        "roi": {
+          "name": "Roi de cœur",
+          "desc": "Le roi de la cour."
+        },
+        "alien": {
+          "name": "Alien",
+          "desc": "Venu avec la série d’icônes Aliens."
+        },
+        "joker": {
+          "name": "Joker",
+          "desc": "Le fou de la cour, pour les joueurs aguerris."
+        },
+        "diamant": {
+          "name": "Diamant",
+          "desc": "Taillé pour accrocher la lumière."
+        },
+        "machine": {
+          "name": "Machine à sous",
+          "desc": "Le bandit manchot du salon privé."
+        },
+        "dealer": {
+          "name": "Plaque Staff",
+          "desc": "La plaque de ceux qui tiennent la table."
+        },
+        "as": {
+          "name": "As de pique",
+          "desc": "La plus haute carte, réservée à la Maison."
+        }
+      },
+      "finish": {
+        "ivoire": {
+          "name": "Ivoire"
+        },
+        "encre": {
+          "name": "Encre"
+        },
+        "rouge": {
+          "name": "Rouge carreau"
+        },
+        "bleu": {
+          "name": "Bleu jeton"
+        },
+        "vert": {
+          "name": "Vert billard"
+        },
+        "ambre": {
+          "name": "Ambre"
+        },
+        "rose": {
+          "name": "Rose bonbon"
+        },
+        "violet": {
+          "name": "Violet"
+        },
+        "bois": {
+          "name": "Bois verni",
+          "desc": "Noyer verni, veinage compris."
+        },
+        "argent": {
+          "name": "Argent",
+          "desc": "Métal poli."
+        },
+        "cuivre": {
+          "name": "Cuivre",
+          "desc": "Le cuivre des vieux comptoirs."
+        },
+        "nacre": {
+          "name": "Nacre",
+          "desc": "Reflets roses et bleus selon l’angle."
+        },
+        "neon": {
+          "name": "Néon",
+          "desc": "Il éclaire la case où il se tient."
+        },
+        "verre": {
+          "name": "Verre fumé",
+          "desc": "Transparent : on voit le plateau à travers."
+        },
+        "marbre": {
+          "name": "Marbre",
+          "desc": "Marbre blanc veiné."
+        },
+        "or": {
+          "name": "Or massif",
+          "desc": "Le dernier palier de la progression."
+        },
+        "velours": {
+          "name": "Velours bordeaux",
+          "desc": "Mat et profond, comme un fauteuil de salon privé."
+        },
+        "holo": {
+          "name": "Holographique",
+          "desc": "Change de couleur quand il bouge."
+        },
+        "feutre": {
+          "name": "Feutre de table",
+          "desc": "Taillé dans le tapis de jeu."
+        },
+        "maison": {
+          "name": "Or de la Maison",
+          "desc": "Or gravé des quatre enseignes."
+        }
+      },
+      "hat": {
+        "none": {
+          "name": "Aucune"
+        },
+        "pointu": {
+          "name": "Chapeau pointu",
+          "desc": "Le cotillon des anniversaires."
+        },
+        "beret": {
+          "name": "Béret"
+        },
+        "galette": {
+          "name": "Couronne des rois",
+          "desc": "Celle de la galette, en papier doré."
+        },
+        "sombrero": {
+          "name": "Sombrero"
+        },
+        "cornes": {
+          "name": "Cornes de diablotin"
+        },
+        "aureole": {
+          "name": "Auréole",
+          "desc": "Elle tourne doucement au-dessus du pion."
+        },
+        "couronne": {
+          "name": "Couronne d’or"
+        },
+        "plumes": {
+          "name": "Plumes de cabaret"
+        },
+        "visiere": {
+          "name": "Visière de croupier",
+          "desc": "La visière verte des tables de jeu."
+        },
+        "melon": {
+          "name": "Chapeau melon",
+          "desc": "Celui du chef de salle."
+        },
+        "hautforme": {
+          "name": "Haut-de-forme",
+          "desc": "Un as de pique glissé dans le ruban."
+        }
+      },
+      "acc": {
+        "none": {
+          "name": "Aucun"
+        },
+        "noeud": {
+          "name": "Nœud papillon"
+        },
+        "lunettes": {
+          "name": "Lunettes rondes"
+        },
+        "moustache": {
+          "name": "Moustache"
+        },
+        "soleil": {
+          "name": "Lunettes de soleil"
+        },
+        "lei": {
+          "name": "Collier de fleurs"
+        },
+        "coeur": {
+          "name": "Lunettes cœur"
+        },
+        "medaille": {
+          "name": "Médaille",
+          "desc": "Ruban tricolore, épinglée sur le devant."
+        },
+        "masque": {
+          "name": "Masque vénitien"
+        },
+        "videur": {
+          "name": "Lunettes de videur",
+          "desc": "Verres noirs et oreillette."
+        },
+        "monocle": {
+          "name": "Monocle",
+          "desc": "Cerclé d’or, avec sa chaîne."
+        }
+      },
+      "base": {
+        "bois": {
+          "name": "Socle bois"
+        },
+        "sousbock": {
+          "name": "Sous-bock",
+          "desc": "Le sous-bock maison, aux couleurs du site."
+        },
+        "jeton": {
+          "name": "Jeton de casino"
+        },
+        "plateau": {
+          "name": "Plateau de service"
+        },
+        "marbre": {
+          "name": "Socle marbre"
+        },
+        "certifie": {
+          "name": "Socle certifié",
+          "desc": "Grave ton nombre de victoires sur le devant."
+        },
+        "coussin": {
+          "name": "Coussin de velours"
+        },
+        "staff": {
+          "name": "Plaque Staff"
+        },
+        "numerote": {
+          "name": "Socle numéroté",
+          "desc": "N° 001, N° 002… un exemplaire par fondateur."
+        }
+      },
+      "trail": {
+        "none": {
+          "name": "Aucune"
+        },
+        "bulles": {
+          "name": "Bulles"
+        },
+        "mousse": {
+          "name": "Mousse"
+        },
+        "confettis": {
+          "name": "Confettis"
+        },
+        "etincelles": {
+          "name": "Étincelles"
+        },
+        "cartes": {
+          "name": "Cartes volantes"
+        },
+        "paillettes": {
+          "name": "Paillettes d’or"
+        },
+        "jetons": {
+          "name": "Pluie de jetons"
+        }
+      },
+      "win": {
+        "saut": {
+          "name": "Petit saut"
+        },
+        "toupie": {
+          "name": "Toupie"
+        },
+        "culsec": {
+          "name": "Cul sec",
+          "desc": "Il se renverse en arrière, comme pour finir son verre."
+        },
+        "feu": {
+          "name": "Feu d’artifice"
+        },
+        "pluie": {
+          "name": "Pluie de cartes"
+        },
+        "champagne": {
+          "name": "Champagne !",
+          "nameSoft": "Bulles !",
+          "desc": "Le bouchon saute, la mousse suit."
+        },
+        "maison": {
+          "name": "La Maison gagne toujours",
+          "desc": "Pluie de jetons d’or et bannière."
+        }
+      }
     }
   }
 }

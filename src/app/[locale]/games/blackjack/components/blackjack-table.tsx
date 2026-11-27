@@ -4,7 +4,11 @@ import { useId, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
 import type { BjHand, BjHandResult, BjViewCard } from '@/lib/blackjack/engine'
+import type { PawnLook } from '@/lib/pawns/look'
 import { cn } from '@/lib/utils'
+import { PlayerPawn } from '@/components/pawns/PlayerPawn'
+import { TvPawn } from '@/components/tv/TvPawn'
+import { tvColor } from '@/components/tv/tv-shared'
 import { BjCardsRow, BjOutcomeBadge, BjStakeChip, BjTotalChip, type BjCardSize } from './blackjack-ui'
 
 /**
@@ -21,7 +25,8 @@ import { BjCardsRow, BjOutcomeBadge, BjStakeChip, BjTotalChip, type BjCardSize }
 export type BjTableSeat = {
   id: string
   name: string
-  avatar?: ReactNode
+  /** Pion du joueur, debout au bord de la table devant son nom ; l'anneau prend la couleur de la place. */
+  pawn?: { look: PawnLook; initial?: string }
   stake: number | null
   hands: readonly BjHand[]
   results: readonly BjHandResult[]
@@ -100,12 +105,15 @@ function resultLabel(results: readonly BjHandResult[]): { text: string; tone: 'g
 
 function Seat({
   seat,
+  ringColor,
   showResults,
   cardSize,
   variant,
   compact,
 }: {
   seat: BjTableSeat
+  /** Couleur de la place (palette TV, rang à la table) : anneau du pion. */
+  ringColor: string
   showResults: boolean
   cardSize: BjCardSize
   variant: Variant
@@ -192,7 +200,16 @@ function Seat({
               : 'border-cream/20 bg-black/40 text-cream'
         )}
       >
-        {seat.avatar && !compact && <span aria-hidden className="shrink-0 leading-none">{seat.avatar}</span>}
+        {seat.pawn && (
+          // Marge négative : le pion dépasse au-dessus de la plaque sans la faire grandir.
+          <span aria-hidden className={cn('flex shrink-0 self-end', tv ? '-mt-3' : '-mt-1.5')}>
+            {tv ? (
+              <TvPawn look={seat.pawn.look} height={2.5} ringColor={ringColor} active={active} initial={seat.pawn.initial} />
+            ) : (
+              <PlayerPawn look={seat.pawn.look} height={20} ringColor={ringColor} active={active} initial={seat.pawn.initial} />
+            )}
+          </span>
+        )}
         <span className={cn('truncate', tv ? 'max-w-[9rem]' : compact ? 'max-w-[3.75rem]' : 'max-w-[4.5rem]')}>{seat.isMe ? t('table.me') : seat.name}</span>
       </div>
     </div>
@@ -325,12 +342,17 @@ export function BjTable({
             // Les places du haut passent devant : leur plaque descend vers la place voisine.
             style={{ left: `${(x / g.w) * 100}%`, top: `${(y / g.h) * 100}%`, zIndex: Math.round(g.h - y) }}
           >
-            <Seat seat={seat} showResults={showResults} cardSize={cardSize} variant={variant} compact={compact} />
+            <Seat seat={seat} ringColor={tvColor(i)} showResults={showResults} cardSize={cardSize} variant={variant} compact={compact} />
           </div>
         )
       })}
     </div>
   )
+}
+
+/** Pion d'un joueur hors de la table (bilan, résultats, bandeau), à la couleur de sa place. */
+export function BjSeatPawn({ pawn, seat, height }: { pawn: { look: PawnLook; initial?: string }; seat: number; height: number }) {
+  return <PlayerPawn look={pawn.look} height={height} ringColor={tvColor(seat)} initial={pawn.initial} />
 }
 
 /** Sous la table, en fin de manche : le verdict détaillé de chaque main. */
@@ -346,7 +368,7 @@ export function BjResultsList({
     <section aria-label={t('phase.results')} className="space-y-1.5 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
       {shown.map((row) => (
         <div key={row.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {row.avatar && <span aria-hidden className="shrink-0 text-base leading-none">{row.avatar}</span>}
+          {row.avatar && <span aria-hidden className="flex shrink-0 items-center text-base leading-none">{row.avatar}</span>}
           <span className="min-w-0 max-w-[40%] truncate text-sm font-semibold text-cream">{row.name}</span>
           <span className="flex flex-wrap gap-1">
             {row.results.map((r, i) => (

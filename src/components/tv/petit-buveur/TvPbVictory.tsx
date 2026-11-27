@@ -7,6 +7,7 @@ import { EndConfetti } from '@/components/online/EndConfetti'
 import type { TvPbPlayer } from './model'
 import type { PbTexts } from './online-view'
 import { TvPbPawn } from './TvPbScreen'
+import { WinPawn } from '@/components/game/PawnFxLayer'
 
 const DIFFICULTY_EMOJI: Record<string, string> = { facile: '🌱', normal: '🌟', difficile: '🔥', extreme: '💀' }
 
@@ -55,7 +56,9 @@ export function TvPbVictory({
         <p className="text-xl font-bold uppercase tracking-[0.3em] text-gold/90">{t('winner')}</p>
         {winner && (
           <div className="flex min-w-0 max-w-full items-center gap-5">
-            <TvPbPawn player={winner} size={5} active />
+            <WinPawn win={winner.look.win} soft={texts.soft}>
+              <TvPbPawn player={winner} size={7} active />
+            </WinPawn>
             <p
               className={cn(
                 'min-w-0 truncate font-display font-bold leading-tight text-gold',

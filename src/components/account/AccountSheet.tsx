@@ -22,6 +22,7 @@ import { AmbianceModeToggle } from '@/components/auth/AmbianceModeToggle'
 import { GuestUpgradeCard } from '@/components/auth/GuestUpgradeCard'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { OnlinePlayerIcon } from '@/components/online/OnlinePlayerTag'
+import { AccountPawnLink } from '@/components/pawns/PawnEntryLink'
 import { FridayReminderSetting } from '@/components/ui/FridayReminderSetting'
 import { PlayingCard } from '@/components/ui/PlayingCard'
 import { useAuth } from '@/hooks/useAuth'
@@ -93,6 +94,7 @@ export function AccountSheetContent({ onNavigate }: { onNavigate: () => void }) 
 
         <SheetGroup icon={UserRound} title={t('sheet.profileTitle')}>
           <OnlineProfileEditor variant="sheet" onCustomize={() => setCustomizing(true)} />
+          <AccountPawnLink onNavigate={onNavigate} />
         </SheetGroup>
 
         <SheetGroup icon={SlidersHorizontal} title={t('sheet.preferencesTitle')}>

@@ -69,6 +69,15 @@ describe('toTvDisplayPayload', () => {
     expect(payload.members[0].isHost).toBe(true)
   })
 
+  it('garde le pion choisi de chaque compte : la TV dessine le même que les téléphones', () => {
+    const pawn = { shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'none', base: 'bois', trail: 'none', win: 'saut' }
+    const room = buildRoom()
+    room.members[0].preferences = { ...room.members[0].preferences, pawn }
+    const payload = toTvDisplayPayload(room, fakeAlias)
+    expect(payload.members[0].preferences.pawn).toEqual(pawn)
+    expect(payload.members[1].preferences.pawn).toBeUndefined()
+  })
+
   it('retire les réglages de table et le niveau, inutiles à l’affichage', () => {
     const payload = toTvDisplayPayload(buildRoom(), fakeAlias)
 

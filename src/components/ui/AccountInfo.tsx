@@ -24,6 +24,7 @@ import { AccountLogoutButton } from '@/components/account/AccountLogoutButton'
 import { DeleteAccountSection } from '@/components/account/DeleteAccountSection'
 import { GuestExpiryNotice } from '@/components/account/GuestExpiryNotice'
 import { AccountOnlineCollection, OnlineProfileEditor, useOnlineIdentity } from '@/components/account/OnlineProfileEditor'
+import { AccountPawnLink } from '@/components/pawns/PawnEntryLink'
 import { Player, getPlayerNameValidationError } from '@/lib/players'
 import { nameValidationI18nKey } from '@/lib/name-moderation'
 import { reportProfanityIfNeeded } from '@/lib/name-moderation-attempt-client'
@@ -574,6 +575,7 @@ export function AccountInfo() {
       {/* Lignes de navigation : mêmes gabarits que les accordéons — la
           flèche › dit « ça ouvre un autre écran ». */}
       <section className="space-y-2">
+        <AccountPawnLink />
         <Link href="/achievements" className={ACCOUNT_ROW_CLASS}>
           <Trophy className="h-4 w-4 shrink-0 text-amber-300" />
           {tNav('pages.achievements.title')}

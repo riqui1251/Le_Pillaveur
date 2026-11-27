@@ -6,6 +6,7 @@ import { toClientView } from '@/lib/petit-buveur/server-adapter'
 import { withAmbiance } from '@/app/[locale]/games/petit-buveur/ambiance'
 import type { PetitBuveurT } from '@/app/[locale]/games/petit-buveur/case-config'
 import { onlineRollCue } from '../petit-buveur-cues'
+import type { PawnLook } from '@/lib/pawns/look'
 import { onlineScreenModel, type OnlineSequence, type PbTexts } from './online-view'
 
 const base = createTranslator({ locale: 'fr', messages: fr, namespace: 'games.petit-buveur' }) as unknown as PetitBuveurT
@@ -122,10 +123,18 @@ describe('onlineScreenModel — rien avant le téléphone', () => {
     expect(model.soft).toBe(true)
   })
 
-  it('icône des joueurs comme sur les téléphones : celle du compte', () => {
+  it('pions comme sur les téléphones : celui du compte, sinon le pion de base, le même malgré les ids aliasés', () => {
     const { s } = playUntil((x) => x.turnCount >= 2)
-    const members = [{ userId: 'u2', displayName: 'Jean-Baptiste', isHost: false, isReady: true, preferences: { icon: '🦊' }, level: 0, role: 'user' }] as never
-    const model = onlineScreenModel(toClientView(s), members, texts, { diceActive: false, diceRolling: false, spectacleActive: false, board: settledBoard(s) }, null)
-    expect(model.players.find((p) => p.id === 'u2')?.icon).toBe('🦊')
+    const look: PawnLook = { shape: 'cavalier', finish: 'rouge', hat: 'beret', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
+    const member = { userId: 'u2', displayName: 'Jean-Baptiste', isHost: false, isReady: true, preferences: { icon: '🦊', pawn: look }, level: 0, role: 'user' }
+    const seq = { diceActive: false, diceRolling: false, spectacleActive: false, board: settledBoard(s) }
+    const view = toClientView(s)
+    const phone = onlineScreenModel(view, [member] as never, texts, seq, null)
+    expect(phone.players.find((p) => p.id === 'u2')?.look).toEqual(look)
+    // La TV ne reçoit que des alias des ids de compte (tv-payload.ts).
+    const alias = (id: string) => `p-${id}`
+    const tvView = { ...view, players: view.players.map((p) => ({ ...p, id: alias(p.id) })) }
+    const tv = onlineScreenModel(tvView, [{ ...member, userId: alias('u2') }] as never, texts, seq, null)
+    expect(tv.players.map((p) => p.look)).toEqual(phone.players.map((p) => p.look))
   })
 })

@@ -18,8 +18,7 @@ import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
-import { PLAYER_ICONS } from '@/lib/players'
-import { botAvatarFromName, botTickDelayMs } from '@/lib/online/bot-personas'
+import { botTickDelayMs } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import { useAfkTick, useBotReferee } from '@/hooks/useBotReferee'
 import { useGameAction } from '@/hooks/useGameAction'
@@ -52,6 +51,9 @@ import { useGameSounds } from '@/hooks/useGameSounds'
 import { CaseRevealCard } from '@/components/petit-buveur/CaseRevealCard'
 import { CaseToken } from '@/components/petit-buveur/CaseToken'
 import { PbPawn, pbPawnColumns, pbPawnSize } from '@/components/petit-buveur/PbPawn'
+import { useOnlineTablePawns } from '@/hooks/useTablePawns'
+import { PawnFxLayer, PawnTrails, WinPawn } from '@/components/game/PawnFxLayer'
+import { tablePawnOf } from '@/lib/table-pawns'
 import { PbDifficultyIcon, PbEffectIcon, PB_EFFECT_STYLE, type PbEffectKind } from '@/components/petit-buveur/effects'
 import { PbDialogClose, allowEscapeClose } from '@/components/petit-buveur/PbDialogClose'
 import { getCaseMeta } from '@/lib/petit-buveur/case-families'
@@ -60,7 +62,6 @@ import { GameTutorialModal, TutorialReopenButton, useGameTutorial } from './Game
 import { OnlinePlayerName, RankCrest, useMemberCosmetics } from './OnlinePlayerTag'
 import { XpGainBanner } from './XpGainBanner'
 import { OnlineEndScreen } from './OnlineEndScreen'
-import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import type { LastOutcome, LastOutcomeChange } from '@/lib/petit-buveur/engine'
 import '@/styles/petit-buveur-board.css'
 
@@ -101,11 +102,6 @@ function parseView(json: string | null | undefined): EngineView | null {
   } catch {
     return null
   }
-}
-
-/** Icône emoji stable par joueur (dérivée de sa position dans la liste, identique pour tous les clients). */
-function iconFor(index: number): string {
-  return PLAYER_ICONS[index % PLAYER_ICONS.length]
 }
 
 type EffectChip = {
@@ -149,6 +145,7 @@ export function PetitBuveurOnline() {
   const reducedMotion = useReducedMotion()
   const [diceOverlay, setDiceOverlay] = useState<DiceOverlayState | null>(null)
   const diceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const boardRef = useRef<HTMLDivElement | null>(null)
   /** « Toucher pour passer » : écourte le maintien du résultat. */
   const diceSkipRef = useRef<(() => void) | null>(null)
   // Dernier dé arrivé par SSE/polling — secours si la réponse HTTP du roll se perd.
@@ -231,6 +228,7 @@ export function PetitBuveurOnline() {
     [view, board.effectPending]
   )
   const drinkDeltas = useDrinkDeltas(drinksById)
+  const tablePawns = useOnlineTablePawns(view?.players ?? [], room?.members ?? [])
 
   // Mémorise le dé de la vue courante (voir rollFallbackRef dans handleRoll).
   useEffect(() => {
@@ -298,16 +296,6 @@ export function PetitBuveurOnline() {
     ? room.settings.difficulty
     : 'normal'
 
-  // Icône personnalisée du compte si définie, sinon icône stable dérivée de
-  // l'index. Les bots portent le portrait de leur persona (🤖 pour les convertis).
-  const iconOf = (id: string) => {
-    const player = view.players.find((p) => p.id === id)
-    if (player?.isBot) return botAvatarFromName(player.name)
-    return (
-      room.members.find((m) => m.userId === id)?.preferences?.icon ??
-      iconFor(Math.max(0, view.players.findIndex((p) => p.id === id)))
-    )
-  }
   // Positions AFFICHÉES (le pion avance case par case, l'état réel a déjà sauté).
   const shownPosOf = (id: string) => shownPositions[id] ?? view.players.find((p) => p.id === id)?.position ?? 0
   const leaderPos = Math.max(...view.players.map((p) => shownPosOf(p.id)))
@@ -389,16 +377,15 @@ export function PetitBuveurOnline() {
       </span>
     )
   /** Rang du joueur dans la table : couleur de son pion, la même que sur la TV. */
-  const pawnOf = (id: string, size: number, active = false, children?: ReactNode) => (
-    <PbPawn
-      icon={<PlayerAvatarGlyph value={iconOf(id)} />}
-      colorIndex={Math.max(0, view.players.findIndex((p) => p.id === id))}
-      size={size}
-      active={active}
-    >
-      {children}
-    </PbPawn>
-  )
+  const pawnOf = (id: string, size: number, active = false, children?: ReactNode, standing = false) => {
+    const index = Math.max(0, view.players.findIndex((p) => p.id === id))
+    const { look, initial } = tablePawnOf(tablePawns, id, view.players[index]?.name ?? '')
+    return (
+      <PbPawn look={look} initial={initial} colorIndex={index} size={size} active={active} standing={standing}>
+        {children}
+      </PbPawn>
+    )
+  }
 
   const sendAction = async (
     action: 'roll' | 'resolve',
@@ -419,7 +406,7 @@ export function PetitBuveurOnline() {
     setRolling(true)
     rollFallbackRef.current = null
     const rollStartedAt = Date.now()
-    const meIcon = <PlayerAvatarGlyph value={iconOf(user.id)} />
+    const meIcon = pawnOf(user.id, 17)
     const meName = view.players.find((p) => p.id === user.id)?.name ?? ''
     setDiceOverlay({ phase: 'rolling', playerName: meName, playerIcon: meIcon })
 
@@ -610,7 +597,7 @@ export function PetitBuveurOnline() {
   const portal = (node: ReactNode) => (typeof document === 'undefined' ? node : createPortal(node, document.body))
 
   return (
-    <>
+    <PawnFxLayer>
       {/* Spectacle des tirages (roue, pièce, dé de la honte) — visible par tous */}
       {portal(
       <>
@@ -654,7 +641,7 @@ export function PetitBuveurOnline() {
       />
       <TurnOverlay
         activeKey={finished || !boardSettled ? null : active?.id ?? null}
-        icon={active ? <PlayerAvatarGlyph value={iconOf(active.id)} /> : null}
+        icon={active ? pawnOf(active.id, 44) : null}
         name={active?.name ?? ''}
         isSelf={isMyTurn}
         labelOf={`${tGame('turnOf')} ${active?.name ?? ''}`}
@@ -698,7 +685,7 @@ export function PetitBuveurOnline() {
           <TurnBanner
             mine={bannerMine}
             name={bannerPlayer.name}
-            avatar={pawnOf(bannerPlayer.id, 30)}
+            avatar={pawnOf(bannerPlayer.id, 26)}
             hint={bannerHint}
           />
         )}
@@ -742,7 +729,15 @@ export function PetitBuveurOnline() {
         )}
 
         {/* Plateau EN TÊTE, comme en local : le pion qui marche reste sous les yeux. */}
-        <div className="pb-board">
+        <div ref={boardRef} className="pb-board">
+          <PawnTrails
+            root={boardRef}
+            pawns={view.players.map((p) => ({
+              id: p.id,
+              position: shownPosOf(p.id),
+              trail: tablePawnOf(tablePawns, p.id, p.name).look.trail,
+            }))}
+          />
           <div className="pb-board-grid grid grid-cols-6 gap-1.5 sm:gap-2.5">
             {Array.from({ length: BOARD_SIZE }).map((_, index) => {
               const onCase = view.players.filter((p) => shownPosOf(p.id) === index)
@@ -795,6 +790,7 @@ export function PetitBuveurOnline() {
                         return (
                           <motion.span
                             key={p.id}
+                            data-pawn-id={p.id}
                             layoutId={`token-${p.id}`}
                             transition={{ type: 'spring', stiffness: 380, damping: 28 }}
                             title={p.name}
@@ -808,7 +804,8 @@ export function PetitBuveurOnline() {
                               p.id,
                               pbPawnSize(onCase.length),
                               isPlayerActive,
-                              <FloatingDrinkBadge placement="above" deltas={drinkDeltas.filter((d) => d.playerId === p.id)} />
+                              <FloatingDrinkBadge placement="above" deltas={drinkDeltas.filter((d) => d.playerId === p.id)} />,
+                              true
                             )}
                           </motion.span>
                         )
@@ -1096,7 +1093,9 @@ export function PetitBuveurOnline() {
                           <div className="flex min-w-0 items-center gap-2">
                             {rankBadge(index)}
                             <RankCrest role={cosmetics.get(p.id)?.role} />
-                            {pawnOf(p.id, 22)}
+                            <WinPawn win={p.id === winner?.id ? tablePawnOf(tablePawns, p.id, p.name).look.win : null} soft={ambiance === 'soft'}>
+                              {pawnOf(p.id, 22)}
+                            </WinPawn>
                             <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="truncate text-sm font-semibold text-cream" />
                           </div>
                           <div className="flex shrink-0 gap-3 text-xs text-cream/80">
@@ -1511,6 +1510,6 @@ export function PetitBuveurOnline() {
           {tutorial.open && <GameTutorialModal gameId="petit-buveur" onClose={tutorial.close} />}
         </AnimatePresence>
       )}
-    </>
+    </PawnFxLayer>
   )
 }

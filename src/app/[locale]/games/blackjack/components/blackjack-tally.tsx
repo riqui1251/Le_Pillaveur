@@ -12,6 +12,16 @@ export function bjNetPoints(tally: BjTallyData | undefined): number {
 }
 
 /**
+ * Gagnants de la partie, dont le pion fête la victoire au bilan : le meilleur
+ * solde face à la banque (gagné moins perdu), ex æquo compris. Personne si
+ * aucun solde n'est positif : la banque a gagné.
+ */
+export function bjWinnerIds(rows: readonly { id: string; tally: BjTallyData | undefined }[]): string[] {
+  const best = Math.max(0, ...rows.map((r) => bjNetPoints(r.tally)))
+  return best > 0 ? rows.filter((r) => bjNetPoints(r.tally) === best).map((r) => r.id) : []
+}
+
+/**
  * Bilan de fin, local comme en ligne. Avec alcool : du plus arrosé au plus
  * sobre. Sans alcool : classement aux points, le meilleur solde en tête.
  */
@@ -35,7 +45,7 @@ export function BjTally({
           const net = bjNetPoints(row.tally)
           return (
             <li key={row.id} className="flex items-center gap-3 rounded-xl border border-gold/20 bg-black/20 px-3 py-2.5">
-              {row.avatar && <span className="shrink-0 text-xl leading-none">{row.avatar}</span>}
+              {row.avatar && <span className="flex shrink-0 items-center text-xl leading-none">{row.avatar}</span>}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-base font-semibold text-cream">{row.name}</p>
                 <p className="text-xs text-cream/70">

@@ -165,6 +165,10 @@
         "title": "Logros",
         "subtitle": "Trofeos desbloqueados"
       },
+      "pion": {
+        "title": "Mi ficha",
+        "subtitle": "Tu ficha en los tableros"
+      },
       "stats": {
         "title": "Estadísticas",
         "subtitle": "Historial"
@@ -8335,6 +8339,9 @@
       "loading": "Cargando…",
       "effects": "Efectos de nombre",
       "frames": "Marcos de icono",
+      "pawns": "Fichas",
+      "pawnVip": "Colección VIP de fichas",
+      "pawnVipHint": "Diamante, Tragaperras, Terciopelo, Holográfico, Plumas, Máscara veneciana, Cojín, Purpurina dorada, Champán",
       "levelRequired": "Nv. {level}",
       "stateGranted": "regalado",
       "stateUnlocked": "desbloqueado",
@@ -9648,6 +9655,482 @@
       "error": "Voto no enviado: comprobad la conexión y volved a intentarlo.",
       "tooMany": "Demasiados votos seguidos: volved a intentarlo en un momento.",
       "note": "Vuestro voto nos ayuda a mejorar el Modo Fiesta."
+    }
+  },
+  "pawns": {
+    "title": "Mi ficha",
+    "back": "Volver",
+    "loading": "Cargando la ficha…",
+    "subtitle": {
+      "account": "Cuenta de nivel {level} · {unlocked} de {total} piezas",
+      "local": "{name}, jugador local · {unlocked} de {total} piezas"
+    },
+    "chip": {
+      "local": "Local",
+      "fondateur": "Fundador",
+      "vip": "VIP",
+      "level": "Nv. {level}"
+    },
+    "stage": {
+      "label": "Vista previa de tu ficha: {name}",
+      "win": "Victoria",
+      "trail": "Estela",
+      "tryTag": "Prueba",
+      "noTrail": "Ninguna estela equipada: la ficha avanza sin dejar nada tras de sí."
+    },
+    "banner": {
+      "maison": "La Casa siempre gana",
+      "champagne": "¡Champán!",
+      "champagneSoft": "¡Burbujas!"
+    },
+    "inGame": {
+      "label": "Vista en partida",
+      "one": "En una casilla",
+      "four": "Cuatro en una casilla",
+      "table": "En la mesa",
+      "you": "Tú"
+    },
+    "tabsLabel": "Ranuras",
+    "tabCount": "{unlocked} de {total} desbloqueadas",
+    "slots": {
+      "shape": {
+        "label": "Silueta",
+        "hint": "La forma de la ficha. Las seis primeras son gratis; aun así puedes probar una silueta bloqueada."
+      },
+      "finish": {
+        "label": "Acabado",
+        "hint": "Color y material. Ocho lacas gratis, luego los materiales nobles."
+      },
+      "hat": {
+        "label": "Tocado",
+        "hint": "Lo que lleva en la cabeza."
+      },
+      "acc": {
+        "label": "Accesorio",
+        "hint": "Gafas, pajarita, bigote, medalla…"
+      },
+      "base": {
+        "label": "Base",
+        "hint": "Sobre lo que se apoya. El aro del asiento va alrededor."
+      },
+      "trail": {
+        "label": "Estela",
+        "hint": "Lo que deja tras de sí al avanzar."
+      },
+      "win": {
+        "label": "Victoria",
+        "hint": "Su celebración al ganar una ronda."
+      }
+    },
+    "rarity": {
+      "commun": "Común",
+      "rare": "Raro",
+      "epique": "Épico",
+      "legendaire": "Legendario",
+      "vip": "Sala VIP",
+      "staff": "Staff",
+      "maison": "La Casa"
+    },
+    "req": {
+      "free": "Gratis",
+      "level": "Nv. {level}",
+      "vip": "VIP",
+      "moderator": "Mod +",
+      "admin": "Admin +",
+      "superadmin": "Super admin",
+      "fondateur": "Fundador"
+    },
+    "source": {
+      "free": "Pieza básica, jugadores locales incluidos",
+      "level": "Nivel {level} de la cuenta ({xp, number} XP)",
+      "vip": "Sala VIP, regalada por un fundador",
+      "maison": "La Casa, solo fundadores",
+      "staff": "Staff, rango {role} y superiores"
+    },
+    "lock": {
+      "local": "Hace falta una cuenta en línea: un jugador local lleva las piezas básicas.",
+      "level": "Se desbloquea en el nivel {level}: faltan {xp, number} XP, unas {wins, plural, one {# victoria} other {# victorias}}.",
+      "vip": "Sala VIP: la regala a mano un fundador.",
+      "fondateur": "Reservado a los fundadores.",
+      "staff": "Reservado al rango {role} y superiores."
+    },
+    "roles": {
+      "moderator": "Moderador",
+      "admin": "Admin",
+      "superadmin": "Super admin",
+      "fondateur": "Fundador"
+    },
+    "item": {
+      "unlocked": "{name}, {rarity}",
+      "locked": "{name}, {rarity}, bloqueado: {req}",
+      "lockedBadge": "Bloqueado"
+    },
+    "tryOn": {
+      "text": "Probando <b>{name}</b>. {lock}",
+      "stop": "Quitar la prueba"
+    },
+    "actions": {
+      "cancel": "Cancelar",
+      "save": "Guardar mi ficha",
+      "saving": "Guardando…"
+    },
+    "toast": {
+      "saved": "Ficha guardada.",
+      "savedLocal": "Ficha de {name} guardada.",
+      "savedTryOn": "Ficha guardada, sin la pieza que probaste.",
+      "cancelled": "Vuelves a la última ficha guardada.",
+      "error": "No se pudo guardar la ficha. Inténtalo de nuevo en un momento.",
+      "close": "Cerrar"
+    },
+    "local": {
+      "pickTitle": "¿Qué jugador?",
+      "pickHint": "Elige el jugador local cuya ficha quieres cambiar. Conserva las piezas básicas.",
+      "none": "Todavía no hay jugadores locales en este dispositivo.",
+      "addPlayers": "Añadir jugadores",
+      "notFound": "Este jugador ya no existe en este dispositivo.",
+      "otherPlayer": "Cambiar de jugador",
+      "loginTitle": "Todas las piezas con una cuenta",
+      "loginHint": "Las siluetas, acabados y victorias de nivel se desbloquean jugando en línea.",
+      "loginCta": "Iniciar sesión"
+    },
+    "entry": {
+      "account": "Mi ficha",
+      "accountHint": "Tu ficha en los tableros",
+      "player": "Ficha",
+      "playerHint": "Su ficha en los tableros (Petit Buveur, Black Jack, PMU)"
+    },
+    "pieces": {
+      "shape": {
+        "pion": {
+          "name": "Ficha clásica",
+          "desc": "La ficha de los juegos de mesa."
+        },
+        "bouchon": {
+          "name": "Corcho",
+          "desc": "El corcho de final de fiesta."
+        },
+        "de": {
+          "name": "Dado",
+          "desc": "Un dado de seis caras que avanza solo."
+        },
+        "jeton": {
+          "name": "Fichas de casino",
+          "desc": "Las fichas de la mesa de juego."
+        },
+        "shooter": {
+          "name": "Chupito",
+          "desc": "El vasito de las rondas."
+        },
+        "boule": {
+          "name": "Bola",
+          "desc": "Billar o petanca: una bola bien redonda."
+        },
+        "chope": {
+          "name": "Jarra",
+          "desc": "La jarra de cerveza, con espuma incluida."
+        },
+        "bouteille": {
+          "name": "Botella",
+          "desc": "La botella del mostrador. El acabado tiñe el cristal."
+        },
+        "cavalier": {
+          "name": "Caballo",
+          "desc": "El caballo del PMU: cabeza de tela, crin de lana y brida, sobre su palo a rayas."
+        },
+        "loup": {
+          "name": "Lobo",
+          "desc": "Para los fieles del Hombre Lobo."
+        },
+        "cocktail": {
+          "name": "Cóctel",
+          "desc": "La copa de las noches elegantes. El acabado tiñe la bebida."
+        },
+        "quille": {
+          "name": "Bolo",
+          "desc": "El bolo de la bolera del barrio."
+        },
+        "tonneau": {
+          "name": "Barril",
+          "desc": "El barril de la bodega. El acabado tiñe las duelas."
+        },
+        "valet": {
+          "name": "Jota de tréboles",
+          "desc": "La primera figura de la corte."
+        },
+        "dame": {
+          "name": "Reina de diamantes",
+          "desc": "La reina de la corte."
+        },
+        "roi": {
+          "name": "Rey de corazones",
+          "desc": "El rey de la corte."
+        },
+        "alien": {
+          "name": "Alien",
+          "desc": "Llegó con la serie de iconos Aliens."
+        },
+        "joker": {
+          "name": "Comodín",
+          "desc": "El bufón de la corte, para jugadores curtidos."
+        },
+        "diamant": {
+          "name": "Diamante",
+          "desc": "Tallado para atrapar la luz."
+        },
+        "machine": {
+          "name": "Tragaperras",
+          "desc": "La tragaperras del salón privado."
+        },
+        "dealer": {
+          "name": "Placa de Staff",
+          "desc": "La placa de quienes llevan la mesa."
+        },
+        "as": {
+          "name": "As de picas",
+          "desc": "La carta más alta, reservada a la Casa."
+        }
+      },
+      "finish": {
+        "ivoire": {
+          "name": "Marfil"
+        },
+        "encre": {
+          "name": "Tinta"
+        },
+        "rouge": {
+          "name": "Rojo diamante"
+        },
+        "bleu": {
+          "name": "Azul casino"
+        },
+        "vert": {
+          "name": "Verde billar"
+        },
+        "ambre": {
+          "name": "Ámbar"
+        },
+        "rose": {
+          "name": "Rosa chicle"
+        },
+        "violet": {
+          "name": "Violeta"
+        },
+        "bois": {
+          "name": "Madera barnizada",
+          "desc": "Nogal barnizado, con su veta."
+        },
+        "argent": {
+          "name": "Plata",
+          "desc": "Metal pulido."
+        },
+        "cuivre": {
+          "name": "Cobre",
+          "desc": "El cobre de los viejos mostradores."
+        },
+        "nacre": {
+          "name": "Nácar",
+          "desc": "Reflejos rosas y azules según el ángulo."
+        },
+        "neon": {
+          "name": "Neón",
+          "desc": "Ilumina la casilla donde se posa."
+        },
+        "verre": {
+          "name": "Cristal ahumado",
+          "desc": "Transparente: se ve el tablero a través."
+        },
+        "marbre": {
+          "name": "Mármol",
+          "desc": "Mármol blanco veteado."
+        },
+        "or": {
+          "name": "Oro macizo",
+          "desc": "El último escalón de la progresión."
+        },
+        "velours": {
+          "name": "Terciopelo burdeos",
+          "desc": "Mate y profundo, como un sillón de salón privado."
+        },
+        "holo": {
+          "name": "Holográfico",
+          "desc": "Cambia de color al moverse."
+        },
+        "feutre": {
+          "name": "Fieltro de mesa",
+          "desc": "Cortado del tapete de juego."
+        },
+        "maison": {
+          "name": "Oro de la Casa",
+          "desc": "Oro grabado con los cuatro palos."
+        }
+      },
+      "hat": {
+        "none": {
+          "name": "Ninguna"
+        },
+        "pointu": {
+          "name": "Gorro de fiesta",
+          "desc": "El gorrito de los cumpleaños."
+        },
+        "beret": {
+          "name": "Boina"
+        },
+        "galette": {
+          "name": "Corona de rey",
+          "desc": "La del roscón, de papel dorado."
+        },
+        "sombrero": {
+          "name": "Sombrero"
+        },
+        "cornes": {
+          "name": "Cuernos de diablillo"
+        },
+        "aureole": {
+          "name": "Aureola",
+          "desc": "Gira despacio sobre la ficha."
+        },
+        "couronne": {
+          "name": "Corona de oro"
+        },
+        "plumes": {
+          "name": "Plumas de cabaret"
+        },
+        "visiere": {
+          "name": "Visera de crupier",
+          "desc": "La visera verde de las mesas de juego."
+        },
+        "melon": {
+          "name": "Bombín",
+          "desc": "El del jefe de sala."
+        },
+        "hautforme": {
+          "name": "Chistera",
+          "desc": "Un as de picas colado en la cinta."
+        }
+      },
+      "acc": {
+        "none": {
+          "name": "Ninguno"
+        },
+        "noeud": {
+          "name": "Pajarita"
+        },
+        "lunettes": {
+          "name": "Gafas redondas"
+        },
+        "moustache": {
+          "name": "Bigote"
+        },
+        "soleil": {
+          "name": "Gafas de sol"
+        },
+        "lei": {
+          "name": "Collar de flores"
+        },
+        "coeur": {
+          "name": "Gafas de corazón"
+        },
+        "medaille": {
+          "name": "Medalla",
+          "desc": "Cinta tricolor, prendida por delante."
+        },
+        "masque": {
+          "name": "Máscara veneciana"
+        },
+        "videur": {
+          "name": "Gafas de portero",
+          "desc": "Cristales negros y pinganillo."
+        },
+        "monocle": {
+          "name": "Monóculo",
+          "desc": "Con montura de oro y su cadena."
+        }
+      },
+      "base": {
+        "bois": {
+          "name": "Base de madera"
+        },
+        "sousbock": {
+          "name": "Posavasos",
+          "desc": "El posavasos de la casa, con los colores del sitio."
+        },
+        "jeton": {
+          "name": "Ficha de casino"
+        },
+        "plateau": {
+          "name": "Bandeja de servicio"
+        },
+        "marbre": {
+          "name": "Base de mármol"
+        },
+        "certifie": {
+          "name": "Base certificada",
+          "desc": "Graba tu número de victorias por delante."
+        },
+        "coussin": {
+          "name": "Cojín de terciopelo"
+        },
+        "staff": {
+          "name": "Placa de Staff"
+        },
+        "numerote": {
+          "name": "Base numerada",
+          "desc": "N.º 001, N.º 002… un ejemplar por fundador."
+        }
+      },
+      "trail": {
+        "none": {
+          "name": "Ninguna"
+        },
+        "bulles": {
+          "name": "Burbujas"
+        },
+        "mousse": {
+          "name": "Espuma"
+        },
+        "confettis": {
+          "name": "Confeti"
+        },
+        "etincelles": {
+          "name": "Chispas"
+        },
+        "cartes": {
+          "name": "Cartas voladoras"
+        },
+        "paillettes": {
+          "name": "Purpurina dorada"
+        },
+        "jetons": {
+          "name": "Lluvia de fichas"
+        }
+      },
+      "win": {
+        "saut": {
+          "name": "Saltito"
+        },
+        "toupie": {
+          "name": "Peonza"
+        },
+        "culsec": {
+          "name": "Hasta el fondo",
+          "desc": "Se echa hacia atrás, como si apurara su copa."
+        },
+        "feu": {
+          "name": "Fuegos artificiales"
+        },
+        "pluie": {
+          "name": "Lluvia de cartas"
+        },
+        "champagne": {
+          "name": "¡Champán!",
+          "nameSoft": "¡Burbujas!",
+          "desc": "Salta el corcho, la espuma le sigue."
+        },
+        "maison": {
+          "name": "La Casa siempre gana",
+          "desc": "Lluvia de fichas de oro y pancarta."
+        }
+      }
     }
   }
 }

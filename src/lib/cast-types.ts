@@ -1,4 +1,5 @@
 import type { SpecialPinType } from '@/lib/plinko-pins'
+import type { PawnLook } from '@/lib/pawns/look'
 
 /**
  * Formats d'affichage poussés par un jeu LOCAL vers une TV (cast). Contiennent
@@ -91,6 +92,8 @@ export type PmuCastState = {
     colorTo: string
     /** Noms des parieurs sur ce cheval. */
     players: string[]
+    /** Ids des parieurs (`seats`), alignés sur `players`. */
+    riderIds?: string[]
     /** Position 0..finish (instantané ; positions live via les trames pendant la course). */
     position: number
     /** Mode paris : mise de chaque parieur, alignée sur `players`. */
@@ -105,7 +108,13 @@ export type PmuCastState = {
   /** Mode libre : gorgées à distribuer, poussées quand le téléphone les affiche. */
   distSips?: number | null
   /** Mode paris : gains des parieurs gagnants ; `target` = cible choisie sur le téléphone (null tant qu'aucune). */
-  payouts?: { name: string; sips: number; target: string | null }[]
+  payouts?: { name: string; sips: number; target: string | null; id?: string; targetId?: string | null }[]
+  /**
+   * Joueurs de la table, dans l'ordre du téléphone : leur rang donne la couleur
+   * de l'anneau, `pawn` le pion choisi (pièces gratuites). La TV en tire les
+   * mêmes pions que le téléphone. Absent sur un ancien téléphone : pas de pion.
+   */
+  seats?: { id: string; pawn?: PawnLook }[]
   /** Mode paris, fin : aucun joueur ne peut recevoir de gorgées (tous sur le cheval gagnant). */
   noTargets?: boolean
 }
@@ -135,8 +144,12 @@ export type PmuCastFrame = {
  */
 export type PetitBuveurCastState = {
   castKind: 'petit-buveur'
-  /** `icon` : celle du téléphone (emoji ou identifiant d'icône), sinon l'initiale. */
-  players: { id: string; name: string; position: number; drinks: number; icon?: string }[]
+  /**
+   * `icon` : celle du téléphone (emoji ou identifiant d'icône), sinon l'initiale.
+   * `pawn` : pion choisi par le joueur (pièces gratuites) ; absent, la TV lui
+   * donne le même pion de base que le téléphone (tiré des ids de la table).
+   */
+  players: { id: string; name: string; position: number; drinks: number; icon?: string; pawn?: PawnLook }[]
   currentPlayer: number
   phase: 'playing' | 'finished'
   winner: string | null

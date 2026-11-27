@@ -12,7 +12,6 @@ import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCa
 import { GameIconById } from '@/components/hub/GameIconById'
 import { Button } from '@/components/ui/button'
 import { PlayerName } from '@/components/ui/PlayerName'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
 import { useSoireeCap } from '@/components/soiree/useSoiree'
 import { isSameLocalTable, useResumableLocalGame } from '@/lib/game-session'
 import {
@@ -27,10 +26,12 @@ import {
   type BjState,
 } from '@/lib/blackjack/engine'
 import { BjStakePicker, useBjUnits } from './blackjack-ui'
-import { BjResultsList, BjTable } from './blackjack-table'
+import { BjResultsList, BjSeatPawn, BjTable } from './blackjack-table'
+import { useLocalTablePawns } from '@/hooks/useTablePawns'
+import { tablePawnOf } from '@/lib/table-pawns'
 import { BjLandscapeButton, BjLandscapeHint, BjLandscapeShell, useLandscapeSwitch, usePhoneLandscape } from './landscape'
-import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
-import { BjTally } from './blackjack-tally'
+import { BjTally, bjWinnerIds } from './blackjack-tally'
+import { PawnFxLayer, WinPawn } from '@/components/game/PawnFxLayer'
 
 type GameProps = {
   players: Player[]
@@ -69,6 +70,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
   const landscape = usePhoneLandscape()
   const units = useBjUnits()
   const switcher = useLandscapeSwitch()
+  const tablePawns = useLocalTablePawns(players)
 
   // Tant qu'une reprise est proposée, on ne distribue rien.
   useEffect(() => {
@@ -171,40 +173,50 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
   if (session.pending) return <ResumeGamePrompt onResume={resume} onDiscard={session.discard} />
   if (!state) return null
 
-  const byId = new Map(players.map((p) => [p.id, p]))
+  // Couleur de l'anneau : rang de la place à la table.
+  const seatOf = (id: string) => Math.max(0, state.players.findIndex((p) => p.id === id))
+  const pawnOf = (id: string, name: string, height: number) => (
+    <BjSeatPawn pawn={tablePawnOf(tablePawns, id, name)} seat={seatOf(id)} height={height} />
+  )
 
   if (ended) {
+    const winners = bjWinnerIds(players.map((p) => ({ id: p.id, tally: state.totals[p.id] })))
     return (
-      <GameShell title={t('title')} onBack={quit} maxWidth={576} contentClassName="gap-4">
-        <div className="flex flex-col items-center gap-2 pt-2 text-center">
-          <GameIconById id="blackjack" surface="felt" className="h-12 w-12" />
-          <h2 className="font-display text-3xl font-bold text-gold">{t('finishedTitle')}</h2>
-          <p className="text-sm text-cream/80">{t('roundsPlayed', { count: state.phase === 'results' ? state.round : state.round - 1 })}</p>
-        </div>
-        <BjTally
-          rows={players.map((p) => ({
-            id: p.id,
-            name: <PlayerName player={p} />,
-            avatar: <PlayerIcon player={p} size="md" className="h-10 w-10 text-xl" />,
-            tally: state.totals[p.id],
-          }))}
-        />
-        <EndActionDock voiceGutter={false} feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="blackjack" />}>
-          <Button variant="primary" size="gameLg" className="w-full" onClick={replay}>
-            <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
-            {tCommon('replay')}
-          </Button>
-          <Button variant="quiet" size="game" className="w-full" onClick={quit}>
-            {tCommon('quit')}
-          </Button>
-        </EndActionDock>
-      </GameShell>
+      <PawnFxLayer>
+        <GameShell title={t('title')} onBack={quit} maxWidth={576} contentClassName="gap-4">
+          <div className="flex flex-col items-center gap-2 pt-2 text-center">
+            <GameIconById id="blackjack" surface="felt" className="h-12 w-12" />
+            <h2 className="font-display text-3xl font-bold text-gold">{t('finishedTitle')}</h2>
+            <p className="text-sm text-cream/80">{t('roundsPlayed', { count: state.phase === 'results' ? state.round : state.round - 1 })}</p>
+          </div>
+          <BjTally
+            rows={players.map((p) => ({
+              id: p.id,
+              name: <PlayerName player={p} />,
+              avatar: (
+                <WinPawn win={winners.includes(p.id) ? tablePawnOf(tablePawns, p.id, p.name).look.win : null} soft={units.soft}>
+                  {pawnOf(p.id, p.name, 36)}
+                </WinPawn>
+              ),
+              tally: state.totals[p.id],
+            }))}
+          />
+          <EndActionDock voiceGutter={false} feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="blackjack" />}>
+            <Button variant="primary" size="gameLg" className="w-full" onClick={replay}>
+              <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
+              {tCommon('replay')}
+            </Button>
+            <Button variant="quiet" size="game" className="w-full" onClick={quit}>
+              {tCommon('quit')}
+            </Button>
+          </EndActionDock>
+        </GameShell>
+      </PawnFxLayer>
     )
   }
 
   const current = currentBjHand(state)
   const bettor = state.phase === 'betting' ? state.players.find((p) => p.stake === null) : undefined
-  const bettorPlayer = bettor ? byId.get(bettor.id) : undefined
 
   // Morceaux communs aux deux mises en page (portrait sous le pouce, paysage en colonne).
   const prompt = current
@@ -280,7 +292,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
       seats={state.players.map((p, i) => ({
         id: p.id,
         name: p.name,
-        avatar: <PlayerAvatarGlyph value={byId.get(p.id)?.preferences.icon ?? '👤'} />,
+        pawn: tablePawnOf(tablePawns, p.id, p.name),
         stake: p.stake,
         hands: p.hands,
         results: p.results,
@@ -307,7 +319,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
             <>
               <span className="block text-gold">{roundLabel}</span>
               <span className="flex items-center justify-center gap-1.5 text-sm text-cream">
-                {bettorPlayer && <PlayerAvatarGlyph value={bettorPlayer.preferences.icon ?? '👤'} />}
+                {bettor && pawnOf(bettor.id, bettor.name, 20)}
                 {prompt}
               </span>
             </>
@@ -340,7 +352,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
               : 'text-center text-sm text-cream/80'
           }
         >
-          {bettorPlayer && <PlayerAvatarGlyph value={bettorPlayer.preferences.icon ?? '👤'} />}
+          {bettor && pawnOf(bettor.id, bettor.name, 26)}
           {prompt}
         </p>
         {moveButtons ?? picker}
@@ -384,7 +396,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
               rows={state.players.map((p) => ({
                 id: p.id,
                 name: p.name,
-                avatar: <PlayerAvatarGlyph value={byId.get(p.id)?.preferences.icon ?? '👤'} />,
+                avatar: pawnOf(p.id, p.name, 22),
                 results: p.results,
               }))}
             />

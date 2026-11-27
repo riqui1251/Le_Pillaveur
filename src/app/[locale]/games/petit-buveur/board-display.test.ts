@@ -97,11 +97,12 @@ describe('diffusion TV d’une partie locale (#24)', () => {
     expect(nextCastCue({ seq: 5 }, { caseType: 'gorgée' }, 3, 2_000).seq).toBe(2_001)
   })
 
-  it('porte les champs ajoutés (icônes, tour, effets, fenêtre, saut) seulement quand ils sont donnés', () => {
+  it('porte les champs ajoutés (icônes, pions, tour, effets, fenêtre, saut) seulement quand ils sont donnés', () => {
+    const pawn = { shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'none', base: 'bois', trail: 'none', win: 'saut' }
     const state = buildLocalCastState({
       players: [
-        { id: 'A', name: 'Alice', position: 3, drinks: 2, icon: '🦊' },
-        { id: 'B', name: 'Bob', position: 0, drinks: 0, icon: null },
+        { id: 'A', name: 'Alice', position: 3, drinks: 2, icon: '🦊', pawn },
+        { id: 'B', name: 'Bob', position: 0, drinks: 0, icon: null, pawn: null },
       ],
       currentPlayer: 1,
       winnerId: null,
@@ -115,7 +116,7 @@ describe('diffusion TV d’une partie locale (#24)', () => {
       snapKey: 3,
     })
     expect(state.players).toEqual([
-      { id: 'A', name: 'Alice', position: 3, drinks: 2, icon: '🦊' },
+      { id: 'A', name: 'Alice', position: 3, drinks: 2, icon: '🦊', pawn },
       { id: 'B', name: 'Bob', position: 0, drinks: 0 },
     ])
     expect(state).toMatchObject({ turnCount: 4, difficulty: 'difficile', stage: { kind: 'target' }, snapKey: 3 })

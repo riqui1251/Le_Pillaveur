@@ -2,6 +2,7 @@ import type { PetitBuveurCastStage, PetitBuveurCastState } from '@/lib/cast-type
 import { castRevealIsCurrent, type TvCastCues } from '../petit-buveur-cues'
 import type { TvPbCard, TvPbChange, TvPbEffect, TvPbEffectKind, TvPbPending, TvPbPlayer, TvPbScreenModel } from './model'
 import type { PbTexts } from './online-view'
+import { localTablePawns, tablePawnOf, type TablePawns } from '@/lib/table-pawns'
 
 /**
  * Écran TV d'une partie LOCALE diffusée, tiré de ce que pousse le téléphone
@@ -13,7 +14,6 @@ const EFFECT_KINDS: readonly TvPbEffectKind[] = ['protection', 'curse', 'chain',
 const BOARD_SIZE = 30
 const MAX_LINES = 8
 const MAX_TEXT = 280
-const MAX_ICON = 32
 
 function cleanText(value: unknown): string | null {
   if (typeof value !== 'string') return null
@@ -205,6 +205,14 @@ export function castPending(state: PetitBuveurCastState, cues: TvCastCues, texts
   return null
 }
 
+/**
+ * Pions de la table diffusée, comme sur le téléphone : mêmes ids, pion choisi
+ * revalidé ici (pièces gratuites d'un joueur local, rien d'autre).
+ */
+export function castTablePawns(state: Pick<PetitBuveurCastState, 'players'>): TablePawns {
+  return localTablePawns(state.players.map((p) => ({ id: p.id, preferences: { pawn: p.pawn } })))
+}
+
 /** Où en est la mise en scène à la TV, au moment du rendu. */
 export type CastSequence = {
   /** Cases affichées : les pions marchent, le payload a déjà sauté. */
@@ -216,10 +224,6 @@ export type CastSequence = {
   held: CastHeld
 }
 
-function cleanIcon(value: unknown): string | null {
-  return typeof value === 'string' && value.trim() && value.length <= MAX_ICON ? value : null
-}
-
 /**
  * Modèle de l'écran : la fenêtre en attente ou la carte n'apparaissent qu'une
  * fois le pion posé à la TV ; gorgées, effets et tour restent ceux d'avant
@@ -229,14 +233,16 @@ export function castScreenModel(
   state: PetitBuveurCastState,
   cues: TvCastCues,
   texts: PbTexts,
-  seq: CastSequence
+  seq: CastSequence,
+  /** Pions de la table, mémorisés par l'appelant ; sinon calculés ici. */
+  pawns: TablePawns = castTablePawns(state)
 ): TvPbScreenModel {
   const finished = Boolean(state.winner) || state.phase === 'finished'
   const players: TvPbPlayer[] = state.players.map((p, index) => ({
     id: p.id,
     name: p.name,
     index,
-    icon: cleanIcon(p.icon),
+    ...tablePawnOf(pawns, p.id, p.name),
     position: seq.positions[p.id] ?? p.position,
     drinks: seq.held.drinks[p.id] ?? p.drinks,
   }))

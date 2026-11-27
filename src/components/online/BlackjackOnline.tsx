@@ -16,18 +16,19 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { parseBlackjackState, type BlackjackSyncedState } from '@/lib/online-game-state'
 import { canDouble, canSplit } from '@/lib/blackjack/engine'
-import { botAvatarFromName, botTickDelayMs } from '@/lib/online/bot-personas'
+import { botTickDelayMs } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import { useAfkTick, useBotReferee } from '@/hooks/useBotReferee'
 import { useGameAction } from '@/hooks/useGameAction'
 import { GameTutorialModal, TutorialReopenButton, useGameTutorial } from './GameTutorialModal'
 import { OnlinePlayerName, RankCrest, useMemberCosmetics } from './OnlinePlayerTag'
-import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
+import { useOnlineTablePawns } from '@/hooks/useTablePawns'
+import { tablePawnOf } from '@/lib/table-pawns'
 import { GameIconById } from '@/components/hub/GameIconById'
 import { XpGainBanner } from './XpGainBanner'
 import { OnlineEndScreen } from './OnlineEndScreen'
 import { BjStakePicker, useBjUnits } from '@/app/[locale]/games/blackjack/components/blackjack-ui'
-import { BjResultsList, BjTable } from '@/app/[locale]/games/blackjack/components/blackjack-table'
+import { BjResultsList, BjSeatPawn, BjTable } from '@/app/[locale]/games/blackjack/components/blackjack-table'
 import {
   BjLandscapeButton,
   BjLandscapeHint,
@@ -35,7 +36,8 @@ import {
   useLandscapeSwitch,
   usePhoneLandscape,
 } from '@/app/[locale]/games/blackjack/components/landscape'
-import { BjTally } from '@/app/[locale]/games/blackjack/components/blackjack-tally'
+import { BjTally, bjWinnerIds } from '@/app/[locale]/games/blackjack/components/blackjack-tally'
+import { PawnFxLayer, WinPawn } from '@/components/game/PawnFxLayer'
 
 /** Black Jack en ligne : chacun contre le croupier, manches enchaînées. Aucune
  * info propre à un joueur : seule la carte fermée du croupier est cachée, à
@@ -74,6 +76,8 @@ export function BlackjackOnline() {
     () => (inGame ? parseBlackjackState(room?.gameStateJson) : null),
     [inGame, room?.gameStateJson]
   )
+
+  const tablePawns = useOnlineTablePawns(view?.players ?? [], room?.members ?? [])
 
   const turnOwner = view?.phase === 'playing' && view.turn ? view.players[view.turn.player] : undefined
   useBotReferee({
@@ -129,48 +133,58 @@ export function BlackjackOnline() {
     }
   }
 
-  const iconOf = (p: { id: string; name: string; isBot: boolean }) =>
-    p.isBot ? botAvatarFromName(p.name) : room.members.find((m) => m.userId === p.id)?.preferences?.icon ?? '👤'
+  const pawnOf = (p: { id: string; name: string }, height: number) => (
+    <BjSeatPawn
+      pawn={tablePawnOf(tablePawns, p.id, p.name)}
+      seat={Math.max(0, view.players.findIndex((x) => x.id === p.id))}
+      height={height}
+    />
+  )
   const me = view.players.find((p) => p.id === user.id)
   const leftPlayer = view.players.find((p) => !p.isBot && p.leftAt)
 
   if (view.phase === 'finished') {
+    const winners = bjWinnerIds(view.players.map((p) => ({ id: p.id, tally: view.totals[p.id] })))
     return (
-      <OnlineEndScreen
-        rematchVotes={view.rematchVotes ?? []}
-        onRematch={voteRematch}
-        onLeave={leaveRoom}
-        header={
-          <motion.div
-            initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
-            <GameIconById id="blackjack" surface="felt" className="h-12 w-12" />
-            <h2 className="font-display text-3xl font-bold text-gold">{t('finishedTitle')}</h2>
-            <p className="text-sm text-cream/70">{t('roundsPlayed', { count: view.round })}</p>
-          </motion.div>
-        }
-        ranking={
-          <div className="w-full max-w-sm">
-            <BjTally
-              rows={view.players.map((p) => ({
-                id: p.id,
-                name: <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="truncate" />,
-                avatar: (
-                  <span className="flex items-center gap-1">
-                    <RankCrest role={cosmetics.get(p.id)?.role} size="sm" />
-                    <PlayerAvatarGlyph value={iconOf(p)} />
-                  </span>
-                ),
-                tally: view.totals[p.id],
-              }))}
-            />
-          </div>
-        }
-        xp={<XpGainBanner won={false} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
-      />
+      <PawnFxLayer>
+        <OnlineEndScreen
+          rematchVotes={view.rematchVotes ?? []}
+          onRematch={voteRematch}
+          onLeave={leaveRoom}
+          header={
+            <motion.div
+              initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 220, damping: 18 }}
+              className="flex flex-col items-center gap-2 text-center"
+            >
+              <GameIconById id="blackjack" surface="felt" className="h-12 w-12" />
+              <h2 className="font-display text-3xl font-bold text-gold">{t('finishedTitle')}</h2>
+              <p className="text-sm text-cream/70">{t('roundsPlayed', { count: view.round })}</p>
+            </motion.div>
+          }
+          ranking={
+            <div className="w-full max-w-sm">
+              <BjTally
+                rows={view.players.map((p) => ({
+                  id: p.id,
+                  name: <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="truncate" />,
+                  avatar: (
+                    <span className="flex items-center gap-1">
+                      <RankCrest role={cosmetics.get(p.id)?.role} size="sm" />
+                      <WinPawn win={winners.includes(p.id) ? tablePawnOf(tablePawns, p.id, p.name).look.win : null} soft={units.soft}>
+                        {pawnOf(p, 32)}
+                      </WinPawn>
+                    </span>
+                  ),
+                  tally: view.totals[p.id],
+                }))}
+              />
+            </div>
+          }
+          xp={<XpGainBanner won={false} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
+        />
+      </PawnFxLayer>
     )
   }
 
@@ -219,7 +233,7 @@ export function BlackjackOnline() {
       seats={view.players.map((p, i) => ({
         id: p.id,
         name: p.name,
-        avatar: <PlayerAvatarGlyph value={iconOf(p)} />,
+        pawn: tablePawnOf(tablePawns, p.id, p.name),
         stake: p.stake,
         hands: p.hands,
         results: p.results,
@@ -377,7 +391,7 @@ export function BlackjackOnline() {
           <TurnBanner
             mine={myTurn}
             name={turnOwner.name}
-            avatar={<PlayerAvatarGlyph value={iconOf(turnOwner)} />}
+            avatar={pawnOf(turnOwner, 34)}
             hint={myTurn ? t('online.yourHandHint') : undefined}
             alertOnMine
           />
@@ -391,7 +405,7 @@ export function BlackjackOnline() {
             rows={view.players.map((p) => ({
               id: p.id,
               name: <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="truncate" />,
-              avatar: <PlayerAvatarGlyph value={iconOf(p)} />,
+              avatar: pawnOf(p, 22),
               results: p.results,
             }))}
           />

@@ -2,73 +2,84 @@
 
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import type { PawnLook } from '@/lib/pawns/look'
+import { PAWN_RATIO, PlayerPawn } from '@/components/pawns/PlayerPawn'
 import { tvColor } from '@/components/tv/tv-shared'
+
+/** Le pion debout est plus haut que l'ancien jeton rond, pour une largeur à peine moindre. */
+export const PB_PAWN_SCALE = 1.4
 
 /**
  * Pion du plateau — partagé local + en ligne, cousin du pion TV (TvPbPawn).
  *
- * Un emoji nu de 12 à 20 px ne se distinguait pas d'un autre (158 icônes
- * tirées au hasard : doublons, 🎱 ou 🦇 noirs sur le feutre). Le pion est un
- * jeton : centre crème (l'emoji le plus sombre y reste lisible), anneau à la
- * couleur du joueur — la MÊME que sur la TV (palette TV, rang du joueur dans
- * la table) — et, pour le joueur au tour, un second anneau or.
+ * C'est le pion choisi par le joueur (ou son pion de base), debout sur un
+ * anneau à sa couleur — la MÊME que sur la TV (palette TV, rang du joueur
+ * dans la table) — avec, pour le joueur au tour, un halo or.
  *
- * Tailles en px (style en ligne) : la police de l'emoji suit le diamètre,
- * quel que soit le nombre de pions sur la case.
+ * `size` reste le diamètre de l'ancien jeton (px) : le pion fait 1,4 fois
+ * cette hauteur. Sur une case (`standing`), il garde la place du jeton dans
+ * la grille et en déborde autant en haut qu'en bas, pour que la case ne
+ * grandisse pas.
  */
 export function PbPawn({
-  icon,
+  look,
   colorIndex,
   size,
   active = false,
+  initial,
+  standing = false,
   className,
   children,
 }: {
-  /** Emoji ou glyphe du joueur (PlayerAvatarGlyph), à défaut son initiale. */
-  icon: ReactNode
+  look: PawnLook
   /** Rang du joueur dans la table : choisit la couleur de son anneau. */
   colorIndex: number
-  /** Diamètre en px, anneau non compris. */
+  /** Diamètre de l'ancien jeton, en px. */
   size: number
-  /** Joueur au tour : anneau or autour de l'anneau de couleur. */
+  /** Joueur au tour : halo or autour de l'anneau. */
   active?: boolean
+  /** Initiale, quand un autre joueur a choisi le même pion. */
+  initial?: string
+  /** Pion posé sur une case : occupe un carré de `size`, le dessin en déborde. */
+  standing?: boolean
   className?: string
   /** Superposé au pion (badge « +N » qui s'envole, par exemple). */
   children?: ReactNode
 }) {
-  const color = tvColor(colorIndex)
-  const ring = size >= 24 ? 3 : 2
-  return (
-    <span
-      className={cn(
-        'relative inline-flex shrink-0 items-center justify-center rounded-full bg-cream font-bold leading-none text-[#24201A]',
-        className
-      )}
-      style={{
-        width: size,
-        height: size,
-        fontSize: Math.max(7, Math.round(size * 0.6)),
-        boxShadow: active
-          ? `0 0 0 ${ring}px ${color}, 0 0 0 ${ring + 1}px rgb(var(--felt-deep-rgb)), 0 0 0 ${ring + 3}px rgb(var(--gold-rgb))`
-          : `0 0 0 ${ring}px ${color}, 0 1px 3px ${ring}px rgba(0, 0, 0, 0.35)`,
-      }}
-    >
-      <span aria-hidden className="select-none">
-        {icon}
-      </span>
+  const height = Math.round(size * PB_PAWN_SCALE)
+  const width = Math.round(height * PAWN_RATIO)
+  const pawn = (
+    <>
+      <PlayerPawn look={look} height={height} ringColor={tvColor(colorIndex)} active={active} initial={initial} />
       {children}
+    </>
+  )
+  if (!standing) {
+    return (
+      <span className={cn('relative inline-flex shrink-0', className)} style={{ width, height }}>
+        {pawn}
+      </span>
+    )
+  }
+  return (
+    <span className={cn('relative inline-flex shrink-0', className)} style={{ width: size, height: size }}>
+      <span
+        className="absolute flex"
+        style={{ width, height, left: Math.round((size - width) / 2), top: Math.round((size - height) / 2) }}
+      >
+        {pawn}
+      </span>
     </span>
   )
 }
 
 /**
- * Diamètre d'un pion selon le nombre de pions sur la case (environ 42 px
- * utiles au téléphone) : seul, il se voit de loin ; jusqu'à quatre, une
+ * Diamètre de l'ancien jeton selon le nombre de pions sur la case (environ
+ * 42 px utiles au téléphone) : seul, il se voit de loin ; jusqu'à quatre, une
  * grille 2 × 2 ; jusqu'à neuf (case de départ), une grille 3 × 3 ; au-delà
- * (le jeu local accepte de grandes tablées), 4 colonnes. L'anneau est une
- * ombre (hors mise en page) : les anneaux voisins se touchent sans que la
- * grille déborde de la case. À 9 px dès cinq pions, celui de la case de
- * départ n'était plus qu'un point.
+ * (le jeu local accepte de grandes tablées), 4 colonnes. Le pion debout
+ * déborde de son carré de 0,2 × ce diamètre en haut et en bas : trois rangées
+ * de 12 px tiennent encore dans la case, marge comprise.
  */
 export function pbPawnSize(onCase: number): number {
   if (onCase <= 1) return 28

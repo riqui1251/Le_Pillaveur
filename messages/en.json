@@ -165,6 +165,10 @@
         "title": "Achievements",
         "subtitle": "Unlocked trophies"
       },
+      "pion": {
+        "title": "My pawn",
+        "subtitle": "Your pawn on the boards"
+      },
       "stats": {
         "title": "Statistics",
         "subtitle": "History"
@@ -8335,6 +8339,9 @@
       "loading": "Loading…",
       "effects": "Name effects",
       "frames": "Icon frames",
+      "pawns": "Pawns",
+      "pawnVip": "VIP pawn set",
+      "pawnVipHint": "Diamond, Slot machine, Velvet, Holographic, Feathers, Venetian mask, Cushion, Gold glitter, Champagne",
       "levelRequired": "Lv. {level}",
       "stateGranted": "gifted",
       "stateUnlocked": "unlocked",
@@ -9648,6 +9655,482 @@
       "error": "Vote not sent: check your connection and try again.",
       "tooMany": "Too many votes at once: try again in a moment.",
       "note": "Your vote helps us improve Party Mode."
+    }
+  },
+  "pawns": {
+    "title": "My pawn",
+    "back": "Back",
+    "loading": "Loading the pawn…",
+    "subtitle": {
+      "account": "Level {level} account · {unlocked} of {total} pieces",
+      "local": "{name}, local player · {unlocked} of {total} pieces"
+    },
+    "chip": {
+      "local": "Local",
+      "fondateur": "Founder",
+      "vip": "VIP",
+      "level": "Lv. {level}"
+    },
+    "stage": {
+      "label": "Preview of your pawn: {name}",
+      "win": "Win",
+      "trail": "Trail",
+      "tryTag": "Trial",
+      "noTrail": "No trail equipped: the pawn moves along leaving nothing behind."
+    },
+    "banner": {
+      "maison": "The House always wins",
+      "champagne": "Champagne!",
+      "champagneSoft": "Bubbles!"
+    },
+    "inGame": {
+      "label": "In-game preview",
+      "one": "On a square",
+      "four": "Four on a square",
+      "table": "At the table",
+      "you": "You"
+    },
+    "tabsLabel": "Slots",
+    "tabCount": "{unlocked} of {total} unlocked",
+    "slots": {
+      "shape": {
+        "label": "Silhouette",
+        "hint": "The shape of the pawn. The first six are free; you can still try a locked silhouette."
+      },
+      "finish": {
+        "label": "Finish",
+        "hint": "Color and material. Eight free lacquers, then the noble materials."
+      },
+      "hat": {
+        "label": "Headwear",
+        "hint": "What it wears on its head."
+      },
+      "acc": {
+        "label": "Accessory",
+        "hint": "Glasses, bow tie, mustache, medal…"
+      },
+      "base": {
+        "label": "Base",
+        "hint": "What it stands on. The seat ring goes around it."
+      },
+      "trail": {
+        "label": "Trail",
+        "hint": "What it leaves behind as it moves."
+      },
+      "win": {
+        "label": "Win",
+        "hint": "Its celebration when it wins a round."
+      }
+    },
+    "rarity": {
+      "commun": "Common",
+      "rare": "Rare",
+      "epique": "Epic",
+      "legendaire": "Legendary",
+      "vip": "VIP lounge",
+      "staff": "Staff",
+      "maison": "The House"
+    },
+    "req": {
+      "free": "Free",
+      "level": "Lv. {level}",
+      "vip": "VIP",
+      "moderator": "Mod +",
+      "admin": "Admin +",
+      "superadmin": "Super admin",
+      "fondateur": "Founder"
+    },
+    "source": {
+      "free": "Basic piece, local players included",
+      "level": "Account level {level} ({xp, number} XP)",
+      "vip": "VIP lounge, gifted by a founder",
+      "maison": "The House, founders only",
+      "staff": "Staff, {role} rank and above"
+    },
+    "lock": {
+      "local": "You need an online account: a local player wears the basic pieces.",
+      "level": "Unlocks at level {level}: {xp, number} XP to go, about {wins, plural, one {# win} other {# wins}}.",
+      "vip": "VIP lounge: gifted by hand by a founder.",
+      "fondateur": "Founders only.",
+      "staff": "Reserved for the {role} rank and above."
+    },
+    "roles": {
+      "moderator": "Moderator",
+      "admin": "Admin",
+      "superadmin": "Super admin",
+      "fondateur": "Founder"
+    },
+    "item": {
+      "unlocked": "{name}, {rarity}",
+      "locked": "{name}, {rarity}, locked: {req}",
+      "lockedBadge": "Locked"
+    },
+    "tryOn": {
+      "text": "Trying <b>{name}</b>. {lock}",
+      "stop": "Remove the trial"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "save": "Save my pawn",
+      "saving": "Saving…"
+    },
+    "toast": {
+      "saved": "Pawn saved.",
+      "savedLocal": "{name}’s pawn saved.",
+      "savedTryOn": "Pawn saved, without the piece you tried.",
+      "cancelled": "Back to the last saved pawn.",
+      "error": "The pawn could not be saved. Try again in a moment.",
+      "close": "Close"
+    },
+    "local": {
+      "pickTitle": "Which player?",
+      "pickHint": "Pick the local player whose pawn you want to change. They keep the basic pieces.",
+      "none": "No local players on this device yet.",
+      "addPlayers": "Add players",
+      "notFound": "This player no longer exists on this device.",
+      "otherPlayer": "Switch player",
+      "loginTitle": "All the pieces with an account",
+      "loginHint": "Silhouettes, finishes and level wins unlock by playing online.",
+      "loginCta": "Sign in"
+    },
+    "entry": {
+      "account": "My pawn",
+      "accountHint": "Your pawn on the boards",
+      "player": "Pawn",
+      "playerHint": "Their pawn on the boards (Petit Buveur, Black Jack, PMU)"
+    },
+    "pieces": {
+      "shape": {
+        "pion": {
+          "name": "Classic pawn",
+          "desc": "The board-game pawn."
+        },
+        "bouchon": {
+          "name": "Cork",
+          "desc": "The last-call cork."
+        },
+        "de": {
+          "name": "Die",
+          "desc": "A six-sided die that moves all by itself."
+        },
+        "jeton": {
+          "name": "Chips",
+          "desc": "The chips from the gaming table."
+        },
+        "shooter": {
+          "name": "Shot glass",
+          "desc": "The little glass for rounds."
+        },
+        "boule": {
+          "name": "Ball",
+          "desc": "Billiards or pétanque: a perfectly round ball."
+        },
+        "chope": {
+          "name": "Beer mug",
+          "desc": "The beer mug, foam included."
+        },
+        "bouteille": {
+          "name": "Bottle",
+          "desc": "The bottle from the bar. The finish tints the glass."
+        },
+        "cavalier": {
+          "name": "Racehorse",
+          "desc": "The PMU horse: cloth head, wool mane and bridle, on its striped stick."
+        },
+        "loup": {
+          "name": "Wolf",
+          "desc": "For the Werewolf faithful."
+        },
+        "cocktail": {
+          "name": "Cocktail",
+          "desc": "The glass of fancy nights. The finish tints the drink."
+        },
+        "quille": {
+          "name": "Bowling pin",
+          "desc": "The pin from the local bowling alley."
+        },
+        "tonneau": {
+          "name": "Barrel",
+          "desc": "The barrel from the cellar. The finish colors the staves."
+        },
+        "valet": {
+          "name": "Jack of Clubs",
+          "desc": "First face card of the court."
+        },
+        "dame": {
+          "name": "Queen of Diamonds",
+          "desc": "The queen of the court."
+        },
+        "roi": {
+          "name": "King of Hearts",
+          "desc": "The king of the court."
+        },
+        "alien": {
+          "name": "Alien",
+          "desc": "Came with the Aliens icon set."
+        },
+        "joker": {
+          "name": "Joker",
+          "desc": "The court jester, for seasoned players."
+        },
+        "diamant": {
+          "name": "Diamond",
+          "desc": "Cut to catch the light."
+        },
+        "machine": {
+          "name": "Slot machine",
+          "desc": "The one-armed bandit from the private lounge."
+        },
+        "dealer": {
+          "name": "Staff badge",
+          "desc": "The badge of those who run the table."
+        },
+        "as": {
+          "name": "Ace of Spades",
+          "desc": "The highest card, reserved for the House."
+        }
+      },
+      "finish": {
+        "ivoire": {
+          "name": "Ivory"
+        },
+        "encre": {
+          "name": "Ink"
+        },
+        "rouge": {
+          "name": "Diamond red"
+        },
+        "bleu": {
+          "name": "Chip blue"
+        },
+        "vert": {
+          "name": "Billiard green"
+        },
+        "ambre": {
+          "name": "Amber"
+        },
+        "rose": {
+          "name": "Candy pink"
+        },
+        "violet": {
+          "name": "Purple"
+        },
+        "bois": {
+          "name": "Varnished wood",
+          "desc": "Varnished walnut, grain included."
+        },
+        "argent": {
+          "name": "Silver",
+          "desc": "Polished metal."
+        },
+        "cuivre": {
+          "name": "Copper",
+          "desc": "The copper of old bars."
+        },
+        "nacre": {
+          "name": "Mother-of-pearl",
+          "desc": "Pink and blue glints depending on the angle."
+        },
+        "neon": {
+          "name": "Neon",
+          "desc": "It lights up the square it stands on."
+        },
+        "verre": {
+          "name": "Smoked glass",
+          "desc": "See-through: you can see the board through it."
+        },
+        "marbre": {
+          "name": "Marble",
+          "desc": "Veined white marble."
+        },
+        "or": {
+          "name": "Solid gold",
+          "desc": "The last step of the progression."
+        },
+        "velours": {
+          "name": "Burgundy velvet",
+          "desc": "Matte and deep, like a private-lounge armchair."
+        },
+        "holo": {
+          "name": "Holographic",
+          "desc": "Changes color when it moves."
+        },
+        "feutre": {
+          "name": "Table felt",
+          "desc": "Cut from the playing mat."
+        },
+        "maison": {
+          "name": "House gold",
+          "desc": "Gold engraved with the four suits."
+        }
+      },
+      "hat": {
+        "none": {
+          "name": "None"
+        },
+        "pointu": {
+          "name": "Party hat",
+          "desc": "The birthday cone hat."
+        },
+        "beret": {
+          "name": "Beret"
+        },
+        "galette": {
+          "name": "King’s crown",
+          "desc": "The one from the king cake, in gilded paper."
+        },
+        "sombrero": {
+          "name": "Sombrero"
+        },
+        "cornes": {
+          "name": "Imp horns"
+        },
+        "aureole": {
+          "name": "Halo",
+          "desc": "It slowly spins above the pawn."
+        },
+        "couronne": {
+          "name": "Gold crown"
+        },
+        "plumes": {
+          "name": "Cabaret feathers"
+        },
+        "visiere": {
+          "name": "Dealer’s visor",
+          "desc": "The green visor of the gaming tables."
+        },
+        "melon": {
+          "name": "Bowler hat",
+          "desc": "The pit boss’s hat."
+        },
+        "hautforme": {
+          "name": "Top hat",
+          "desc": "An ace of spades tucked in the band."
+        }
+      },
+      "acc": {
+        "none": {
+          "name": "None"
+        },
+        "noeud": {
+          "name": "Bow tie"
+        },
+        "lunettes": {
+          "name": "Round glasses"
+        },
+        "moustache": {
+          "name": "Mustache"
+        },
+        "soleil": {
+          "name": "Sunglasses"
+        },
+        "lei": {
+          "name": "Flower garland"
+        },
+        "coeur": {
+          "name": "Heart glasses"
+        },
+        "medaille": {
+          "name": "Medal",
+          "desc": "Tricolor ribbon, pinned on the front."
+        },
+        "masque": {
+          "name": "Venetian mask"
+        },
+        "videur": {
+          "name": "Bouncer shades",
+          "desc": "Black lenses and an earpiece."
+        },
+        "monocle": {
+          "name": "Monocle",
+          "desc": "Gold-rimmed, with its chain."
+        }
+      },
+      "base": {
+        "bois": {
+          "name": "Wooden base"
+        },
+        "sousbock": {
+          "name": "Coaster",
+          "desc": "The house coaster, in the site’s colors."
+        },
+        "jeton": {
+          "name": "Casino chip"
+        },
+        "plateau": {
+          "name": "Serving tray"
+        },
+        "marbre": {
+          "name": "Marble base"
+        },
+        "certifie": {
+          "name": "Certified base",
+          "desc": "Engraves your win count on the front."
+        },
+        "coussin": {
+          "name": "Velvet cushion"
+        },
+        "staff": {
+          "name": "Staff badge"
+        },
+        "numerote": {
+          "name": "Numbered base",
+          "desc": "No. 001, No. 002… one copy per founder."
+        }
+      },
+      "trail": {
+        "none": {
+          "name": "None"
+        },
+        "bulles": {
+          "name": "Bubbles"
+        },
+        "mousse": {
+          "name": "Foam"
+        },
+        "confettis": {
+          "name": "Confetti"
+        },
+        "etincelles": {
+          "name": "Sparks"
+        },
+        "cartes": {
+          "name": "Flying cards"
+        },
+        "paillettes": {
+          "name": "Gold glitter"
+        },
+        "jetons": {
+          "name": "Chip rain"
+        }
+      },
+      "win": {
+        "saut": {
+          "name": "Little jump"
+        },
+        "toupie": {
+          "name": "Spinning top"
+        },
+        "culsec": {
+          "name": "Bottoms up",
+          "desc": "It tips backward, as if finishing its drink."
+        },
+        "feu": {
+          "name": "Fireworks"
+        },
+        "pluie": {
+          "name": "Card rain"
+        },
+        "champagne": {
+          "name": "Champagne!",
+          "nameSoft": "Bubbles!",
+          "desc": "The cork pops, the foam follows."
+        },
+        "maison": {
+          "name": "The House always wins",
+          "desc": "Golden chip rain and a banner."
+        }
+      }
     }
   }
 }

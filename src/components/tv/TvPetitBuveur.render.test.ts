@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import fr from '../../../messages/fr.json'
 import type { TvRoomDto } from '@/lib/online-room'
 import type { PetitBuveurCastState } from '@/lib/cast-types'
+import { defaultPawnLook, type PawnLook } from '@/lib/pawns/look'
 import { autoAction, createInitialState, reduce, type EngineState } from '@/lib/petit-buveur/engine'
 import { toClientView } from '@/lib/petit-buveur/server-adapter'
 import { build as buildOnlineFixtures } from '@/app/[locale]/tv/apercu-dev/fixtures/petit-buveur'
@@ -114,6 +115,23 @@ describe('TvPetitBuveurCast — ce que montre le téléphone, pas plus', () => {
   it('entre deux lancers : « En attente de X… » sur deux lignes au besoin, jamais tronqué', () => {
     const out = html(createElement(TvPetitBuveurCast, { room, state: { ...long, currentPlayer: 1 } }))
     expect(out).toMatch(/class="line-clamp-2 [^"]*text-4xl[^"]*">En attente de Marie-Charlotte…/)
+  })
+
+  it('pions du téléphone sur le plateau et au classement ; initiale des pions choisis en double', () => {
+    const chosen: PawnLook = { shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'none', base: 'bois', trail: 'none', win: 'saut' }
+    const plain = html(createElement(TvPetitBuveurCast, { room, state: long }))
+    // Plateau, bandeau du tour et classement.
+    expect(plain.match(/<img src="data:image\/svg\+xml/g)?.length).toBeGreaterThanOrEqual(long.players.length * 2 + 1)
+    expect(plain).not.toContain('🦊')
+    const twins = html(
+      createElement(TvPetitBuveurCast, {
+        room,
+        state: { ...long, players: long.players.map((p, i) => (i < 2 ? { ...p, pawn: chosen } : p)) },
+      })
+    )
+    expect(twins).toMatch(/translate-x-1\/4[^"]*"[^>]*>J</)
+    expect(twins).toMatch(/translate-x-1\/4[^"]*"[^>]*>M</)
+    expect(twins).not.toMatch(/translate-x-1\/4[^"]*"[^>]*>[LH]</)
   })
 
   it('numéros de case au-dessus des pions, même sur une case bondée', () => {
@@ -303,8 +321,8 @@ describe('TvPetitBuveur — partie en ligne', () => {
 
 describe('TvPbVictory — écran de fin du Petit Buveur', () => {
   const players = [
-    { id: 'a', name: 'Alice', index: 0, icon: null, position: 29, drinks: 3 },
-    { id: 'b', name: 'Bob', index: 1, icon: null, position: 12, drinks: 5 },
+    { id: 'a', name: 'Alice', index: 0, look: defaultPawnLook('a'), position: 29, drinks: 3 },
+    { id: 'b', name: 'Bob', index: 1, look: defaultPawnLook('b'), position: 12, drinks: 5 },
   ]
 
   function renderVictory(soft: boolean): string {
