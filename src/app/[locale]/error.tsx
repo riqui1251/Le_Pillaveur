@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Home, LayoutGrid, RotateCcw } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { reportClientError } from '@/lib/client-error-report'
+import { isStaleBundleError } from '@/lib/stale-bundle'
 
 export default function Error({
   error,
@@ -25,17 +26,12 @@ export default function Error({
     reportClientError(error, { digest: error?.digest })
   }, [error, t])
 
-  // Chunk périmé après un redéploiement : le navigateur avait l'ancienne
-  // version ouverte et demande des fichiers JS/CSS qui n'existent plus sur
-  // le serveur. Un rechargement suffit — on le fait automatiquement, avec
-  // une garde sessionStorage pour ne jamais boucler si l'erreur persiste.
+  // Version périmée après un redéploiement (fichier JS/CSS disparu, ou module
+  // ancien resté en mémoire, voir isStaleBundleError). Un rechargement suffit
+  // — on le fait automatiquement, avec une garde sessionStorage pour ne
+  // jamais boucler si l'erreur persiste.
   useEffect(() => {
-    const msg = `${error?.name ?? ''} ${error?.message ?? ''}`
-    const isStaleChunk =
-      /ChunkLoadError|Loading chunk|Loading CSS chunk|dynamically imported module|Importing a module script failed/i.test(
-        msg
-      )
-    if (!isStaleChunk) return
+    if (!isStaleBundleError(error)) return
     // Sans réseau (jeux locaux servis par le service worker) : recharger ne
     // ramènera pas le fichier manquant — on laisse l'écran, avec sa sortie
     // vers les jeux, plutôt qu'un rechargement qui clignote pour rien.
