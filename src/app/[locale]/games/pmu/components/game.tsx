@@ -24,11 +24,13 @@ import { useLocalPawnUnlocks } from '@/hooks/useLocalPawnUnlocks'
 import { localPlayerPawn } from '@/lib/pawns/players'
 import { tablePawnOf } from '@/lib/table-pawns'
 import { PawnFxLayer, WinPawn } from '@/components/game/PawnFxLayer'
+import { horseTrailWidth, RaceHorse } from '@/components/game/RaceHorse'
+import { HorseRosette } from '@/components/game/HorseRosette'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { MedalDot } from '@/components/online/MedalDot'
-import { drawRiders, firstMissingPick, needsPayout, payoutTargets, rankHorses } from './race'
+import { drawRiders, finishers, firstMissingPick, needsPayout, payoutTargets, rankHorses, shownPercent, standingPlaces } from './race'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -64,6 +66,9 @@ const HORSE_DEFS: Omit<Horse, 'position' | 'players' | 'name'>[] = [
 
 const DEFAULT_BET = 2
 
+/** Largeur (px) du cheval sur son couloir pendant la course. */
+const RACE_HORSE_PX = 72
+
 // Damier crème/encre de la ligne d'arrivée (cases de 3 px sur 6 px de large).
 const CHECKER = 'repeating-conic-gradient(#F3EAD3 0% 25%, #24201A 0% 50%)'
 
@@ -73,32 +78,12 @@ function makeHorses(t: (key: string) => string): Horse[] {
 
 // ─── Composants UI réutilisables ─────────────────────────────────────────────
 
-const BADGE = {
-  sm: { box: 'h-7 w-7 text-sm', ring: 3 },
-  md: { box: 'h-8 w-8 text-base', ring: 4 },
-  lg: { box: 'h-14 w-14 text-2xl', ring: 5 },
-  xl: { box: 'h-20 w-20 text-4xl', ring: 7 },
-} as const
+/** Côté de la cocarde (px) : en petit, sans rubans, le numéro garde la place. */
+const BADGE = { sm: 30, md: 36, lg: 60, xl: 84 } as const
 
-/**
- * Casaque numérotée : anneau à la couleur du cheval, centre crème, numéro à
- * l'encre (13,5:1). Les quatre pastilles portaient le même 🐎 : seule la
- * couleur les distinguait.
- */
+/** Cocarde numérotée du cheval : sa couleur et son numéro (voir HorseRosette). */
 function HorseBadge({ horse, size = 'md' }: { horse: Pick<Horse, 'number' | 'colorFrom'>; size?: keyof typeof BADGE }) {
-  const { box, ring } = BADGE[size]
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'flex shrink-0 items-center justify-center rounded-full bg-cream font-display font-bold leading-none tabular-nums text-[#24201A]',
-        box,
-      )}
-      style={{ boxShadow: `inset 0 0 0 ${ring}px ${horse.colorFrom}, 0 2px 6px -2px rgba(0,0,0,0.6)` }}
-    >
-      {horse.number}
-    </span>
-  )
+  return <HorseRosette number={horse.number} color={horse.colorFrom} size={BADGE[size]} />
 }
 
 const FOCUS_RING =
@@ -361,7 +346,10 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
   const [phase, setPhase] = useState<Phase>(inSoiree ? 'setup' : 'mode-select')
   const [mode, setMode] = useState<GameMode>(inSoiree ? 'libre' : 'paris')
   const [horses, setHorses] = useState<Horse[]>(initialHorses)
-  const [winner, setWinner] = useState<Horse | null>(null)
+  /** Chevaux vainqueurs : plusieurs quand ils passent la ligne au même pas de course (ex æquo). */
+  const [winners, setWinners] = useState<Horse[]>([])
+  const winnerKeys = useMemo(() => winners.map(h => h.key), [winners])
+  const winningPlayers = useMemo(() => winners.flatMap(h => h.players), [winners])
   const [intervalId, setIntervalId] = useState<NodeJS.Timeout | null>(null)
   const [bets, setBets] = useState<Bets>({})
   const [payoutTargetsById, setPayoutTargets] = useState<PayoutTargets>({})
@@ -383,6 +371,11 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
     const { look, initial } = tablePawnOf(tablePawns, player.id, player.name)
     return <PlayerPawn look={look} height={height} ringColor={tvColor(seatOf(player.id))} initial={initial} />
   }
+  // Pendant la course, les pions suivent leur cheval sur le couloir : au-dessus, la
+  // couleur du siège (celle de l'anneau du pion) suffit à relier chaque nom à son pion.
+  const seatDotOf: PawnOf = (player) => (
+    <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: tvColor(seatOf(player.id)) }} />
+  )
   const betOf = (id: string) => bets[id] ?? DEFAULT_BET
   const { mode: ambiance } = useAmbianceMode()
   /** Les gorgées d'une course ne se comptent qu'une fois, à l'arrivée sur l'écran des résultats. */
@@ -395,7 +388,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
   // est déjà comptée à l'arrivée de la course, et peut être déjà partie au
   // classement de tout le site si la distribution a traîné — d'où la correction.
   useEffect(() => {
-    if (phase !== 'results' || !winner) {
+    if (phase !== 'results' || winners.length === 0) {
       drinksCountedRef.current = false
       return
     }
@@ -405,13 +398,13 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
     const riderIds = new Set(horses.flatMap((h) => h.players.map((p) => p.id)))
     for (const player of initialPlayersRef.current) {
       let drinks = riderIds.has(player.id) ? betOf(player.id) : 0
-      for (const giver of winner.players) {
+      for (const giver of winningPlayers) {
         if (payoutTargetsById[giver.id] === player.id) drinks += betOf(giver.id) * 2
       }
       if (drinks > 0) updatePlayerStats(player.id, 'pmu', { totalDrinks: drinks }, { tally: 'correction' })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, winner])
+  }, [phase, winners])
   // Intl.ListFormat manque avant Safari 14.1 : sans repli, l'écran de fin plantait sur un vieil iPhone.
   const listNames = (names: string[]) =>
     typeof Intl.ListFormat === 'function'
@@ -445,15 +438,16 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
         position: Math.min(h.position, FINISH),
         ...(mode === 'paris' && stage !== 'setup' ? { bets: h.players.map((p) => castBetOf(p.id)) } : {}),
       })),
-      winnerKey: winner?.key ?? null,
+      winnerKey: winners[0]?.key ?? null,
+      winnerKeys,
       // Pendant le choix du mode, celui de la course précédente n'est plus le bon : la TV attend sans titre.
       mode: phase === 'mode-select' ? undefined : mode,
       stage,
       race: raceSeqRef.current,
       distSips: mode === 'libre' && phase === 'results' ? distSips : null,
       payouts:
-        mode === 'paris' && winner && castPhase === 'finished'
-          ? winner.players.map((p) => ({
+        mode === 'paris' && winners.length > 0 && castPhase === 'finished'
+          ? winningPlayers.map((p) => ({
               name: p.name,
               sips: castBetOf(p.id) * 2,
               target: allPlayers.find((x) => x.id === payoutTargetsById[p.id])?.name ?? null,
@@ -465,11 +459,11 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
         const pawn = localPlayerPawn(p.preferences, pawnUnlocks)
         return pawn ? { id: p.id, pawn } : { id: p.id }
       }),
-      ...(mode === 'paris' && winner && castPhase === 'finished'
-        ? { noTargets: payoutTargets(allPlayers, winner.players).length === 0 }
+      ...(mode === 'paris' && winners.length > 0 && castPhase === 'finished'
+        ? { noTargets: payoutTargets(allPlayers, winningPlayers).length === 0 }
         : {}),
     }
-  }, [phase, horses, winner, mode, bets, distSips, payoutTargetsById, allPlayers, FINISH, pawnUnlocks])
+  }, [phase, horses, winners, winnerKeys, winningPlayers, mode, bets, distSips, payoutTargetsById, allPlayers, FINISH, pawnUnlocks])
 
   const buildRef = useRef(buildCastState)
   buildRef.current = buildCastState
@@ -484,9 +478,10 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
   const horsePlayersSig = horses.map((h) => `${h.key}:${h.players.map((p) => p.id).join(',')}`).join('|')
   const betsSig = JSON.stringify(bets)
   const targetsSig = JSON.stringify(payoutTargetsById)
+  const winnersSig = winnerKeys.join(',')
   useEffect(() => {
     if (castActive) pushCast(JSON.stringify(buildRef.current()))
-  }, [castActive, phase, winner, horsePlayersSig, mode, betsSig, targetsSig, distSips, pushCast])
+  }, [castActive, phase, winnersSig, horsePlayersSig, mode, betsSig, targetsSig, distSips, pushCast])
 
   // Diffuse les positions des chevaux pendant la course (~12/s).
   const lastFrameRef = useRef(0)
@@ -600,24 +595,26 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
         return { ...h, position: h.position + step }
       })
       setHorses(field)
-      const w = field.find(h => h.position >= FINISH)
-      if (!w) return
+      // Arrivés au même pas de course, ils gagnent ensemble : tous leurs parieurs distribuent.
+      const won = finishers(field, FINISH)
+      if (won.length === 0) return
       clearInterval(id)
       setIntervalId(null)
-      setWinner(w)
+      setWinners(won)
+      const wonPlayers = won.flatMap(h => h.players)
       // Le mode libre n'enregistre aucune gorgée hors Mode Soirée (où l'entracte
       // les fait saisir) : la course reste dans les statistiques du téléphone,
       // pas dans le classement de tout le site, dont elle ferait baisser la moyenne.
       const siteTally: LocalTallyOptions | undefined = mode === 'libre' && !inSoiree ? { tally: 'skip' } : undefined
-      w.players.forEach(p => updatePlayerStats(p.id, 'pmu', { gamesPlayed: 1, wins: 1 }, siteTally))
+      wonPlayers.forEach(p => updatePlayerStats(p.id, 'pmu', { gamesPlayed: 1, wins: 1 }, siteTally))
       initialPlayersRef.current
-        .filter(p => !w.players.some(x => x.id === p.id))
+        .filter(p => !wonPlayers.some(x => x.id === p.id))
         .forEach(p => updatePlayerStats(p.id, 'pmu', { gamesPlayed: 1, wins: 0 }, siteTally))
 
       if (mode === 'libre') {
         setDistSips(Math.floor(Math.random() * 7) + 2) // 2-8
         setPhase('results')
-      } else if (needsPayout(initialPlayersRef.current, w.players)) {
+      } else if (needsPayout(initialPlayersRef.current, wonPlayers)) {
         setPhase('payout')
       } else {
         // Personne à qui donner, ou personne pour donner : l'écran de
@@ -632,7 +629,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
     if (intervalId) clearInterval(intervalId)
     setIntervalId(null)
     setHorses(prev => prev.map(h => ({ ...h, position: 0 })))
-    setWinner(null)
+    setWinners([])
     setPayoutTargets({})
     setDistSips(0)
     if (mode === 'paris') {
@@ -650,6 +647,25 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
     soft: ambiance === 'soft',
     playKey: `${raceSeqRef.current}:${player.id}`,
   })
+
+  // Arrivée ex æquo : tous les chevaux vainqueurs, leurs numéros côte à côte et un titre au pluriel.
+  const winnersTitle =
+    winners.length > 1
+      ? t('results.winners', { names: listNames(winners.map(h => h.name)) })
+      : t('results.winner', { name: winners[0]?.name ?? '' })
+  const winnersHeading = (size: 'lg' | 'xl') => (
+    <>
+      <span className="flex items-center justify-center gap-2">
+        {winners.map(h => (
+          // À trois ou quatre, les grands numéros ne tiennent plus sur la largeur d'un téléphone.
+          <HorseBadge key={h.key} horse={h} size={winners.length > 2 ? (size === 'xl' ? 'lg' : 'md') : size} />
+        ))}
+      </span>
+      {winners.length > 1 && (
+        <p className="font-display text-sm font-bold uppercase tracking-[0.2em] text-gold/80">{t('results.deadHeat')}</p>
+      )}
+    </>
+  )
 
   let screen: ReactNode = null
 
@@ -779,7 +795,11 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
 
   else if (phase === 'racing') {
     const started = horses.some(h => h.position > 0)
-    const liveRank = new Map(rankHorses(horses, null).map((h, i) => [h.key, i + 1]))
+    const liveRank = new Map(rankHorses(horses, []).map((h, i) => [h.key, i + 1]))
+    // File de pions la plus longue de la course : tous les chevaux partent de la même ligne.
+    const trailPx = horseTrailWidth(Math.max(0, ...horses.map(h => h.players.length)), RACE_HORSE_PX)
+    const railLeftPx = 4 + trailPx
+    const raceSpring = reduceMotion ? { duration: 0 } : { type: 'spring' as const, damping: 18, stiffness: 120 }
 
     screen = (
       <GameShell title={t('titleRacing')} onBack={() => void askQuit()} maxWidth={800} headerRight={castButton}>
@@ -798,7 +818,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
                   <div className="mb-1 flex min-h-[28px] items-center gap-2">
                     <HorseBadge horse={horse} size="sm" />
                     <span className="shrink-0 font-display text-sm font-bold text-cream">{horse.name}</span>
-                    <Riders players={horse.players} pawnOf={pawnOf} label={p => (mode === 'paris' ? `${p.name} ${betOf(p.id)}🍺` : p.name)} />
+                    <Riders players={horse.players} pawnOf={seatDotOf} label={p => (mode === 'paris' ? `${p.name} ${betOf(p.id)}🍺` : p.name)} />
                     {rank !== null && (
                       <span
                         className={cn(
@@ -810,32 +830,51 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
                       </span>
                     )}
                   </div>
-                  <div className="relative h-11 overflow-hidden rounded-xl border border-gold/20 bg-black/30">
+                  <div className="relative h-16 overflow-hidden rounded-xl border border-gold/20 bg-black/30">
                     <div
                       aria-hidden
                       className="absolute inset-0 opacity-20"
                       style={{ backgroundImage: 'repeating-linear-gradient(90deg, transparent, transparent 20px, rgb(var(--gold-rgb) / 0.12) 20px, rgb(var(--gold-rgb) / 0.12) 21px)' }}
                     />
-                    <div
-                      aria-hidden
-                      className="absolute inset-y-0 left-0 rounded-xl transition-all"
-                      style={{ width: `${trackPct}%`, background: `linear-gradient(90deg, ${horse.colorFrom}40, ${horse.colorTo}60)` }}
-                    />
+                    {/* Barre de progression : elle finit au nez du cheval, qui court dessus avec sa
+                        file de pions. Son bord droit glisse sur un rail de la largeur de celui du
+                        cheval, avec le même ressort : elle ne s'en détache jamais. */}
+                    <div aria-hidden className="absolute inset-y-0 right-0" style={{ left: railLeftPx + RACE_HORSE_PX }}>
+                      <motion.div
+                        className="absolute inset-y-0 rounded-xl"
+                        style={{
+                          left: -(railLeftPx + RACE_HORSE_PX),
+                          background: `linear-gradient(90deg, ${horse.colorFrom}40, ${horse.colorTo}60)`,
+                        }}
+                        initial={false}
+                        animate={{ right: `${100 - trackPct}%` }}
+                        transition={raceSpring}
+                      />
+                    </div>
                     <div
                       aria-hidden
                       className="absolute inset-y-0 right-0 w-1.5"
                       style={{ backgroundImage: CHECKER, backgroundSize: '6px 6px' }}
                     />
-                    {/* Rail raccourci de la largeur de la casaque : à 100 %, elle touche
-                        l'arrivée sans jamais passer sous le bord de la piste. */}
-                    <div className="absolute inset-y-0 left-1 right-9">
+                    {/* Rail raccourci de la largeur du cheval (à 100 %, son nez touche le damier
+                        sans passer sous le bord de la piste) et de la file de pions qui le suit
+                        (au départ, elle se voit en entier). */}
+                    <div className="absolute bottom-0.5 top-0" style={{ left: railLeftPx, right: RACE_HORSE_PX }}>
                       <motion.div
-                        className="absolute inset-y-0 flex items-center"
+                        className="absolute inset-y-0 flex items-end"
                         initial={false}
                         animate={{ left: `${trackPct}%` }}
-                        transition={reduceMotion ? { duration: 0 } : { type: 'spring', damping: 18, stiffness: 120 }}
+                        transition={raceSpring}
                       >
-                        <HorseBadge horse={horse} />
+                        <RaceHorse
+                          number={horse.number}
+                          color={horse.colorFrom}
+                          running
+                          width={RACE_HORSE_PX}
+                          riders={horse.players}
+                          riderKey={p => p.id}
+                          renderRider={pawnOf}
+                        />
                       </motion.div>
                     </div>
                   </div>
@@ -852,8 +891,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
   // PHASE 4 — SÉLECTION DES CIBLES (mode paris)
   // ══════════════════════════════════════════════════════════════════════════
 
-  else if (phase === 'payout' && winner) {
-    const winningPlayers = winner.players
+  else if (phase === 'payout' && winners.length > 0) {
     const targets = payoutTargets(allPlayers, winningPlayers)
     const missing = firstMissingPick(winningPlayers, payoutTargetsById)
 
@@ -895,8 +933,8 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
         {castInfo}
         <div className="space-y-4 text-cream">
           <div className="flex flex-col items-center gap-2 text-center">
-            <HorseBadge horse={winner} size="lg" />
-            <p className="font-display text-2xl font-bold text-gold">{t('results.winner', { name: winner.name })}</p>
+            {winnersHeading('lg')}
+            <p className="font-display text-2xl font-bold text-gold">{winnersTitle}</p>
             <p className="text-sm text-cream/80">{t('results.pickTarget')}</p>
           </div>
 
@@ -958,10 +996,11 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
   // PHASE 5 — RÉSULTATS FINAUX
   // ══════════════════════════════════════════════════════════════════════════
 
-  else if (phase === 'results' && winner) {
-    const riders = winner.players
+  else if (phase === 'results' && winners.length > 0) {
+    const riders = winningPlayers
     const nobodyToGiveTo = payoutTargets(allPlayers, riders).length === 0
-    const ranked = rankHorses(horses, winner.key)
+    const ranked = rankHorses(horses, winnerKeys)
+    const places = standingPlaces(ranked, winnerKeys)
 
     let verdict: ReactNode = null
     if (mode === 'libre') {
@@ -980,12 +1019,14 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
           <p className="mt-2 text-base text-cream">
             {riders.length > 0
               ? t('results.libreVerdict', { names: listNames(riders.map(p => p.name)), riders: riders.length, count: distSips })
-              : t('results.libreWin', { name: winner.name, count: distSips })}
+              : winners.length > 1
+                ? t('results.libreWinMany', { names: listNames(winners.map(h => h.name)), count: distSips })
+                : t('results.libreWin', { name: winners[0].name, count: distSips })}
           </p>
         </>
       )
     } else if (riders.length === 0) {
-      verdict = <p className="text-base text-cream">{t('results.noRider')}</p>
+      verdict = <p className="text-base text-cream">{t(winners.length > 1 ? 'results.noRiders' : 'results.noRider')}</p>
     } else if (nobodyToGiveTo) {
       verdict = <p className="text-base font-semibold text-cream">{t('results.allWinners')}</p>
     } else {
@@ -1016,8 +1057,8 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
       <GameShell title={t('title')} onBack={onGameEnd} maxWidth={600} headerRight={castButton}>
         {castInfo}
         <div className="flex flex-col items-center gap-5 py-2 text-center text-cream">
-          <HorseBadge horse={winner} size="xl" />
-          <h2 className="font-display text-3xl font-bold text-gold">{t('results.winner', { name: winner.name })}</h2>
+          {winnersHeading('xl')}
+          <h2 className="font-display text-3xl font-bold text-gold">{winnersTitle}</h2>
 
           <div className="w-full rounded-2xl border border-gold/20 bg-felt-deep/70 px-4 py-4">{verdict}</div>
 
@@ -1030,18 +1071,18 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
                   key={h.key}
                   className={cn(
                     'flex items-center gap-3 rounded-xl border px-3 py-2.5',
-                    h.key === winner.key ? 'border-gold/60 bg-gold/10' : 'border-gold/20 bg-black/20',
+                    winnerKeys.includes(h.key) ? 'border-gold/60 bg-gold/10' : 'border-gold/20 bg-black/20',
                   )}
                 >
                   <span className="flex w-6 shrink-0 items-center justify-center text-sm font-bold text-cream/80">
-                    {i < 3 ? <MedalDot position={i + 1} /> : `${i + 1}.`}
+                    {places[i] <= 3 ? <MedalDot position={places[i]} /> : `${places[i]}.`}
                   </span>
                   <HorseBadge horse={h} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-display text-base font-semibold text-cream">{h.name}</p>
                     {h.players.length > 0 && <Riders players={h.players} pawnOf={pawnOf} label={p => p.name} height={20} className="mt-1" />}
                   </div>
-                  <span className="shrink-0 text-sm tabular-nums text-cream/80">{Math.round(Math.min(h.position, FINISH))}%</span>
+                  <span className="shrink-0 text-sm tabular-nums text-cream/80">{shownPercent(h.position, FINISH, winnerKeys.includes(h.key))}%</span>
                 </li>
               ))}
             </ol>

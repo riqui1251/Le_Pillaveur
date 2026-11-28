@@ -2,32 +2,33 @@
 
 import type { ComponentProps } from 'react'
 import { Trophy } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import type { PmuCastState, PmuCastFrame } from '@/lib/cast-types'
 import { cn } from '@/lib/utils'
 import { useCastTablePawns } from '@/hooks/useTablePawns'
 import { tablePawnOf } from '@/lib/table-pawns'
-import { PAWN_RATIO } from '@/components/pawns/PlayerPawn'
 import { TvPawn } from './TvPawn'
 import { tvColor } from './tv-shared'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import { PawnFxLayer, WinPawn } from '@/components/game/PawnFxLayer'
+import { horseTrailWidth, RaceHorse } from '@/components/game/RaceHorse'
+import { HorseRosette } from '@/components/game/HorseRosette'
+import { rankHorses, shownPercent, standingPlaces } from '@/app/[locale]/games/pmu/components/race'
 
 type CastHorse = PmuCastState['horses'][number]
 
 /** Largeur (rem) de la colonne d'étiquette d'un couloir : sert aussi au calcul des parieurs visibles. */
 const LABEL_REM = 30
-const TOKEN_REM = 3.5
+/** Largeur (rem) du cheval sur son couloir. */
+const HORSE_REM = 7
 
 const MEDALS = ['🥇', '🥈', '🥉']
 
 /** Gains visibles à l'écran de fin (8 rangées de 2) : au-delà, la colonne déborderait de la toile de 39 rem. */
 const MAX_PAYOUT_CELLS = 16
 
-/** Pion d'un parieur dans sa pastille : la hauteur de la ligne de texte, la pastille ne grandit pas. */
-const CHIP_PAWN_REM = 1.75
-/** Largeur que le pion ajoute à une pastille : dessin et écart gap-1.5, moins le bord gauche réduit (pl-1). */
-const CHIP_PAWN_WIDTH_REM = CHIP_PAWN_REM * PAWN_RATIO + 0.375 - 0.5
+/** Largeur que la pastille de couleur du siège ajoute à celle d'un parieur : point (w-3.5) et écart gap-1.5. */
+const CHIP_DOT_WIDTH_REM = 0.875 + 0.375
 
 type SeatPawn = Omit<ComponentProps<typeof TvPawn>, 'height'>
 /** Pion d'un joueur de la table diffusée, par son id ; null sans `seats` (ancien téléphone) ou id inconnu. */
@@ -90,6 +91,8 @@ export function TvPmu({ state, frame }: { state: PmuCastState; frame: PmuCastFra
 
   const posOf = (h: CastHorse) => Math.min(liveFrame?.positions[h.key] ?? h.position, finish)
   const pawnOf = usePmuPawns(state)
+  // File de pions la plus longue de la course : tous les chevaux partent de la même ligne.
+  const trail = horseTrailWidth(Math.max(0, ...state.horses.map((h) => horseRiders(h, pawnOf).length)), HORSE_REM)
 
   if (finished) return <PmuFinished state={state} posOf={posOf} finish={finish} pawnOf={pawnOf} />
 
@@ -97,8 +100,16 @@ export function TvPmu({ state, frame }: { state: PmuCastState; frame: PmuCastFra
     <div className="flex min-h-0 flex-1 flex-col gap-5 px-10 py-5">
       <PmuBanner state={state} />
       <div className="flex min-h-0 flex-1 flex-col justify-center gap-3">
-        {state.horses.map((h) => (
-          <Lane key={h.key} horse={h} pct={(posOf(h) / finish) * 100} pawnOf={pawnOf} />
+        {state.horses.map((h, i) => (
+          <Lane
+            key={h.key}
+            horse={h}
+            number={i + 1}
+            running={state.phase === 'racing'}
+            pct={(posOf(h) / finish) * 100}
+            trail={trail}
+            pawnOf={pawnOf}
+          />
         ))}
       </div>
     </div>
@@ -127,20 +138,47 @@ function PmuBanner({ state }: { state: PmuCastState }) {
   )
 }
 
-function Lane({ horse, pct, pawnOf }: { horse: CastHorse; pct: number; pawnOf: PawnOf }) {
+/** Parieurs d'un cheval qui ont un pion (aucun avec un ancien téléphone, sans `seats`). */
+function horseRiders(horse: CastHorse, pawnOf: PawnOf) {
+  return horse.players.flatMap((name, i) => {
+    const pawn = pawnOf(horse.riderIds?.[i], name)
+    return pawn ? [{ key: horse.riderIds?.[i] ?? `${i}`, pawn }] : []
+  })
+}
+
+const remOf = (value: number) => Math.round(value * 1000) / 1000
+
+/**
+ * Couloir d'un cheval. Les pions des parieurs le suivent, derrière lui ; dans
+ * la colonne d'étiquette, la couleur du siège (celle de l'anneau du pion) relie
+ * chaque nom à son pion. Le numéro suit l'ordre des chevaux, comme au téléphone.
+ * `trail` (rem) : place de la file de pions, réservée au départ de chaque couloir.
+ */
+function Lane({
+  horse,
+  number,
+  running,
+  pct,
+  trail,
+  pawnOf,
+}: {
+  horse: CastHorse
+  number: number
+  running: boolean
+  pct: number
+  trail: number
+  pawnOf: PawnOf
+}) {
   const tp = useTranslations('games.pmu')
   const bets = horse.players.map((_, i) => horse.bets?.[i])
   const pawns = horse.players.map((name, i) => pawnOf(horse.riderIds?.[i], name))
-  const { visible, hidden } = fitRiders(horse.players, bets, LABEL_REM, 2, pawns.some(Boolean) ? CHIP_PAWN_WIDTH_REM : 0)
+  const riders = horseRiders(horse, pawnOf)
+  const { visible, hidden } = fitRiders(horse.players, bets, LABEL_REM, 2, pawns.some(Boolean) ? CHIP_DOT_WIDTH_REM : 0)
   return (
     <div className="flex max-h-36 min-h-0 flex-1 items-center gap-6">
       <div className="flex h-full min-w-0 shrink-0 flex-col justify-center gap-1 overflow-hidden" style={{ width: `${LABEL_REM}rem` }}>
         <p className="flex min-w-0 items-center gap-3 text-3xl font-black text-white">
-          <span
-            className="h-6 w-6 shrink-0 rounded-full ring-2 ring-white/30"
-            style={{ background: `linear-gradient(135deg, ${horse.colorFrom}, ${horse.colorTo})` }}
-            aria-hidden
-          />
+          <HorseRosette number={number} color={horse.colorFrom} size={2.75} unit="rem" />
           <span className="truncate">{horse.name}</span>
         </p>
         {horse.players.length === 0 ? (
@@ -150,12 +188,11 @@ function Lane({ horse, pct, pawnOf }: { horse: CastHorse; pct: number; pawnOf: P
             {horse.players.slice(0, visible).map((name, i) => (
               <span
                 key={`${name}-${i}`}
-                className={cn(
-                  'flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-black/30 py-0.5 pr-3 text-xl font-bold text-white/90',
-                  pawns[i] ? 'pl-1' : 'pl-3'
-                )}
+                className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-black/30 px-3 py-0.5 text-xl font-bold text-white/90"
               >
-                {pawns[i] && <TvPawn {...pawns[i]} height={CHIP_PAWN_REM} />}
+                {pawns[i] && (
+                  <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: pawns[i].ringColor }} />
+                )}
                 <span className="truncate">{name}</span>
                 {bets[i] != null && <span className="shrink-0 text-gold">{bets[i]}🍺</span>}
               </span>
@@ -166,11 +203,13 @@ function Lane({ horse, pct, pawnOf }: { horse: CastHorse; pct: number; pawnOf: P
           </div>
         )}
       </div>
-      <div className="relative h-16 min-w-0 flex-1 overflow-hidden rounded-2xl border-2 border-white/10 bg-black/30">
+      <div className="relative h-[6.5rem] min-w-0 flex-1 overflow-hidden rounded-2xl border-2 border-white/10 bg-black/30">
+        {/* Barre de progression jusqu'au nez du cheval (même calcul et même transition que
+            lui) : il court dessus avec sa file de pions. */}
         <div
           className="absolute inset-y-0 left-0"
           style={{
-            width: `${pct}%`,
+            width: `calc(${remOf(trail + HORSE_REM)}rem + (100% - ${remOf(HORSE_REM + trail)}rem) * ${pct / 100})`,
             background: `linear-gradient(90deg, ${horse.colorFrom}40, ${horse.colorTo}90)`,
             transition: 'width 90ms linear',
           }}
@@ -180,24 +219,32 @@ function Lane({ horse, pct, pawnOf }: { horse: CastHorse; pct: number; pawnOf: P
           style={{ backgroundImage: 'repeating-linear-gradient(0deg, #fff, #fff 0.4rem, transparent 0.4rem, transparent 0.8rem)' }}
         />
         <div
-          className="absolute top-0 flex h-full items-center"
-          style={{ left: `calc((100% - ${TOKEN_REM}rem) * ${pct / 100})`, transition: 'left 90ms linear' }}
+          className="absolute bottom-1 flex"
+          style={{
+            left: `calc(${remOf(trail)}rem + (100% - ${remOf(HORSE_REM + trail)}rem) * ${pct / 100})`,
+            transition: 'left 90ms linear',
+          }}
         >
-          <div
-            className="flex items-center justify-center rounded-full border-2 border-white/40 text-4xl shadow-lg"
-            style={{
-              width: `${TOKEN_REM}rem`,
-              height: `${TOKEN_REM}rem`,
-              background: `linear-gradient(135deg, ${horse.colorFrom}, ${horse.colorTo})`,
-            }}
-          >
-            🐎
-          </div>
+          <RaceHorse
+            number={number}
+            color={horse.colorFrom}
+            running={running}
+            width={HORSE_REM}
+            unit="rem"
+            riders={riders}
+            riderKey={(r) => r.key}
+            renderRider={(r, height) => <TvPawn {...r.pawn} height={height} />}
+          />
         </div>
       </div>
-      <span className="w-28 shrink-0 text-right text-3xl font-black tabular-nums text-white/80">{Math.round(pct)}%</span>
+      <span className="w-28 shrink-0 text-right text-3xl font-black tabular-nums text-white/80">{shownPercent(pct, 100, pct >= 100)}%</span>
     </div>
   )
+}
+
+/** Chevaux vainqueurs (plusieurs s'ils sont arrivés au même pas de course) ; `winnerKey` seul avec un ancien téléphone. */
+export function castWinnerKeys(state: Pick<PmuCastState, 'winnerKey' | 'winnerKeys'>): string[] {
+  return state.winnerKeys ?? (state.winnerKey ? [state.winnerKey] : [])
 }
 
 /** Pion d'une ligne de gains : la hauteur de sa ligne de texte, la ligne ne grandit pas. */
@@ -220,12 +267,21 @@ function PmuFinished({
   const tp = useTranslations('games.pmu')
   const tc = useTranslations('common')
   const soft = useAmbianceMode().mode === 'soft'
-  const winner = state.horses.find((h) => h.key === state.winnerKey) ?? null
-  const ranked = [...state.horses].sort((a, b) => {
-    if (a.key === state.winnerKey) return -1
-    if (b.key === state.winnerKey) return 1
-    return posOf(b) - posOf(a)
-  })
+  const locale = useLocale()
+  // Intl.ListFormat manque avant Safari 14.1 (vieilles télés) : repli sur la virgule.
+  const listNames = (names: string[]) =>
+    typeof Intl.ListFormat === 'function' ? new Intl.ListFormat(locale, { type: 'conjunction' }).format(names) : names.join(', ')
+  const winnerKeys = castWinnerKeys(state)
+  const winners = state.horses.filter((h) => winnerKeys.includes(h.key))
+  const deadHeat = winners.length > 1
+  const winnerPlayers = winners.flatMap((h) => h.players)
+  const ranked = rankHorses(
+    state.horses.map((h) => ({ ...h, position: posOf(h) })),
+    winnerKeys
+  )
+  const places = standingPlaces(ranked, winnerKeys)
+  // Numéro d'un cheval : son rang dans l'ordre des chevaux, comme au téléphone et sur la piste.
+  const numberOf = (key: string) => state.horses.findIndex((h) => h.key === key) + 1
   const payouts = state.payouts ?? []
   const picking = state.stage === 'payout'
   const twoCols = payouts.length > 4
@@ -237,40 +293,44 @@ function PmuFinished({
     <PawnFxLayer tv>
       <div className="flex min-h-0 flex-1 gap-10 px-10 py-6">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center gap-6">
-          {winner && (
+          {winners.length > 0 && (
             <div className="flex min-w-0 shrink-0 items-center gap-6">
-              <div
-                className="flex h-28 w-28 shrink-0 items-center justify-center rounded-3xl border-2 border-gold/60 text-7xl shadow-xl"
-                style={{ background: `linear-gradient(135deg, ${winner.colorFrom}, ${winner.colorTo})` }}
-              >
-                🐎
+              <div className="flex shrink-0 gap-3">
+                {winners.map((w) => (
+                  <HorseRosette key={w.key} number={numberOf(w.key)} color={w.colorFrom} size={deadHeat ? 6 : 7} unit="rem" />
+                ))}
               </div>
               <div className="min-w-0">
                 <p className="flex items-center gap-3 font-display text-base font-semibold uppercase tracking-[0.3em] text-gold/90">
                   <Trophy aria-hidden className="h-6 w-6 text-gold" />
-                  {t('winner')}
+                  {deadHeat ? `${t('winners')} · ${tp('results.deadHeat')}` : t('winner')}
                 </p>
-                <p className="truncate text-5xl font-black leading-tight text-gold">{tp('results.winner', { name: winner.name })}</p>
-                {winner.players.length > 0 && (
-                  <p className="truncate text-2xl font-bold text-white/80">{winner.players.join(', ')}</p>
+                <p className={cn('font-black leading-tight text-gold', deadHeat ? 'line-clamp-2 text-4xl' : 'truncate text-5xl')}>
+                  {deadHeat
+                    ? tp('results.winners', { names: listNames(winners.map((w) => w.name)) })
+                    : tp('results.winner', { name: winners[0].name })}
+                </p>
+                {winnerPlayers.length > 0 && (
+                  <p className="truncate text-2xl font-bold text-white/80">{winnerPlayers.join(', ')}</p>
                 )}
               </div>
             </div>
           )}
 
-          {state.mode === 'libre' && state.distSips != null && winner && (
+          {state.mode === 'libre' && state.distSips != null && winners.length > 0 && (
             <div className="flex shrink-0 flex-col items-center gap-2 rounded-3xl border border-gold/30 bg-black/25 px-8 py-6 text-center">
               <p className="text-8xl font-black tabular-nums text-gold">{state.distSips} 🍺</p>
               <p className="text-2xl font-bold text-white/90">
-                {tp('results.libreWin', {
-                  name: winner.players.length > 0 ? winner.players.join(', ') : winner.name,
-                  count: state.distSips,
-                })}
+                {winnerPlayers.length > 0
+                  ? tp('results.libreVerdict', { names: listNames(winnerPlayers), riders: winnerPlayers.length, count: state.distSips })
+                  : deadHeat
+                    ? tp('results.libreWinMany', { names: listNames(winners.map((w) => w.name)), count: state.distSips })
+                    : tp('results.libreWin', { name: winners[0].name, count: state.distSips })}
               </p>
             </div>
           )}
 
-          {state.mode === 'paris' && winner && (
+          {state.mode === 'paris' && winners.length > 0 && (
             <div className="flex min-h-0 flex-col gap-3 overflow-hidden">
               {(picking || state.noTargets) && payouts.length > 0 && (
                 <p className="shrink-0 text-xl text-cream/80">
@@ -278,7 +338,7 @@ function PmuFinished({
                 </p>
               )}
               {payouts.length === 0 ? (
-                <p className="text-2xl text-white/80">{tp('results.noRider')}</p>
+                <p className="text-2xl text-white/80">{tp(deadHeat ? 'results.noRiders' : 'results.noRider')}</p>
               ) : (
                 <div className={cn('grid min-h-0', twoCols ? 'grid-cols-2' : 'grid-cols-1', dense ? 'gap-2' : 'gap-3')}>
                   {shown.map((p, i) => (
@@ -327,18 +387,14 @@ function PmuFinished({
               key={h.key}
               className={cn(
                 'flex min-w-0 items-center gap-4 rounded-2xl border px-5 py-3',
-                h.key === state.winnerKey ? 'border-gold/60 bg-gold/10' : 'border-white/10 bg-black/25',
+                winnerKeys.includes(h.key) ? 'border-gold/60 bg-gold/10' : 'border-white/10 bg-black/25',
               )}
             >
-              <span className="w-10 shrink-0 text-center text-3xl font-black text-white/80">{MEDALS[i] ?? `${i + 1}.`}</span>
-              <span
-                className="h-6 w-6 shrink-0 rounded-full"
-                style={{ background: `linear-gradient(135deg, ${h.colorFrom}, ${h.colorTo})` }}
-                aria-hidden
-              />
+              <span className="w-10 shrink-0 text-center text-3xl font-black text-white/80">{MEDALS[places[i] - 1] ?? `${places[i]}.`}</span>
+              <HorseRosette number={numberOf(h.key)} color={h.colorFrom} size={2.5} unit="rem" />
               <span className="min-w-0 flex-1 truncate text-3xl font-black text-white">{h.name}</span>
               <span className="shrink-0 text-2xl font-bold tabular-nums text-white/80">
-                {Math.round((posOf(h) / finish) * 100)}%
+                {shownPercent(h.position, finish, winnerKeys.includes(h.key))}%
               </span>
             </div>
           ))}

@@ -78,7 +78,7 @@ export default function BallonSurprisePage() {
           )}
 
           {gameStep === 'race' && (
-            <BalloonRace playerChoices={playerChoices} onRaceFinish={handleRaceFinish} />
+            <BalloonRace players={selectedPlayers} playerChoices={playerChoices} onRaceFinish={handleRaceFinish} />
           )}
 
           {gameStep === 'results' && raceResult && (

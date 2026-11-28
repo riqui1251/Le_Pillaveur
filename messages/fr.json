@@ -2101,6 +2101,10 @@
         "giveTo": "à",
         "replay": "Rejouer",
         "libreVerdict": "{names} {riders, plural, one {distribue} other {distribuent}} {count, plural, one {# gorgée} other {# gorgées}}.",
+        "winners": "{names} ont gagné !",
+        "deadHeat": "Arrivée ex æquo",
+        "libreWinMany": "{names} gagnent ! Distribuez {count} gorgées.",
+        "noRiders": "Aucun joueur sur ces chevaux.",
         "quit": "Quitter"
       },
       "quitRace": {
@@ -8634,6 +8638,7 @@
     "notReady": "Pas prêt",
     "turnOf": "Au tour de",
     "winner": "Vainqueur",
+    "winners": "Vainqueurs",
     "winnerTeam": "Équipe gagnante",
     "standings": "Classement",
     "rematchPending": "Revanche en cours…",

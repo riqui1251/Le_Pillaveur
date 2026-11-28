@@ -99,7 +99,10 @@ export type PmuCastState = {
     /** Mode paris : mise de chaque parieur, alignée sur `players`. */
     bets?: number[]
   }[]
+  /** Premier vainqueur (seul champ des téléphones d'avant les arrivées ex æquo). */
   winnerKey: string | null
+  /** Tous les vainqueurs : plusieurs chevaux arrivés au même pas de course gagnent ensemble. */
+  winnerKeys?: string[]
   mode?: 'libre' | 'paris'
   /** Écran du téléphone dans la phase : `waiting` = setup | betting, `finished` = payout | results. */
   stage?: 'setup' | 'betting' | 'payout' | 'results'

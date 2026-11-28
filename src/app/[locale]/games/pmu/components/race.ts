@@ -57,17 +57,38 @@ export function firstMissingPick<P extends WithId>(winners: readonly P[], picks:
 }
 
 /**
- * Classement des chevaux. Plusieurs chevaux peuvent passer la ligne au même
- * pas de course : le vainqueur désigné passe d'abord, quelle que soit sa
- * position. À égalité, l'ordre des couloirs.
+ * Vainqueurs d'une course : tous les chevaux qui ont passé la ligne au pas de
+ * course où le premier l'a passée — arrivés au même moment, ils gagnent
+ * ensemble et leurs parieurs distribuent tous. Dans l'ordre des couloirs.
  */
-export function rankHorses<H extends { key: string; position: number }>(horses: readonly H[], winnerKey: string | null): H[] {
+export function finishers<H extends { position: number }>(horses: readonly H[], finish: number): H[] {
+  return horses.filter((horse) => horse.position >= finish)
+}
+
+/**
+ * Classement des chevaux : les vainqueurs d'abord (plusieurs s'ils sont
+ * arrivés au même pas de course), dans l'ordre des couloirs, puis les autres
+ * par position. À égalité, l'ordre des couloirs.
+ */
+export function rankHorses<H extends { key: string; position: number }>(horses: readonly H[], winnerKeys: readonly string[]): H[] {
+  const won = new Set(winnerKeys)
   return horses
-    .map((horse, lane) => ({ horse, lane }))
+    .map((horse, lane) => ({ horse, lane, won: won.has(horse.key) }))
     .sort((a, b) => {
-      if (a.horse.key === winnerKey) return -1
-      if (b.horse.key === winnerKey) return 1
-      return b.horse.position - a.horse.position || a.lane - b.lane
+      if (a.won !== b.won) return a.won ? -1 : 1
+      return (a.won ? 0 : b.horse.position - a.horse.position) || a.lane - b.lane
     })
     .map(({ horse }) => horse)
+}
+
+/** Place de chaque cheval d'un classement : les vainqueurs ex æquo partagent la 1re, les suivants comptent après eux (1, 1, 3, 4). */
+export function standingPlaces(ranked: readonly { key: string }[], winnerKeys: readonly string[]): number[] {
+  const won = new Set(winnerKeys)
+  return ranked.map((horse, i) => (won.has(horse.key) ? 1 : i + 1))
+}
+
+/** Avancée affichée, en % : 100 % est réservé aux vainqueurs, un cheval battu d'un rien affiche 99 %. */
+export function shownPercent(position: number, finish: number, won: boolean): number {
+  if (won) return 100
+  return Math.min(99, Math.max(0, Math.round((position / finish) * 100)))
 }

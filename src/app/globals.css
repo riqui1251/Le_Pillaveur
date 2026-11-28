@@ -524,6 +524,109 @@ textarea,
 .soiree-rise { animation: soiree-rise 26s linear infinite; }
 .soiree-twinkle { animation: soiree-twinkle 4.6s ease-in-out infinite; }
 
+/* Cheval de course (RaceHorse) : galop en CSS, seulement sous `.rh-run`.
+   Pivots en unités du dessin (viewBox 100 × 78, transform-box: view-box) :
+   épaule et hanche pour les bras, genou et jarret pour les canons. Les
+   membres du côté opposé partent un peu après ; cadence (--rh-dur) et départ
+   (--rh-delay) sont posés par cheval. Le composant met ces animations en
+   pause et les avance selon la distance parcourue (une foulée = une même
+   distance) ; --rh-dur ne règle la cadence que sans Web Animations. Les pions
+   de la file (.rh-trail) trottinent deux pas par foulée, chacun décalé de
+   son rang (--rh-step). */
+.rh-svg .rh-body,
+.rh-svg .rh-head,
+.rh-svg .rh-tail,
+.rh-svg .rh-leg,
+.rh-svg .rh-low,
+.rh-svg .rh-shadow { transform-box: view-box; }
+.rh-svg .rh-body { transform-origin: 48px 44px; }
+.rh-svg .rh-head { transform-origin: 64px 37px; }
+.rh-svg .rh-tail { transform-origin: 24px 34px; }
+.rh-svg .rh-shadow { transform-origin: 48px 76.4px; }
+.rh-svg .rh-fn { transform-origin: 67.4px 46px; }
+.rh-svg .rh-fn .rh-low { transform-origin: 67.2px 61.6px; }
+.rh-svg .rh-ff { transform-origin: 62.9px 46px; }
+.rh-svg .rh-ff .rh-low { transform-origin: 62.7px 61.6px; }
+.rh-svg .rh-hn { transform-origin: 30.8px 46px; }
+.rh-svg .rh-hn .rh-low { transform-origin: 28.1px 61.6px; }
+.rh-svg .rh-hf { transform-origin: 35.3px 46px; }
+.rh-svg .rh-hf .rh-low { transform-origin: 32.6px 61.6px; }
+
+.rh-run .rh-body { animation: rh-body var(--rh-dur) var(--rh-delay) infinite linear; }
+.rh-run .rh-head { animation: rh-head var(--rh-dur) var(--rh-delay) infinite ease-in-out; }
+.rh-run .rh-tail { animation: rh-tail var(--rh-dur) var(--rh-delay) infinite ease-in-out; }
+.rh-run .rh-shadow { animation: rh-shadow var(--rh-dur) var(--rh-delay) infinite linear; }
+.rh-run .rh-fn { animation: rh-front var(--rh-dur) var(--rh-delay) infinite linear; }
+.rh-run .rh-fn .rh-low { animation: rh-front-low var(--rh-dur) var(--rh-delay) infinite linear; }
+.rh-run .rh-ff { animation: rh-front var(--rh-dur) calc(var(--rh-delay) - var(--rh-dur) * 0.12) infinite linear; }
+.rh-run .rh-ff .rh-low { animation: rh-front-low var(--rh-dur) calc(var(--rh-delay) - var(--rh-dur) * 0.12) infinite linear; }
+.rh-run .rh-hn { animation: rh-hind var(--rh-dur) var(--rh-delay) infinite linear; }
+.rh-run .rh-hn .rh-low { animation: rh-hind-low var(--rh-dur) var(--rh-delay) infinite linear; }
+.rh-run .rh-hf { animation: rh-hind var(--rh-dur) calc(var(--rh-delay) - var(--rh-dur) * 0.1) infinite linear; }
+.rh-run .rh-hf .rh-low { animation: rh-hind-low var(--rh-dur) calc(var(--rh-delay) - var(--rh-dur) * 0.1) infinite linear; }
+.rh-trail .rh-pawn { transform-origin: 50% 100%; }
+.rh-trail.rh-run .rh-pawn {
+  animation: rh-hop var(--rh-dur) calc(var(--rh-delay) - var(--rh-dur) * 0.37 * var(--rh-step, 0)) infinite ease-in-out;
+}
+
+@keyframes rh-body {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  25% { transform: translateY(1px) rotate(0deg); }
+  50% { transform: translateY(-2.4px) rotate(1.5deg); }
+  75% { transform: translateY(0.6px) rotate(0deg); }
+}
+@keyframes rh-hop {
+  0%, 50%, 100% { transform: translateY(0) rotate(0deg); }
+  22% { transform: translateY(-12%) rotate(-5deg); }
+  72% { transform: translateY(-12%) rotate(5deg); }
+}
+@keyframes rh-head {
+  0%, 100% { transform: rotate(-4deg); }
+  35% { transform: rotate(5deg); }
+  65% { transform: rotate(-1deg); }
+}
+@keyframes rh-tail {
+  0%, 100% { transform: rotate(12deg); }
+  50% { transform: rotate(22deg); }
+}
+@keyframes rh-shadow {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.86); }
+}
+@keyframes rh-front {
+  0%, 100% { transform: rotate(-34deg); }
+  38% { transform: rotate(24deg); }
+  52% { transform: rotate(14deg); }
+  78% { transform: rotate(-22deg); }
+}
+@keyframes rh-front-low {
+  0%, 100% { transform: rotate(-4deg); }
+  38% { transform: rotate(6deg); }
+  52% { transform: rotate(80deg); }
+  78% { transform: rotate(40deg); }
+}
+@keyframes rh-hind {
+  0%, 100% { transform: rotate(26deg); }
+  15% { transform: rotate(32deg); }
+  35% { transform: rotate(6deg); }
+  60% { transform: rotate(-30deg); }
+  75% { transform: rotate(-26deg); }
+}
+@keyframes rh-hind-low {
+  0%, 100% { transform: rotate(10deg); }
+  15% { transform: rotate(22deg); }
+  35% { transform: rotate(64deg); }
+  60% { transform: rotate(30deg); }
+  75% { transform: rotate(4deg); }
+}
+
+/* Réduire les animations : pas de galop du tout (le bloc général ci-dessus
+   jouerait encore une image), le cheval reste debout et avance sur la piste. */
+@media (prefers-reduced-motion: reduce) {
+  .rh-run,
+  .rh-run * { animation: none !important; }
+}
+
 /* « Fait boire » n'a pas de sens en ambiance « Sans alcool » : une règle CSS
    plutôt qu'un test dans chaque écran, pour que les pages serveur (règles,
    collections, landing) le cachent aussi. */

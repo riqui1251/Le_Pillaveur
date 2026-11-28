@@ -57,8 +57,11 @@ function mulberry32(seed: number) {
   }
 }
 
-/** Même course que `startRace` (tick de 50 ms) ; rend les positions à chaque tick jusqu'au vainqueur. */
-function simulateRace(seed: number): { ticks: Record<HorseKey, number>[]; winner: HorseKey } {
+/**
+ * Même course que `startRace` (tick de 50 ms) ; rend les positions à chaque tick jusqu'à l'arrivée,
+ * et les vainqueurs : tous les chevaux passés au tick où le premier passe (ex æquo).
+ */
+function simulateRace(seed: number): { ticks: Record<HorseKey, number>[]; winners: HorseKey[] } {
   const rnd = mulberry32(seed)
   const targetWinnerMs = 15000 + rnd() * 20000
   const baseTicks = (targetWinnerMs / 50) * 1.09
@@ -72,8 +75,8 @@ function simulateRace(seed: number): { ticks: Record<HorseKey, number>[]; winner
     speed = speed.map((f, i) => Math.max(0.3, Math.min(1.9, f + accel[i])))
     pos = pos.map((p, i) => p + rnd() * baseStep * speed[i])
     ticks.push(Object.fromEntries(HORSE_DEFS.map((h, i) => [h.key, pos[i]])) as Record<HorseKey, number>)
-    const w = HORSE_DEFS.findIndex((_, i) => pos[i] >= FINISH)
-    if (w !== -1) return { ticks, winner: HORSE_DEFS[w].key }
+    const winners = HORSE_DEFS.filter((_, i) => pos[i] >= FINISH).map((h) => h.key)
+    if (winners.length > 0) return { ticks, winners }
   }
   throw new Error(`Course PMU sans vainqueur (graine ${seed})`)
 }
@@ -93,7 +96,7 @@ function castState(
     stage?: PmuCastState['stage']
     race: number
     positions?: Record<HorseKey, number>
-    winner?: HorseKey | null
+    winners?: HorseKey[]
     distSips?: number | null
     targets?: Record<string, string>
   }
@@ -101,8 +104,8 @@ function castState(
   const betOf = (name: string) => table.bets?.[name] ?? 2
   // Le téléphone identifie ses joueurs par id : ici, un id par nom (noms uniques dans ces tables).
   const idOf = (name: string) => `joueur-${name}`
-  const winner = opts.winner ?? null
-  const parisEnd = table.mode === 'paris' && winner != null && opts.phase === 'finished'
+  const winners = opts.winners ?? []
+  const parisEnd = table.mode === 'paris' && winners.length > 0 && opts.phase === 'finished'
   return {
     castKind: 'pmu',
     phase: opts.phase,
@@ -118,19 +121,20 @@ function castState(
       position: Math.min(opts.positions?.[h.key] ?? 0, FINISH),
       ...(table.mode === 'paris' && opts.stage !== 'setup' ? { bets: table.riders[h.key].map(betOf) } : {}),
     })),
-    winnerKey: winner,
+    winnerKey: winners[0] ?? null,
+    winnerKeys: winners,
     mode: table.mode,
     stage: opts.stage,
     race: opts.race,
     distSips: table.mode === 'libre' && opts.stage === 'results' ? (opts.distSips ?? null) : null,
     payouts: parisEnd
-      ? table.riders[winner].map((name) => {
+      ? winners.flatMap((w) => table.riders[w]).map((name) => {
           const target = opts.targets?.[name] ?? null
           return { name, sips: betOf(name) * 2, target, id: idOf(name), targetId: target ? idOf(target) : null }
         })
       : [],
     seats: HORSE_DEFS.flatMap((h) => table.riders[h.key]).map((name) => ({ id: idOf(name) })),
-    ...(parisEnd ? { noTargets: HORSE_DEFS.every((h) => h.key === winner || table.riders[h.key].length === 0) } : {}),
+    ...(parisEnd ? { noTargets: HORSE_DEFS.every((h) => winners.includes(h.key) || table.riders[h.key].length === 0) } : {}),
   }
 }
 
@@ -148,7 +152,7 @@ function frameAt(positions: Record<HorseKey, number>, race: number): PmuCastFram
  */
 function fullGame(table: Table, seed: number, extra: { distSips?: number; targets?: Record<string, string> } = {}): TvPreviewStep[] {
   const race = 2
-  const { ticks, winner } = simulateRace(seed)
+  const { ticks, winners } = simulateRace(seed)
   const last = ticks[ticks.length - 1]
   const at = (f: number) => ticks[Math.min(ticks.length - 1, Math.floor((ticks.length - 1) * f))]
   const previous = frameAt(simulateRace(seed + 101).ticks.at(-1)!, race - 1)
@@ -173,24 +177,25 @@ function fullGame(table: Table, seed: number, extra: { distSips?: number; target
     { label: 'course 80 %', room: racing, frame: frameAt(at(0.8), race) },
     { label: 'avant l’arrivée', room: racing, frame: frameAt(at(0.97), race) }
   )
-  const others = HORSE_DEFS.filter((h) => h.key !== winner).flatMap((h) => table.riders[h.key])
+  const others = HORSE_DEFS.filter((h) => !winners.includes(h.key)).flatMap((h) => table.riders[h.key])
+  const winningRiders = winners.flatMap((w) => table.riders[w])
   const targets =
     extra.targets ??
     Object.fromEntries(
-      others.length === 0 ? [] : table.riders[winner].map((name, i) => [name, others[i % others.length]])
+      others.length === 0 ? [] : winningRiders.map((name, i) => [name, others[i % others.length]])
     )
   if (table.mode === 'paris') {
     steps.push({
       label: 'distribution (cibles pas encore choisies)',
-      room: castRoom(castState(table, { phase: 'finished', stage: 'payout', race, positions: last, winner })),
+      room: castRoom(castState(table, { phase: 'finished', stage: 'payout', race, positions: last, winners })),
       frame: frameAt(last, race),
     })
-    const first = table.riders[winner][0]
+    const first = winningRiders[0]
     if (first && targets[first]) {
       steps.push({
         label: 'distribution (une cible choisie)',
         room: castRoom(
-          castState(table, { phase: 'finished', stage: 'payout', race, positions: last, winner, targets: { [first]: targets[first] } })
+          castState(table, { phase: 'finished', stage: 'payout', race, positions: last, winners, targets: { [first]: targets[first] } })
         ),
         frame: frameAt(last, race),
       })
@@ -199,17 +204,26 @@ function fullGame(table: Table, seed: number, extra: { distSips?: number; target
   steps.push({
     label: 'résultats',
     room: castRoom(
-      castState(table, { phase: 'finished', stage: 'results', race, positions: last, winner, distSips: extra.distSips, targets })
+      castState(table, { phase: 'finished', stage: 'results', race, positions: last, winners, distSips: extra.distSips, targets })
     ),
     frame: frameAt(last, race),
   })
   return steps
 }
 
-/** Graine dont la course est gagnée par `want` (pour placer la grosse tablée sur le vainqueur). */
+/** Graine dont la course est gagnée par `want` seul (pour placer la grosse tablée sur le vainqueur). */
 function seedWinning(want: HorseKey, from = 1): number {
-  for (let s = from; s < from + 500; s += 1) if (simulateRace(s).winner === want) return s
+  for (let s = from; s < from + 500; s += 1) {
+    const { winners } = simulateRace(s)
+    if (winners.length === 1 && winners[0] === want) return s
+  }
   throw new Error(`Aucune graine ne fait gagner ${want}`)
+}
+
+/** Graine d'une arrivée ex æquo : deux chevaux (au moins) passent la ligne au même tick. */
+function seedDeadHeat(from = 1): number {
+  for (let s = from; s < from + 5000; s += 1) if (simulateRace(s).winners.length > 1) return s
+  throw new Error('Aucune graine ne donne d’arrivée ex æquo')
 }
 
 export function build(): TvPreviewFixture[] {
@@ -318,6 +332,16 @@ export function build(): TvPreviewFixture[] {
       id: 'libre-gagnant-sans-parieur',
       label: 'Libre, le cheval gagnant n’a aucun parieur',
       steps: fullGame(libre2, seedWinning('eclair'), { distSips: 4 }),
+    },
+    {
+      id: 'paris-ex-aequo',
+      label: 'Paris, deux chevaux arrivés au même moment : tous leurs parieurs distribuent',
+      steps: fullGame(paris12, seedDeadHeat()),
+    },
+    {
+      id: 'libre-ex-aequo',
+      label: 'Libre, deux chevaux arrivés au même moment',
+      steps: fullGame(libre3, seedDeadHeat(), { distSips: 5 }),
     },
     {
       id: 'rejouer-trame-perimee',

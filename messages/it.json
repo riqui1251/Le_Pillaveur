@@ -2101,6 +2101,10 @@
         "giveTo": "a",
         "replay": "Rigioca",
         "libreVerdict": "{names} {riders, plural, one {distribuisce} other {distribuiscono}} {count, plural, one {# sorso} other {# sorsi}}.",
+        "winners": "{names} hanno vinto!",
+        "deadHeat": "Arrivo a pari merito",
+        "libreWinMany": "{names} vincono! Distribuite {count} sorsi.",
+        "noRiders": "Nessun giocatore su questi cavalli.",
         "quit": "Esci"
       },
       "quitRace": {
@@ -8634,6 +8638,7 @@
     "notReady": "Non pronto",
     "turnOf": "Turno di",
     "winner": "Vincitore",
+    "winners": "Vincitori",
     "winnerTeam": "Squadra vincitrice",
     "standings": "Classifica",
     "rematchPending": "Rivincita in corso…",

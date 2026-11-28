@@ -2,8 +2,15 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
+import { Player } from '@/lib/players';
+import { PlayerPawn, PAWN_RATIO } from '@/components/pawns/PlayerPawn';
+import { tvColor } from '@/components/tv/tv-shared';
+import { useLocalTablePawns } from '@/hooks/useTablePawns';
+import { tablePawnOf } from '@/lib/table-pawns';
+import { splitRiders } from '@/lib/race-riders';
 
 interface BalloonRaceProps {
+  players: Player[];
   playerChoices: { [playerId: string]: string };
   onRaceFinish: (winnerColor: string, sips: number) => void;
 }
@@ -12,8 +19,16 @@ const RACE_HEIGHT = 400;
 const MIN_SPEED = 0.5;
 const MAX_SPEED = 1.5;
 
-export default function BalloonRace({ playerChoices, onRaceFinish }: BalloonRaceProps) {
+/** Hauteur (px) des pions pendus sous les ballons. */
+const PAWN_PX = 26;
+/** Ballon, nœud, ficelle et pions : ajouté à la hauteur de course pour que rien ne sorte du cadre à l'arrivée. */
+const BALLOON_GROUP_PX = 100;
+const FINISH_LABEL_PX = 20;
+const BALLOON_SHAPE = '50% 50% 50% 50% / 44% 44% 56% 56%';
+
+export default function BalloonRace({ players, playerChoices, onRaceFinish }: BalloonRaceProps) {
   const t = useTranslations('games.ballon-surprise');
+  const tablePawns = useLocalTablePawns(players);
   const [positions, setPositions] = useState<{ [color: string]: number }>({});
   const [speeds, setSpeeds] = useState<{ [color: string]: number }>({});
   const [winner, setWinner] = useState<string | null>(null);
@@ -24,6 +39,11 @@ export default function BalloonRace({ playerChoices, onRaceFinish }: BalloonRace
   const [raceHeightPx, setRaceHeightPx] = useState<number>(RACE_HEIGHT);
 
   const playerEntries = Object.entries(playerChoices);
+  // Un ballon par couleur choisie, dans l'ordre de la table : deux joueurs du même ballon y pendent ensemble.
+  const balloons = Array.from(
+    new Set([...players.map(p => playerChoices[p.id]), ...playerEntries.map(([, color]) => color)].filter(Boolean))
+  );
+  const seatOf = (id: string) => Math.max(0, players.findIndex(p => p.id === id));
 
   useEffect(() => {
     const initialPositions: { [color: string]: number } = {};
@@ -110,7 +130,7 @@ export default function BalloonRace({ playerChoices, onRaceFinish }: BalloonRace
     <div
       ref={containerRef}
       className="relative w-full border-2 border-dashed border-gray-400 rounded-lg overflow-hidden"
-      style={{ height: `${raceHeightPx + 50}px` }}
+      style={{ height: `${raceHeightPx + BALLOON_GROUP_PX + FINISH_LABEL_PX}px` }}
     >
       <div 
         className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-green-400 to-blue-500 z-10"
@@ -120,18 +140,47 @@ export default function BalloonRace({ playerChoices, onRaceFinish }: BalloonRace
         {t('finishLine')}
       </div>
 
-      {playerEntries.map(([playerId, color], index) => (
-        <div
-          key={playerId}
-          className={`absolute bottom-0 w-8 h-10 sm:w-10 sm:h-12 rounded-full bg-${color}-500 shadow-lg transition-transform duration-100 ease-linear`}
-          style={{
-            left: `${(index * (100 / playerEntries.length)) + (50 / playerEntries.length)}%`, 
-            transform: `translateY(-${positions[color] || 0}px) translateX(-50%)`,
-            clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
-          }}
-        >
-        </div>
-      ))}
+      {balloons.map((color, index) => {
+        const { shown, extra } = splitRiders(players.filter(p => playerChoices[p.id] === color));
+        return (
+          <div
+            key={color}
+            className="absolute bottom-1 flex flex-col items-center transition-transform duration-100 ease-linear"
+            style={{
+              left: `${(index * (100 / balloons.length)) + (50 / balloons.length)}%`,
+              transform: `translateX(-50%) translateY(-${positions[color] || 0}px)`,
+            }}
+          >
+            <span className={`relative block h-10 w-8 sm:h-12 sm:w-10 bg-${color}-500 shadow-lg`} style={{ borderRadius: BALLOON_SHAPE }}>
+              <span aria-hidden className="absolute left-[22%] top-[14%] h-[28%] w-[20%] rotate-[24deg] rounded-full bg-white/40" />
+            </span>
+            <span aria-hidden className={`-mt-px block h-1.5 w-2.5 bg-${color}-600`} style={{ clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }} />
+            <svg aria-hidden viewBox="0 0 10 22" className="block h-[22px] w-2.5 overflow-visible">
+              <path d="M5 0 C2 5, 8 9, 5 13 S3 19, 5 22" fill="none" stroke="#F3EAD3" strokeOpacity={0.8} strokeWidth={1.2} strokeLinecap="round" />
+            </svg>
+            {/* Remonté sur le haut vide du dessin des pions : la ficelle les touche. */}
+            <span className="-mt-1 flex items-end">
+              {shown.map((player, i) => {
+                const { look, initial } = tablePawnOf(tablePawns, player.id, player.name);
+                return (
+                  <span
+                    key={player.id}
+                    className="relative block"
+                    style={i > 0 ? { marginLeft: -Math.round(PAWN_PX * PAWN_RATIO * 0.3) } : undefined}
+                  >
+                    <PlayerPawn look={look} height={PAWN_PX} ringColor={tvColor(seatOf(player.id))} initial={initial} label={player.name} />
+                  </span>
+                );
+              })}
+              {extra > 0 && (
+                <span className="relative ml-0.5 self-center rounded-full bg-cream px-1.5 py-0.5 text-xs font-bold leading-none tabular-nums text-[#1d1914] shadow">
+                  +{extra}
+                </span>
+              )}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }

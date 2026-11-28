@@ -2101,6 +2101,10 @@
         "giveTo": "a",
         "replay": "Volver a jugar",
         "libreVerdict": "{names} {riders, plural, one {reparte} other {reparten}} {count, plural, one {# sorbo} other {# sorbos}}.",
+        "winners": "¡{names} ganaron!",
+        "deadHeat": "Llegada empatada",
+        "libreWinMany": "¡{names} ganan! Hay {count} sorbos para repartir.",
+        "noRiders": "No hay jugadores en estos caballos.",
         "quit": "Salir"
       },
       "quitRace": {
@@ -8634,6 +8638,7 @@
     "notReady": "No listo",
     "turnOf": "Turno de",
     "winner": "Ganador",
+    "winners": "Ganadores",
     "winnerTeam": "Equipo ganador",
     "standings": "Clasificación",
     "rematchPending": "Revancha en curso…",

@@ -2101,6 +2101,10 @@
         "giveTo": "to",
         "replay": "Play again",
         "libreVerdict": "{names} {riders, plural, one {hands out} other {hand out}} {count, plural, one {# sip} other {# sips}}.",
+        "winners": "{names} won!",
+        "deadHeat": "Dead heat",
+        "libreWinMany": "{names} win! Hand out {count} sips.",
+        "noRiders": "No players on these horses.",
         "quit": "Quit"
       },
       "quitRace": {
@@ -8634,6 +8638,7 @@
     "notReady": "Not ready",
     "turnOf": "Turn of",
     "winner": "Winner",
+    "winners": "Winners",
     "winnerTeam": "Winning team",
     "standings": "Standings",
     "rematchPending": "Rematch in progress…",
