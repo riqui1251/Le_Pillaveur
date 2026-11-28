@@ -9748,7 +9748,7 @@
       "staff": "Staff, grade {role} et au-dessus"
     },
     "lock": {
-      "local": "Il faut un compte en ligne : un joueur local porte les pièces de base.",
+      "local": "Connecte un compte en ligne : sans compte, un joueur local porte les pièces de base.",
       "level": "Se débloque au niveau {level} : encore {xp, number} XP, soit {wins, plural, one {# victoire} other {# victoires}} environ.",
       "vip": "Carré VIP : offert à la main par un fondateur.",
       "fondateur": "Réservé aux fondateurs.",
@@ -9784,13 +9784,13 @@
     },
     "local": {
       "pickTitle": "Quel joueur ?",
-      "pickHint": "Choisis le joueur local dont tu veux changer le pion. Il garde les pièces de base.",
+      "pickHint": "Choisis le joueur local dont tu veux changer le pion. Il porte les pièces débloquées par le compte connecté, ou les pièces de base sans compte.",
       "none": "Aucun joueur local sur cet appareil pour l’instant.",
       "addPlayers": "Ajouter des joueurs",
       "notFound": "Ce joueur n’existe plus sur cet appareil.",
       "otherPlayer": "Changer de joueur",
       "loginTitle": "Toutes les pièces avec un compte",
-      "loginHint": "Les silhouettes, finitions et victoires de niveau se débloquent en jouant en ligne.",
+      "loginHint": "Les silhouettes, finitions et victoires de niveau se débloquent en jouant en ligne, pour ton pion comme pour tes joueurs locaux.",
       "loginCta": "Se connecter"
     },
     "entry": {

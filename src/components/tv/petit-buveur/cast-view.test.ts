@@ -190,11 +190,12 @@ describe('castScreenModel — rien avant le pion', () => {
     expect(settled.turnCount).toBe(3)
   })
 
-  it('pions du téléphone : pion choisi revalidé en pièces gratuites, pion de base sinon, initiale des doublons ; Soft transmis', () => {
+  it('pions du téléphone : pion choisi pris tel quel, pion de base sinon, initiale des doublons ; Soft transmis', () => {
     const chosen: PawnLook = { shape: 'cavalier', finish: 'rouge', hat: 'beret', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
     const prefs = [{ pawn: chosen }, { pawn: { ...chosen } }, {}]
-    const phone = localTablePawns(state.players.map((p, i) => ({ id: p.id, preferences: prefs[i] })))
-    // Payload brut (ancien téléphone ou forgé) : la TV revalide comme le téléphone.
+    // Le téléphone a déjà ramené chaque pion aux pièces du compte connecté (un cavalier de niveau 8 ici) :
+    // la TV, qui ne connaît pas ce compte, dessine les mêmes pions que lui.
+    const phone = localTablePawns(state.players.map((p, i) => ({ id: p.id, preferences: prefs[i] })), 'as-is')
     const cast = { ...state, players: state.players.map((p, i) => ({ ...p, ...prefs[i] })) }
     const m = model(cast, {}, softTexts)
     expect(m.players.map((p) => p.look)).toEqual(state.players.map((p) => phone.looks.get(p.id)))
@@ -202,13 +203,16 @@ describe('castScreenModel — rien avant le pion', () => {
     expect(m.soft).toBe(true)
   })
 
-  it('la traînée et la victoire voyagent avec le pion (pièces gratuites du joueur local)', () => {
+  it('la traînée et la victoire voyagent avec le pion, pièces du compte de l’appareil comprises', () => {
     const pawn: PawnLook = { shape: 'pion', finish: 'ivoire', hat: 'none', acc: 'none', base: 'bois', trail: 'bulles', win: 'saut' }
     const m = model({ ...state, players: state.players.map((p, i) => (i === 0 ? { ...p, pawn } : p)) })
     expect(m.players[0].look).toMatchObject({ trail: 'bulles', win: 'saut' })
-    // Pièces réservées aux comptes, glissées dans le payload : la TV les retire comme le téléphone.
-    const forged = model({ ...state, players: state.players.map((p, i) => (i === 0 ? { ...p, pawn: { ...pawn, trail: 'jetons', win: 'maison' } } : p)) })
-    expect(forged.players[0].look).toMatchObject({ trail: 'none', win: 'saut' })
+    // Pièces de fondateur débloquées par le compte connecté sur le téléphone : la TV les montre aussi.
+    const house = model({ ...state, players: state.players.map((p, i) => (i === 0 ? { ...p, pawn: { ...pawn, trail: 'jetons', win: 'maison' } } : p)) })
+    expect(house.players[0].look).toMatchObject({ trail: 'jetons', win: 'maison' })
+    // Un pion illisible retombe sur le pion de base du siège.
+    const broken = model({ ...state, players: state.players.map((p, i) => (i === 0 ? { ...p, pawn: 'cavalier' as unknown as PawnLook } : p)) })
+    expect(broken.players[0].look).toEqual(localTablePawns(state.players.map((p) => ({ id: p.id }))).looks.get(state.players[0].id))
   })
 })
 

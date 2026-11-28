@@ -9748,7 +9748,7 @@
       "staff": "Staff, rango {role} y superiores"
     },
     "lock": {
-      "local": "Hace falta una cuenta en línea: un jugador local lleva las piezas básicas.",
+      "local": "Conecta una cuenta en línea: sin cuenta, un jugador local lleva las piezas básicas.",
       "level": "Se desbloquea en el nivel {level}: faltan {xp, number} XP, unas {wins, plural, one {# victoria} other {# victorias}}.",
       "vip": "Sala VIP: la regala a mano un fundador.",
       "fondateur": "Reservado a los fundadores.",
@@ -9784,13 +9784,13 @@
     },
     "local": {
       "pickTitle": "¿Qué jugador?",
-      "pickHint": "Elige el jugador local cuya ficha quieres cambiar. Conserva las piezas básicas.",
+      "pickHint": "Elige el jugador local cuya ficha quieres cambiar. Lleva las piezas desbloqueadas por la cuenta conectada, o las piezas básicas sin cuenta.",
       "none": "Todavía no hay jugadores locales en este dispositivo.",
       "addPlayers": "Añadir jugadores",
       "notFound": "Este jugador ya no existe en este dispositivo.",
       "otherPlayer": "Cambiar de jugador",
       "loginTitle": "Todas las piezas con una cuenta",
-      "loginHint": "Las siluetas, acabados y victorias de nivel se desbloquean jugando en línea.",
+      "loginHint": "Las siluetas, acabados y victorias de nivel se desbloquean jugando en línea, para tu ficha y para tus jugadores locales.",
       "loginCta": "Iniciar sesión"
     },
     "entry": {

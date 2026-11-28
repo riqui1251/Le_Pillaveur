@@ -1,14 +1,14 @@
 import { defaultPawnLook, type PawnLook } from '@/lib/pawns/look'
-import { accountPawn, localPlayerPawn, seatPawns } from '@/lib/pawns/players'
+import { accountPawn, localPlayerPawn, seatPawns, type LocalPawnUnlocks } from '@/lib/pawns/players'
 
 /** Pions d'une table : look de chaque joueur (par id), et ceux qui ont choisi le même pion qu'un autre. */
 export type TablePawns = { looks: ReadonlyMap<string, PawnLook>; duplicates: ReadonlySet<string> }
 
 type PawnPreferences = { pawn?: unknown } | null | undefined
 
-/** Table locale, et sa diffusion TV qui reçoit les mêmes ids : pièces gratuites seulement. */
-export function localTablePawns(players: readonly { id: string; preferences?: PawnPreferences }[]): TablePawns {
-  return seatPawns(players.map((p) => ({ id: p.id, look: localPlayerPawn(p.preferences) })))
+/** Table locale, et sa diffusion TV qui reçoit les mêmes ids ; pièces selon `unlocks` (voir LocalPawnUnlocks). */
+export function localTablePawns(players: readonly { id: string; preferences?: PawnPreferences }[], unlocks: LocalPawnUnlocks = 'free'): TablePawns {
+  return seatPawns(players.map((p) => ({ id: p.id, look: localPlayerPawn(p.preferences, unlocks) })))
 }
 
 /**

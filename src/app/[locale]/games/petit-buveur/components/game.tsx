@@ -124,6 +124,7 @@ import { PbPawn, pbPawnColumns, pbPawnSize } from '@/components/petit-buveur/PbP
 import { PbDifficultyIcon, PbEffectIcon, PB_EFFECT_STYLE, pbEffectKindOf } from '@/components/petit-buveur/effects'
 import { PbDialogClose, allowEscapeClose } from '@/components/petit-buveur/PbDialogClose'
 import { useLocalTablePawns } from '@/hooks/useTablePawns'
+import { useLocalPawnUnlocks } from '@/hooks/useLocalPawnUnlocks'
 import { PawnFxLayer, PawnTrails, WinPawn } from '@/components/game/PawnFxLayer'
 import { tablePawnOf } from '@/lib/table-pawns'
 import { localPlayerPawn } from '@/lib/pawns/players'
@@ -395,6 +396,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
   const [newPlayerName, setNewPlayerName] = useState('')
   const [newPlayerNameError, setNewPlayerNameError] = useState<string | null>(null)
   const tablePawns = useLocalTablePawns(players)
+  const pawnUnlocks = useLocalPawnUnlocks()
   const [currentPlayer, setCurrentPlayer] = useState<number>(0);
   const [gameStarted, setGameStarted] = useState(false);
   const [caseNotification, setCaseNotification] = useState<CaseNotificationState | null>(null);
@@ -2601,7 +2603,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
         position: p.position,
         drinks: p.drinks,
         icon: p.preferences?.icon,
-        pawn: localPlayerPawn(p.preferences),
+        pawn: localPlayerPawn(p.preferences, pawnUnlocks),
       })),
       currentPlayer,
       winnerId: winner?.id ?? null,

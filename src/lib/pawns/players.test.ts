@@ -50,3 +50,29 @@ describe('seatPawns', () => {
     expect(seatPawns(seats).looks).toEqual(seatPawns(seats).looks)
   })
 })
+
+describe('pièces des joueurs locaux selon le compte connecté sur l’appareil', () => {
+  const ctx = (xp: number, role = 'user', grants: string[] = []) => ({ xp, role, grantedKeys: new Set(grants) })
+  const PREMIUM: PawnLook = { shape: 'as', finish: 'maison', hat: 'couronne', acc: 'medaille', base: 'certifie', trail: 'jetons', win: 'maison' }
+
+  it('sans compte : pièces de base', () => {
+    const look = localPlayerPawn({ pawn: PREMIUM }, 'free')!
+    for (const slot of PAWN_SLOTS) expect(isPawnPieceUnlocked(null, slot, look[slot])).toBe(true)
+  })
+
+  it('compte de niveau 30 : ses pièces de niveau passent, pas celles de la Maison', () => {
+    const look = localPlayerPawn({ pawn: PREMIUM }, ctx(50 * 29 * 30))!
+    expect(look).toMatchObject({ hat: 'couronne', acc: 'medaille', base: 'certifie' })
+    expect(look.shape).not.toBe('as')
+    expect(look.win).not.toBe('maison')
+  })
+
+  it('compte fondateur : tout passe', () => {
+    expect(localPlayerPawn({ pawn: PREMIUM }, ctx(0, 'fondateur'))).toEqual(PREMIUM)
+  })
+
+  it('déjà contrôlé (TV, compte en chargement) : le pion passe tel quel', () => {
+    expect(localPlayerPawn({ pawn: PREMIUM }, 'as-is')).toEqual(PREMIUM)
+    expect(localPlayerPawn({ pawn: 'cavalier' }, 'as-is')).toBeNull()
+  })
+})

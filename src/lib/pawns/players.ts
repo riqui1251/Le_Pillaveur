@@ -1,9 +1,20 @@
+import type { UnlockContext } from '@/lib/online/cosmetics'
 import { defaultPawnLook, gatePawnLook, samePawnLook, sanitizePawnLook, type PawnLook } from './look'
 
-/** Pion choisi par un joueur local : pièces gratuites seulement ; null s'il n'en a pas choisi. */
-export function localPlayerPawn(preferences: { pawn?: unknown } | null | undefined): PawnLook | null {
+/**
+ * Pièces qu'un joueur local peut porter : celles du compte connecté sur
+ * l'appareil, `'free'` sans compte (pièces de base), `'as-is'` quand le pion a
+ * déjà été contrôlé (diffusion vers la TV, compte encore en chargement : l'écran
+ * « Mon pion » n'enregistre jamais une pièce verrouillée).
+ */
+export type LocalPawnUnlocks = UnlockContext | 'free' | 'as-is'
+
+/** Pion choisi par un joueur local, ramené à ce qu'il peut porter ; null s'il n'en a pas choisi. */
+export function localPlayerPawn(preferences: { pawn?: unknown } | null | undefined, unlocks: LocalPawnUnlocks = 'free'): PawnLook | null {
   const look = sanitizePawnLook(preferences?.pawn)
-  return look ? gatePawnLook(look, null) : null
+  if (!look) return null
+  if (unlocks === 'as-is') return look
+  return gatePawnLook(look, unlocks === 'free' ? null : unlocks)
 }
 
 /** Pion choisi par un compte en ligne (contrôlé par le serveur à l'enregistrement) ; null s'il n'en a pas choisi. */

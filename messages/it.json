@@ -9748,7 +9748,7 @@
       "staff": "Staff, grado {role} e superiori"
     },
     "lock": {
-      "local": "Serve un account online: un giocatore locale porta i pezzi base.",
+      "local": "Accedi a un account online: senza account, un giocatore locale porta i pezzi base.",
       "level": "Si sblocca al livello {level}: mancano {xp, number} XP, circa {wins, plural, one {# vittoria} other {# vittorie}}.",
       "vip": "Sala VIP: regalato a mano da un fondatore.",
       "fondateur": "Riservato ai fondatori.",
@@ -9784,13 +9784,13 @@
     },
     "local": {
       "pickTitle": "Quale giocatore?",
-      "pickHint": "Scegli il giocatore locale di cui vuoi cambiare la pedina. Mantiene i pezzi base.",
+      "pickHint": "Scegli il giocatore locale di cui vuoi cambiare la pedina. Porta i pezzi sbloccati dall'account connesso, o i pezzi base senza account.",
       "none": "Nessun giocatore locale su questo dispositivo per ora.",
       "addPlayers": "Aggiungi giocatori",
       "notFound": "Questo giocatore non esiste più su questo dispositivo.",
       "otherPlayer": "Cambia giocatore",
       "loginTitle": "Tutti i pezzi con un account",
-      "loginHint": "Sagome, finiture e vittorie di livello si sbloccano giocando online.",
+      "loginHint": "Sagome, finiture e vittorie di livello si sbloccano giocando online, per la tua pedina e per i tuoi giocatori locali.",
       "loginCta": "Accedi"
     },
     "entry": {

@@ -207,10 +207,10 @@ export function castPending(state: PetitBuveurCastState, cues: TvCastCues, texts
 
 /**
  * Pions de la table diffusée, comme sur le téléphone : mêmes ids, pion choisi
- * revalidé ici (pièces gratuites d'un joueur local, rien d'autre).
+ * pris tel quel (le téléphone l'a ramené aux pièces du compte connecté).
  */
 export function castTablePawns(state: Pick<PetitBuveurCastState, 'players'>): TablePawns {
-  return localTablePawns(state.players.map((p) => ({ id: p.id, preferences: { pawn: p.pawn } })))
+  return localTablePawns(state.players.map((p) => ({ id: p.id, preferences: { pawn: p.pawn } })), 'as-is')
 }
 
 /** Où en est la mise en scène à la TV, au moment du rendu. */

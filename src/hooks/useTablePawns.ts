@@ -1,6 +1,8 @@
 "use client"
 
 import { useMemo } from 'react'
+import { useLocalPawnUnlocks } from '@/hooks/useLocalPawnUnlocks'
+import type { LocalPawnUnlocks } from '@/lib/pawns/players'
 import { localTablePawns, onlineTablePawns, type TablePawns } from '@/lib/table-pawns'
 
 /*
@@ -8,13 +10,24 @@ import { localTablePawns, onlineTablePawns, type TablePawns } from '@/lib/table-
  * (positions, gorgées), leurs pions seulement quand la table change.
  */
 
-/** Pions d'une table locale, recalculés seulement quand la table ou un pion choisi change. */
-export function useLocalTablePawns(players: readonly { id: string; preferences?: { pawn?: unknown } | null }[]): TablePawns {
+type LocalRow = { id: string; preferences?: { pawn?: unknown } | null }
+
+function useTablePawnsWith(players: readonly LocalRow[], unlocks: LocalPawnUnlocks): TablePawns {
   const key = JSON.stringify(players.map((p) => [p.id, p.preferences?.pawn ?? null]))
   return useMemo(() => {
     const rows = JSON.parse(key) as [string, unknown][]
-    return localTablePawns(rows.map(([id, pawn]) => ({ id, preferences: { pawn } })))
-  }, [key])
+    return localTablePawns(rows.map(([id, pawn]) => ({ id, preferences: { pawn } })), unlocks)
+  }, [key, unlocks])
+}
+
+/** Pions d'une table locale : pièces débloquées par le compte connecté sur l'appareil, de base sans compte. */
+export function useLocalTablePawns(players: readonly LocalRow[]): TablePawns {
+  return useTablePawnsWith(players, useLocalPawnUnlocks())
+}
+
+/** Pions d'une table diffusée à la TV : le téléphone les a déjà ramenés à ce que chaque joueur peut porter. */
+export function useCastTablePawns(players: readonly LocalRow[]): TablePawns {
+  return useTablePawnsWith(players, 'as-is')
 }
 
 /** Pions d'une table en ligne (joueurs du moteur, préférences des membres de la salle). */

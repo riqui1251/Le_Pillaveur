@@ -5,7 +5,7 @@ import { Trophy } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { PmuCastState, PmuCastFrame } from '@/lib/cast-types'
 import { cn } from '@/lib/utils'
-import { useLocalTablePawns } from '@/hooks/useTablePawns'
+import { useCastTablePawns } from '@/hooks/useTablePawns'
 import { tablePawnOf } from '@/lib/table-pawns'
 import { PAWN_RATIO } from '@/components/pawns/PlayerPawn'
 import { TvPawn } from './TvPawn'
@@ -39,7 +39,7 @@ type PawnOf = (id: string | null | undefined, name: string) => SeatPawn | null
  */
 function usePmuPawns(state: PmuCastState): PawnOf {
   const seats = state.seats ?? []
-  const pawns = useLocalTablePawns(seats.map((s) => ({ id: s.id, preferences: { pawn: s.pawn } })))
+  const pawns = useCastTablePawns(seats.map((s) => ({ id: s.id, preferences: { pawn: s.pawn } })))
   return (id, name) => {
     const seat = id ? seats.findIndex((s) => s.id === id) : -1
     if (!id || seat < 0) return null

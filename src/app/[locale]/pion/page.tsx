@@ -10,6 +10,7 @@ import { PlayerPawn } from '@/components/pawns/PlayerPawn'
 import { accountStartLook, localStartLook, pawnHeaderChip, pawnTotalCount, pawnUnlockContext } from '@/components/pawns/pawn-screen'
 import { Button } from '@/components/ui/button'
 import { useAuth, type AuthUser } from '@/hooks/useAuth'
+import { useLocalPawnUnlocks } from '@/hooks/useLocalPawnUnlocks'
 import { useOnlineProgression } from '@/hooks/useOnlineProgression'
 import { usePlayers } from '@/hooks/usePlayers'
 import { Link, useRouter } from '@/i18n/navigation'
@@ -126,11 +127,16 @@ function LocalPawnEditor({
   onBack: () => void
 }) {
   const t = useTranslations('pawns')
-  const total = pawnTotalCount(null)
+  // Un joueur local porte les pièces du compte connecté sur l'appareil ; sans compte, les pièces de base.
+  const { user, loading: authLoading } = useAuth()
+  const { progression, loading: progressionLoading } = useOnlineProgression()
+  const ctx = useMemo(() => (user && progression ? pawnUnlockContext(user.role, progression) : null), [user, progression])
+  if (authLoading || (user && progressionLoading && !progression)) return <Loading />
+  const total = pawnTotalCount(ctx)
   return (
     <PawnEditor
-      ctx={null}
-      initialLook={localStartLook(player.preferences, player.id)}
+      ctx={ctx}
+      initialLook={localStartLook(player.preferences, player.id, ctx ?? 'free')}
       stored={player.preferences?.pawn !== undefined}
       subtitle={t('subtitle.local', { name: player.name, unlocked: total.unlocked, total: total.total })}
       chip={t('chip.local')}
@@ -154,6 +160,7 @@ function LocalPawnEditor({
 /** Sans compte ni joueur désigné : choisir un joueur local, et l'invitation à se connecter. */
 function LocalPicker({ players, notFound = false, showLogin }: { players: Player[]; notFound?: boolean; showLogin: boolean }) {
   const t = useTranslations('pawns')
+  const unlocks = useLocalPawnUnlocks()
   return (
     <div className="mx-auto w-full max-w-[480px] space-y-4">
       <div className="px-1">
@@ -188,7 +195,7 @@ function LocalPicker({ players, notFound = false, showLogin }: { players: Player
                   href={{ pathname: '/pion', query: { joueur: player.id } }}
                   className="grid min-h-[44px] justify-items-center gap-1.5 rounded-[13px] border border-white/10 bg-white/[0.03] px-1.5 py-2.5 text-center transition-colors hover:border-gold/50"
                 >
-                  <PlayerPawn look={localStartLook(player.preferences, player.id)} height={64} />
+                  <PlayerPawn look={localStartLook(player.preferences, player.id, unlocks)} height={64} />
                   <span className="w-full truncate text-xs font-bold text-cream">{player.name}</span>
                 </Link>
               </li>

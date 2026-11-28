@@ -11,7 +11,7 @@ import {
   type PawnSlot,
 } from '@/lib/pawns/catalog'
 import { DEFAULT_PAWN_LOOK, defaultPawnLook, gatePawnLook, type PawnLook } from '@/lib/pawns/look'
-import { accountPawn, localPlayerPawn } from '@/lib/pawns/players'
+import { accountPawn, localPlayerPawn, type LocalPawnUnlocks } from '@/lib/pawns/players'
 
 /**
  * Logique pure de l'écran « Mon pion » : ce que la page affiche (condition
@@ -125,9 +125,9 @@ export function accountStartLook(preferences: { pawn?: unknown } | null | undefi
   return gatePawnLook(accountPawn(preferences) ?? defaultPawnLook(tableName), ctx)
 }
 
-/** Pion de départ d'un joueur local : le sien, sinon le pion de base tiré de son id. */
-export function localStartLook(preferences: { pawn?: unknown } | null | undefined, playerId: string): PawnLook {
-  return localPlayerPawn(preferences) ?? defaultPawnLook(playerId)
+/** Pion de départ d'un joueur local : le sien (ramené aux pièces du compte de l'appareil), sinon le pion de base tiré de son id. */
+export function localStartLook(preferences: { pawn?: unknown } | null | undefined, playerId: string, unlocks: LocalPawnUnlocks = 'free'): PawnLook {
+  return localPlayerPawn(preferences, unlocks) ?? defaultPawnLook(playerId)
 }
 
 /** Le pion montré : le pion en cours d'édition, avec la pièce essayée par-dessus. */

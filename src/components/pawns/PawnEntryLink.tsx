@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { ChevronRight } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { useAuth } from '@/hooks/useAuth'
+import { useLocalPawnUnlocks } from '@/hooks/useLocalPawnUnlocks'
 import { defaultPawnLook } from '@/lib/pawns/look'
 import { accountPawn } from '@/lib/pawns/players'
 import { cn } from '@/lib/utils'
@@ -43,13 +44,14 @@ export function LocalPlayerPawnLink({
   className?: string
 }) {
   const t = useTranslations('pawns.entry')
+  const unlocks = useLocalPawnUnlocks()
   return (
     <Link
       href={{ pathname: '/pion', query: { joueur: player.id } }}
       onClick={onNavigate}
       className={cn(ROW_CLASS, className)}
     >
-      <PlayerPawn look={localStartLook(player.preferences, player.id)} height={36} />
+      <PlayerPawn look={localStartLook(player.preferences, player.id, unlocks)} height={36} />
       <span className="min-w-0 flex-1">
         <span className="block">{t('player')}</span>
         <span className="block text-xs font-normal text-white/50">{t('playerHint')}</span>

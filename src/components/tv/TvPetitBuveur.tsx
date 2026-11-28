@@ -8,7 +8,7 @@ import { resolveAmbianceMode } from '@/app/[locale]/games/petit-buveur/ambiance'
 import { useBoardSequence } from '@/components/online/petit-buveur/useBoardSequence'
 import type { EngineView } from '@/components/online/petit-buveur/view-helpers'
 import { useSteppedPositions } from '@/components/petit-buveur/useSteppedPositions'
-import { useLocalTablePawns, useOnlineTablePawns } from '@/hooks/useTablePawns'
+import { useCastTablePawns, useOnlineTablePawns } from '@/hooks/useTablePawns'
 import { PawnFxLayer } from '@/components/game/PawnFxLayer'
 import { LOCAL_DICE_RESULT_MS } from '@/app/[locale]/games/petit-buveur/board-display'
 import { castCues, onlineInteractionKey, onlineRollCue } from './petit-buveur-cues'
@@ -140,7 +140,7 @@ export function TvPetitBuveurCast({ state }: { room: TvRoomDto; state: PetitBuve
   const held = useHeldWhile(live, JSON.stringify(live), !settled)
   const finished = Boolean(state.winner) || state.phase === 'finished'
   const endRevealed = useEndReveal(finished, settled)
-  const pawns = useLocalTablePawns(state.players.map((p) => ({ id: p.id, preferences: { pawn: p.pawn } })))
+  const pawns = useCastTablePawns(state.players.map((p) => ({ id: p.id, preferences: { pawn: p.pawn } })))
 
   const roll =
     cues.dice !== null && dice.phase !== 'rolling' && dice.actorId ? { actorId: dice.actorId, value: cues.dice } : null

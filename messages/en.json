@@ -9748,7 +9748,7 @@
       "staff": "Staff, {role} rank and above"
     },
     "lock": {
-      "local": "You need an online account: a local player wears the basic pieces.",
+      "local": "Sign in to an online account: without one, a local player wears the basic pieces.",
       "level": "Unlocks at level {level}: {xp, number} XP to go, about {wins, plural, one {# win} other {# wins}}.",
       "vip": "VIP lounge: gifted by hand by a founder.",
       "fondateur": "Founders only.",
@@ -9784,13 +9784,13 @@
     },
     "local": {
       "pickTitle": "Which player?",
-      "pickHint": "Pick the local player whose pawn you want to change. They keep the basic pieces.",
+      "pickHint": "Pick the local player whose pawn you want to change. They wear the pieces unlocked by the signed-in account, or the basic pieces without one.",
       "none": "No local players on this device yet.",
       "addPlayers": "Add players",
       "notFound": "This player no longer exists on this device.",
       "otherPlayer": "Switch player",
       "loginTitle": "All the pieces with an account",
-      "loginHint": "Silhouettes, finishes and level wins unlock by playing online.",
+      "loginHint": "Silhouettes, finishes and level wins unlock by playing online, for your pawn and your local players alike.",
       "loginCta": "Sign in"
     },
     "entry": {

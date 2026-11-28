@@ -20,6 +20,7 @@ import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCa
 import { PlayerPawn } from '@/components/pawns/PlayerPawn'
 import { tvColor } from '@/components/tv/tv-shared'
 import { useLocalTablePawns } from '@/hooks/useTablePawns'
+import { useLocalPawnUnlocks } from '@/hooks/useLocalPawnUnlocks'
 import { localPlayerPawn } from '@/lib/pawns/players'
 import { tablePawnOf } from '@/lib/table-pawns'
 import { PawnFxLayer, WinPawn } from '@/components/game/PawnFxLayer'
@@ -105,6 +106,20 @@ const FOCUS_RING =
 
 /** Pion d'un joueur à une hauteur donnée (px) : celui de la table, à la couleur de son rang. */
 type PawnOf = (player: BasePlayer, height: number) => ReactNode
+
+/** Les joueurs d'un cheval, chacun avec son pion : la ligne se replie plutôt que de couper un nom. */
+function Riders({ players, pawnOf, label, height = 22, className }: { players: BasePlayer[]; pawnOf: PawnOf; label: (player: BasePlayer) => string; height?: number; className?: string }) {
+  return (
+    <span className={cn('flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1', className)}>
+      {players.map(player => (
+        <span key={player.id} className="inline-flex min-w-0 max-w-full items-center gap-1">
+          {pawnOf(player, height)}
+          <span className="truncate text-xs text-cream/80">{label(player)}</span>
+        </span>
+      ))}
+    </span>
+  )
+}
 
 function PlayerChip({ player, pawn, selected, onClick }: { player: BasePlayer; pawn: ReactNode; selected: boolean; onClick: () => void }) {
   return (
@@ -362,6 +377,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
 
   const allPlayers = initialPlayersRef.current
   const tablePawns = useLocalTablePawns(allPlayers)
+  const pawnUnlocks = useLocalPawnUnlocks()
   const seatOf = (id: string) => Math.max(0, allPlayers.findIndex((p) => p.id === id))
   const pawnOf: PawnOf = (player, height) => {
     const { look, initial } = tablePawnOf(tablePawns, player.id, player.name)
@@ -446,14 +462,14 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
             }))
           : [],
       seats: allPlayers.map((p) => {
-        const pawn = localPlayerPawn(p.preferences)
+        const pawn = localPlayerPawn(p.preferences, pawnUnlocks)
         return pawn ? { id: p.id, pawn } : { id: p.id }
       }),
       ...(mode === 'paris' && winner && castPhase === 'finished'
         ? { noTargets: payoutTargets(allPlayers, winner.players).length === 0 }
         : {}),
     }
-  }, [phase, horses, winner, mode, bets, distSips, payoutTargetsById, allPlayers, FINISH])
+  }, [phase, horses, winner, mode, bets, distSips, payoutTargetsById, allPlayers, FINISH, pawnUnlocks])
 
   const buildRef = useRef(buildCastState)
   buildRef.current = buildCastState
@@ -777,15 +793,12 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
             {horses.map(horse => {
               const trackPct = (Math.min(horse.position, FINISH) / FINISH) * 100
               const rank = started ? liveRank.get(horse.key) ?? null : null
-              const riders = horse.players
-                .map(p => (mode === 'paris' ? `${p.name} ${betOf(p.id)}🍺` : p.name))
-                .join(', ')
               return (
                 <div key={horse.key}>
                   <div className="mb-1 flex min-h-[28px] items-center gap-2">
                     <HorseBadge horse={horse} size="sm" />
                     <span className="shrink-0 font-display text-sm font-bold text-cream">{horse.name}</span>
-                    <span className="min-w-0 flex-1 truncate text-xs text-cream/80">{riders}</span>
+                    <Riders players={horse.players} pawnOf={pawnOf} label={p => (mode === 'paris' ? `${p.name} ${betOf(p.id)}🍺` : p.name)} />
                     {rank !== null && (
                       <span
                         className={cn(
@@ -954,6 +967,15 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
     if (mode === 'libre') {
       verdict = (
         <>
+          {riders.length > 0 && (
+            <div className="mb-3 flex flex-wrap justify-center gap-4">
+              {riders.map(p => (
+                <WinPawn key={p.id} {...winOf(p)}>
+                  {pawnOf(p, 44)}
+                </WinPawn>
+              ))}
+            </div>
+          )}
           <p className="font-display text-4xl font-bold tabular-nums text-gold">{distSips} 🍺</p>
           <p className="mt-2 text-base text-cream">
             {riders.length > 0
@@ -1017,9 +1039,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
                   <HorseBadge horse={h} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-display text-base font-semibold text-cream">{h.name}</p>
-                    {h.players.length > 0 && (
-                      <p className="truncate text-xs text-cream/80">{h.players.map(p => p.name).join(', ')}</p>
-                    )}
+                    {h.players.length > 0 && <Riders players={h.players} pawnOf={pawnOf} label={p => p.name} height={20} className="mt-1" />}
                   </div>
                   <span className="shrink-0 text-sm tabular-nums text-cream/80">{Math.round(Math.min(h.position, FINISH))}%</span>
                 </li>
