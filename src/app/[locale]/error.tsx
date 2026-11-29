@@ -29,7 +29,9 @@ export default function Error({
   // Version périmée après un redéploiement (fichier JS/CSS disparu, ou module
   // ancien resté en mémoire, voir isStaleBundleError). Un rechargement suffit
   // — on le fait automatiquement, avec une garde sessionStorage pour ne
-  // jamais boucler si l'erreur persiste.
+  // jamais boucler si l'erreur persiste. Un morceau qui n'a fait que rater
+  // son téléchargement n'arrive ici qu'après deux nouvelles tentatives
+  // (src/lib/chunk-load-retry.ts).
   useEffect(() => {
     if (!isStaleBundleError(error)) return
     // Sans réseau (jeux locaux servis par le service worker) : recharger ne
