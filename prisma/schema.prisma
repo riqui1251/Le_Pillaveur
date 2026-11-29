@@ -739,6 +739,9 @@ model ClientError {
   device    String
   locale    String
   count     Int      @default(1)
+  // Défaut marqué corrigé depuis la Supervision ; une récidive crée une ligne
+  // neuve (le dédoublonnage ignore les lignes acquittées).
+  acknowledgedAt DateTime?
 
   @@index([createdAt])
   @@index([name, path])

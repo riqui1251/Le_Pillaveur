@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   canAccessSupervision,
+  canAcknowledgeClientErrors,
   canManageUserFeedback,
   canViewOpsStatus,
   canViewSupervisionAnalytics,
@@ -39,6 +40,17 @@ describe('roles — retours joueurs', () => {
   it('ignore un rôle inconnu comme un simple joueur', () => {
     expect(canViewUserFeedback('vogon')).toBe(false)
     expect(canManageUserFeedback('')).toBe(false)
+  })
+
+  it('réserve l’acquittement des plantages au grade admin, lecture dès modérateur', () => {
+    expect(canAcknowledgeClientErrors('user')).toBe(false)
+    expect(canAcknowledgeClientErrors('moderator')).toBe(false)
+    expect(canAcknowledgeClientErrors('admin')).toBe(true)
+    expect(canAcknowledgeClientErrors('fondateur')).toBe(true)
+    expect(canAcknowledgeClientErrors('vogon')).toBe(false)
+    for (const role of USER_ROLES) {
+      if (canAcknowledgeClientErrors(role)) expect(canAccessSupervision(role)).toBe(true)
+    }
   })
 
   it('laisse la vue d\'ensemble au grade admin (inchangé)', () => {

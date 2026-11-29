@@ -17,6 +17,11 @@ import {
  * six téléphones qui plante sur le même bogue fait UNE ligne « ×6 », pas six ;
  * et une boucle de « Réessayer » ne remplit pas la table.
  *
+ * Acquittement : un défaut corrigé est marqué depuis la Supervision
+ * (`acknowledgedAt`) et sort du journal. Le dédoublonnage ignore les lignes
+ * acquittées : une récidive crée une ligne neuve, le défaut revient donc de
+ * lui-même, signalé comme revenu.
+ *
  * RGPD : rien ici ne se rattache à une personne. Pas d'IP (la clé de quota
  * vit en mémoire, dans rate-limit.ts, et n'est jamais écrite), pas de compte,
  * pas d'UA brut — seulement sa famille —, pas de query string. Les journaux
@@ -163,6 +168,7 @@ export async function recordClientError(
       path: input.path,
       buildSha: input.buildSha,
       createdAt: { gte: since },
+      acknowledgedAt: null,
     },
     data: { count: { increment: 1 } },
   })
@@ -222,39 +228,67 @@ export type ClientErrorGroup = {
    * fenêtre près — ce qui suffit pour « ça plante encore ? ».
    */
   lastSeenAt: string
+  /**
+   * Dernier acquittement de ce défaut quand il s'est reproduit depuis : le
+   * correctif n'a pas suffi, ou des joueurs tournent encore sur l'ancienne
+   * version (voir la colonne Version). Null pour un défaut jamais acquitté.
+   */
+  lastAcknowledgedAt: string | null
 }
 
 export type ClientErrorsSummary = {
-  /** Occurrences des dernières 24 h, toutes erreurs confondues. */
+  /** Occurrences non acquittées des dernières 24 h, toutes erreurs confondues. */
   total24h: number
   groups: ClientErrorGroup[]
 }
 
 /**
+ * Ce qui désigne un défaut à acquitter : l'erreur et sa page, toutes versions
+ * et tous appareils confondus. Le même plantage sur téléphone et sur
+ * ordinateur est un seul défaut, et une version déployée après le correctif
+ * n'a pas à être acquittée à part.
+ */
+export type ClientErrorKey = Pick<ClientErrorGroup, 'name' | 'message' | 'path'>
+
+function keyOf(key: ClientErrorKey): string {
+  return `${key.name}\n${key.message}\n${key.path}`
+}
+
+/**
  * Ce que la Supervision affiche : les 20 groupes (erreur, page, sha,
- * appareil) les plus récents, chacun avec ses occurrences cumulées, et le
- * total des 24 dernières heures. Le regroupement est borné à la fenêtre de
- * conservation (30 j, index createdAt) : la purge ne passe qu'une fois par
- * jour, et une table qu'un script aurait gonflée juste avant ne doit pas être
- * parcourue en entier à chaque ouverture de l'onglet.
+ * appareil) non acquittés les plus récents, chacun avec ses occurrences
+ * cumulées, et le total non acquitté des 24 dernières heures (la tuile
+ * « Plantages 24 h » de la Salle de triage). Le regroupement est borné à la
+ * fenêtre de conservation (30 j, index createdAt) : la purge ne passe qu'une
+ * fois par jour, et une table qu'un script aurait gonflée juste avant ne doit
+ * pas être parcourue en entier à chaque ouverture de l'onglet.
  */
 export async function summarizeClientErrors(now: Date = new Date()): Promise<ClientErrorsSummary> {
   const recentSince = new Date(now.getTime() - CLIENT_ERROR_RECENT_WINDOW_MS)
-  const [recent, grouped] = await Promise.all([
+  const cutoff = clientErrorPurgeCutoff(now)
+  const [recent, grouped, acknowledged] = await Promise.all([
     prisma.clientError.aggregate({
       _sum: { count: true },
-      where: { createdAt: { gte: recentSince } },
+      where: { createdAt: { gte: recentSince }, acknowledgedAt: null },
     }),
     prisma.clientError.groupBy({
       by: ['name', 'message', 'path', 'buildSha', 'device'],
-      where: { createdAt: { gte: clientErrorPurgeCutoff(now) } },
+      where: { createdAt: { gte: cutoff }, acknowledgedAt: null },
       _sum: { count: true },
       _max: { createdAt: true },
       orderBy: { _max: { createdAt: 'desc' } },
       take: CLIENT_ERROR_GROUPS_SHOWN,
     }),
+    prisma.clientError.groupBy({
+      by: ['name', 'message', 'path'],
+      where: { createdAt: { gte: cutoff }, acknowledgedAt: { not: null } },
+      _max: { acknowledgedAt: true },
+    }),
   ])
 
+  const lastAcknowledged = new Map(
+    acknowledged.map((group) => [keyOf(group), group._max.acknowledgedAt?.toISOString() ?? null])
+  )
   return {
     total24h: recent._sum.count ?? 0,
     groups: grouped.map((group) => ({
@@ -265,6 +299,57 @@ export async function summarizeClientErrors(now: Date = new Date()): Promise<Cli
       device: group.device,
       count: group._sum.count ?? 0,
       lastSeenAt: (group._max.createdAt ?? now).toISOString(),
+      lastAcknowledgedAt: lastAcknowledged.get(keyOf(group)) ?? null,
     })),
   }
+}
+
+/** Ce que POST /api/admin/client-errors accepte, une fois vérifié. */
+export type ClientErrorAction =
+  | { action: 'acknowledge'; key: ClientErrorKey }
+  | { action: 'undo'; key: ClientErrorKey; acknowledgedAt: Date }
+
+/**
+ * Validation du corps reçu par la Supervision : la clé du défaut, telle que
+ * le panneau l'a reçue (mêmes limites que les rapports), et pour « Annuler »
+ * la date d'acquittement que la route a rendue. Null au moindre écart.
+ */
+export function parseClientErrorAction(body: unknown): ClientErrorAction | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null
+  const raw = body as Record<string, unknown>
+  const limits = CLIENT_ERROR_FIELD_LIMITS
+  if (!isCleanString(raw.name, limits.name) || !raw.name) return null
+  if (!isCleanString(raw.message, limits.message)) return null
+  if (!isCleanString(raw.path, limits.path) || !raw.path.startsWith('/')) return null
+  const key = { name: raw.name, message: raw.message, path: raw.path }
+
+  if (raw.action === 'acknowledge') return { action: 'acknowledge', key }
+  if (raw.action !== 'undo' || typeof raw.acknowledgedAt !== 'string') return null
+  const acknowledgedAt = new Date(raw.acknowledgedAt)
+  if (Number.isNaN(acknowledgedAt.getTime())) return null
+  return { action: 'undo', key, acknowledgedAt }
+}
+
+/**
+ * Acquitte un défaut : toutes ses lignes reçues jusqu'ici, sur toutes les
+ * versions et tous les appareils. Renvoie le nombre de lignes acquittées.
+ */
+export async function acknowledgeClientError(key: ClientErrorKey, now: Date = new Date()): Promise<number> {
+  const { count } = await prisma.clientError.updateMany({
+    where: { name: key.name, message: key.message, path: key.path, acknowledgedAt: null, createdAt: { lte: now } },
+    data: { acknowledgedAt: now },
+  })
+  return count
+}
+
+/**
+ * « Annuler » : ne rouvre QUE les lignes de cet acquittement-là (même date),
+ * jamais un acquittement plus ancien du même défaut.
+ */
+export async function undoClientErrorAcknowledgement(key: ClientErrorKey, acknowledgedAt: Date): Promise<number> {
+  const { count } = await prisma.clientError.updateMany({
+    where: { name: key.name, message: key.message, path: key.path, acknowledgedAt },
+    data: { acknowledgedAt: null },
+  })
+  return count
 }

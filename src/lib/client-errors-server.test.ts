@@ -22,12 +22,15 @@ import {
   CLIENT_ERROR_DEDUP_WINDOW_MS,
   CLIENT_ERROR_GROUPS_SHOWN,
   CLIENT_ERROR_RETENTION_DAYS,
+  acknowledgeClientError,
   clientErrorPurgeCutoff,
   deviceFamilyFromUserAgent,
+  parseClientErrorAction,
   parseClientErrorReport,
   purgeOldClientErrors,
   recordClientError,
   summarizeClientErrors,
+  undoClientErrorAcknowledgement,
 } from '@/lib/client-errors-server'
 import { CLIENT_ERROR_FIELD_LIMITS } from '@/lib/client-error-report'
 
@@ -176,6 +179,9 @@ describe('recordClientError : dédoublonnage sur 10 minutes', () => {
         path: VALID.path,
         buildSha: VALID.buildSha,
         createdAt: { gte: new Date(NOW.getTime() - CLIENT_ERROR_DEDUP_WINDOW_MS) },
+        // Une ligne acquittée n'absorbe jamais une récidive : celle-ci crée une
+        // ligne neuve, et le défaut revient dans le journal.
+        acknowledgedAt: null,
       },
       data: { count: { increment: 1 } },
     })
@@ -247,7 +253,7 @@ describe('summarizeClientErrors : ce que la Supervision affiche', () => {
   it('regroupe par erreur, page, sha et appareil, les plus récents d’abord, avec le total 24 h', async () => {
     const lastSeen = new Date('2026-09-21T21:00:00.000Z')
     clientErrorMock.aggregate.mockResolvedValue({ _sum: { count: 12 } })
-    clientErrorMock.groupBy.mockResolvedValue([
+    clientErrorMock.groupBy.mockResolvedValueOnce([
       {
         name: 'TypeError',
         message: 'boom',
@@ -270,26 +276,136 @@ describe('summarizeClientErrors : ce que la Supervision affiche', () => {
           device: 'mobile',
           count: 9,
           lastSeenAt: lastSeen.toISOString(),
+          lastAcknowledgedAt: null,
         },
       ],
     })
 
+    // Total et groupes ne comptent que ce qui reste à traiter : un défaut
+    // acquitté ne gonfle plus la tuile « Plantages 24 h ».
     expect(clientErrorMock.aggregate).toHaveBeenCalledWith({
       _sum: { count: true },
-      where: { createdAt: { gte: new Date(NOW.getTime() - DAY_MS) } },
+      where: { createdAt: { gte: new Date(NOW.getTime() - DAY_MS) }, acknowledgedAt: null },
     })
     expect(clientErrorMock.groupBy).toHaveBeenCalledWith(
       expect.objectContaining({
         by: ['name', 'message', 'path', 'buildSha', 'device'],
         // Borné à la fenêtre de conservation : jamais un parcours de toute la table.
-        where: { createdAt: { gte: clientErrorPurgeCutoff(NOW) } },
+        where: { createdAt: { gte: clientErrorPurgeCutoff(NOW) }, acknowledgedAt: null },
         orderBy: { _max: { createdAt: 'desc' } },
         take: CLIENT_ERROR_GROUPS_SHOWN,
       })
     )
   })
 
+  it('défaut revenu après acquittement : la date du dernier acquittement, par erreur et page', async () => {
+    const lastSeen = new Date('2026-09-21T21:00:00.000Z')
+    const acknowledgedAt = new Date('2026-09-20T10:00:00.000Z')
+    const group = (path: string, device: string) => ({
+      name: 'ChunkLoadError',
+      message: 'Loading chunk 5429 failed.',
+      path,
+      buildSha: 'b91055a',
+      device,
+      _sum: { count: 1 },
+      _max: { createdAt: lastSeen },
+    })
+    clientErrorMock.groupBy
+      .mockResolvedValueOnce([
+        group('/fr/games/telephone-dessine', 'desktop'),
+        group('/fr/games/telephone-dessine', 'mobile'),
+        group('/fr/jeux', 'desktop'),
+      ])
+      .mockResolvedValueOnce([
+        {
+          name: 'ChunkLoadError',
+          message: 'Loading chunk 5429 failed.',
+          path: '/fr/games/telephone-dessine',
+          _max: { acknowledgedAt },
+        },
+      ])
+
+    const { groups } = await summarizeClientErrors(NOW)
+
+    // Même erreur, même page : revenu sur tous les appareils ; l'autre page n'a jamais été acquittée.
+    expect(groups.map((g) => g.lastAcknowledgedAt)).toEqual([
+      acknowledgedAt.toISOString(),
+      acknowledgedAt.toISOString(),
+      null,
+    ])
+    expect(clientErrorMock.groupBy).toHaveBeenNthCalledWith(2, {
+      by: ['name', 'message', 'path'],
+      where: { createdAt: { gte: clientErrorPurgeCutoff(NOW) }, acknowledgedAt: { not: null } },
+      _max: { acknowledgedAt: true },
+    })
+  })
+
   it('une table vide donne zéro, pas null', async () => {
     await expect(summarizeClientErrors(NOW)).resolves.toEqual({ total24h: 0, groups: [] })
+  })
+})
+
+describe('parseClientErrorAction : ce que la Supervision envoie', () => {
+  const KEY = { name: 'ChunkLoadError', message: 'Loading chunk 5429 failed.', path: '/fr/games/telephone-dessine' }
+
+  it('acquitter : la clé du défaut, telle quelle, champs inconnus ignorés', () => {
+    expect(parseClientErrorAction({ action: 'acknowledge', ...KEY, buildSha: 'b91055a' })).toEqual({
+      action: 'acknowledge',
+      key: KEY,
+    })
+    expect(parseClientErrorAction({ action: 'acknowledge', ...KEY, message: '' })).toEqual({
+      action: 'acknowledge',
+      key: { ...KEY, message: '' },
+    })
+  })
+
+  it('annuler : exige la date rendue par l’acquittement', () => {
+    const at = '2026-11-29T12:00:00.000Z'
+    expect(parseClientErrorAction({ action: 'undo', ...KEY, acknowledgedAt: at })).toEqual({
+      action: 'undo',
+      key: KEY,
+      acknowledgedAt: new Date(at),
+    })
+    expect(parseClientErrorAction({ action: 'undo', ...KEY })).toBeNull()
+    expect(parseClientErrorAction({ action: 'undo', ...KEY, acknowledgedAt: 'hier' })).toBeNull()
+  })
+
+  it('refuse le reste au lieu de deviner', () => {
+    expect(parseClientErrorAction(null)).toBeNull()
+    expect(parseClientErrorAction([KEY])).toBeNull()
+    expect(parseClientErrorAction({ ...KEY })).toBeNull()
+    expect(parseClientErrorAction({ action: 'delete', ...KEY })).toBeNull()
+    expect(parseClientErrorAction({ action: 'acknowledge', ...KEY, name: '' })).toBeNull()
+    expect(parseClientErrorAction({ action: 'acknowledge', ...KEY, message: 42 })).toBeNull()
+    expect(parseClientErrorAction({ action: 'acknowledge', ...KEY, path: 'fr/jeux' })).toBeNull()
+    expect(parseClientErrorAction({ action: 'acknowledge', ...KEY, name: 'a\nb' })).toBeNull()
+    expect(
+      parseClientErrorAction({ action: 'acknowledge', ...KEY, message: 'x'.repeat(CLIENT_ERROR_FIELD_LIMITS.message + 1) })
+    ).toBeNull()
+    expect(
+      parseClientErrorAction({ action: 'acknowledge', ...KEY, path: '/' + 'x'.repeat(CLIENT_ERROR_FIELD_LIMITS.path) })
+    ).toBeNull()
+  })
+})
+
+describe('acquittement : toutes versions et tous appareils, et Annuler', () => {
+  const KEY = { name: 'ChunkLoadError', message: 'Loading chunk 5429 failed.', path: '/fr/games/telephone-dessine' }
+
+  it('acquitte toutes les lignes non acquittées du défaut reçues jusqu’ici', async () => {
+    clientErrorMock.updateMany.mockResolvedValue({ count: 3 })
+    await expect(acknowledgeClientError(KEY, NOW)).resolves.toBe(3)
+    expect(clientErrorMock.updateMany).toHaveBeenCalledWith({
+      where: { ...KEY, acknowledgedAt: null, createdAt: { lte: NOW } },
+      data: { acknowledgedAt: NOW },
+    })
+  })
+
+  it('Annuler ne rouvre que les lignes de CET acquittement, pas un plus ancien', async () => {
+    clientErrorMock.updateMany.mockResolvedValue({ count: 3 })
+    await expect(undoClientErrorAcknowledgement(KEY, NOW)).resolves.toBe(3)
+    expect(clientErrorMock.updateMany).toHaveBeenCalledWith({
+      where: { ...KEY, acknowledgedAt: NOW },
+      data: { acknowledgedAt: null },
+    })
   })
 })

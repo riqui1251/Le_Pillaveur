@@ -146,6 +146,15 @@ export function canManageUserFeedback(role: string): boolean {
 }
 
 /**
+ * ACQUITTER un plantage côté joueur (défaut corrigé, il sort du journal de la
+ * Supervision) : admin et au-dessus, comme le traitement des retours. La
+ * lecture du journal reste ouverte dès modérateur (canAccessSupervision).
+ */
+export function canAcknowledgeClientErrors(role: string): boolean {
+  return roleRank(role) >= ROLE_RANK.admin
+}
+
+/**
  * Onglet « Surveillance » (état des sauvegardes, de la copie off-site, de la
  * sonde externe et du conteneur) : FONDATEURS SEULEMENT.
  *
