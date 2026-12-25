@@ -3,7 +3,7 @@ import { isPawnPieceUnlocked, PAWN_SLOTS } from './catalog'
 import { samePawnLook, type PawnLook } from './look'
 import { accountPawn, localPlayerPawn, seatPawns } from './players'
 
-const LOOK: PawnLook = { shape: 'cavalier', finish: 'rouge', hat: 'beret', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
+const LOOK: PawnLook = { style: 'bois', shape: 'cavalier', finish: 'rouge', hat: 'beret', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
 
 describe('pions choisis', () => {
   it('joueur local : seules les pièces gratuites restent', () => {
@@ -53,7 +53,7 @@ describe('seatPawns', () => {
 
 describe('pièces des joueurs locaux selon le compte connecté sur l’appareil', () => {
   const ctx = (xp: number, role = 'user', grants: string[] = []) => ({ xp, role, grantedKeys: new Set(grants) })
-  const PREMIUM: PawnLook = { shape: 'as', finish: 'maison', hat: 'couronne', acc: 'medaille', base: 'certifie', trail: 'jetons', win: 'maison' }
+  const PREMIUM: PawnLook = { style: 'dessin', shape: 'as', finish: 'maison', hat: 'couronne', acc: 'medaille', base: 'certifie', trail: 'jetons', win: 'maison' }
 
   it('sans compte : pièces de base', () => {
     const look = localPlayerPawn({ pawn: PREMIUM }, 'free')!

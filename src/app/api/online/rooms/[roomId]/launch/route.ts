@@ -80,7 +80,7 @@ export async function POST(request: Request, { params }: Params) {
     laggards.length > 0 ? room.members.filter((m) => m.isReady || m.userId === room.hostUserId) : room.members
 
   // Bornes du jeu (capacité, minimum avec bots, équipes) : les mêmes que
-  // /briefing-ack revérifie avant de lancer. Code + `count` : le client traduit.
+  // settleBriefing revérifie avant de lancer. Code + `count` : le client traduit.
   const refusal = launchRosterRefusal(room, members.map((m) => m.userId))
   if (refusal) {
     return NextResponse.json(onlineErrorBody(refusal.code, refusal.params), { status: 400 })
@@ -106,7 +106,7 @@ export async function POST(request: Request, { params }: Params) {
   }
 
   // La partie ne démarre PAS tout de suite : briefing tuto synchronisé — la
-  // vraie création de l'état de jeu a lieu dans /briefing-ack, quand TOUS les
+  // vraie création de l'état de jeu a lieu dans settleBriefing, quand TOUS les
   // joueurs ont fini de lire (ou au timeout). Le rematch, lui, appelle
   // launchOnlineRoom en direct et saute donc le briefing.
   await prisma.onlineRoom.update({

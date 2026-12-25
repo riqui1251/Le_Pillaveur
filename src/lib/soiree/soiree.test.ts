@@ -130,6 +130,11 @@ describe('catalogue de la soirée', () => {
     expect(playableSoireeGameIds(4, [], ids)).toContain('pyramide')
   })
 
+  it('un jeu à un joueur ne se propose jamais à une table, même ajouté par l’équipe', () => {
+    expect(SOIREE_CANDIDATE_IDS).not.toContain('rafale')
+    expect(soireeGameIdsWith({ rafale: true })).toEqual([...SOIREE_GAME_IDS])
+  })
+
   it('un jeu ajouté sans fiche prend les défauts (10 minutes, ardoise à la main, pas de borne)', () => {
     expect(SOIREE_GAME_IDS).not.toContain('pyramide')
     expect(soireeMinutes('pyramide')).toBe(10)

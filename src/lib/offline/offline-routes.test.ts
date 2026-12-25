@@ -17,6 +17,7 @@ describe('jeux jouables hors ligne', () => {
   it('retient les jeux publiés jouables en local, et seulement eux', () => {
     const ids = offlinePlayableGames().map((g) => g.id)
     expect(ids).toEqual([
+      'rafale',
       'monsieur-3',
       'pmu',
       'petit-buveur',
@@ -106,6 +107,10 @@ describe('morceaux chargés à la demande (react-loadable)', () => {
     expect(isOfflineLoadableKey('components/layout/Navbar.tsx -> @/components/feedback/FeedbackDialog')).toBe(true)
     expect(isOfflineLoadableKey('components/layout/Navbar.tsx -> @/components/chat/ChatPanel')).toBe(false)
     expect(isOfflineLoadableKey('components/online/OnlineEndScreen.tsx -> ./RematchNightCard')).toBe(false)
+  })
+
+  it('garde les dessins des pions, montrés sur les plateaux des jeux locaux', () => {
+    expect(isOfflineLoadableKey('lib/pawns/render/art.ts -> ./art/bois/loup.json')).toBe(true)
   })
 })
 

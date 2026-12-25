@@ -9,12 +9,13 @@ import { buildAlternates, pageOpenGraph, pageTwitter } from '@/lib/seo/alternate
 import { RankingTabs } from './RankingTabs'
 
 /**
- * Page Classement — deux onglets (RankingTabs) :
+ * Page Classement — trois onglets (RankingTabs) :
  * - « En ligne », par défaut : classement général + top 5 par jeu
  *   (victoires/défaites/parties/%). Le classement des joueurs locaux en a
  *   été retiré volontairement : seules les parties en ligne y comptent.
  * - « Gorgées » : le même classement que le Mode Soirée (/soiree/stats), tout
  *   le site puis « Chez vous ».
+ * - « La Rafale » : la série solo de la semaine et les records de ce seul jeu.
  *
  * Composant SERVEUR (le tableau, lui, reste client) : c'est la seule façon
  * d'exporter `generateMetadata`. Sans elle la page héritait du titre et de la

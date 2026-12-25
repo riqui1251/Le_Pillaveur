@@ -3,7 +3,7 @@ import { xpForLevel, type UnlockContext } from '@/lib/online/cosmetics'
 import { PAWN_SLOTS, PAWN_VIP_GRANT_KEY, findPawnPiece } from './catalog'
 import { DEFAULT_PAWN_LOOK, defaultPawnLook, gatePawnLook, samePawnLook, sanitizePawnLook, type PawnLook } from './look'
 
-const FULL: PawnLook = { shape: 'roi', finish: 'holo', hat: 'couronne', acc: 'monocle', base: 'certifie', trail: 'jetons', win: 'maison' }
+const FULL: PawnLook = { style: 'email', shape: 'roi', finish: 'holo', hat: 'couronne', acc: 'monocle', base: 'certifie', trail: 'jetons', win: 'maison' }
 const ctx = (level: number, role = 'user', grants: string[] = []): UnlockContext => ({ xp: xpForLevel(level), role, grantedKeys: new Set(grants) })
 
 describe('sanitizePawnLook', () => {
@@ -13,6 +13,11 @@ describe('sanitizePawnLook', () => {
 
   it('look complet et connu → conservé tel quel', () => {
     expect(sanitizePawnLook(FULL)).toEqual(FULL)
+  })
+
+  it('pion enregistré avant les styles → dessin animé, le reste conservé', () => {
+    const { style: _, ...ancien } = FULL
+    expect(sanitizePawnLook(ancien)).toEqual({ ...FULL, style: 'dessin' })
   })
 
   it('emplacement absent ou id inconnu → valeur par défaut', () => {
@@ -34,17 +39,17 @@ describe('sanitizePawnLook', () => {
 
 describe('gatePawnLook', () => {
   it('joueur local : chaque pièce payante retombe sur la pièce gratuite par défaut', () => {
-    expect(gatePawnLook(FULL, null)).toEqual(DEFAULT_PAWN_LOOK)
+    expect(gatePawnLook(FULL, null)).toEqual({ ...DEFAULT_PAWN_LOOK, style: 'email' })
   })
 
   it('pièces débloquées conservées, les autres remplacées', () => {
-    const look: PawnLook = { shape: 'cavalier', finish: 'cuivre', hat: 'galette', acc: 'noeud', base: 'jeton', trail: 'cartes', win: 'toupie' }
-    expect(gatePawnLook(look, ctx(8))).toEqual({ shape: 'cavalier', finish: 'ivoire', hat: 'galette', acc: 'noeud', base: 'jeton', trail: 'none', win: 'toupie' })
+    const look: PawnLook = { style: 'bois', shape: 'cavalier', finish: 'cuivre', hat: 'galette', acc: 'noeud', base: 'jeton', trail: 'cartes', win: 'toupie' }
+    expect(gatePawnLook(look, ctx(8))).toEqual({ style: 'bois', shape: 'cavalier', finish: 'ivoire', hat: 'galette', acc: 'noeud', base: 'jeton', trail: 'none', win: 'toupie' })
   })
 
   it('repli sur `fallback` quand sa pièce est débloquée, sinon sur la pièce par défaut', () => {
-    const fallback: PawnLook = { shape: 'chope', finish: 'bleu', hat: 'pointu', acc: 'masque', base: 'sousbock', trail: 'bulles', win: 'culsec' }
-    expect(gatePawnLook(FULL, ctx(4), fallback)).toEqual({ shape: 'chope', finish: 'bleu', hat: 'pointu', acc: 'none', base: 'sousbock', trail: 'bulles', win: 'saut' })
+    const fallback: PawnLook = { style: 'bois', shape: 'chope', finish: 'bleu', hat: 'pointu', acc: 'masque', base: 'sousbock', trail: 'bulles', win: 'culsec' }
+    expect(gatePawnLook(FULL, ctx(4), fallback)).toEqual({ style: 'email', shape: 'chope', finish: 'bleu', hat: 'pointu', acc: 'none', base: 'sousbock', trail: 'bulles', win: 'saut' })
   })
 
   it('Carré VIP : pièces VIP conservées', () => {
@@ -71,11 +76,11 @@ describe('defaultPawnLook', () => {
     for (const seed of seeds) expect(defaultPawnLook(seed)).toEqual(defaultPawnLook(seed))
   })
 
-  it('uniquement des pièces gratuites, socle bois, sans coiffe ni accessoire ni traînée, victoire saut', () => {
+  it('uniquement des pièces gratuites, dessin animé, socle bois, sans coiffe ni accessoire ni traînée, victoire saut', () => {
     for (const seed of [...seeds, '', 'é😀']) {
       const look = defaultPawnLook(seed)
       for (const slot of PAWN_SLOTS) expect(findPawnPiece(slot, look[slot])?.unlock, `${seed} ${slot}`).toEqual({ t: 'free' })
-      expect(look).toMatchObject({ base: 'bois', hat: 'none', acc: 'none', trail: 'none', win: 'saut' })
+      expect(look).toMatchObject({ style: 'dessin', base: 'bois', hat: 'none', acc: 'none', trail: 'none', win: 'saut' })
     }
   })
 

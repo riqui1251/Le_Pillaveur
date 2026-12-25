@@ -38,6 +38,7 @@ export const RULES_GAME_IDS = [
   'pile-poil',
   'degaine',
   'doigt-du-destin',
+  'rafale',
 ] as const
 
 export type RulesGameId = (typeof RULES_GAME_IDS)[number]

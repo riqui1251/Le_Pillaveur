@@ -6,6 +6,7 @@ export type PawnLook = Record<PawnSlot, string>
 
 /** Pièces gratuites portées par défaut ; aussi le dernier recours de gatePawnLook. */
 export const DEFAULT_PAWN_LOOK: Readonly<PawnLook> = {
+  style: 'dessin',
   shape: 'pion',
   finish: 'ivoire',
   hat: 'none',

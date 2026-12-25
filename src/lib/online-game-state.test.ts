@@ -51,6 +51,7 @@ import { buildPreState } from '@/lib/president/server-adapter'
 import { buildChiffrePiegeState } from '@/lib/chiffre-piege/server-adapter'
 import { buildVdnOnlineState } from '@/lib/vue-de-nez/server-adapter'
 import { buildPcState } from '@/lib/patate-chaude/server-adapter'
+import { buildRafaleOnlineState } from '@/lib/rafale/server-adapter'
 
 type Plain = Record<string, unknown>
 type Parser = (json: string | null | undefined) => unknown
@@ -89,6 +90,7 @@ const ENGINE_STATES: Record<string, () => unknown> = {
   'chiffre-piege': () => buildChiffrePiegeState(table(3), 0, SEED),
   'vue-de-nez': () => buildVdnOnlineState(table(3), { seed: SEED }),
   'patate-chaude': () => buildPcState(table(3), {}, 'fr', SEED),
+  rafale: () => buildRafaleOnlineState(table(3), { seed: SEED }),
 }
 
 /** État complet + vue du joueur u1 + vue spectateur, en JSON simple. */
@@ -296,6 +298,7 @@ const CASES: ParserCase[] = [
     'chiffre-piege',
     'vue-de-nez',
     'patate-chaude',
+    'rafale',
   ]),
 ]
 

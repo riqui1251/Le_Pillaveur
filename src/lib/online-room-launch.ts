@@ -25,6 +25,7 @@ import { launchPresidentRoom } from '@/lib/online-president'
 import { launchChiffrePiegeRoom } from '@/lib/chiffre-piege/online-launch'
 import { launchVueDeNezRoom } from '@/lib/vue-de-nez/online-launch'
 import { launchPatateChaudeRoom } from '@/lib/patate-chaude/online-launch'
+import { launchRafaleRoom } from '@/lib/rafale/online-launch'
 import { isOnlineGameFinished, parseOnlineGameState, parseRoomSettings } from '@/lib/online-game-state'
 import { recordGameSessionStart } from '@/lib/online/game-sessions'
 import { armRoomTicker, cancelRoomTicker } from '@/lib/online/room-ticker'
@@ -188,6 +189,9 @@ export async function launchOnlineRoom(roomId: string, room: RoomWithMembers) {
       break
     case 'patate-chaude':
       await launchPatateChaudeRoom(roomId, room)
+      break
+    case 'rafale':
+      await launchRafaleRoom(roomId, room)
       break
     default: {
       // Aucun lanceur pour ce jeu : la salle part « playing » sans état, et

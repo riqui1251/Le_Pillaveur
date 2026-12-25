@@ -71,7 +71,7 @@ describe('parseOnlinePreferences', () => {
 })
 
 describe('pion dans les préférences en ligne', () => {
-  const look = { shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
+  const look = { style: 'email', shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
 
   it('pion valide → conservé tel quel', () => {
     expect(sanitizeOnlinePreferences({ pawn: look }).pawn).toEqual(look)

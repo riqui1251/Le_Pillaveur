@@ -1,10 +1,8 @@
 "use client"
 
-import { useMemo } from 'react'
-import { useReducedMotion } from 'framer-motion'
+import { usePawnImage } from '@/hooks/usePawnImage'
 import { cn } from '@/lib/utils'
 import type { PawnLook } from '@/lib/pawns/look'
-import { pawnDataUri } from '@/lib/pawns/render'
 import { PAWN_RATIO } from '@/components/pawns/PlayerPawn'
 
 const rem = (value: number) => `${Math.round(value * 1000) / 1000}rem`
@@ -21,6 +19,7 @@ export function TvPawn({
   height,
   ringColor,
   active = false,
+  down = false,
   initial,
   className,
 }: {
@@ -29,12 +28,13 @@ export function TvPawn({
   height: number
   ringColor: string
   active?: boolean
+  /** Pion renversé ; son anneau, lui, reste en place. */
+  down?: boolean
   /** Initiale affichée quand un autre joueur a le même pion. */
   initial?: string
   className?: string
 }) {
-  const reduced = useReducedMotion() ?? false
-  const src = useMemo(() => pawnDataUri(look, { reducedMotion: reduced }), [look, reduced])
+  const src = usePawnImage(look)
   const ring = Math.max(0.1, height * 0.045)
   const badge = Math.max(0.75, height * 0.28)
   return (
@@ -53,7 +53,15 @@ export function TvPawn({
         }}
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- SVG généré sur l'appareil (data URI) */}
-      <img src={src} alt="" draggable={false} className="relative block h-full w-full select-none" />
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        className={cn(
+          'relative block h-full w-full select-none',
+          down && 'origin-[50%_92%] -translate-y-[14%] translate-x-[14%] rotate-[82deg] transition-transform duration-300 ease-out'
+        )}
+      />
       {initial && (
         <span
           className="absolute right-0 top-0 flex translate-x-1/4 items-center justify-center rounded-full font-black leading-none text-[#24201A] shadow"

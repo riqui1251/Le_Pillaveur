@@ -90,11 +90,12 @@ export function soireeCap(gameId: string): number | null {
 /**
  * Les jeux que l'équipe peut ajouter à la Soirée ou en sortir : tout jeu du
  * catalogue que le code n'a pas retiré et qui se joue sur un seul téléphone,
- * Pyramide et Dégaine compris (écartés par défaut, pas interdits). Ordre du catalogue.
+ * Pyramide et Dégaine compris (écartés par défaut, pas interdits). Jamais un
+ * jeu à un joueur : la table le regarderait jouer. Ordre du catalogue.
  */
-export const SOIREE_CANDIDATE_IDS: readonly string[] = GAMES.filter((game) => !game.hidden && !game.onlineOnly).map(
-  (game) => game.id
-)
+export const SOIREE_CANDIDATE_IDS: readonly string[] = GAMES.filter(
+  (game) => !game.hidden && !game.onlineOnly && !game.soloRanked
+).map((game) => game.id)
 
 const SOIREE_CANDIDATE_SET: ReadonlySet<string> = new Set(SOIREE_CANDIDATE_IDS)
 

@@ -335,6 +335,7 @@ import {
 import { chiffrePiegeAdapter } from '@/lib/chiffre-piege/online-adapter'
 import { vueDeNezAdapter } from '@/lib/vue-de-nez/online-adapter'
 import { patateChaudeAdapter } from '@/lib/patate-chaude/online-adapter'
+import { rafaleAdapter } from '@/lib/rafale/online-adapter'
 import {
   applyBjRoomAction,
   bjViewJson,
@@ -1988,6 +1989,7 @@ export const GAME_ADAPTERS: Record<string, GameAdapter> = {
   'chiffre-piege': chiffrePiegeAdapter,
   'vue-de-nez': vueDeNezAdapter,
   'patate-chaude': patateChaudeAdapter,
+  rafale: rafaleAdapter,
 }
 
 export function getGameAdapter(gameId: string | null | undefined): GameAdapter | null {

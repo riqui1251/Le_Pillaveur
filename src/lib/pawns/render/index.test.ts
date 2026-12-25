@@ -1,105 +1,185 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PAWN_CATALOG } from '../catalog'
 import { DEFAULT_PAWN_LOOK, type PawnLook } from '../look'
-import { FINISH_COLORS, HATS, FACES } from './engine'
-import { PAWN_SHAPES } from './shapes'
-import { pawnDataUri, pawnSvg } from './index'
+import { pieceArt, shapeArt, type PawnStyle } from './art'
+import { CODED_BASES } from './bases'
+import { FINISHES } from './finishes'
+import { loadPawnArt, pawnArtKey, pawnArtState, pawnDataUri, pawnSvg } from './index'
+import { fitScale, placeHat } from './pose'
 
-const FINISHES = ['ivoire', 'encre', 'bois', 'argent', 'neon', 'verre', 'marbre', 'velours', 'holo', 'feutre', 'maison']
-const HAT_SAMPLE = ['none', 'pointu', 'aureole', 'couronne', 'melon', 'hautforme']
-const ACC_SAMPLE = ['none', 'noeud', 'lunettes', 'moustache', 'lei', 'medaille', 'masque', 'monocle']
-const BASE_SAMPLE = ['bois', 'jeton', 'marbre', 'certifie', 'coussin', 'staff']
+const ids = (slot: keyof typeof PAWN_CATALOG) => PAWN_CATALOG[slot].map((p) => p.id)
+const STYLES = ids('style') as PawnStyle[]
+const SHAPES = ids('shape')
+const DRESSED: Pick<PawnLook, 'hat' | 'acc'> = { hat: 'melon', acc: 'noeud' }
+
+/* Seul fichier de test qui charge les dessins : les autres voient des pions en attente. */
+beforeAll(async () => {
+  await Promise.all(STYLES.flatMap((style) => SHAPES.map((shape) => loadPawnArt(pawnArtKey({ ...DEFAULT_PAWN_LOOK, ...DRESSED, style, shape })))))
+})
 
 const expectWellFormed = (svg: string, label: string) => {
   expect(svg.startsWith('<svg'), label).toBe(true)
   expect(svg.endsWith('</svg>'), label).toBe(true)
   expect(svg, label).toContain('viewBox="0 -12 100 142"')
   for (const bad of ['NaN', 'undefined', 'Infinity', '[object']) expect(svg.includes(bad), `${label} contient ${bad}`).toBe(false)
+  const open: string[] = []
+  for (const [, close, name, self] of svg.matchAll(/<(\/?)([a-zA-Z]+)[^>]*?(\/?)>/g)) {
+    if (close) expect(open.pop(), label).toBe(name)
+    else if (!self) open.push(name)
+  }
+  expect(open, label).toEqual([])
+  const defined = [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])
+  expect(new Set(defined).size, `${label} : identifiant en double`).toBe(defined.length)
+  for (const [, a, b] of svg.matchAll(/url\(#([^)]+)\)|href="#([^"]+)"/g)) expect(defined, label).toContain(a ?? b)
 }
 
 describe('couverture du rendu', () => {
-  it('chaque pièce rendue du catalogue a son dessin', () => {
-    for (const p of PAWN_CATALOG.shape) expect(PAWN_SHAPES[p.id], p.id).toBeDefined()
-    for (const p of PAWN_CATALOG.finish) expect(FINISH_COLORS[p.id], p.id).toBeDefined()
-    for (const p of PAWN_CATALOG.hat) if (p.id !== 'none') expect(HATS[p.id], p.id).toBeDefined()
-    for (const p of PAWN_CATALOG.acc) {
-      if (p.id === 'none' || p.id === 'noeud' || p.id === 'lei' || p.id === 'medaille') continue
-      expect(FACES[p.id], p.id).toBeDefined()
+  it('chaque pièce rendue du catalogue a son dessin dans les trois styles', () => {
+    for (const style of STYLES) {
+      for (const id of SHAPES) expect(shapeArt(style, id), `${style} ${id}`).not.toBeNull()
+      for (const id of ids('hat')) if (id !== 'none') expect(pieceArt(style, 'coiffes', id), `${style} ${id}`).not.toBeNull()
+      for (const id of ids('acc')) if (id !== 'none') expect(pieceArt(style, 'accessoires', id === 'lei' ? 'fleur1' : id), `${style} ${id}`).not.toBeNull()
+      expect(pieceArt(style, 'accessoires', 'coussin')).not.toBeNull()
     }
+    expect(Object.keys(FINISHES)).toEqual(ids('finish'))
+    expect([...CODED_BASES, 'coussin'].sort()).toEqual([...ids('base')].sort())
   })
 })
 
 describe('pawnSvg', () => {
-  it('chaque forme × échantillon de finitions, coiffes, accessoires et socles : SVG bien formé', () => {
-    let n = 0
-    for (const shape of PAWN_CATALOG.shape.map((p) => p.id)) {
-      FINISHES.forEach((finish, i) => {
-        for (const [j, hat] of HAT_SAMPLE.entries()) {
-          const acc = ACC_SAMPLE[(i + j) % ACC_SAMPLE.length]
-          const base = BASE_SAMPLE[(i * 2 + j) % BASE_SAMPLE.length]
-          const look: PawnLook = { ...DEFAULT_PAWN_LOOK, shape, finish, hat, acc, base }
-          expectWellFormed(pawnSvg(look, { counter: 12 }), JSON.stringify(look))
-          n++
-        }
+  it.each(STYLES)('%s : chaque forme avec chaque finition, coiffe, accessoire et socle, SVG bien formé', (style) => {
+    for (const shape of SHAPES) {
+      const look: PawnLook = { ...DEFAULT_PAWN_LOOK, style, shape }
+      ids('finish').forEach((finish, i) => {
+        const hat = ids('hat')[i % 12]
+        const base = ids('base')[i % 9]
+        expectWellFormed(pawnSvg({ ...look, finish, hat, base }, { counter: 12 }), `${style} ${shape} ${finish} ${hat} ${base}`)
       })
-      for (const acc of PAWN_CATALOG.acc) expectWellFormed(pawnSvg({ ...DEFAULT_PAWN_LOOK, shape, acc: acc.id }), `${shape} ${acc.id}`)
-      for (const base of PAWN_CATALOG.base) expectWellFormed(pawnSvg({ ...DEFAULT_PAWN_LOOK, shape, base: base.id }), `${shape} ${base.id}`)
+      for (const hat of ids('hat')) expectWellFormed(pawnSvg({ ...look, hat }), `${style} ${shape} ${hat}`)
+      for (const acc of ids('acc')) expectWellFormed(pawnSvg({ ...look, acc, hat: 'hautforme' }), `${style} ${shape} ${acc}`)
     }
-    expect(n).toBe(22 * FINISHES.length * HAT_SAMPLE.length)
   })
 
-  it('ids inconnus : repli sans planter (pion, ivoire, sans coiffe ni accessoire)', () => {
-    const svg = pawnSvg({ shape: 'constructor', finish: 'toString', hat: '__proto__', acc: 'hasOwnProperty', base: 'x', trail: 'x', win: 'x' })
-    expectWellFormed(svg, 'inconnus')
-    expect(svg.replace(/pw[0-9a-z]+-/g, '')).toBe(pawnSvg(DEFAULT_PAWN_LOOK).replace(/pw[0-9a-z]+-/g, ''))
+  it('les trois styles donnent trois dessins', () => {
+    for (const shape of SHAPES) {
+      expect(new Set(STYLES.map((style) => pawnSvg({ ...DEFAULT_PAWN_LOOK, style, shape }))).size, shape).toBe(3)
+    }
   })
 
-  it('deux appels n’ont pas les mêmes identifiants internes', () => {
-    const ids = (svg: string) => [...svg.matchAll(/id="([^"]+)"/g)].map((m) => m[1])
-    const a = ids(pawnSvg(DEFAULT_PAWN_LOOK))
-    const b = ids(pawnSvg(DEFAULT_PAWN_LOOK))
-    expect(a.length).toBeGreaterThan(5)
-    expect(a.filter((id) => b.includes(id))).toEqual([])
-    expect(new Set(a).size).toBe(a.length)
+  it('ids inconnus, ou pion enregistré avant les styles : repli sans planter', () => {
+    const inconnus = { style: 'constructor', shape: 'toString', finish: 'x', hat: '__proto__', acc: 'hasOwnProperty', base: 'x', trail: 'x', win: 'x' }
+    expect(pawnSvg(inconnus)).toBe(pawnSvg(DEFAULT_PAWN_LOOK))
+    const { style: _, ...ancien } = { ...DEFAULT_PAWN_LOOK, shape: 'loup' }
+    expect(pawnSvg(ancien as PawnLook)).toBe(pawnSvg({ ...DEFAULT_PAWN_LOOK, shape: 'loup' }))
   })
 
-  it('toute référence url(#…) pointe vers un id défini dans le même SVG', () => {
-    for (const shape of PAWN_CATALOG.shape.map((p) => p.id)) {
-      for (const look of [
-        { ...DEFAULT_PAWN_LOOK, shape, finish: 'maison', hat: 'pointu', acc: 'masque', base: 'marbre' },
-        { ...DEFAULT_PAWN_LOOK, shape, finish: 'neon', hat: 'cornes', acc: 'noeud', base: 'plateau' },
-        { ...DEFAULT_PAWN_LOOK, shape, finish: 'holo', hat: 'melon', acc: 'lei', base: 'coussin' },
-      ]) {
-        const svg = pawnSvg(look)
-        const defined = new Set([...svg.matchAll(/id="([^"]+)"/g)].map((m) => m[1]))
-        for (const m of svg.matchAll(/url\(#([^)]+)\)/g)) expect(defined.has(m[1]), `${shape} ${m[1]}`).toBe(true)
+  it('un pion coiffé tient dans le cadre', () => {
+    for (const style of STYLES) {
+      for (const shape of SHAPES) {
+        const { b: box, p: anchors } = shapeArt(style, shape)!
+        for (const id of ids('hat').filter((hat) => hat !== 'none')) {
+          const hat = placeHat(id, pieceArt(style, 'coiffes', id)!, anchors)
+          const k = fitScale(box, [hat])
+          const top = 113.6 - (113.6 - hat.y + hat.art.h * hat.k) * k
+          expect(k, `${style} ${shape} ${id}`).toBeGreaterThan(0.7)
+          expect(top, `${style} ${shape} ${id}`).toBeGreaterThan(-12)
+        }
       }
     }
   })
 
   it('socle certifié : compteur gravé, 0 par défaut', () => {
     const look = { ...DEFAULT_PAWN_LOOK, base: 'certifie' }
-    expect(pawnSvg(look)).toContain('>0 VICTOIRES<')
+    expect(pawnSvg(look)).toContain('>0 VICTOIRE<')
+    expect(pawnSvg(look, { counter: 1 })).toContain('>1 VICTOIRE<')
     expect(pawnSvg(look, { counter: 42 })).toContain('>42 VICTOIRES<')
-    expect(pawnSvg(look, { counter: Number.NaN })).toContain('>0 VICTOIRES<')
+    expect(pawnSvg(look, { counter: Number.NaN })).toContain('>0 VICTOIRE<')
   })
 
   it('reducedMotion coupe l’animation de la finition holographique', () => {
-    for (const shape of ['pion', 'cavalier']) {
-      const look = { ...DEFAULT_PAWN_LOOK, shape, finish: 'holo' }
+    for (const style of STYLES) {
+      const look = { ...DEFAULT_PAWN_LOOK, style, finish: 'holo' }
       expect(pawnSvg(look)).toContain('<animateTransform')
       expect(pawnSvg(look, { reducedMotion: true })).not.toContain('<animateTransform')
     }
   })
 
-  it('silhouette fusionnée (clipPath + masque + dégradé userSpaceOnUse) pour les pions redessinés', () => {
-    for (const shape of ['cavalier', 'loup', 'valet', 'dealer', 'as']) {
-      const svg = pawnSvg({ ...DEFAULT_PAWN_LOOK, shape })
-      expect(svg, shape).toMatch(/<clipPath id="[^"]+cp">/)
-      expect(svg, shape).toMatch(/<mask id="[^"]+mo"/)
-      expect(svg, shape).toMatch(/<linearGradient id="[^"]+fm" gradientUnits="userSpaceOnUse"/)
-    }
-    expect(pawnSvg(DEFAULT_PAWN_LOOK)).not.toContain('<mask')
+  it('dessin en route : le socle seul ; dessin manqué : une silhouette à la bonne couleur', () => {
+    const look = { ...DEFAULT_PAWN_LOOK, ...DRESSED, finish: 'rouge' }
+    const waiting = pawnSvg(look, { state: 'waiting' })
+    const failed = pawnSvg(look, { state: 'failed' })
+    expectWellFormed(waiting, 'waiting')
+    expectWellFormed(failed, 'failed')
+    expect(waiting).not.toContain('#c8323c')
+    expect(failed).toContain('#c8323c')
+    expect(failed.length).toBeLessThan(pawnSvg(look).length / 2)
+  })
+})
+
+describe('chargement des dessins', () => {
+  afterEach(() => {
+    vi.doUnmock('./art/dessin/coiffes.json')
+    vi.doUnmock('./art/dessin/loup.json')
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  /** Un module neuf, sans aucun dessin en mémoire. */
+  const fresh = async () => {
+    vi.resetModules()
+    return import('./art')
+  }
+
+  it('un look ne demande que ses propres fichiers', () => {
+    expect(pawnArtKey(DEFAULT_PAWN_LOOK)).toBe('dessin/pion')
+    expect(pawnArtKey({ ...DEFAULT_PAWN_LOOK, style: 'bois', shape: 'roi', ...DRESSED })).toBe('bois/roi bois/coiffes bois/accessoires')
+    expect(pawnArtKey({ ...DEFAULT_PAWN_LOOK, style: 'email', base: 'coussin' })).toBe('email/pion email/accessoires')
+  })
+
+  it('en attente, puis prêt ; chaque arrivée prévient les écouteurs', async () => {
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() })
+    const art = await fresh()
+    const key = pawnArtKey({ ...DEFAULT_PAWN_LOOK, hat: 'melon' })
+    const listener = vi.fn()
+    const unsubscribe = art.subscribePawnArt(listener)
+    expect(art.pawnArtState(key)).toBe('waiting')
+    await art.loadPawnArt(key)
+    expect(art.pawnArtState(key)).toBe('ready')
+    expect(listener).toHaveBeenCalledTimes(2)
+    await art.loadPawnArt(key)
+    expect(listener).toHaveBeenCalledTimes(2)
+    unsubscribe()
+    expect(window.removeEventListener).toHaveBeenCalledTimes(1)
+  })
+
+  it('forme manquée : retentée au retour du réseau, sans repasser par « en attente »', async () => {
+    let online = () => {}
+    vi.stubGlobal('window', { addEventListener: (_: string, retry: () => void) => (online = retry), removeEventListener: vi.fn() })
+    const art = await fresh()
+    let broken = true
+    vi.doMock('./art/dessin/loup.json', () => {
+      if (broken) throw new Error('Loading chunk failed')
+      return { default: { s: 'M0 0z' } }
+    })
+    const key = pawnArtKey({ ...DEFAULT_PAWN_LOOK, shape: 'loup' })
+    art.subscribePawnArt(() => {})
+    await art.loadPawnArt(key)
+    expect(art.pawnArtState(key)).toBe('failed')
+    broken = false
+    online()
+    expect(art.pawnArtState(key)).toBe('failed')
+    await art.loadPawnArt(key)
+    expect(art.pawnArtState(key)).toBe('ready')
+  })
+
+  it('coiffe manquée : le pion s’affiche sans elle', async () => {
+    const art = await fresh()
+    vi.doMock('./art/dessin/coiffes.json', () => {
+      throw new Error('Loading chunk failed')
+    })
+    const key = pawnArtKey({ ...DEFAULT_PAWN_LOOK, hat: 'melon' })
+    await art.loadPawnArt(key)
+    expect(art.pawnArtState(key)).toBe('partial')
   })
 })
 
@@ -108,7 +188,8 @@ describe('pawnDataUri', () => {
     const look: PawnLook = { ...DEFAULT_PAWN_LOOK, shape: 'loup', finish: 'or', hat: 'beret' }
     const a = pawnDataUri(look)
     expect(a.startsWith('data:image/svg+xml;charset=utf-8,%3Csvg')).toBe(true)
-    expect(decodeURIComponent(a.slice(a.indexOf(',') + 1)).endsWith('</svg>')).toBe(true)
+    expect(a).not.toMatch(/[#<>"]/)
+    expect(decodeURIComponent(a.slice(a.indexOf(',') + 1))).toBe(pawnSvg(look))
     expect(pawnDataUri({ ...look })).toBe(a)
   })
 
@@ -116,18 +197,19 @@ describe('pawnDataUri', () => {
     expect(pawnDataUri({ ...DEFAULT_PAWN_LOOK, trail: 'bulles', win: 'toupie' })).toBe(pawnDataUri(DEFAULT_PAWN_LOOK))
   })
 
-  it('le compteur et reducedMotion sont dans la clé du cache', () => {
+  it('le style, l’état, le compteur et reducedMotion sont dans la clé du cache', () => {
     const look = { ...DEFAULT_PAWN_LOOK, base: 'certifie', finish: 'holo' }
+    expect(pawnArtState(pawnArtKey(look))).toBe('ready')
+    expect(pawnDataUri(look, { state: 'waiting' })).not.toBe(pawnDataUri(look))
+    expect(pawnDataUri({ ...look, style: 'bois' })).not.toBe(pawnDataUri(look))
     expect(pawnDataUri(look, { counter: 3 })).not.toBe(pawnDataUri(look, { counter: 4 }))
     expect(pawnDataUri(look, { reducedMotion: true })).not.toBe(pawnDataUri(look))
   })
 
-  it('cache borné : un look évincé est recalculé, sans planter', () => {
-    const first = { ...DEFAULT_PAWN_LOOK, base: 'certifie' }
-    const uri = pawnDataUri(first, { counter: 100000 })
-    for (let i = 0; i < 450; i++) pawnDataUri(first, { counter: i })
-    const again = pawnDataUri(first, { counter: 100000 })
-    expect(again).not.toBe(uri)
-    expect(again.replace(/pw[0-9a-z]+-/g, '')).toBe(uri.replace(/pw[0-9a-z]+-/g, ''))
+  it('cache borné : un look évincé est recalculé à l’identique', () => {
+    const look = { ...DEFAULT_PAWN_LOOK, base: 'certifie' }
+    const uri = pawnDataUri(look, { counter: 100000 })
+    for (let i = 0; i < 450; i++) pawnDataUri(look, { counter: i })
+    expect(pawnDataUri(look, { counter: 100000 })).toBe(uri)
   })
 })

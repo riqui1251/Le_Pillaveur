@@ -98,7 +98,7 @@ describe('diffusion TV d’une partie locale (#24)', () => {
   })
 
   it('porte les champs ajoutés (icônes, pions, tour, effets, fenêtre, saut) seulement quand ils sont donnés', () => {
-    const pawn = { shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'none', base: 'bois', trail: 'none', win: 'saut' }
+    const pawn = { style: 'email', shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'none', base: 'bois', trail: 'none', win: 'saut' }
     const state = buildLocalCastState({
       players: [
         { id: 'A', name: 'Alice', position: 3, drinks: 2, icon: '🦊', pawn },

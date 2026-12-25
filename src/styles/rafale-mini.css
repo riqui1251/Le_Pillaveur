@@ -1,0 +1,872 @@
+/*
+ * Les mini-jeux dessinés de La Rafale : une scène plein cadre, le pion et son bouton en bas.
+ * Posés dans l'arène (rafale.css), dont ils reprennent les unités --rf-h et --rf-w, sous sa barre du
+ * haut et ses éclats. La consigne et le verdict sont des cartes par-dessus la scène.
+ */
+
+.rfm-stage {
+  --rfm-night: #061611;
+  --rfm-line: #1a100b;
+  --rfm-top: calc(var(--rf-bar) + env(safe-area-inset-top, 0px));
+  --rfm-foot: env(safe-area-inset-bottom, 0px);
+  --rfm-bench: clamp(108px, calc(var(--rf-h) * 17), 150px);
+  /* Le trait d'encre autour d'un mot posé sur une couleur. */
+  --rfm-inked: 2.6px 0 0 var(--rfm-line), 2.25px 1.3px 0 var(--rfm-line), 1.3px 2.25px 0 var(--rfm-line), 0 2.6px 0 var(--rfm-line),
+    -1.3px 2.25px 0 var(--rfm-line), -2.25px 1.3px 0 var(--rfm-line), -2.6px 0 0 var(--rfm-line), -2.25px -1.3px 0 var(--rfm-line),
+    -1.3px -2.25px 0 var(--rfm-line), 0 -2.6px 0 var(--rfm-line), 1.3px -2.25px 0 var(--rfm-line), 2.25px -1.3px 0 var(--rfm-line),
+    2px 4px 0 var(--rfm-line), 0 5.5px 0 var(--rfm-line), -2px 4px 0 var(--rfm-line);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--rfm-night);
+  touch-action: none;
+}
+/* En ligne, la barre du site occupe déjà le haut de l'écran. */
+.rf-arena[data-table] .rfm-stage {
+  --rfm-top: var(--rf-bar);
+}
+/* La bande sombre sous la barre du haut. */
+.rfm-stage::before {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  height: var(--rfm-top);
+  content: '';
+  background: var(--rfm-night);
+}
+.rfm-decor {
+  position: absolute;
+  inset: 0;
+}
+.rfm-scene {
+  position: absolute;
+  top: calc(var(--rfm-top) + 8px);
+  left: 0;
+  width: 100%;
+  height: calc(100% - var(--rfm-top) - 8px - var(--rfm-bench) - var(--rfm-foot));
+  overflow: visible;
+}
+.rfm-stage[data-pad='none'] > .rfm-scene {
+  height: calc(100% - var(--rfm-top) - 8px);
+}
+/* Au verdict, la scène remonte : la feuille ne cache pas ce qui vient de se passer. */
+.rfm-stage[data-phase='verdict'] > .rfm-scene {
+  transform-origin: 50% 0;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ── Décors ── */
+.rfm-stage[data-game='rond'] > .rfm-decor {
+  background: linear-gradient(rgb(40 14 2 / 0.05), rgb(40 14 2 / 0.4)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='264' height='420'%3E%3Crect width='264' height='420' fill='%23b8743a'/%3E%3Cpath d='M88 0h88v420H88z' fill='%23ad6a33'/%3E%3Cg fill='none' stroke='%23935324' stroke-width='2.4' opacity='.62'%3E%3Cpath d='M16 0c10 90-8 170 4 260s-6 110-4 160M34 0c8 60-4 120 3 200s12 150-3 220M58 0c-9 120 12 150 4 240s-10 120-4 180M76 0c6 90-6 200 0 420M106 0c-8 100 10 180 0 250s8 120 0 170M126 0c10 80 14 110 6 190s-12 160-6 230M150 0c-10 120 6 200-2 300s4 80 2 120M166 0c4 100-5 260 0 420M194 0c8 110-9 190 2 270s-4 110-2 150M214 0c-8 70 9 170 0 240s4 130 0 180M236 0c10 90-6 160 2 250s-6 100-2 170M252 0c-5 130 6 270 0 420'/%3E%3C/g%3E%3Cg fill='none' stroke='%23935324' stroke-width='2.4' opacity='.7'%3E%3Cellipse cx='46' cy='300' rx='7' ry='15'/%3E%3Cellipse cx='132' cy='92' rx='6' ry='13'/%3E%3Cellipse cx='224' cy='214' rx='7' ry='14'/%3E%3C/g%3E%3Cpath d='M1.5 0v420M89.500 0v420M177.500 0v420' stroke='%236a3514' stroke-width='3'/%3E%3C/svg%3E")
+      50% 0;
+}
+.rfm-stage[data-game='zinc'] > .rfm-decor {
+  background: linear-gradient(rgb(0 0 0 / 0.32), transparent 45%), #1d5a49;
+}
+.rfm-stage[data-game='photo'] > .rfm-decor {
+  background: linear-gradient(rgb(30 4 4 / 0.55), transparent 32%),
+    repeating-linear-gradient(90deg, #7a211c 0 7px, #9c3129 15px 25px, #7a211c 36px 40px, #641813 47px 50px);
+}
+.rfm-stage[data-game='toc'] > .rfm-decor {
+  background: radial-gradient(70% 60% at 24% 46%, rgb(255 205 110 / 0.24), transparent),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='104'%3E%3Crect width='168' height='104' fill='%231c2444'/%3E%3Cg fill='%232f3c69'%3E%3Crect x='2' y='2' width='52' height='22' rx='4'/%3E%3Crect x='58' y='2' width='52' height='22' rx='4' fill='%23384779'/%3E%3Crect x='114' y='2' width='52' height='22' rx='4'/%3E%3Crect x='-26' y='28' width='52' height='22' rx='4'/%3E%3Crect x='30' y='28' width='52' height='22' rx='4'/%3E%3Crect x='86' y='28' width='52' height='22' rx='4' fill='%23293560'/%3E%3Crect x='142' y='28' width='52' height='22' rx='4'/%3E%3Crect x='2' y='54' width='52' height='22' rx='4' fill='%23384779'/%3E%3Crect x='58' y='54' width='52' height='22' rx='4'/%3E%3Crect x='114' y='54' width='52' height='22' rx='4' fill='%23293560'/%3E%3Crect x='-26' y='80' width='52' height='22' rx='4'/%3E%3Crect x='30' y='80' width='52' height='22' rx='4' fill='%23293560'/%3E%3Crect x='86' y='80' width='52' height='22' rx='4'/%3E%3Crect x='142' y='80' width='52' height='22' rx='4'/%3E%3C/g%3E%3C/svg%3E")
+      50% 0;
+}
+.rfm-stage[data-game='glisse'] > .rfm-decor {
+  background: linear-gradient(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.5)), conic-gradient(#2f6f73 25%, #24595e 0 50%, #2f6f73 0 75%, #24595e 0) 50% 0 / 76px 76px;
+}
+.rfm-stage[data-game='club'] > .rfm-decor {
+  background: linear-gradient(rgb(120 20 20 / 0.1), rgb(120 20 20 / 0.24)), repeating-linear-gradient(90deg, rgb(189 42 59 / 0.5) 0 26px, transparent 26px 52px),
+    repeating-linear-gradient(rgb(189 42 59 / 0.5) 0 26px, transparent 26px 52px), #f6e3c4;
+}
+.rfm-stage[data-game='gobelets'] > .rfm-decor {
+  background: linear-gradient(#0d382b, #0a2a20);
+}
+.rfm-stage[data-game='foule'] > .rfm-decor {
+  background: conic-gradient(from 130deg at 50% -12%, transparent 0 10deg, rgb(255 140 214 / 0.34) 11deg 23deg, transparent 24deg 40deg, rgb(255 220 130 / 0.32) 41deg 56deg, transparent 57deg 76deg, rgb(130 200 255 / 0.32) 77deg 89deg, transparent 90deg),
+    linear-gradient(#2a1540, #3c1d55);
+}
+.rfm-stage[data-game='cacahuetes'] > .rfm-decor {
+  background: repeating-conic-gradient(from 0deg at 50% 86%, #20807c 0 9deg, #1a6c6b 9deg 18deg);
+}
+.rfm-stage[data-game='saute'] > .rfm-decor {
+  background: linear-gradient(rgb(60 20 0 / 0.42), transparent 40%), #a8622a;
+}
+.rfm-stage[data-game='debout'] > .rfm-decor {
+  background: radial-gradient(56% 46% at 50% 58%, #b5495c, #7a2b3d 62%, #571c2b);
+}
+.rfm-stage[data-game='pression'] > .rfm-decor {
+  background: linear-gradient(rgb(0 0 0 / 0.28), transparent 40%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='76'%3E%3Crect width='76' height='76' fill='%23164a39'/%3E%3Cg fill='%232b7a5c'%3E%3Crect x='2' y='2' width='72' height='34' rx='5'/%3E%3Crect x='-36' y='40' width='72' height='34' rx='5'/%3E%3Crect x='40' y='40' width='72' height='34' rx='5'/%3E%3C/g%3E%3Cg stroke='%2363ae8c' stroke-width='3' stroke-linecap='round' opacity='.7'%3E%3Cpath d='M9 8h26M47 46h22M-1 46h11'/%3E%3C/g%3E%3C/svg%3E")
+      50% 0;
+}
+
+/* ── Le temps qui reste, et ce que la scène dit ── */
+.rfm-time {
+  position: absolute;
+  top: var(--rfm-top);
+  right: 0;
+  left: 0;
+  z-index: 5;
+  height: 8px;
+  background: var(--rfm-night);
+}
+.rfm-time i {
+  display: block;
+  height: 100%;
+  background: var(--rf-sun);
+  border-radius: 0 4px 4px 0;
+  transform-origin: 0 50%;
+}
+.rfm-time[data-last] i {
+  background: #ff6f5c;
+}
+.rfm-said {
+  position: absolute;
+  top: calc(var(--rfm-top) + 16px);
+  right: 0;
+  left: 0;
+  z-index: 4;
+  width: fit-content;
+  padding: 5px 18px 7px;
+  margin: 0 auto;
+  font: 700 22px/1.2 var(--font-display), Georgia, serif;
+  color: var(--rf-ink);
+  white-space: nowrap;
+  background: var(--rf-paper);
+  border: 3px solid var(--rfm-line);
+  border-radius: 999px;
+  pointer-events: none;
+  animation: rfm-said 0.16s ease-out;
+}
+.rfm-said[data-bright] {
+  background: var(--rf-sun);
+}
+.rfm-time[hidden],
+.rfm-said[hidden] {
+  display: none;
+}
+@keyframes rfm-said {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+/* Sur un petit écran, la pastille cacherait les deux lignes de coups. */
+@media (max-height: 640px) and (orientation: portrait) {
+  .rfm-stage[data-game='toc'] .rfm-said {
+    top: auto;
+    bottom: calc(var(--rfm-bench) + var(--rfm-foot) - 2px);
+  }
+}
+
+/* ── Le pion sur son jeton, puis la plaque où taper ── */
+.rfm-bench {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  height: calc(var(--rfm-bench) + var(--rfm-foot));
+  pointer-events: none;
+}
+.rfm-bench > .rf-chip {
+  --chip: calc(var(--rfm-bench) * 1.2);
+  position: absolute;
+  bottom: calc(16px - var(--rfm-bench) * 0.108 + var(--rfm-foot));
+  left: 50%;
+  width: var(--chip);
+  margin-left: calc(var(--chip) / -2);
+  transition: transform 0.18s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 0.18s;
+}
+.rfm-stage[data-phase='play'] .rfm-bench > .rf-chip {
+  opacity: 0;
+  transform: translateY(110%);
+}
+/* Une plaque de casino à la couleur du joueur. Ici sa tranche marquée et, au-dessus, le creux où son dessus s'enfonce. */
+.rfm-plaque {
+  position: absolute;
+  bottom: calc(18px + var(--rfm-foot));
+  height: calc(var(--rfm-bench) * 0.66);
+  padding: 0;
+  background: linear-gradient(rgb(42 18 6 / 0.34), rgb(42 18 6 / 0.34)),
+    linear-gradient(90deg, var(--c) 31%, var(--rf-paper) 31%, var(--rf-paper) 69%, var(--c) 69%) 0 100% / 58px 45% round no-repeat, var(--rfm-line);
+  border: 3.5px solid var(--rfm-line);
+  border-radius: 28px;
+  box-shadow: 0 0 0 3.5px var(--rf-paper), 0 13px 16px 3px rgb(0 0 0 / 0.42);
+  opacity: 0;
+  transform: translate(var(--shift, 0), 130%);
+  transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.25), opacity 0.1s;
+}
+.rfm-stage[data-phase='play'] .rfm-plaque {
+  opacity: 1;
+  transform: translate(var(--shift, 0), 0);
+}
+.rfm-face {
+  position: absolute;
+  inset: -3.5px -3.5px 8px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(transparent 58%, rgb(42 18 6 / 0.15) 58%), var(--c);
+  border: 3.5px solid var(--rfm-line);
+  border-radius: 28px;
+  transition: transform 0.07s;
+}
+/* La couture, puis deux traits de lumière. */
+.rfm-face::before {
+  position: absolute;
+  inset: 6px;
+  content: '';
+  border: 2.5px dashed rgb(255 250 240 / 0.72);
+  border-radius: 18px;
+}
+.rfm-face::after {
+  position: absolute;
+  top: 15px;
+  left: 22px;
+  width: 42px;
+  height: 6px;
+  content: '';
+  background: linear-gradient(90deg, #fff 27px, transparent 27px, transparent 33px, #fff 33px);
+  border-radius: 6px;
+  opacity: 0.9;
+}
+.rfm-face > b {
+  position: relative;
+  z-index: 1;
+  padding-bottom: 4px;
+  font: 900 min(46px, calc(var(--rfm-bench) * 0.34)) / 1 var(--font-display), Georgia, serif;
+  color: var(--rf-paper);
+  text-shadow: var(--rfm-inked);
+}
+.rfm-pad {
+  --shift: -50%;
+  left: 50%;
+  width: min(calc(var(--rf-w) * 80), 320px);
+}
+.rfm-side {
+  width: min(calc(var(--rf-w) * 42), 210px);
+}
+.rfm-side[data-side='left'] {
+  right: calc(50% + var(--rf-w) * 2.4);
+}
+.rfm-side[data-side='right'] {
+  left: calc(50% + var(--rf-w) * 2.4);
+}
+.rfm-arrow {
+  position: relative;
+  z-index: 1;
+  width: 60px;
+  height: 52px;
+  overflow: visible;
+  fill: var(--rf-paper);
+  stroke: var(--rfm-line);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 0 var(--rfm-line));
+}
+.rfm-side[data-side='right'] .rfm-arrow {
+  transform: scaleX(-1);
+}
+.rfm-bench[data-pressed=''] .rfm-pad > .rfm-face,
+.rfm-bench[data-pressed='left'] .rfm-side[data-side='left'] > .rfm-face,
+.rfm-bench[data-pressed='right'] .rfm-side[data-side='right'] > .rfm-face {
+  transform: translateY(8px);
+}
+.rfm-stand {
+  --tall: calc(var(--rfm-bench) * 1.02);
+  position: absolute;
+  bottom: calc(16px + var(--rfm-bench) * 0.15 + var(--rfm-foot));
+  left: 50%;
+  width: calc(var(--tall) * 0.7042);
+  max-width: none;
+  height: var(--tall);
+  margin-left: calc(var(--tall) * -0.3521);
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.35));
+  transform-origin: 50% 97%;
+  transition: transform 0.26s cubic-bezier(0.5, 0, 0.6, 1), opacity 0.12s 0.14s;
+}
+.rfm-stage[data-phase='brief'] .rfm-stand {
+  animation: rfm-drop 0.34s cubic-bezier(0.3, 0.7, 0.3, 1.25);
+}
+@keyframes rfm-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+}
+/* Pendant la consigne, le pion est sur son jeton : il saute dans la scène quand la manche part. */
+.rfm-stage[data-phase='play'] .rfm-stand {
+  opacity: 0;
+  transform: translateY(-150%) scale(0.72);
+}
+.rfm-scene .mine {
+  transition: opacity 0.12s 0.14s;
+}
+.rfm-stage[data-phase='brief'] .mine {
+  opacity: 0;
+}
+.rfm-stage[data-phase='verdict'] .rfm-bench {
+  display: none;
+}
+
+/* ── Consigne ── */
+.rfm-brief {
+  position: absolute;
+  inset: var(--rfm-top) 0 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  padding: 10px 18px calc(var(--rfm-bench) + var(--rfm-foot) + 26px);
+  background: rgb(6 22 17 / 0.5);
+  transition: opacity 0.18s, visibility 0.18s;
+}
+.rfm-card {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  width: min(calc(var(--rf-w) * 86), 340px);
+  padding: 16px 22px 20px;
+  color: var(--rf-ink);
+  text-align: center;
+  background: var(--rf-paper);
+  border: 3px solid var(--rfm-line);
+  border-radius: 20px;
+  box-shadow: 0 6px 0 var(--rfm-line), 0 18px 30px rgb(0 0 0 / 0.4);
+  transition: transform 0.18s;
+  animation: rfm-deal 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rfm-card::before {
+  position: absolute;
+  inset: 5px;
+  content: '';
+  border: 1.5px solid rgb(179 56 46 / 0.4);
+  border-radius: 13px;
+  pointer-events: none;
+}
+@keyframes rfm-deal {
+  from {
+    opacity: 0;
+    transform: translateY(-50px) rotate(-5deg) scale(1.05);
+  }
+}
+.rfm-stage[data-phase='play'] .rfm-brief {
+  visibility: hidden;
+  opacity: 0;
+}
+.rfm-stage[data-phase='play'] .rfm-card {
+  transform: translateY(-40px) rotate(3deg);
+}
+.rfm-title {
+  font: 900 calc(38px * var(--k, 1)) / 1.05 var(--font-display), Georgia, serif;
+  text-wrap: balance;
+}
+.rfm-sub {
+  font-size: 18px;
+  line-height: 1.3;
+  color: var(--rf-ink-soft);
+  text-wrap: balance;
+}
+/* Un mot à trait d'union ne se coupe pas en bout de ligne. */
+.rfm-weld {
+  white-space: nowrap;
+}
+
+/* ── Le geste montré par une main ── */
+.rfm-demo {
+  position: relative;
+  width: 172px;
+  height: 134px;
+}
+.rfm-demo-ground {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 110px;
+  overflow: visible;
+}
+.rfm-demo-hand {
+  position: absolute;
+  /* Le bout de l'index en (0, 0), dans un cadre -30 -14 84 104. */
+  top: -8.8px;
+  left: -18.9px;
+  width: 53px;
+  height: 65.6px;
+  overflow: visible;
+  transform-origin: 18.9px 8.8px;
+}
+/* Le geste se dessine sur 132 x 84, agrandi 1,3 fois. */
+.rfm-demo[data-demo='tap'] .rfm-demo-hand {
+  animation: rfm-tap 0.9s ease-in-out infinite;
+}
+@keyframes rfm-tap {
+  0%,
+  100% {
+    transform: translate(98px, 40px);
+  }
+  45%,
+  60% {
+    transform: translate(86px, 72px) scale(0.94);
+  }
+}
+.rfm-demo[data-demo='hold'] .rfm-demo-hand {
+  animation: rfm-hold 1.8s ease-in-out infinite;
+}
+.rfm-demo-held {
+  stroke-dasharray: 100;
+  animation: rfm-held 1.8s linear infinite;
+}
+@keyframes rfm-hold {
+  0%,
+  90%,
+  100% {
+    transform: translate(98px, 38px);
+  }
+  18%,
+  72% {
+    transform: translate(86px, 72px) scale(0.94);
+  }
+}
+@keyframes rfm-held {
+  0%,
+  18% {
+    opacity: 1;
+    stroke-dashoffset: 100;
+  }
+  72% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  82%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+.rfm-demo[data-demo='rhythm'] .rfm-demo-hand {
+  animation: rfm-rhythm 1.8s ease-in-out infinite;
+}
+@keyframes rfm-rhythm {
+  0%,
+  11%,
+  25%,
+  39%,
+  70%,
+  100% {
+    transform: translate(88px, 22px);
+  }
+  5%,
+  18%,
+  32%,
+  62% {
+    transform: translate(86px, 44px) scale(0.94);
+  }
+}
+.rfm-demo-beat {
+  animation: rfm-beat 1.8s linear infinite;
+}
+.rfm-demo-beat:nth-child(1) {
+  animation-delay: 0.09s;
+}
+.rfm-demo-beat:nth-child(2) {
+  animation-delay: 0.32s;
+}
+.rfm-demo-beat:nth-child(3) {
+  animation-delay: 0.57s;
+}
+.rfm-demo-beat:nth-child(4) {
+  animation-delay: 1.11s;
+}
+@keyframes rfm-beat {
+  0% {
+    opacity: 1;
+  }
+  14%,
+  100% {
+    opacity: 0.35;
+  }
+}
+.rfm-demo[data-demo='circle'] .rfm-demo-hand {
+  animation: rfm-circle 2s linear infinite;
+}
+.rfm-demo-lap {
+  stroke-dasharray: 100;
+  animation: rfm-lap 2s linear infinite;
+}
+@keyframes rfm-lap {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes rfm-circle {
+  0%,
+  100% {
+    transform: translate(86px, 73px);
+  }
+  12.5% {
+    transform: translate(110px, 64px);
+  }
+  25% {
+    transform: translate(120px, 44px);
+  }
+  37.5% {
+    transform: translate(110px, 24px);
+  }
+  50% {
+    transform: translate(86px, 16px);
+  }
+  62.5% {
+    transform: translate(62px, 24px);
+  }
+  75% {
+    transform: translate(52px, 44px);
+  }
+  87.5% {
+    transform: translate(62px, 64px);
+  }
+}
+.rfm-demo[data-demo='sweep'] .rfm-demo-hand {
+  animation: rfm-sweep 1.5s ease-in-out infinite alternate;
+}
+@keyframes rfm-sweep {
+  from {
+    transform: translate(40px, 60px);
+  }
+  to {
+    transform: translate(132px, 60px);
+  }
+}
+.rfm-demo[data-demo='pull'] .rfm-demo-hand {
+  animation: rfm-pull 1.7s ease-in-out infinite;
+}
+.rfm-demo-band {
+  transform-origin: 66px 24px;
+  animation: rfm-band 1.7s ease-in-out infinite;
+}
+@keyframes rfm-pull {
+  0%,
+  10% {
+    transform: translate(86px, 31px);
+  }
+  55%,
+  68% {
+    transform: translate(86px, 70px);
+  }
+  76%,
+  100% {
+    transform: translate(100px, 66px);
+  }
+}
+@keyframes rfm-band {
+  0%,
+  10%,
+  72%,
+  100% {
+    transform: scaleY(0.02);
+  }
+  55%,
+  68% {
+    transform: scaleY(1);
+  }
+}
+.rfm-demo[data-demo='choose'] .rfm-demo-hand {
+  animation: rfm-choose 1.8s ease-in-out infinite;
+}
+@keyframes rfm-choose {
+  0%,
+  100% {
+    transform: translate(40px, 66px);
+  }
+  28%,
+  40% {
+    transform: translate(134px, 66px);
+  }
+  66% {
+    transform: translate(88px, 66px);
+  }
+  76%,
+  84% {
+    transform: translate(88px, 62px) scale(0.92);
+  }
+}
+.rfm-demo[data-demo='sides'] .rfm-demo-hand {
+  animation: rfm-sides 1.5s ease-in-out infinite;
+}
+@keyframes rfm-sides {
+  0%,
+  22%,
+  100% {
+    transform: translate(44px, 74px) scale(0.94);
+  }
+  36%,
+  86% {
+    transform: translate(86px, 34px);
+  }
+  50%,
+  72% {
+    transform: translate(127px, 74px) scale(0.94);
+  }
+}
+
+/* ── Textes dans la scène ── */
+.rfm-bubble {
+  font: 800 19px var(--font-sans), sans-serif;
+}
+.rfm-track {
+  font: 700 17px var(--font-sans), sans-serif;
+}
+.rfm-caption {
+  font: 900 34px var(--font-display), Georgia, serif;
+}
+.rfm-float {
+  font: 900 25px var(--font-sans), sans-serif;
+  stroke: #1a100b;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* ── Verdict : la feuille monte, la scène reste visible au-dessus ── */
+.rfm-verdict {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 0 14px;
+  align-items: center;
+  padding: 14px max(18px, calc(50% - 250px)) calc(18px + var(--rfm-foot));
+  background: radial-gradient(90% 120% at 22% 20%, rgb(var(--felt-rgb)), rgb(var(--felt-deep-rgb)));
+  border-top: 3px solid var(--rfm-line);
+  border-radius: 26px 26px 0 0;
+  box-shadow: 0 -3px 0 rgb(var(--gold-rgb)), 0 -14px 34px rgb(0 0 0 / 0.45);
+  animation: rfm-sheet 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes rfm-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+.rfm-podium {
+  position: relative;
+  height: 158px;
+  margin-top: -34px;
+}
+.rfm-podium > .rf-chip {
+  position: absolute;
+  bottom: -2px;
+  left: -4px;
+  width: 124px;
+}
+.rfm-podium > img {
+  position: absolute;
+  bottom: 24px;
+  left: 10px;
+  width: 96px;
+  max-width: none;
+  height: 136px;
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.35));
+  transform-origin: 50% 97%;
+}
+.rfm-podium[data-mood='up'] > img {
+  animation: rfm-cheer 0.24s cubic-bezier(0.2, 0.6, 0.5, 1) 0.16s 6 alternate;
+}
+@keyframes rfm-cheer {
+  30% {
+    transform: scaleY(0.92);
+  }
+  to {
+    transform: translateY(-26px);
+  }
+}
+/* Couché en travers de son jeton, loin des chiffres. */
+.rfm-podium[data-mood='down'] > img {
+  transform: translate(50px, -7px) rotate(-84deg) scale(0.86);
+  animation: rfm-topple 0.42s cubic-bezier(0.6, 0, 0.8, 0.6) 0.1s backwards;
+}
+@keyframes rfm-topple {
+  from {
+    transform: none;
+  }
+}
+.rfm-points {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.rfm-points b {
+  font: 900 76px/1 var(--font-display), Georgia, serif;
+  font-variant-numeric: lining-nums;
+  color: var(--rf-sun);
+  text-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+}
+.rfm-points span {
+  font-size: 18px;
+  color: var(--rf-pale);
+  white-space: nowrap;
+}
+.rfm-word {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: lining-nums;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+@media (max-width: 350px) {
+  .rfm-points {
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-start;
+  }
+  .rfm-points b {
+    font-size: 58px;
+  }
+}
+
+/* ── Téléphone couché : le bouton passe à droite, les cartes s'aplatissent ── */
+@media (orientation: landscape) and (max-height: 520px) {
+  .rfm-stage {
+    --rfm-top: 0px;
+    --rfm-bench: 190px;
+    --rfm-side: env(safe-area-inset-right, 0px);
+  }
+  .rf-arena[data-table] .rfm-stage {
+    --rfm-top: 0px;
+  }
+  /* La barre du haut flotte : un fond sombre sous ses seuls boutons. */
+  .rfm-stage::before {
+    height: 52px;
+    background: radial-gradient(circle 23px at calc(24px + env(safe-area-inset-left, 0px)) calc(24px + env(safe-area-inset-top, 0px)), var(--rfm-night) 96%, transparent),
+      radial-gradient(circle 23px at calc(100% - 24px - env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-top, 0px)), var(--rfm-night) 96%, transparent);
+    pointer-events: none;
+  }
+  .rfm-scene {
+    width: calc(100% - var(--rfm-bench) - var(--rfm-side));
+    height: calc(100% - 8px);
+  }
+  .rfm-stage[data-pad='none'] > .rfm-scene,
+  .rfm-stage[data-pad='two'] > .rfm-scene {
+    width: 100%;
+    height: calc(100% - 8px);
+  }
+  .rfm-said {
+    top: 16px;
+  }
+  .rfm-stage[data-game='toc'] .rfm-said {
+    top: 62px;
+    right: var(--rfm-side);
+    bottom: auto;
+    left: auto;
+    min-width: 0;
+    max-width: var(--rfm-bench);
+    margin: 0;
+  }
+  .rfm-bench {
+    inset: 0 var(--rfm-side) 0 auto;
+    width: var(--rfm-bench);
+    height: auto;
+  }
+  .rfm-pad {
+    bottom: 22%;
+    width: 172px;
+    height: 104px;
+  }
+  .rfm-face > b {
+    font-size: 36px;
+  }
+  .rfm-bench > .rf-chip {
+    --chip: 150px;
+    bottom: 3px;
+  }
+  .rfm-stand {
+    --tall: 150px;
+    bottom: 34px;
+  }
+  .rfm-stage[data-phase='play'][data-pad='two'] .rfm-bench {
+    inset: 0 var(--rfm-side) 0 env(safe-area-inset-left, 0px);
+    width: auto;
+  }
+  .rfm-side {
+    bottom: 26px;
+    width: 150px;
+    height: 94px;
+  }
+  .rfm-side[data-side='left'] {
+    right: auto;
+    left: 16px;
+  }
+  .rfm-side[data-side='right'] {
+    right: 16px;
+    left: auto;
+  }
+  .rfm-brief {
+    padding: 8px calc(var(--rfm-bench) + var(--rfm-side) + 8px) 8px calc(12px + env(safe-area-inset-left, 0px));
+  }
+  .rfm-card {
+    grid-template-columns: 172px minmax(0, 1fr);
+    column-gap: 16px;
+    justify-items: start;
+    width: min(calc(var(--rf-w) * 100 - 220px - var(--rfm-side)), 520px);
+    padding: 14px 20px;
+    text-align: left;
+  }
+  .rfm-card > .rfm-demo {
+    grid-row: 1 / 3;
+  }
+  .rfm-title {
+    align-self: end;
+  }
+  .rfm-verdict {
+    inset: 0 0 0 auto;
+    grid-template-columns: 1fr;
+    align-content: center;
+    justify-items: center;
+    width: calc(280px + var(--rfm-side));
+    padding: 8px calc(14px + var(--rfm-side)) 12px 14px;
+    text-align: center;
+    border-top: 0;
+    border-left: 3px solid var(--rfm-line);
+    border-radius: 22px 0 0 22px;
+    box-shadow: -3px 0 0 rgb(var(--gold-rgb)), -14px 0 34px rgb(0 0 0 / 0.45);
+    animation-name: rfm-sheet-side;
+  }
+  .rfm-podium {
+    width: 116px;
+    height: 118px;
+    margin: 0;
+    transform: scale(0.8);
+    transform-origin: 50% 100%;
+  }
+  .rfm-points {
+    justify-content: center;
+  }
+  .rfm-points b {
+    font-size: 62px;
+  }
+}
+@keyframes rfm-sheet-side {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* La main reste posée sur le geste, sans bouger. */
+@media (prefers-reduced-motion: reduce) {
+  .rfm-demo[data-demo] .rfm-demo-hand {
+    transform: translate(86px, 72px);
+    animation: none;
+  }
+  .rfm-demo-held,
+  .rfm-demo-lap,
+  .rfm-demo-beat,
+  .rfm-demo-band {
+    opacity: 1;
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+}

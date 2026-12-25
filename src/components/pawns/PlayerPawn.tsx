@@ -1,10 +1,8 @@
 "use client"
 
-import { useMemo } from 'react'
-import { useReducedMotion } from 'framer-motion'
+import { usePawnImage } from '@/hooks/usePawnImage'
 import { cn } from '@/lib/utils'
 import type { PawnLook } from '@/lib/pawns/look'
-import { pawnDataUri } from '@/lib/pawns/render'
 
 /** Proportions du dessin (viewBox 100 × 142) : la largeur se déduit de la hauteur. */
 export const PAWN_RATIO = 100 / 142
@@ -43,8 +41,7 @@ export function PlayerPawn({
   className?: string
   imgClassName?: string
 }) {
-  const reduced = useReducedMotion() ?? false
-  const src = useMemo(() => pawnDataUri(look, { counter, reducedMotion: reduced }), [look, counter, reduced])
+  const src = usePawnImage(look, counter)
   const width = Math.round(height * PAWN_RATIO)
   const ring = height >= 48 ? 2 : 1.5
   return (

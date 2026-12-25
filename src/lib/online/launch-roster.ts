@@ -9,14 +9,14 @@ export type LaunchRosterRefusal = { code: OnlineErrorCode; params?: OnlineErrorP
 
 /**
  * Bornes d'effectif d'un lancement, partagées par POST /launch (avant le
- * briefing) et /briefing-ack (après, quand un joueur a pu partir entre-temps) :
- * les deux routes ne doivent jamais diverger. `null` : l'effectif passe.
+ * briefing) et settleBriefing (après, quand un joueur a pu partir entre-temps) :
+ * les deux ne doivent jamais diverger. `null` : l'effectif passe.
  *
  * `afterBriefing` : le minimum d'un jeu à bots de complément n'est plus refusé
  * ici. Plusieurs lanceurs (Chiffre Piégé, Dilemmes, À Vue de Nez, 12-20)
  * complètent seuls jusqu'au minimum : un joueur resté seul après un départ
  * joue avec un bot au lieu de retomber au lobby. Ceux qui lèvent sont
- * rattrapés par le retour au lobby de /briefing-ack.
+ * rattrapés par le retour au lobby de settleBriefing.
  */
 export function launchRosterRefusal(
   room: { gameId: string | null; settingsJson: string | null },

@@ -5,13 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  * La vraie route (base, session et bus simulés ; catalogue et adaptateurs
  * réels) : même garde qu'à la création pour le jeu demandé, réglages du jeu
  * précédent remis à zéro, bots bornés par le nouveau jeu, tout le monde
- * « pas prêt ».
+ * « pas prêt ». Et un simple réglage n'efface pas l'équipe qu'un joueur choisit
+ * au même instant.
  */
 
 const { userMock, roomMock, memberMock, transactionMock, dtoMock, bus, cache, hiddenByStaffMock } = vi.hoisted(() => ({
   hiddenByStaffMock: vi.fn(),
   userMock: vi.fn(),
-  roomMock: { findUnique: vi.fn(), update: vi.fn() },
+  roomMock: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   memberMock: { count: vi.fn(), updateMany: vi.fn() },
   transactionMock: vi.fn(),
   dtoMock: vi.fn(),
@@ -29,8 +30,10 @@ vi.mock('@/lib/online/lobbies-cache', () => cache)
 vi.mock('@/lib/game-catalog-server', () => ({ isGameHiddenByStaff: hiddenByStaffMock }))
 
 import { PUT } from './route'
+import { PUT as PUT_TEAM } from '../team/route'
 import { GAMES } from '@/lib/games'
 import { getGameAdapter } from '@/lib/online/game-adapters'
+import { memoryRoom, yieldTurn } from '@/lib/online/memory-room.fixture'
 
 /** Table ouverte de Toucher-Coulé, réglée en 2v2 avec équipes et bombes. */
 const waitingRoom = (over: Record<string, unknown> = {}) => ({
@@ -62,16 +65,27 @@ const put = (body: unknown, userId = 'host') => {
   )
 }
 
-/** Données écrites sur la salle par le changement de jeu (2e opération du lot). */
-const writtenRoomData = () => roomMock.update.mock.calls.at(-1)?.[0].data as {
-  gameId?: string
-  settingsJson: string
+/**
+ * Dernières données écrites sur la salle : `updateMany` pour un simple réglage,
+ * `update` pour un changement de jeu (2e opération du lot).
+ */
+const writtenRoomData = () =>
+  (roomMock.updateMany.mock.calls.at(-1) ?? roomMock.update.mock.calls.at(-1))?.[0].data as {
+    gameId?: string
+    settingsJson: string
+  }
+
+const expectNothingWritten = () => {
+  expect(transactionMock).not.toHaveBeenCalled()
+  expect(roomMock.update).not.toHaveBeenCalled()
+  expect(roomMock.updateMany).not.toHaveBeenCalled()
 }
 
 beforeEach(() => {
   vi.resetAllMocks()
   roomMock.findUnique.mockResolvedValue(waitingRoom())
   roomMock.update.mockImplementation(async (args) => args)
+  roomMock.updateMany.mockResolvedValue({ count: 1 })
   memberMock.updateMany.mockImplementation(async (args) => args)
   memberMock.count.mockResolvedValue(2)
   transactionMock.mockImplementation(async (ops: Promise<unknown>[]) => Promise.all(ops))
@@ -86,8 +100,7 @@ describe('PUT /settings — gameId validé', () => {
       expect(res.status, String(gameId)).toBe(400)
       expect((await res.json()).error).toBe('invalid_game')
     }
-    expect(roomMock.update).not.toHaveBeenCalled()
-    expect(transactionMock).not.toHaveBeenCalled()
+    expectNothingWritten()
   })
 
   it('seul l’hôte change de jeu', async () => {
@@ -116,7 +129,7 @@ describe('PUT /settings — gameId validé', () => {
 
     expect(res.status).toBe(409)
     expect(await res.json()).toMatchObject({ error: 'max_players', count: max })
-    expect(transactionMock).not.toHaveBeenCalled()
+    expectNothingWritten()
   })
 })
 
@@ -128,8 +141,7 @@ describe('PUT /settings — jeu caché par l’équipe', () => {
 
     expect(res.status).toBe(409)
     expect((await res.json()).error).toBe('game_unavailable')
-    expect(transactionMock).not.toHaveBeenCalled()
-    expect(roomMock.update).not.toHaveBeenCalled()
+    expectNothingWritten()
     expect(bus.publishRoomChanged).not.toHaveBeenCalled()
   })
 
@@ -238,8 +250,7 @@ describe('PUT /settings — cartes dans la langue de la table', () => {
         expect((await res.json()).error).toBe('content_lang_unavailable')
       }
     }
-    expect(transactionMock).not.toHaveBeenCalled()
-    expect(roomMock.update).not.toHaveBeenCalled()
+    expectNothingWritten()
   })
 
   it('accepte depuis une table française, ou sans langue (vaut le français)', async () => {
@@ -267,5 +278,102 @@ describe('PUT /settings — cartes dans la langue de la table', () => {
     const again = await put({ difficulty: 'difficile' })
     expect(again.status).toBe(200)
     expect(JSON.parse(writtenRoomData().settingsJson)).toMatchObject({ lang: 'en', difficulty: 'difficile' })
+  })
+})
+
+describe('PUT /settings — un joueur choisit son équipe au même instant', () => {
+  const seat = (over: Record<string, unknown> = {}) => {
+    const table = memoryRoom(roomMock, { visibility: 'public', members: [], ...waitingRoom(over) })
+    return { table, settings: () => JSON.parse(table.room.settingsJson) as Record<string, unknown> }
+  }
+
+  const pick = (userId: string, team: 'A' | 'B') => {
+    userMock.mockResolvedValue({ id: userId })
+    return PUT_TEAM(
+      new Request('http://test/api/online/rooms/room-1/team', { method: 'PUT', body: JSON.stringify({ team }) }),
+      { params: Promise.resolve({ roomId: 'room-1' }) }
+    )
+  }
+
+  it('un choix tombé entre la lecture et l’écriture de l’hôte reste, avec son réglage', async () => {
+    const { table, settings } = seat()
+    const before = settings()
+    table.meanwhile = () => {
+      table.room.settingsJson = JSON.stringify({ ...before, tcTeams: { host: 'A', bob: 'A' } })
+    }
+
+    const res = await put({ tcPowerups: false, visibility: 'private' })
+
+    expect(res.status).toBe(200)
+    expect(settings()).toEqual({ ...before, tcTeams: { host: 'A', bob: 'A' }, tcPowerups: false })
+    expect(table.room.visibility).toBe('private')
+  })
+
+  it('toute la table choisit pendant qu’il règle, quel que soit le décalage : tout reste', async () => {
+    const guests = ['u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8']
+    for (let delay = 0; delay <= 12; delay += 1) {
+      const { settings } = seat({
+        settingsJson: JSON.stringify({ difficulty: 'normal', tcMode: '4v4', tcPowerups: true }),
+        members: ['host', ...guests].map((userId) => ({ userId })),
+      })
+      const hostSets = async () => {
+        for (let turn = 0; turn < delay; turn += 1) await yieldTurn()
+        return put({ tcPowerups: false })
+      }
+
+      const responses = await Promise.all([
+        ...guests.map((userId, i) => pick(userId, i % 2 === 0 ? 'B' : 'A')),
+        hostSets(),
+      ])
+
+      expect(responses.map((res) => res.status), `décalage ${delay}`).toEqual(Array(8).fill(200))
+      expect(settings(), `décalage ${delay}`).toEqual({
+        difficulty: 'normal',
+        tcMode: '4v4',
+        tcPowerups: false,
+        tcTeams: { u2: 'B', u3: 'A', u4: 'B', u5: 'A', u6: 'B', u7: 'A', u8: 'B' },
+      })
+    }
+  })
+
+  it('la partie est lancée entre-temps : refusé, ses réglages ne bougent plus', async () => {
+    const { table } = seat()
+    const launched = table.room.settingsJson
+    table.meanwhile = () => {
+      table.room.status = 'briefing'
+    }
+
+    const res = await put({ tcPowerups: false })
+
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe('game_already_started')
+    expect(table.room.settingsJson).toBe(launched)
+    expect(bus.publishRoomChanged).not.toHaveBeenCalled()
+  })
+
+  it('écriture toujours refusée : la requête rend la main au lieu de tourner sans fin', async () => {
+    seat()
+    roomMock.updateMany.mockResolvedValue({ count: 0 })
+
+    const res = await put({ tcPowerups: false })
+
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe('version_conflict')
+  })
+})
+
+describe('PUT /settings — À Vue de Nez', () => {
+  it('« tout mélanger » efface les thèmes choisis avant, et rien d’autre', async () => {
+    roomMock.findUnique.mockResolvedValue(
+      waitingRoom({
+        gameId: 'vue-de-nez',
+        settingsJson: JSON.stringify({ difficulty: 'normal', vdnCount: 10, vdnThemes: ['corps'] }),
+      })
+    )
+
+    const res = await put({ vdnThemes: [] })
+
+    expect(res.status).toBe(200)
+    expect(JSON.parse(writtenRoomData().settingsJson)).toEqual({ difficulty: 'normal', vdnCount: 10 })
   })
 })

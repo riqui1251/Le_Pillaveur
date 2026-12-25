@@ -39,6 +39,7 @@ const RANKED_GAME_IDS = [
   'petit-bac',
   'tabou',
   'vue-de-nez',
+  'rafale',
 ] as const
 
 /**

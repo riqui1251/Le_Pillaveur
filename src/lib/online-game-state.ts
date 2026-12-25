@@ -968,6 +968,7 @@ export function parseOnlineGameState<T = AnyOnlineGameState>(
     case 'chiffre-piege':
     case 'vue-de-nez':
     case 'patate-chaude':
+    case 'rafale':
       return parseSimplePhaseSyncedState(json) as T | null
     // ⚠️ Fichier importé côté CLIENT (useOnlineRoom) : ne PAS déléguer au
     // registre d'adaptateurs ici (il embarquerait les moteurs serveur dans
@@ -1023,6 +1024,7 @@ export function isOnlineGameFinished(gameId: string, state: AnyOnlineGameState):
     case 'chiffre-piege':
     case 'vue-de-nez':
     case 'patate-chaude':
+    case 'rafale':
       return (state as SimplePhaseSyncedState).phase === 'finished'
     default:
       return false

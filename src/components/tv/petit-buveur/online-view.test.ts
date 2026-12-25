@@ -125,7 +125,7 @@ describe('onlineScreenModel — rien avant le téléphone', () => {
 
   it('pions comme sur les téléphones : celui du compte, sinon le pion de base, le même malgré les ids aliasés', () => {
     const { s } = playUntil((x) => x.turnCount >= 2)
-    const look: PawnLook = { shape: 'cavalier', finish: 'rouge', hat: 'beret', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
+    const look: PawnLook = { style: 'bois', shape: 'cavalier', finish: 'rouge', hat: 'beret', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
     const member = { userId: 'u2', displayName: 'Jean-Baptiste', isHost: false, isReady: true, preferences: { icon: '🦊', pawn: look }, level: 0, role: 'user' }
     const seq = { diceActive: false, diceRolling: false, spectacleActive: false, board: settledBoard(s) }
     const view = toClientView(s)

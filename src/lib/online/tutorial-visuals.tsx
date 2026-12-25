@@ -4,6 +4,7 @@ import { PlayingCard } from '@/components/ui/PlayingCard'
 import { CssDie } from '@/components/games/CssDie'
 import { CasinoChip } from '@/components/games/CasinoChip'
 import { MedalDot } from '@/components/online/MedalDot'
+import { LastPlacePreview, PawnButtonPreview, PotatoHopPreview } from '@/components/online/rafale/tutorial-previews'
 import { cn } from '@/lib/utils'
 
 /**
@@ -382,4 +383,5 @@ export const TUTORIAL_VISUALS: Record<string, ReactNode[]> = {
     <DicePreview key={1} faces={[6, 6]} />,
     <DicePreview key={2} faces={[4, 6]} />,
   ],
+  rafale: [<PawnButtonPreview key={0} />, <PotatoHopPreview key={1} />, <LastPlacePreview key={2} />],
 }

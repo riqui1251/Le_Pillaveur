@@ -3,7 +3,7 @@ import { defaultPawnLook, samePawnLook, type PawnLook } from '@/lib/pawns/look'
 import { localPlayerPawn } from '@/lib/pawns/players'
 import { localTablePawns, onlineTablePawns, pawnInitial, tablePawnOf } from './table-pawns'
 
-const LOOK: PawnLook = { shape: 'cavalier', finish: 'rouge', hat: 'beret', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
+const LOOK: PawnLook = { style: 'email', shape: 'cavalier', finish: 'rouge', hat: 'beret', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
 
 function allDistinct(looks: PawnLook[]): boolean {
   return looks.every((a, i) => looks.every((b, j) => i === j || !samePawnLook(a, b)))

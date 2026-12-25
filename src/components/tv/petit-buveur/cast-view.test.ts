@@ -191,7 +191,7 @@ describe('castScreenModel — rien avant le pion', () => {
   })
 
   it('pions du téléphone : pion choisi pris tel quel, pion de base sinon, initiale des doublons ; Soft transmis', () => {
-    const chosen: PawnLook = { shape: 'cavalier', finish: 'rouge', hat: 'beret', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
+    const chosen: PawnLook = { style: 'email', shape: 'cavalier', finish: 'rouge', hat: 'beret', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
     const prefs = [{ pawn: chosen }, { pawn: { ...chosen } }, {}]
     // Le téléphone a déjà ramené chaque pion aux pièces du compte connecté (un cavalier de niveau 8 ici) :
     // la TV, qui ne connaît pas ce compte, dessine les mêmes pions que lui.
@@ -204,7 +204,7 @@ describe('castScreenModel — rien avant le pion', () => {
   })
 
   it('la traînée et la victoire voyagent avec le pion, pièces du compte de l’appareil comprises', () => {
-    const pawn: PawnLook = { shape: 'pion', finish: 'ivoire', hat: 'none', acc: 'none', base: 'bois', trail: 'bulles', win: 'saut' }
+    const pawn: PawnLook = { style: 'dessin', shape: 'pion', finish: 'ivoire', hat: 'none', acc: 'none', base: 'bois', trail: 'bulles', win: 'saut' }
     const m = model({ ...state, players: state.players.map((p, i) => (i === 0 ? { ...p, pawn } : p)) })
     expect(m.players[0].look).toMatchObject({ trail: 'bulles', win: 'saut' })
     // Pièces de fondateur débloquées par le compte connecté sur le téléphone : la TV les montre aussi.

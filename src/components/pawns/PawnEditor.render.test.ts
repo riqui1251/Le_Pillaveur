@@ -52,24 +52,37 @@ function render(props: Partial<PawnEditorProps>): string {
 }
 
 describe('écran « Mon pion »', () => {
-  it('joueur local : sept onglets, les 22 silhouettes, les six gratuites ouvertes', () => {
+  it('joueur local : huit onglets, ouvert sur les trois styles, tous gratuits', () => {
     const html = render({ ctx: null })
-    for (const slot of PAWN_SLOTS) expect(html).toContain(fr.pawns.slots[slot].label)
-    for (const piece of PAWN_CATALOG.shape) expect(html).toContain(pieces.shape[piece.id].name)
+    for (const slot of PAWN_SLOTS) expect(html).toContain(`>${fr.pawns.slots[slot].label}<`)
+    for (const piece of PAWN_CATALOG.style) expect(html).toContain(`"${pieces.style[piece.id].name}, Commun"`)
+    expect(html).toContain('3/3')
     expect(html).toContain('6/22')
     expect(html).toContain('8/20')
-    // Les silhouettes de niveau sont verrouillées, avec leur condition courte.
-    expect(html).toContain(`${pieces.shape.roi.name}, Légendaire, verrouillé : Niv. 20`)
-    expect(html).toContain(fr.pawns.slots.shape.hint)
+    expect(html).toContain(fr.pawns.slots.style.hint)
+    expect(html).toContain(String(pieces.style.dessin.desc))
     expect(html).toContain('sous-titre')
     expect(html).toContain('pastille')
     expect(html).toContain(fr.pawns.actions.save)
+  })
+
+  it('joueur local : les 22 silhouettes, celles de niveau verrouillées avec leur condition courte', () => {
+    const html = render({ ctx: null, initialTab: 'shape' })
+    for (const piece of PAWN_CATALOG.shape) expect(html).toContain(pieces.shape[piece.id].name)
+    expect(html).toContain(`${pieces.shape.roi.name}, Légendaire, verrouillé : Niv. 20`)
+    expect(html).toContain(fr.pawns.slots.shape.hint)
+  })
+
+  it.each(PAWN_SLOTS)('onglet %s : chaque pièce a son nom', (slot) => {
+    const html = render({ ctx: { xp: 0, role: 'fondateur', grantedKeys: new Set() }, initialTab: slot })
+    for (const piece of PAWN_CATALOG[slot]) expect(html).toContain(`>${pieces[slot][piece.id].name}<`)
   })
 
   it('compte de niveau 20 : les silhouettes jusqu’au roi, le détail de la pièce portée', () => {
     const html = render({
       ctx: { xp: xpForLevel(20), role: 'user', grantedKeys: new Set() },
       initialLook: { ...DEFAULT_PAWN_LOOK, shape: 'roi' },
+      initialTab: 'shape',
       stored: true,
     })
     // 6 gratuites + chope, bouteille, cavalier, loup, cocktail, quille, tonneau, valet, dame, roi.

@@ -120,6 +120,9 @@ export function isOfflineLoadableKey(key: string, games: readonly GameMeta[] = G
     // chargés à la demande sur TOUTES les pages : sans leur morceau, un tap
     // sur « Donner mon avis » hors ligne ferait tomber la page en erreur.
     'components/layout/Navbar',
+    // Dessins des pions (un petit fichier par forme et par style) : ceux des
+    // joueurs de la table ne se connaissent qu'en partie.
+    'lib/pawns/',
     ...offlinePlayableGames(games).flatMap((g) => [`app/[locale]${g.path}/`, `lib/${g.id}/`]),
   ]
   return importers.some((prefix) => importer.includes(prefix))

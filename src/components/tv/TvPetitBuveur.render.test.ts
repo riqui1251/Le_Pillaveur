@@ -118,7 +118,7 @@ describe('TvPetitBuveurCast — ce que montre le téléphone, pas plus', () => {
   })
 
   it('pions du téléphone sur le plateau et au classement ; initiale des pions choisis en double', () => {
-    const chosen: PawnLook = { shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'none', base: 'bois', trail: 'none', win: 'saut' }
+    const chosen: PawnLook = { style: 'dessin', shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'none', base: 'bois', trail: 'none', win: 'saut' }
     const plain = html(createElement(TvPetitBuveurCast, { room, state: long }))
     // Plateau, bandeau du tour et classement.
     expect(plain.match(/<img src="data:image\/svg\+xml/g)?.length).toBeGreaterThanOrEqual(long.players.length * 2 + 1)

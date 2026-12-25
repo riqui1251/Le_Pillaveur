@@ -313,14 +313,15 @@
       "popular": "Les plus joués en ce moment",
       "soloBanner": {
         "title": "Jouer seul avec les bots.",
-        "text": "Seuls les jeux où des bots peuvent compléter la table sont affichés.",
+        "text": "Ici, uniquement les jeux qui se jouent seul, avec des bots.",
         "showAll": "Voir tout le catalogue"
       },
       "soloFit": {
         "greatTitle": "Parfaits en solo",
         "greatHint": "Les bots y jouent pour de vrai : de quoi découvrir le jeu, même seul.",
         "othersTitle": "Aussi jouables avec des bots",
-        "groupBadge": "Mieux à plusieurs"
+        "groupBadge": "Mieux à plusieurs",
+        "soloBadge": "En solo"
       },
       "onlineOnly": {
         "hint": "Ces jeux demandent un téléphone par joueur : ouvrez une table en ligne avec un compte gratuit, ou essayez-les seul contre des bots.",
@@ -467,7 +468,7 @@
     "seul-avec-des-bots": {
       "title": "Jouer seul : les jeux avec des bots",
       "description": "Pas de monde ce soir ? Ouvrez une table, les bots complètent : Loup-Garou, quiz, Président, Purple… Gratuit, en ligne, seul ou à deux.",
-      "intro": "Personne de disponible, ou l'envie de s'entraîner avant la prochaine soirée : sur ces jeux, l'hôte de la table peut « compléter avec des bots » depuis le lobby, et la partie se lance même sous le minimum de joueurs — tout seul, donc. Les bots ont chacun leur nom et leur personnalité, et ils tiennent leur siège : ils répondent au Grand Pillaveur, le quiz à buzzers, jouent leurs cartes au Président, votent et accusent au Loup-Garou, parient à Purple et au 1220, lancent le dé au Petit Buveur. Ce sont les jeux qui se jouent vraiment seul. À L'Imposteur, les bots donnent de vrais indices tirés de leur mot et votent contre celui dont l'indice ne colle pas : une table de cinq se joue seul, même si le bluff y prend tout son sel entre amis. À Qui est l'Espion ?, au Crobard, au Grand Bluff, à Sans Filtre, à Dilemmes ou au Menteur, les bots complètent une table sans la faire vivre : un bot n'y dessine pas, n'y invente aucun bluff, n'y raconte rien et n'y mène pas l'enquête ; aux dés du Menteur, il enchérit, mais sans visage à lire, le bluff tombe à plat. Ces jeux-là veulent de vrais joueurs. Si quelqu'un décroche en cours de partie, un bot le remplace pour que la table continue. C'est la même liste que le raccourci « Jouer seul avec les bots » de la vitrine. Tout se passe en ligne, sur votre téléphone, et une fois un jeu pris en main, il suffit de partager le code de la table pour que vos amis prennent les sièges à leur tour."
+      "intro": "Personne de disponible, ou l'envie de s'entraîner avant la prochaine soirée : sur ces jeux, l'hôte de la table peut « compléter avec des bots » depuis le lobby, et la partie se lance même sous le minimum de joueurs — tout seul, donc. Les bots ont chacun leur nom et leur personnalité, et ils tiennent leur siège : ils répondent au Grand Pillaveur, le quiz à buzzers, jouent leurs cartes au Président, votent et accusent au Loup-Garou, parient à Purple et au 1220, lancent le dé au Petit Buveur. Ce sont les jeux qui se jouent vraiment seul. À L'Imposteur, les bots donnent de vrais indices tirés de leur mot et votent contre celui dont l'indice ne colle pas : une table de cinq se joue seul, même si le bluff y prend tout son sel entre amis. À Qui est l'Espion ?, au Crobard, au Grand Bluff, à Sans Filtre, à Dilemmes ou au Menteur, les bots complètent une table sans la faire vivre : un bot n'y dessine pas, n'y invente aucun bluff, n'y raconte rien et n'y mène pas l'enquête ; aux dés du Menteur, il enchérit, mais sans visage à lire, le bluff tombe à plat. Ces jeux-là veulent de vrais joueurs. Si quelqu'un décroche en cours de partie, un bot le remplace pour que la table continue. C'est la même liste que le raccourci « Jouer seul avec les bots » de la vitrine. Tout se passe en ligne, sur votre téléphone, et une fois un jeu pris en main, il suffit de partager le code de la table pour que vos amis prennent les sièges à leur tour. La Rafale, elle, se joue des deux façons : à une table avec les bots, ou sans table, huit mini-jeux éclair et la même série pour tout le monde chaque semaine."
     },
     "en-grand-groupe": {
       "title": "Jeux de soirée en grand groupe",
@@ -818,7 +819,8 @@
       "word_wrong_letter": "Ce mot ne commence pas par la bonne lettre.",
       "word_missing_syllable": "Ce mot ne contient pas la syllabe demandée.",
       "contest_unavailable": "Ce mot ne peut pas être contesté.",
-      "game_unavailable": "Ce jeu n’est pas disponible pour le moment."
+      "game_unavailable": "Ce jeu n’est pas disponible pour le moment.",
+      "rafale_run_invalid": "Cette série ne peut plus être classée. Rejoue-la pour entrer au classement."
     },
     "showcase": {
       "players": "{min} à {max} joueurs",
@@ -1597,6 +1599,10 @@
       "doigt-du-destin": {
         "title": "Jouer au Doigt du Destin, jeu à boire : qui sera choisi ?",
         "description": "Jeu à boire de hasard, chacun pose un doigt sur l’écran et le destin tranche : victime, deux camps, ordre de jeu ou survie. Gratuit, sur un seul téléphone."
+      },
+      "rafale": {
+        "title": "La Rafale : huit mini-jeux de réflexe en ligne, gratuit",
+        "description": "Huit mini-jeux éclair en ligne, de 2 à 12 joueurs, chacun sur son téléphone : gare à la dernière place. Ou seul, avec un classement par semaine. Gratuit."
       }
     },
     "catalog": {
@@ -1762,6 +1768,10 @@
       "doigt-du-destin": {
         "title": "Le Doigt du Destin",
         "description": "Tout le monde pose un doigt sur l’écran. Le destin en choisit un."
+      },
+      "rafale": {
+        "title": "La Rafale",
+        "description": "Huit mini-jeux éclair à la suite : à plusieurs en ligne, chacun sur son téléphone, ou seul, avec un classement chaque semaine."
       }
     },
     "ballon-surprise": {
@@ -7109,6 +7119,436 @@
           "liftedMany": "{fingers} doigts levés avant la fin : {count, plural, one {−# point} other {−# points}} chacun"
         }
       }
+    },
+    "rafale": {
+      "title": "La Rafale",
+      "leave": "Quitter",
+      "page": {
+        "rulesTitle": "Comment ça marche",
+        "rules": {
+          "series": "Huit manches parmi vingt et un mini-jeux, dans le même ordre pour tout le monde. Une nouvelle série arrive chaque jeudi.",
+          "bots": "Certains mini-jeux se jouent contre trois bots : Dégaine, Patate Chaude, Ballon Surprise et Course PMU. À Dégaine et à la course, chaque bot plus rapide que toi te coûte 10 points.",
+          "points": "Chaque manche rapporte de 0 à 100 points : 800 au maximum.",
+          "best": "Autant d’essais que tu veux : ton meilleur score de la semaine est classé.",
+          "leave": "Quitter l’écran pendant une série l’arrête : il faut la reprendre du début."
+        }
+      },
+      "solo": {
+        "title": "La Rafale du jeudi",
+        "you": "Toi",
+        "series": "Série du {date}",
+        "lead": "Huit manches, dans le même ordre pour tout le monde. Ton meilleur score est classé.",
+        "change": "Nouvelle série {day} à {hour}.",
+        "board": "Classement",
+        "start": "Lancer la série",
+        "outOf": "sur {max}",
+        "points": "{points, plural, one {# point} other {# points}}",
+        "best": "Ton meilleur score sur cette série.",
+        "bestStays": "Ton meilleur score reste {points}.",
+        "unranked": "Score gardé sur cet appareil : pas de connexion au départ de la série.",
+        "interrupted": {
+          "title": "Série interrompue",
+          "text": "Tu as quitté l’écran : cette série ne compte pas.",
+          "restart": "Recommencer"
+        },
+        "share": {
+          "cta": "Défier les amis",
+          "copied": "Lien copié",
+          "failed": "Copie impossible",
+          "text": "La Rafale du jeudi, série du {date}\n{marks}\n{points} sur {max}. À toi !"
+        }
+      },
+      "claim": {
+        "title": "{points, plural, one {# point} other {# points}} : quelle place au classement ?",
+        "placeholder": "Ton pseudo",
+        "submit": "Voir ma place",
+        "note": "Un pseudo suffit, sans adresse ni mot de passe. Ton score entre au classement ; seuls les joueurs connectés voient ton pseudo. Compte invité, supprimé après 90 jours sans activité.",
+        "login": "J’ai déjà un compte",
+        "sending": "Envoi du score…",
+        "rank": "Ta place : {position} sur {total}",
+        "closed": "Cette série vient de se terminer : ton score compte dans les records.",
+        "failed": "Score pas encore envoyé : la connexion a manqué."
+      },
+      "gather": {
+        "waiting": "La série arrive…",
+        "title": "Ton pion, ton bouton",
+        "sub": "Touche-le pour commencer"
+      },
+      "arena": {
+        "mySeat": "Mon pion",
+        "quit": "Quitter la partie",
+        "progress": "Manche {current} sur {total}",
+        "soundOn": "Remettre le son",
+        "soundOff": "Couper le son",
+        "against": "Contre {names}"
+      },
+      "fire": "Feu !",
+      "decoys": {
+        "decoy1": "Feuille",
+        "decoy2": "Fête",
+        "decoy3": "Feutre",
+        "decoy4": "Frite",
+        "decoy5": "Fumée",
+        "decoy6": "Foin",
+        "decoy7": "Faux",
+        "decoy8": "Fève"
+      },
+      "temptations": {
+        "hurry": {
+          "title": "Vite !",
+          "sub": "Plus que deux secondes"
+        },
+        "free": {
+          "title": "Gratuit",
+          "sub": "Aujourd’hui seulement"
+        },
+        "press": {
+          "title": "Appuie",
+          "sub": "Personne ne regarde"
+        },
+        "won": {
+          "title": "Gagné !",
+          "sub": "Touche pour encaisser"
+        },
+        "here": {
+          "title": "Ici",
+          "sub": "Tout le monde l’a fait"
+        },
+        "fire": {
+          "title": "Feu !",
+          "sub": "Ah non, c’est un autre jeu"
+        }
+      },
+      "labels": {
+        "early": "trop tôt",
+        "late": "trop tard",
+        "never": "jamais",
+        "boom": "boum",
+        "none": "zéro",
+        "pop": "pop",
+        "right": "bien vu",
+        "wrong": "raté",
+        "caved": "craqué",
+        "still": "sage",
+        "higher": "plus haut",
+        "lower": "plus bas",
+        "of": "{count} sur {goal}",
+        "unserved": "à l’abri",
+        "absent": "hors jeu",
+        "splash": "plouf",
+        "open": "ouvert",
+        "compass": "compas",
+        "round": "rond",
+        "egg": "œuf",
+        "lump": "patate",
+        "banana": "banane",
+        "seen": "vu",
+        "fallen": "par terre",
+        "empty": "vide",
+        "standing": "debout",
+        "exact": "pile",
+        "overflow": "déborde",
+        "cm": "{n} cm",
+        "percent": "{n} %"
+      },
+      "rounds": {
+        "degaine": {
+          "name": "Dégaine",
+          "title": "Dégaine",
+          "sub": "Touche à « feu », pas avant"
+        },
+        "trois": {
+          "name": "Monsieur 3",
+          "title": "Vise le 3",
+          "sub": "Touche dès qu’un dé montre un trois"
+        },
+        "pile": {
+          "name": "Pile Poil",
+          "title": "{seconds} secondes",
+          "sub": "Touche quand tu y es",
+          "note": "Le chrono s’efface. À toi de compter."
+        },
+        "patate": {
+          "name": "Patate Chaude",
+          "title": "Refile-la",
+          "sub": "Touche ton pion dès qu’elle est chez toi, pas avant",
+          "boom": "Boum !",
+          "mine": "À toi !",
+          "wait": "Attends…"
+        },
+        "ballon": {
+          "name": "Ballon Surprise",
+          "title": "Gonfle !",
+          "sub": "Le plus de coups possible, sans l’éclater toi-même",
+          "subTable": "Chacun son ballon : le plus gros, sans l’éclater"
+        },
+        "hilo": {
+          "name": "Hi/Lo",
+          "title": "Plus haut ?",
+          "sub": "Oui : touche. Plus bas : ne touche pas",
+          "note": "L’as est la plus basse, le roi la plus haute"
+        },
+        "rien": {
+          "name": "Doigt du Destin",
+          "title": "Ne touche à rien",
+          "sub": "Vraiment à rien",
+          "button": "Touche !",
+          "cue": "Allez…"
+        },
+        "compte": {
+          "name": "Vue de Nez",
+          "title": "Compte",
+          "sub": "Puis touche ton pion autant de fois",
+          "cue": "Combien ?"
+        },
+        "coups": {
+          "name": "Course PMU",
+          "title": "Vingt coups",
+          "sub": "Plus vite que les bots",
+          "subTable": "Plus vite que les autres"
+        },
+        "rond": {
+          "name": "Rond de verre",
+          "title": "Fais un rond",
+          "sub": "Promène ton pion autour du verre, un tour entier",
+          "words": {
+            "splash": "Plouf, dans le verre",
+            "none": "Pas un trait",
+            "open": "Le tour n’est pas fini",
+            "compass": "Au compas",
+            "round": "Bien rond",
+            "egg": "Un œuf",
+            "lump": "Une patate",
+            "banana": "Une banane"
+          }
+        },
+        "zinc": {
+          "name": "1, 2, 3, zinc !",
+          "title": "Avance… stop !",
+          "sub": "Tiens pour avancer, lâche dès que le barman se retourne",
+          "verb": "Avance",
+          "scene": {
+            "hm": "Hm ?",
+            "you": "Toi, là !"
+          },
+          "words": {
+            "arrived": "Au comptoir en {time}{more, plural, =0 {} one {, un faux pas} other {, # faux pas}}",
+            "seen": "{n, plural, one {Un faux pas} other {# faux pas}} sous les yeux du barman",
+            "almost": "Presque au comptoir",
+            "shy": "Trop de prudence",
+            "none": "Pas un pas"
+          }
+        },
+        "photo": {
+          "name": "La photo",
+          "title": "Une seule photo",
+          "sub": "Touche quand plus personne ne dort ni ne saute",
+          "verb": "Photo",
+          "scene": {
+            "count": "{n} sur 5"
+          },
+          "words": {
+            "none": "Pas de photo",
+            "posing": "{n, plural, =0 {Personne ne pose} one {Un seul pose} =5 {Tout le monde pose} other {# sur {total} posent}}"
+          }
+        },
+        "toc": {
+          "name": "Toc toc",
+          "title": "Toque pareil",
+          "sub": "Écoute la porte, puis refais les mêmes coups",
+          "verb": "Toque",
+          "scene": {
+            "door": "Porte",
+            "mine": "Toi",
+            "listen": "Écoute…",
+            "answer": "À toi !",
+            "no": "Non."
+          },
+          "words": {
+            "none": "Pas un coup",
+            "missing": "{n, plural, one {Il manque un coup} other {Il manque # coups}}",
+            "same": "Coup pour coup",
+            "close": "On te reconnaît",
+            "far": "Ça ressemble à peine",
+            "other": "Un autre morceau"
+          }
+        },
+        "glisse": {
+          "name": "Glissade",
+          "title": "Fais glisser",
+          "sub": "Tire ton pion vers toi puis lâche : arrête-toi sur le sous-bock",
+          "scene": {
+            "floor": "Par terre !",
+            "bullseye": "En plein !",
+            "cm": "{cm} cm",
+            "again": "Deuxième essai"
+          },
+          "words": {
+            "none": "Pas de départ",
+            "fallen": "{n, plural, one {Par terre} other {Deux fois par terre}}",
+            "bullseye": "En plein sur le sous-bock",
+            "away": "À {n} cm du centre"
+          }
+        },
+        "club": {
+          "name": "Club sandwich",
+          "title": "Empile",
+          "sub": "Touche pour lâcher la tranche. Ce qui dépasse est coupé",
+          "verb": "Lâche",
+          "scene": {
+            "exact": "Pile !"
+          },
+          "words": {
+            "fallen": "La tranche {n} est par terre",
+            "unfinished": "Sandwich inachevé",
+            "none": "Pas une tranche",
+            "perfect": "Un club impeccable",
+            "left": "Il en reste {n} %"
+          }
+        },
+        "gobelets": {
+          "name": "Trois gobelets",
+          "title": "Ne te perds pas",
+          "sub": "Suis des yeux le gobelet où tu te caches, puis touche-le",
+          "scene": {
+            "where": "Où es-tu ?",
+            "empty": "Vide !"
+          },
+          "words": {
+            "none": "Aucun gobelet touché",
+            "found": "Trouvé en {time}",
+            "empty": "Le gobelet est vide"
+          }
+        },
+        "foule": {
+          "name": "Où es-tu ?",
+          "title": "Où es-tu ?",
+          "sub": "Trouve ton pion dans la foule. Attention aux sosies",
+          "scene": {
+            "notYou": "Pas toi"
+          },
+          "words": {
+            "lost": "Ton pion reste introuvable",
+            "found": "Trouvé en {time}{more, plural, =0 {} one {, une erreur} other {, # erreurs}}"
+          }
+        },
+        "cacahuetes": {
+          "name": "Cacahuètes",
+          "title": "Attrape tout",
+          "sub": "Promène ton pion sous les cacahuètes, évite les glaçons",
+          "scene": {
+            "cold": "Brr !"
+          },
+          "words": {
+            "caught": "{n, plural, =0 {Pas une cacahuète} one {# cacahuète sur {total}} other {# cacahuètes sur {total}}}{more, plural, =0 {} one {, un glaçon} other {, # glaçons}}"
+          }
+        },
+        "saute": {
+          "name": "Saute-bouchon",
+          "title": "Saute !",
+          "sub": "Touche pour sauter par-dessus ce qui roule",
+          "verb": "Saute",
+          "scene": {
+            "over": "Hop !"
+          },
+          "words": {
+            "perfect": "Pas un accroc",
+            "none": "Tous dans les pieds",
+            "cleared": "{n, plural, one {Un obstacle} other {# obstacles}} sur {total}"
+          }
+        },
+        "debout": {
+          "name": "Tiens debout",
+          "title": "Tiens debout",
+          "sub": "Il penche à droite ? Touche à droite pour le redresser",
+          "words": {
+            "standing": "Debout jusqu’au bout",
+            "fallen": "Par terre après {time}"
+          }
+        },
+        "pression": {
+          "name": "Au trait",
+          "title": "Au trait",
+          "sub": "Tiens pour servir, lâche au trait. Une seule fois",
+          "verb": "Sers",
+          "words": {
+            "none": "Verre vide",
+            "overflow": "Ça déborde",
+            "exact": "Pile au trait",
+            "above": "{n} % au-dessus du trait",
+            "below": "{n} % sous le trait"
+          }
+        }
+      },
+      "verdict": {
+        "higher": "Plus haut !",
+        "lower": "Plus bas !",
+        "counted": "Il y en avait {count}",
+        "first": "Devant les trois bots",
+        "beaten": "{names} {count, plural, one {passe} other {passent}} devant : −{lost}",
+        "early": "{count, plural, one {Touché trop tôt} other {Touché # fois trop tôt}} : −{lost}",
+        "hold": "{time} entre tes mains, en moyenne",
+        "share": "{count, plural, =0 {Aucun coup} one {# coup} other {# coups}} sur {limit}"
+      },
+      "online": {
+        "try": "Essaie-le, ça commence",
+        "watching": "Tu regardes la partie",
+        "waiting": "On attend les autres…",
+        "late": "Tu reprends à la prochaine manche",
+        "several": "{count} joueurs",
+        "drinks": "{names} {count, plural, one {boit} other {boivent}} une gorgée",
+        "meDrinks": "Tu bois une gorgée",
+        "noDrinks": "Personne ne boit",
+        "allDrink": "Tout le monde boit une gorgée",
+        "last": "Dernière place : {names}",
+        "meLast": "La dernière place est pour toi",
+        "noLast": "Pas de dernière place",
+        "allLast": "Zéro point pour tout le monde",
+        "answer": {
+          "limit": "Le ballon éclatait au {count}e coup",
+          "target": "Il fallait viser {time}"
+        },
+        "lead": "{names} en tête avec {points}",
+        "you": "(toi)",
+        "soloHint": "Seul, pour le classement de la semaine",
+        "soloCta": "Jouer seul",
+        "end": {
+          "winner": "{names} {count, plural, one {gagne} other {gagnent}} !",
+          "nobody": "Personne n’a marqué",
+          "subtitle": "En {count, plural, one {# manche} other {# manches}}",
+          "best": "{count, plural, =0 {aucune manche gagnée} one {# manche gagnée} other {# manches gagnées}}"
+        }
+      },
+      "table": {
+        "title": "À plusieurs",
+        "text": "En ligne, chacun sur son téléphone.",
+        "cta": "Ouvrir une table"
+      },
+      "tv": {
+        "ready": "Huit manches éclair. Un téléphone et un pion chacun.",
+        "phones": "Sur vos téléphones !"
+      },
+      "tutorial": {
+        "steps": [
+          {
+            "title": "Ton pion, ton bouton",
+            "body": "Une carte annonce la consigne, puis le mini-jeu part. Toucher, tenir, lâcher, faire glisser ton pion : un geste par manche."
+          },
+          {
+            "title": "Tous en même temps",
+            "body": "Toute la table joue la même manche, chacun sur son téléphone. La Patate Chaude, elle, passe d’un écran à l’autre : renvoie-la dès qu’elle se pose chez toi."
+          },
+          {
+            "title": "Gare à la dernière place",
+            "body": "Huit manches, de 0 à 100 points chacune. Le dernier de la manche boit une gorgée ; sans alcool, seuls les points comptent. Le plus gros total gagne."
+          }
+        ]
+      },
+      "about": {
+        "p1": "La Rafale enchaîne huit mini-jeux éclair, tirés parmi vingt et un : dégainer au bon mot, faire le tour d’un verre sans trembler, retrouver ton pion dans la foule, servir pile au trait, gonfler un ballon sans l’éclater… Une carte annonce la consigne, puis tout se joue en quelques secondes, du bout du doigt.",
+        "p2": "En ligne, toute la table joue la même manche au même moment, chacun sur son téléphone, de 2 à 12 joueurs. La Patate Chaude passe vraiment d’un écran à l’autre, et personne ne sait quand elle explose. À la fin de chaque manche, les pions courent jusqu’à leurs points, de 0 à 100 ; au bout des huit, le plus gros total gagne.",
+        "p3": "En mode apéro, le dernier de la manche boit une gorgée ; en mode sans alcool, seuls les points comptent. Les bots complètent une petite table, chacun avec ses réflexes. Seul, la série du jeudi propose huit manches dans le même ordre pour tout le monde, et un classement chaque semaine."
+      }
     }
   },
   "stats": {
@@ -7192,7 +7632,8 @@
     "tabs": {
       "label": "Choisir le classement",
       "online": "En ligne",
-      "drinks": "Gorgées"
+      "drinks": "Gorgées",
+      "rafale": "La Rafale"
     },
     "drinks": {
       "subtitle": "Quel jeu fait le plus boire ? Gorgées moyennes par joueur et par partie, sur tout le site puis chez vous.",
@@ -7226,6 +7667,27 @@
       "periodWeekHint": "Compte les parties terminées depuis lundi 00 h (heure de Paris). Remis à zéro chaque lundi — pour l'honneur, aucune récompense à la clé.",
       "hiddenName": "Joueur classé",
       "loginForNames": "Connectez-vous pour voir les pseudos, votre position et le classement de la semaine."
+    },
+    "rafale": {
+      "title": "La Rafale",
+      "lead": "Huit manches éclair, seul sur son téléphone, dans le même ordre pour tout le monde. Une nouvelle série chaque jeudi à 18 h (heure de Paris).",
+      "play": "Jouer la série",
+      "period": "Période du classement",
+      "periods": {
+        "week": "Cette semaine",
+        "all": "Records"
+      },
+      "loading": "Chargement du classement…",
+      "error": "Classement indisponible pour l’instant.",
+      "empty": {
+        "week": "Personne au classement cette semaine : la première place est libre.",
+        "all": "Aucun score pour l’instant."
+      },
+      "total": {
+        "week": "{count, plural, one {# joueur classé} other {# joueurs classés}} cette semaine.",
+        "all": "{count, plural, one {# joueur classé} other {# joueurs classés}} depuis le début."
+      },
+      "guestHint": "Les pseudos ne s’affichent qu’aux joueurs connectés."
     }
   },
   "feedback": {
@@ -9706,6 +10168,10 @@
     "tabsLabel": "Emplacements",
     "tabCount": "{unlocked} sur {total} débloquées",
     "slots": {
+      "style": {
+        "label": "Style",
+        "hint": "La façon dont il est dessiné. Trois styles gratuits ; toutes les pièces existent dans chacun."
+      },
       "shape": {
         "label": "Silhouette",
         "hint": "La forme du pion. Les six premières sont gratuites ; une silhouette verrouillée s’essaie quand même."
@@ -9813,6 +10279,20 @@
       "playerHint": "Son pion sur les plateaux (Petit Buveur, Black Jack, PMU)"
     },
     "pieces": {
+      "style": {
+        "dessin": {
+          "name": "Dessin animé",
+          "desc": "Un visage, du caractère et un trait d’encre bien noir."
+        },
+        "email": {
+          "name": "Émail doré",
+          "desc": "Des couleurs profondes serties d’or, comme une broche."
+        },
+        "bois": {
+          "name": "Bois peint",
+          "desc": "Un jouet tourné dans le bois, peint à la main."
+        }
+      },
       "shape": {
         "pion": {
           "name": "Pion classique",
@@ -9950,7 +10430,7 @@
         },
         "verre": {
           "name": "Verre fumé",
-          "desc": "Transparent : on voit le plateau à travers."
+          "desc": "Reflets clairs, comme un verre qu’on vient d’essuyer."
         },
         "marbre": {
           "name": "Marbre",

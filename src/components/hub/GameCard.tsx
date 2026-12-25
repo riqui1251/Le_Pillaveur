@@ -3,7 +3,7 @@
 import { Link, useRouter } from "@/i18n/navigation"
 import { useLinkStatus } from "next/link"
 import { useLocale, useTranslations } from "next-intl"
-import { Bot, Loader2, Users, WifiOff } from "lucide-react"
+import { Bot, Loader2, User, Users, WifiOff } from "lucide-react"
 import { LocalizedGameMeta } from "@/lib/games-i18n"
 import { hasContentIn } from "@/lib/games"
 import { PlayingCard } from "@/components/ui/PlayingCard"
@@ -117,6 +117,8 @@ export function GameCard({ game, icon, groupHint = false, disabled = false, disa
     // « Essayer avec des bots » (online) ou la vitrine locale — surtout pas
     // le détour par la gestion de joueurs locaux.
     if (!user) return
+    // Sur ce téléphone, un jeu à un joueur (La Rafale) : pas de table à réunir d'abord.
+    if (game.soloRanked) return
     if (selectedIds.length === 0) {
       e.preventDefault()
       // `?next=` : une fois les joueurs cochés, /joueurs renvoie directement
@@ -247,7 +249,15 @@ export function GameCard({ game, icon, groupHint = false, disabled = false, disa
             {/* Sur sa propre ligne : à 77 px utiles, la jauge et son mot ne
                 tiennent à côté de la difficulté. Masqué en « Sans alcool », la
                 ligne disparaît avec lui (l'écart vient du gap du parent). */}
-            <DrinkLevelBadge level={drinkLevelOf(game.id)} tone="card" variant="icons" />
+            {game.soloRanked && !isOnline ? (
+              // Sur ce téléphone, il se joue seul et en points : pas de jauge.
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold leading-[14px] text-[#4A443A]">
+                <User className="h-3 w-3 shrink-0" aria-hidden />
+                {t("soloFit.soloBadge")}
+              </span>
+            ) : (
+              <DrinkLevelBadge level={drinkLevelOf(game.id)} tone="card" variant="icons" />
+            )}
           </span>
         </article>
         {/* Le voile lit le statut du <Link> parent : sans lien, pas de voile. */}

@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/auth-server'
 import { buildRoomDto, closeGameSessionBeforeRoomDelete, touchMemberPresence } from '@/lib/online-room'
 import { publishRoomChanged } from '@/lib/online/room-bus'
+import { settleBriefing } from '@/lib/online/briefing-launch'
 import { invalidateLobbiesCache } from '@/lib/online/lobbies-cache'
 import { getGameAdapter } from '@/lib/online/game-adapters'
 import { onlineErrorBody } from '@/lib/online-errors'
@@ -161,16 +162,22 @@ export const DELETE = withApiRoute('online/rooms/[roomId] DELETE', async (_reque
     await armRoomTicker(roomId)
   }
 
+  // Tuto en cours : s'il ne manquait plus que lui, son départ démarre la partie.
+  const settled = room.status === 'briefing' && (await settleBriefing(roomId))
+
   // Le guichet montre l'effectif, l'hôte et le statut de la table : tout ce
   // qui vient de bouger. Après la DERNIÈRE écriture, pour ne rien rater.
   invalidateLobbiesCache()
 
   // Un SEUL événement temps réel : `changed` (avec la version) quand la partie
-  // a bougé — c'est ce que les clients en jeu attendent —, `lobby` sinon.
-  publishRoomChanged(
-    roomId,
-    stateVersion === null ? { type: 'lobby' } : { type: 'changed', stateVersion }
-  )
+  // a bougé — c'est ce que les clients en jeu attendent —, `lobby` sinon. Le
+  // tuto clos par ce départ a déjà publié le sien.
+  if (!settled) {
+    publishRoomChanged(
+      roomId,
+      stateVersion === null ? { type: 'lobby' } : { type: 'changed', stateVersion }
+    )
+  }
 
   return NextResponse.json({ ok: true })
 })

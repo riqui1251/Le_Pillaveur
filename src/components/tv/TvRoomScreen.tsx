@@ -53,6 +53,8 @@ import { TvVueDeNez } from './TvVueDeNez'
 import type { VdnClientView } from '@/lib/vue-de-nez/online-view'
 import { TvPatateChaude } from './TvPatateChaude'
 import type { PcClientView } from '@/lib/patate-chaude/online-shared'
+import { TvRafale } from './TvRafale'
+import type { RafaleClientView } from '@/lib/rafale/online-view'
 
 type ParsedState = (Record<string, unknown> & { phase?: string; winner?: unknown }) | null
 
@@ -269,6 +271,8 @@ export function TvRoomScreen({
     content = <TvVueDeNez room={room} state={state as unknown as VdnClientView} />
   } else if (room.gameId === 'patate-chaude') {
     content = <TvPatateChaude room={room} state={state as unknown as PcClientView} />
+  } else if (room.gameId === 'rafale') {
+    content = <TvRafale room={room} state={state as unknown as RafaleClientView} />
   } else {
     content = <TvLobby room={room} joinUrl={joinUrl} />
   }

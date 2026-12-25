@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "@/i18n/navigation"
 import { useSelectedPlayers } from "@/hooks/useSelectedPlayers"
 import { useAuth } from "@/hooks/useAuth"
 import { LOCAL_PLAY_COOKIE } from "@/lib/auth-cookies"
-import { resolveNextGamePath } from "@/lib/next-game-path"
+import { resolveNextGame } from "@/lib/next-game-path"
 
 type Options = {
   /** Ne redirige pas vers /joueurs quand le mode en ligne est actif. */
@@ -41,13 +41,15 @@ export function useRequireSelectedPlayers(redirectTo = "/joueurs", options?: Opt
     const visitor = !user && !hasChosenLocalMode()
     if (isOnline) return
     if (visitor) return
+    const game = resolveNextGame(pathname)
+    // En local, un jeu à un joueur (La Rafale) : aucune table à réunir avant d'entrer.
+    if (game?.soloRanked) return
     if (!ready) {
       // Le jeu que le groupe venait d'ouvrir repart avec lui (?next=) :
       // /joueurs le relance après « Commencer » au lieu de le renvoyer au hub
       // re-toucher la carte. Seul un chemin de jeu publié passe la garde ;
       // depuis /jeux il n'y a rien à retenir, la cible reste nue.
-      const next = resolveNextGamePath(pathname)
-      router.replace(next ? `${redirectTo}?next=${encodeURIComponent(next)}` : redirectTo)
+      router.replace(game ? `${redirectTo}?next=${encodeURIComponent(game.path)}` : redirectTo)
     }
   }, [loading, isOnline, ready, router, redirectTo, user, pathname])
 

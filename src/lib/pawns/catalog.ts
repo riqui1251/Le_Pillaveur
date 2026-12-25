@@ -9,7 +9,7 @@ import { roleRank } from '@/lib/roles'
  * niveau du compte, au Carré VIP ou à un grade.
  */
 
-export const PAWN_SLOTS = ['shape', 'finish', 'hat', 'acc', 'base', 'trail', 'win'] as const
+export const PAWN_SLOTS = ['style', 'shape', 'finish', 'hat', 'acc', 'base', 'trail', 'win'] as const
 export type PawnSlot = (typeof PAWN_SLOTS)[number]
 
 export type PawnRole = 'moderator' | 'admin' | 'superadmin' | 'fondateur'
@@ -43,6 +43,7 @@ const pieces = (list: readonly (readonly [string, PawnUnlock])[]): readonly Pawn
   list.map(([id, unlock]) => ({ id, unlock }))
 
 export const PAWN_CATALOG: Readonly<Record<PawnSlot, readonly PawnPiece[]>> = {
+  style: pieces([['dessin', F], ['email', F], ['bois', F]]),
   shape: pieces([
     ['pion', F], ['bouchon', F], ['de', F], ['jeton', F], ['shooter', F], ['boule', F],
     ['chope', LV(3)], ['bouteille', LV(5)], ['cavalier', LV(8)], ['loup', LV(9)], ['cocktail', LV(11)],

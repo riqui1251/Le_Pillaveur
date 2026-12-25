@@ -313,14 +313,15 @@
       "popular": "Most played right now",
       "soloBanner": {
         "title": "Playing solo with bots.",
-        "text": "Only games where bots can fill the table are shown.",
+        "text": "Only the games you can play alone with bots are shown.",
         "showAll": "See all games"
       },
       "soloFit": {
         "greatTitle": "Great on your own",
         "greatHint": "The bots really play these: a good way to discover the game, even alone.",
         "othersTitle": "Also playable with bots",
-        "groupBadge": "Better with friends"
+        "groupBadge": "Better with friends",
+        "soloBadge": "Solo"
       },
       "onlineOnly": {
         "hint": "These games need one phone per player: open an online table with a free account, or try them solo against bots.",
@@ -467,7 +468,7 @@
     "seul-avec-des-bots": {
       "title": "Play solo: games with bots",
       "description": "Nobody around tonight? Open a table and the bots fill the seats: Werewolf, quiz, Président, Purple… Free, online, alone or as a pair.",
-      "intro": "Nobody free, or just the wish to practise before the next party: on these games the table host can fill the empty seats with bots from the lobby, and the game starts even below the minimum player count — on your own, then. Each bot has its own name and personality, and they hold their seat: they answer at The Big Pillaveur Quiz, the buzzer quiz, play their cards at Président, vote and accuse at Werewolf, bet at Purple and 1220, roll the dice at The Little Drinker. Those are the games you can truly play alone. At The Impostor, bots give real clues drawn from their word and vote against whoever's clue doesn't fit: a table of five works solo, even if the bluffing is at its best among friends. At Who's the Spy?, Crobard, The Big Bluff, Sans Filtre, Dilemmes or Liar's Dice, bots fill a table without bringing it to life: a bot doesn't draw, makes up no bluffs, tells no stories and leads no investigation, and at Liar's Dice it does bid, but with no face to read, the bluffing falls flat. Those games want real players. If someone drops out mid-game, a bot steps in so the table keeps going. It is the same list as the “Play solo with bots” shortcut on the home page. Everything happens online, on your phone, and once you have the hang of a game, sharing the table code is all it takes for your friends to take the seats in turn."
+      "intro": "Nobody free, or just the wish to practise before the next party: on these games the table host can fill the empty seats with bots from the lobby, and the game starts even below the minimum player count — on your own, then. Each bot has its own name and personality, and they hold their seat: they answer at The Big Pillaveur Quiz, the buzzer quiz, play their cards at Président, vote and accuse at Werewolf, bet at Purple and 1220, roll the dice at The Little Drinker. Those are the games you can truly play alone. At The Impostor, bots give real clues drawn from their word and vote against whoever's clue doesn't fit: a table of five works solo, even if the bluffing is at its best among friends. At Who's the Spy?, Crobard, The Big Bluff, Sans Filtre, Dilemmes or Liar's Dice, bots fill a table without bringing it to life: a bot doesn't draw, makes up no bluffs, tells no stories and leads no investigation, and at Liar's Dice it does bid, but with no face to read, the bluffing falls flat. Those games want real players. If someone drops out mid-game, a bot steps in so the table keeps going. It is the same list as the “Play solo with bots” shortcut on the home page. Everything happens online, on your phone, and once you have the hang of a game, sharing the table code is all it takes for your friends to take the seats in turn. Rapid Fire plays both ways: at a table with the bots, or with no table at all, eight lightning mini-games and the same series for everyone each week."
     },
     "en-grand-groupe": {
       "title": "Party games for big groups",
@@ -818,7 +819,8 @@
       "word_wrong_letter": "That word doesn’t start with the right letter.",
       "word_missing_syllable": "That word doesn’t contain the syllable.",
       "contest_unavailable": "This word can’t be challenged.",
-      "game_unavailable": "This game isn’t available right now."
+      "game_unavailable": "This game isn’t available right now.",
+      "rafale_run_invalid": "This series can no longer be ranked. Play it again to join the leaderboard."
     },
     "showcase": {
       "players": "{min} to {max} players",
@@ -1597,6 +1599,10 @@
       "doigt-du-destin": {
         "title": "Play Finger of Fate for free — the chance drinking game",
         "description": "A drinking game of pure chance: everyone puts a finger on the screen and fate decides, a victim, two teams, turn order or survival. Free, on a single phone."
+      },
+      "rafale": {
+        "title": "Rapid Fire: eight reflex mini-games online, free",
+        "description": "Eight lightning mini-games online for 2–12 players, each on their own phone: don’t finish last. Or play solo, with a weekly leaderboard. Free."
       }
     },
     "catalog": {
@@ -1762,6 +1768,10 @@
       "doigt-du-destin": {
         "title": "Finger of Fate",
         "description": "Everyone puts a finger on the screen. Fate picks one."
+      },
+      "rafale": {
+        "title": "Rapid Fire",
+        "description": "Eight lightning mini-games in a row: with friends online, each on their own phone, or solo, with a weekly leaderboard."
       }
     },
     "ballon-surprise": {
@@ -7109,6 +7119,436 @@
           "liftedMany": "{fingers} fingers lifted too early: {count, plural, one {−# point} other {−# points}} each"
         }
       }
+    },
+    "rafale": {
+      "title": "Rapid Fire",
+      "leave": "Leave",
+      "page": {
+        "rulesTitle": "How it works",
+        "rules": {
+          "series": "Eight rounds out of twenty-one mini-games, in the same order for everyone. A new series arrives every Thursday.",
+          "bots": "Some mini-games are played against three bots: Draw, Hot Potato, Surprise Balloon and PMU Race. In Draw and in the race, every bot faster than you costs you 10 points.",
+          "points": "Each round is worth 0 to 100 points: 800 at most.",
+          "best": "Try as often as you like: your best score of the week is ranked.",
+          "leave": "Leaving the screen during a series stops it: you have to start over."
+        }
+      },
+      "solo": {
+        "title": "Thursday Rapid Fire",
+        "you": "You",
+        "series": "{date} series",
+        "lead": "Eight rounds, in the same order for everyone. Your best score is ranked.",
+        "change": "New series on {day} at {hour}.",
+        "board": "Leaderboard",
+        "start": "Start the series",
+        "outOf": "out of {max}",
+        "points": "{points, plural, one {# point} other {# points}}",
+        "best": "Your best score on this series.",
+        "bestStays": "Your best score is still {points}.",
+        "unranked": "Score kept on this device: there was no connection when the series started.",
+        "interrupted": {
+          "title": "Series interrupted",
+          "text": "You left the screen, so this series doesn’t count.",
+          "restart": "Start again"
+        },
+        "share": {
+          "cta": "Challenge friends",
+          "copied": "Link copied",
+          "failed": "Couldn’t copy",
+          "text": "Thursday Rapid Fire, {date} series\n{marks}\n{points} out of {max}. Your turn!"
+        }
+      },
+      "claim": {
+        "title": "{points, plural, one {# point} other {# points}}: where do you rank?",
+        "placeholder": "Your nickname",
+        "submit": "See my rank",
+        "note": "A nickname is enough, no email or password. Your score joins the leaderboard; only signed-in players see your nickname. Guest account, deleted after 90 days without activity.",
+        "login": "I already have an account",
+        "sending": "Sending your score…",
+        "rank": "Your rank: {position} of {total}",
+        "closed": "This series has just ended: your score counts in the records.",
+        "failed": "Score not sent yet: the connection dropped."
+      },
+      "gather": {
+        "waiting": "The series is on its way…",
+        "title": "Your pawn, your button",
+        "sub": "Tap it to start"
+      },
+      "arena": {
+        "mySeat": "My pawn",
+        "quit": "Leave the game",
+        "progress": "Round {current} of {total}",
+        "soundOn": "Turn sound on",
+        "soundOff": "Turn sound off",
+        "against": "Against {names}"
+      },
+      "fire": "Fire!",
+      "decoys": {
+        "decoy1": "Fir",
+        "decoy2": "Five",
+        "decoy3": "Firm",
+        "decoy4": "File",
+        "decoy5": "First",
+        "decoy6": "Fine",
+        "decoy7": "Fried",
+        "decoy8": "Film"
+      },
+      "temptations": {
+        "hurry": {
+          "title": "Quick!",
+          "sub": "Only two seconds left"
+        },
+        "free": {
+          "title": "Free",
+          "sub": "Today only"
+        },
+        "press": {
+          "title": "Press",
+          "sub": "Nobody is looking"
+        },
+        "won": {
+          "title": "You won!",
+          "sub": "Tap to collect"
+        },
+        "here": {
+          "title": "Here",
+          "sub": "Everyone did it"
+        },
+        "fire": {
+          "title": "Fire!",
+          "sub": "Oh no, that’s another game"
+        }
+      },
+      "labels": {
+        "early": "too soon",
+        "late": "too late",
+        "never": "never",
+        "boom": "boom",
+        "none": "zero",
+        "pop": "pop",
+        "right": "spot on",
+        "wrong": "wrong",
+        "caved": "caved in",
+        "still": "good",
+        "higher": "higher",
+        "lower": "lower",
+        "of": "{count} of {goal}",
+        "unserved": "spared",
+        "absent": "no show",
+        "splash": "splash",
+        "open": "open",
+        "compass": "perfect",
+        "round": "round",
+        "egg": "egg",
+        "lump": "potato",
+        "banana": "banana",
+        "seen": "spotted",
+        "fallen": "fell",
+        "empty": "empty",
+        "standing": "standing",
+        "exact": "exact",
+        "overflow": "spilled",
+        "cm": "{n} cm",
+        "percent": "{n}%"
+      },
+      "rounds": {
+        "degaine": {
+          "name": "Draw",
+          "title": "Draw",
+          "sub": "Tap on “fire”, not before"
+        },
+        "trois": {
+          "name": "Monsieur 3",
+          "title": "Catch the 3",
+          "sub": "Tap as soon as a die shows a three"
+        },
+        "pile": {
+          "name": "Pile Poil",
+          "title": "{seconds} seconds",
+          "sub": "Tap when you get there",
+          "note": "The clock fades out. You do the counting."
+        },
+        "patate": {
+          "name": "Hot Potato",
+          "title": "Pass it on",
+          "sub": "Tap your pawn as soon as you have it, not before",
+          "boom": "Boom!",
+          "mine": "Your turn!",
+          "wait": "Wait…"
+        },
+        "ballon": {
+          "name": "Surprise Balloon",
+          "title": "Pump!",
+          "sub": "As many pumps as you can, without popping it yourself",
+          "subTable": "One balloon each: the biggest, without popping it"
+        },
+        "hilo": {
+          "name": "Hi/Lo",
+          "title": "Higher?",
+          "sub": "Yes: tap. Lower: don’t tap",
+          "note": "The ace is the lowest, the king the highest"
+        },
+        "rien": {
+          "name": "Finger of Fate",
+          "title": "Touch nothing",
+          "sub": "Nothing at all",
+          "button": "Tap me!",
+          "cue": "Go on…"
+        },
+        "compte": {
+          "name": "Ballpark",
+          "title": "Count",
+          "sub": "Then tap your pawn that many times",
+          "cue": "How many?"
+        },
+        "coups": {
+          "name": "PMU Race",
+          "title": "Twenty taps",
+          "sub": "Faster than the bots",
+          "subTable": "Faster than everyone else"
+        },
+        "rond": {
+          "name": "Glass Ring",
+          "title": "Draw a ring",
+          "sub": "Take your pawn all the way round the glass",
+          "words": {
+            "splash": "Splash, into the glass",
+            "none": "Not a mark",
+            "open": "The ring isn’t closed",
+            "compass": "Compass-perfect",
+            "round": "Nice and round",
+            "egg": "An egg",
+            "lump": "A potato",
+            "banana": "A banana"
+          }
+        },
+        "zinc": {
+          "name": "Red Light, Bar Light",
+          "title": "Go… stop!",
+          "sub": "Hold to move, let go as soon as the barman turns round",
+          "verb": "Go",
+          "scene": {
+            "hm": "Hm?",
+            "you": "You there!"
+          },
+          "words": {
+            "arrived": "At the bar in {time}{more, plural, =0 {} one {, one false step} other {, # false steps}}",
+            "seen": "{n, plural, one {One false step} other {# false steps}} right in front of the barman",
+            "almost": "Almost at the bar",
+            "shy": "Too careful",
+            "none": "Not one step"
+          }
+        },
+        "photo": {
+          "name": "The Photo",
+          "title": "Just one photo",
+          "sub": "Tap when nobody is asleep or jumping",
+          "verb": "Snap",
+          "scene": {
+            "count": "{n} of 5"
+          },
+          "words": {
+            "none": "No photo",
+            "posing": "{n, plural, =0 {Nobody is posing} one {Only one is posing} =5 {Everyone is posing} other {# of {total} are posing}}"
+          }
+        },
+        "toc": {
+          "name": "Knock Knock",
+          "title": "Knock the same",
+          "sub": "Listen to the door, then repeat the same knocks",
+          "verb": "Knock",
+          "scene": {
+            "door": "Door",
+            "mine": "You",
+            "listen": "Listen…",
+            "answer": "Your turn!",
+            "no": "No."
+          },
+          "words": {
+            "none": "Not one knock",
+            "missing": "{n, plural, one {One knock missing} other {# knocks missing}}",
+            "same": "Knock for knock",
+            "close": "We’d know that knock",
+            "far": "Barely alike",
+            "other": "A different tune"
+          }
+        },
+        "glisse": {
+          "name": "Slide",
+          "title": "Slide it",
+          "sub": "Pull your pawn back, then let go: stop on the coaster",
+          "scene": {
+            "floor": "On the floor!",
+            "bullseye": "Bullseye!",
+            "cm": "{cm} cm",
+            "again": "Second try"
+          },
+          "words": {
+            "none": "It never left",
+            "fallen": "{n, plural, one {On the floor} other {On the floor, twice}}",
+            "bullseye": "Right in the middle of the coaster",
+            "away": "{n} cm from the middle"
+          }
+        },
+        "club": {
+          "name": "Club Sandwich",
+          "title": "Stack it",
+          "sub": "Tap to drop the slice. Whatever sticks out is cut off",
+          "verb": "Drop",
+          "scene": {
+            "exact": "Spot on!"
+          },
+          "words": {
+            "fallen": "Slice {n} is on the floor",
+            "unfinished": "Unfinished sandwich",
+            "none": "Not one slice",
+            "perfect": "A flawless club",
+            "left": "{n}% of it is left"
+          }
+        },
+        "gobelets": {
+          "name": "Three Cups",
+          "title": "Don’t get lost",
+          "sub": "Keep your eyes on the cup you’re hiding under, then tap it",
+          "scene": {
+            "where": "Where are you?",
+            "empty": "Empty!"
+          },
+          "words": {
+            "none": "No cup tapped",
+            "found": "Found in {time}",
+            "empty": "The cup is empty"
+          }
+        },
+        "foule": {
+          "name": "Where Are You?",
+          "title": "Where are you?",
+          "sub": "Find your pawn in the crowd. Watch out for lookalikes",
+          "scene": {
+            "notYou": "Not you"
+          },
+          "words": {
+            "lost": "Your pawn is nowhere to be found",
+            "found": "Found in {time}{more, plural, =0 {} one {, one mistake} other {, # mistakes}}"
+          }
+        },
+        "cacahuetes": {
+          "name": "Peanuts",
+          "title": "Catch them all",
+          "sub": "Move your pawn under the peanuts, dodge the ice cubes",
+          "scene": {
+            "cold": "Brr!"
+          },
+          "words": {
+            "caught": "{n, plural, =0 {Not one peanut} one {# peanut out of {total}} other {# peanuts out of {total}}}{more, plural, =0 {} one {, one ice cube} other {, # ice cubes}}"
+          }
+        },
+        "saute": {
+          "name": "Cork Hop",
+          "title": "Jump!",
+          "sub": "Tap to jump over whatever comes rolling",
+          "verb": "Jump",
+          "scene": {
+            "over": "Hop!"
+          },
+          "words": {
+            "perfect": "Not a single trip",
+            "none": "Tripped on every one",
+            "cleared": "{n, plural, one {One obstacle} other {# obstacles}} out of {total}"
+          }
+        },
+        "debout": {
+          "name": "Stay Standing",
+          "title": "Stay standing",
+          "sub": "Leaning to the right? Tap on the right to straighten it up",
+          "words": {
+            "standing": "Standing to the very end",
+            "fallen": "On the floor after {time}"
+          }
+        },
+        "pression": {
+          "name": "To the Line",
+          "title": "To the line",
+          "sub": "Hold to pour, let go at the line. One go only",
+          "verb": "Pour",
+          "words": {
+            "none": "Empty glass",
+            "overflow": "It’s overflowing",
+            "exact": "Right on the line",
+            "above": "{n}% above the line",
+            "below": "{n}% below the line"
+          }
+        }
+      },
+      "verdict": {
+        "higher": "Higher!",
+        "lower": "Lower!",
+        "counted": "There were {count}",
+        "first": "Ahead of all three bots",
+        "beaten": "{names} {count, plural, one {beats} other {beat}} you: −{lost}",
+        "early": "{count, plural, one {One tap} other {# taps}} too soon: −{lost}",
+        "hold": "{time} in your hands, on average",
+        "share": "{count, plural, =0 {No pumps} one {# pump} other {# pumps}} out of {limit}"
+      },
+      "online": {
+        "try": "Give it a tap, we’re about to start",
+        "watching": "You’re watching this game",
+        "waiting": "Waiting for the others…",
+        "late": "You’re back in next round",
+        "several": "{count} players",
+        "drinks": "{names} {count, plural, one {drinks} other {drink}} one sip",
+        "meDrinks": "You drink one sip",
+        "noDrinks": "Nobody drinks",
+        "allDrink": "Everybody drinks one sip",
+        "last": "Last place: {names}",
+        "meLast": "Last place is yours",
+        "noLast": "No last place",
+        "allLast": "Zero points for everybody",
+        "answer": {
+          "limit": "The balloon popped at {count} pumps",
+          "target": "The target was {time}"
+        },
+        "lead": "{names} in the lead with {points}",
+        "you": "(you)",
+        "soloHint": "On your own, for this week’s leaderboard",
+        "soloCta": "Play solo",
+        "end": {
+          "winner": "{names} {count, plural, one {wins} other {win}}!",
+          "nobody": "Nobody scored",
+          "subtitle": "Over {count, plural, one {# round} other {# rounds}}",
+          "best": "{count, plural, =0 {no round won} one {# round won} other {# rounds won}}"
+        }
+      },
+      "table": {
+        "title": "With friends",
+        "text": "Online, everyone on their own phone.",
+        "cta": "Open a table"
+      },
+      "tv": {
+        "ready": "Eight lightning rounds. One phone and one pawn each.",
+        "phones": "On your phones!"
+      },
+      "tutorial": {
+        "steps": [
+          {
+            "title": "Your pawn, your button",
+            "body": "A card gives the instruction, then the mini-game starts. Tap, hold, let go, slide your pawn: one move per round."
+          },
+          {
+            "title": "Everyone at once",
+            "body": "The whole table plays the same round, each on their own phone. The Hot Potato really jumps from one screen to the next: send it on as soon as it lands on you."
+          },
+          {
+            "title": "Mind the last place",
+            "body": "Eight rounds, 0 to 100 points each. Last in the round takes a sip; alcohol-free, only the points count. The highest total wins."
+          }
+        ]
+      },
+      "about": {
+        "p1": "Rapid Fire strings together eight lightning mini-games, picked from twenty-one: draw on the right word, trace a ring around a glass, find your pawn in the crowd, pour right up to the line, pump a balloon without popping it… A card gives the instruction, then everything is settled in a few seconds, at your fingertip.",
+        "p2": "Online, the whole table plays the same round at the same moment, each on their own phone, from 2 to 12 players. The Hot Potato really jumps from one screen to the next, and nobody knows when it will blow. At the end of every round, the pawns run up to their points, from 0 to 100; after eight rounds, the highest total wins.",
+        "p3": "In drinking mode, last in the round takes a sip; in alcohol-free mode, only the points count. Bots round out a small table, each with their own reflexes. On your own, the Thursday series offers eight rounds in the same order for everyone, with a leaderboard every week."
+      }
     }
   },
   "stats": {
@@ -7192,7 +7632,8 @@
     "tabs": {
       "label": "Choose a ranking",
       "online": "Online",
-      "drinks": "Sips"
+      "drinks": "Sips",
+      "rafale": "Rapid Fire"
     },
     "drinks": {
       "subtitle": "Which game makes you drink most? Average sips per player per game, across the whole site, then on your phone.",
@@ -7226,6 +7667,27 @@
       "periodWeekHint": "Counts games finished since Monday 00:00 (Paris time). Resets every Monday — for bragging rights only, no prize.",
       "hiddenName": "Ranked player",
       "loginForNames": "Log in to see nicknames, your position and this week's leaderboard."
+    },
+    "rafale": {
+      "title": "Rapid Fire",
+      "lead": "Eight lightning rounds, alone on your phone, in the same order for everyone. A new series every Thursday at 6 pm (Paris time).",
+      "play": "Play the series",
+      "period": "Leaderboard period",
+      "periods": {
+        "week": "This week",
+        "all": "Records"
+      },
+      "loading": "Loading the leaderboard…",
+      "error": "The leaderboard is unavailable right now.",
+      "empty": {
+        "week": "Nobody on the leaderboard this week: first place is up for grabs.",
+        "all": "No scores yet."
+      },
+      "total": {
+        "week": "{count, plural, one {# ranked player} other {# ranked players}} this week.",
+        "all": "{count, plural, one {# ranked player} other {# ranked players}} since the start."
+      },
+      "guestHint": "Nicknames are only shown to signed-in players."
     }
   },
   "feedback": {
@@ -9706,6 +10168,10 @@
     "tabsLabel": "Slots",
     "tabCount": "{unlocked} of {total} unlocked",
     "slots": {
+      "style": {
+        "label": "Style",
+        "hint": "How it’s drawn. Three free styles, and every piece comes in all of them."
+      },
       "shape": {
         "label": "Silhouette",
         "hint": "The shape of the pawn. The first six are free; you can still try a locked silhouette."
@@ -9813,6 +10279,20 @@
       "playerHint": "Their pawn on the boards (Petit Buveur, Black Jack, PMU)"
     },
     "pieces": {
+      "style": {
+        "dessin": {
+          "name": "Cartoon",
+          "desc": "A face, some attitude and a bold ink line."
+        },
+        "email": {
+          "name": "Gold enamel",
+          "desc": "Deep colors set in gold, like an enamel pin."
+        },
+        "bois": {
+          "name": "Painted wood",
+          "desc": "A turned wooden toy, painted by hand."
+        }
+      },
       "shape": {
         "pion": {
           "name": "Classic pawn",
@@ -9950,7 +10430,7 @@
         },
         "verre": {
           "name": "Smoked glass",
-          "desc": "See-through: you can see the board through it."
+          "desc": "Clear glints, like a freshly wiped glass."
         },
         "marbre": {
           "name": "Marble",

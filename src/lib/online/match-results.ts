@@ -37,6 +37,7 @@ import type { TelephoneState } from '@/lib/telephone-dessine/engine'
 import { chiffrePiegeMatchOutcomes } from '@/lib/chiffre-piege/match-outcomes'
 import { vueDeNezMatchOutcomes } from '@/lib/vue-de-nez/match-outcomes'
 import { patateChaudeMatchOutcomes } from '@/lib/patate-chaude/match-outcomes'
+import { rafaleMatchOutcomes } from '@/lib/rafale/match-outcomes'
 
 /**
  * Résultats de partie EN LIGNE pour le classement (victoires/défaites —
@@ -350,6 +351,9 @@ export function matchOutcomesFor(gameId: string, state: unknown): MatchOutcome[]
     case 'patate-chaude':
       // « Le moins d'explosions gagne » désigne souvent la moitié de la table : participation seulement.
       return patateChaudeMatchOutcomes(state)
+    case 'rafale':
+      // Rang « compétition » au total des huit manches ; victoire au rang 1 avec au moins un point.
+      return rafaleMatchOutcomes(state)
     default:
       return null
   }

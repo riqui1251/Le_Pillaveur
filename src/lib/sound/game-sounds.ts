@@ -22,6 +22,24 @@ export type GameSound =
   | 'shot'
   | 'correct'
   | 'skip'
+  | 'card'
+  | 'whoosh'
+  | 'pump'
+  | 'pop'
+  | 'hop'
+  | 'thud'
+  | 'bump'
+  | 'swish'
+  | 'knock'
+  | 'door'
+  | 'bell'
+  | 'shutter'
+  | 'crunch'
+  | 'ice'
+  | 'splash'
+  | 'slide'
+  | 'fall'
+  | 'shove'
 
 const MUTE_KEY = 'lp-sound-muted'
 
@@ -80,8 +98,8 @@ function tone(
 }
 
 /** Souffle de bruit blanc court (clac de dé, roulement). */
-function noiseBurst(ac: AudioContext, opts: { at?: number; dur?: number; gain?: number; freq?: number }) {
-  const { at = 0, dur = 0.06, gain = 0.1, freq = 1800 } = opts
+function noiseBurst(ac: AudioContext, opts: { at?: number; dur?: number; gain?: number; freq?: number; slideTo?: number }) {
+  const { at = 0, dur = 0.06, gain = 0.1, freq = 1800, slideTo } = opts
   const t0 = ac.currentTime + at
   const length = Math.max(1, Math.floor(ac.sampleRate * dur))
   const buffer = ac.createBuffer(1, length, ac.sampleRate)
@@ -91,7 +109,8 @@ function noiseBurst(ac: AudioContext, opts: { at?: number; dur?: number; gain?: 
   src.buffer = buffer
   const filter = ac.createBiquadFilter()
   filter.type = 'bandpass'
-  filter.frequency.value = freq
+  filter.frequency.setValueAtTime(freq, t0)
+  if (slideTo) filter.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur)
   const g = ac.createGain()
   g.gain.setValueAtTime(gain, t0)
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
@@ -164,6 +183,132 @@ const PLAYERS: Record<GameSound, (ac: AudioContext) => void> = {
   },
   // Mot passé : bourdon descendant.
   skip: (ac) => tone(ac, { freq: 300, dur: 0.2, type: 'square', gain: 0.06, slideTo: 180 }),
+  // Carte abattue (La Rafale).
+  card: (ac) => {
+    noiseBurst(ac, { dur: 0.07, gain: 0.12, freq: 2600 })
+    tone(ac, { freq: 150, dur: 0.1, type: 'sine', gain: 0.14, slideTo: 80 })
+  },
+  // Patate lancée d'un joueur à l'autre.
+  whoosh: (ac) => tone(ac, { freq: 420, dur: 0.18, type: 'sine', gain: 0.05, slideTo: 1200 }),
+  // Coup de pompe dans le ballon.
+  pump: (ac) => noiseBurst(ac, { dur: 0.09, gain: 0.09, freq: 900 }),
+  // Ballon crevé.
+  pop: (ac) => {
+    noiseBurst(ac, { dur: 0.09, gain: 0.26, freq: 1700 })
+    tone(ac, { freq: 700, dur: 0.07, type: 'square', gain: 0.07, slideTo: 160 })
+  },
+  // Un pion bondit.
+  hop: (ac) => tone(ac, { freq: 260, dur: 0.18, type: 'triangle', gain: 0.13, slideTo: 620 }),
+  // Quelque chose se pose.
+  thud: (ac) => {
+    tone(ac, { freq: 150, dur: 0.12, gain: 0.24, slideTo: 70 })
+    noiseBurst(ac, { dur: 0.05, gain: 0.12, freq: 700 })
+  },
+  // Choc mat : un obstacle, une chute.
+  bump: (ac) => {
+    noiseBurst(ac, { dur: 0.3, gain: 0.24, freq: 420, slideTo: 80 })
+    tone(ac, { freq: 120, dur: 0.32, gain: 0.26, slideTo: 38 })
+  },
+  // Passage rapide.
+  swish: (ac) => noiseBurst(ac, { dur: 0.18, gain: 0.09, freq: 600, slideTo: 1900 }),
+  // Le joueur toque à la porte, puis la porte lui répond, plus sourde.
+  knock: (ac) => {
+    tone(ac, { freq: 172, dur: 0.11, gain: 0.36, slideTo: 74 })
+    noiseBurst(ac, { dur: 0.05, gain: 0.24, freq: 760 })
+  },
+  door: (ac) => {
+    tone(ac, { freq: 128, dur: 0.12, gain: 0.4, slideTo: 74 })
+    noiseBurst(ac, { dur: 0.05, gain: 0.18, freq: 420 })
+  },
+  // Sonnette de comptoir : réussi, pile dessus.
+  bell: (ac) => {
+    tone(ac, { freq: 1760, dur: 0.9, gain: 0.09 })
+    tone(ac, { freq: 2637, dur: 0.6, gain: 0.045 })
+  },
+  // Déclencheur d'appareil photo.
+  shutter: (ac) => {
+    noiseBurst(ac, { dur: 0.03, gain: 0.26, freq: 3200 })
+    noiseBurst(ac, { at: 0.07, dur: 0.06, gain: 0.18, freq: 1800 })
+  },
+  // Cacahuète croquée.
+  crunch: (ac) => {
+    noiseBurst(ac, { dur: 0.05, gain: 0.2, freq: 2300 })
+    tone(ac, { freq: 740, dur: 0.07, type: 'triangle', gain: 0.1, slideTo: 980 })
+  },
+  // Glaçon.
+  ice: (ac) => {
+    tone(ac, { freq: 2100, dur: 0.25, gain: 0.08 })
+    tone(ac, { freq: 311, dur: 0.25, type: 'sawtooth', gain: 0.035, slideTo: 230 })
+  },
+  // Plongeon.
+  splash: (ac) => {
+    noiseBurst(ac, { dur: 0.4, gain: 0.3, freq: 500, slideTo: 1500 })
+    tone(ac, { freq: 220, dur: 0.3, gain: 0.18, slideTo: 640 })
+  },
+  // Longue glissade.
+  slide: (ac) => noiseBurst(ac, { dur: 0.7, gain: 0.1, freq: 900, slideTo: 260 }),
+  // Chute.
+  fall: (ac) => tone(ac, { freq: 700, dur: 0.55, type: 'triangle', gain: 0.1, slideTo: 90 }),
+  // Coup de main.
+  shove: (ac) => {
+    tone(ac, { freq: 210, dur: 0.08, gain: 0.2, slideTo: 120 })
+    noiseBurst(ac, { dur: 0.05, gain: 0.12, freq: 1100 })
+  },
+}
+
+/** Une note par pion, le joueur puis les trois bots, en gamme pentatonique : ensemble, elles sonnent juste. */
+const SEAT_NOTES = [523.25, 587.33, 659.25, 783.99]
+
+/** Un pion vient de jouer (La Rafale). */
+export function playSeatNote(seat: number) {
+  if (isSoundMuted()) return
+  const ac = getCtx()
+  if (!ac) return
+  try {
+    tone(ac, { freq: SEAT_NOTES[seat % SEAT_NOTES.length], dur: 0.14, type: 'triangle', gain: 0.11 })
+  } catch {
+    // l'audio ne doit jamais casser le jeu
+  }
+}
+
+export type PourSound = {
+  /** Le glouglou monte avec le niveau, de 0 à 1. */
+  rise: (level: number) => void
+  stop: () => void
+}
+
+/** Le robinet ouvert (La Rafale) : il coule jusqu'à `stop`. Null si le son est coupé. */
+export function startPourSound(): PourSound | null {
+  if (isSoundMuted()) return null
+  const ac = getCtx()
+  if (!ac) return null
+  try {
+    const buffer = ac.createBuffer(1, ac.sampleRate, ac.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1
+    const src = ac.createBufferSource()
+    src.buffer = buffer
+    src.loop = true
+    const filter = ac.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.value = 1500
+    filter.Q.value = 0.5
+    const g = ac.createGain()
+    g.gain.setValueAtTime(0.0001, ac.currentTime)
+    g.gain.setTargetAtTime(0.06, ac.currentTime, 0.05)
+    src.connect(filter).connect(g).connect(ac.destination)
+    src.start()
+    return {
+      rise: (level) => tone(ac, { freq: 300 + 500 * level, dur: 0.06, gain: 0.035, slideTo: 340 + 560 * level }),
+      stop: () => {
+        g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.04)
+        src.stop(ac.currentTime + 0.3)
+      },
+    }
+  } catch {
+    // l'audio ne doit jamais casser le jeu
+    return null
+  }
 }
 
 export function playGameSound(name: GameSound) {

@@ -149,6 +149,11 @@ export const ONLINE_ERROR_CODES = [
   'request_not_found',
   'request_already_handled',
   'request_already_declined',
+
+  // ── La Rafale (/api/rafale) ──
+  // Série trop ancienne, déjà rendue ou impossible à jouer : UN code pour tout,
+  // dire lequel n'aiderait que celui qui cherche à passer.
+  'rafale_run_invalid',
 ] as const
 
 export type OnlineErrorCode = (typeof ONLINE_ERROR_CODES)[number]
@@ -304,6 +309,8 @@ export const ONLINE_ERROR_TEXT_FR: Record<OnlineErrorCode, string> = {
   request_not_found: 'Demande introuvable',
   request_already_handled: 'Cette demande a déjà été traitée',
   request_already_declined: 'Demande déjà refusée',
+
+  rafale_run_invalid: 'Cette série ne peut plus être classée, rejouez-la',
 }
 
 /**

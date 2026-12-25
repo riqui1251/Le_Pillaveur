@@ -136,11 +136,11 @@ export function shownPawnLook(look: PawnLook, tryOn: PawnTryOn | null): PawnLook
 }
 
 /**
- * Vignette d'une pièce : le pion en cours (forme, finition, socle) portant
+ * Vignette d'une pièce : le pion en cours (style, forme, finition, socle) portant
  * cette seule pièce, sans les autres accessoires pour qu'on la voie bien.
  */
 export function pawnThumbLook(look: PawnLook, slot: PawnSlot, id: string): PawnLook {
-  return { ...DEFAULT_PAWN_LOOK, shape: look.shape, finish: look.finish, base: look.base, [slot]: id }
+  return { ...DEFAULT_PAWN_LOOK, style: look.style, shape: look.shape, finish: look.finish, base: look.base, [slot]: id }
 }
 
 /**

@@ -131,6 +131,7 @@ describe('tenue en solo (soloFit)', () => {
     blackjack: 'great',
     '1220': 'great',
     'chiffre-piege': 'great',
+    rafale: 'great',
     dilemmes: 'group',
     'sans-filtre': 'group',
     crobard: 'group',

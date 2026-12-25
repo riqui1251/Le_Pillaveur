@@ -106,6 +106,14 @@ export type GameMeta = {
    */
   localSoftReady?: boolean;
   /**
+   * Sur UN téléphone, le jeu se joue à un seul joueur, en points, et son score
+   * va au classement en ligne du jeu (La Rafale) ; à plusieurs, c'est en ligne,
+   * chacun le sien. Sa page locale s'ouvre donc sans passer par /joueurs, le
+   * catalogue local dit « En solo » à la place de la jauge « Fait boire », et
+   * le Mode Soirée ne le propose jamais.
+   */
+  soloRanked?: boolean;
+  /**
    * Jeu phare choisi à la main. La mise en avant du site suit la popularité
    * des 30 derniers jours (src/lib/game-catalog.ts) ; ces jeux ne servent plus
    * qu'à compléter la rangée tant que les parties manquent. Un jeu `hidden`
@@ -142,6 +150,31 @@ export type GameMeta = {
 
 // Source unique de vérité pour les jeux
 export const GAMES: GameMeta[] = [
+  {
+    id: 'rafale',
+    title: 'La Rafale',
+    description: 'Huit mini-jeux éclair à la suite : à plusieurs en ligne, chacun sur son téléphone, ou seul, avec un classement chaque semaine.',
+    path: '/games/rafale',
+    emoji: '⚡',
+    suit: 'club',
+    rank: '7',
+    gradient: 'from-amber-500 to-red-600',
+    colorFrom: '#f59e0b',
+    colorTo: '#dc2626',
+    fallbackColor: '#f59e0b',
+    difficulty: 1,
+    drinkLevel: 1,
+    onlineReady: true,
+    minPlayers: 2,
+    maxPlayers: 12,
+    botsFillable: true,
+    // Chacun joue sa manche contre la montre : les bots n'y sont que des scores à battre.
+    soloFit: 'great',
+    soloBots: 3,
+    softModeReady: true,
+    localMinPlayers: 1,
+    soloRanked: true,
+  },
   {
     id: 'monsieur-3',
     title: 'Monsieur 3',

@@ -95,9 +95,9 @@ describe('comptes par onglet', () => {
     expect(counts.finish.unlocked).toBe(8)
   })
 
-  it('le total couvre les 89 pièces', () => {
-    expect(pawnTotalCount(null).total).toBe(89)
-    expect(pawnTotalCount(ctx(1, 'superadmin')).unlocked).toBe(89)
+  it('le total couvre les 92 pièces', () => {
+    expect(pawnTotalCount(null).total).toBe(92)
+    expect(pawnTotalCount(ctx(1, 'superadmin')).unlocked).toBe(92)
   })
 
   it('niveau 8 : les silhouettes jusqu’au cavalier', () => {
@@ -154,10 +154,11 @@ describe('essai et choix des pièces', () => {
     expect(pickPawnPiece(start, ctx(1), 'shape', 'licorne')).toBe(start)
   })
 
-  it('la vignette garde forme, finition et socle, et montre la seule pièce', () => {
-    const look: PawnLook = { shape: 'roi', finish: 'or', hat: 'couronne', acc: 'monocle', base: 'marbre', trail: 'bulles', win: 'feu' }
-    expect(pawnThumbLook(look, 'acc', 'noeud')).toEqual({ ...DEFAULT_PAWN_LOOK, shape: 'roi', finish: 'or', base: 'marbre', acc: 'noeud' })
-    expect(pawnThumbLook(look, 'shape', 'pion')).toEqual({ ...DEFAULT_PAWN_LOOK, shape: 'pion', finish: 'or', base: 'marbre' })
+  it('la vignette garde style, forme, finition et socle, et montre la seule pièce', () => {
+    const look: PawnLook = { style: 'bois', shape: 'roi', finish: 'or', hat: 'couronne', acc: 'monocle', base: 'marbre', trail: 'bulles', win: 'feu' }
+    expect(pawnThumbLook(look, 'acc', 'noeud')).toEqual({ ...DEFAULT_PAWN_LOOK, style: 'bois', shape: 'roi', finish: 'or', base: 'marbre', acc: 'noeud' })
+    expect(pawnThumbLook(look, 'shape', 'pion')).toEqual({ ...DEFAULT_PAWN_LOOK, style: 'bois', shape: 'pion', finish: 'or', base: 'marbre' })
+    expect(pawnThumbLook(look, 'style', 'email')).toEqual({ ...DEFAULT_PAWN_LOOK, style: 'email', shape: 'roi', finish: 'or', base: 'marbre' })
   })
 })
 

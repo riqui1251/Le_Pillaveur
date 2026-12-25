@@ -70,7 +70,7 @@ describe('toTvDisplayPayload', () => {
   })
 
   it('garde le pion choisi de chaque compte : la TV dessine le même que les téléphones', () => {
-    const pawn = { shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'none', base: 'bois', trail: 'none', win: 'saut' }
+    const pawn = { style: 'email', shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'none', base: 'bois', trail: 'none', win: 'saut' }
     const room = buildRoom()
     room.members[0].preferences = { ...room.members[0].preferences, pawn }
     const payload = toTvDisplayPayload(room, fakeAlias)

@@ -21,7 +21,7 @@ vi.mock('@/lib/auth-server', () => ({ getCurrentUser: currentUserMock }))
 
 import { PATCH } from './route'
 
-const LOOK = { shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'noeud', base: 'bois', trail: 'none', win: 'saut' }
+const LOOK = { style: 'bois', shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'noeud', base: 'bois', trail: 'none', win: 'saut' }
 
 type Prefs = { color: string; icon?: string; specialEffect?: string | null; iconFrame?: string | null; pawn?: typeof LOOK }
 

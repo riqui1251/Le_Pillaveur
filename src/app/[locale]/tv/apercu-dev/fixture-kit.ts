@@ -56,10 +56,10 @@ export type PreviewMember = TvRoomDto['members'][number]
  */
 const PREVIEW_PAWNS: Readonly<Record<number, PawnLook>> = {
   0: { ...DEFAULT_PAWN_LOOK, shape: 'cavalier', finish: 'rouge', trail: 'confettis', win: 'champagne' },
-  1: { ...DEFAULT_PAWN_LOOK, shape: 'chope', finish: 'ambre', trail: 'mousse', win: 'culsec' },
-  3: { ...DEFAULT_PAWN_LOOK, finish: 'bleu', trail: 'etincelles', win: 'feu' },
+  1: { ...DEFAULT_PAWN_LOOK, style: 'email', shape: 'chope', finish: 'ambre', trail: 'mousse', win: 'culsec' },
+  3: { ...DEFAULT_PAWN_LOOK, style: 'bois', finish: 'bleu', trail: 'etincelles', win: 'feu' },
   5: { ...DEFAULT_PAWN_LOOK, shape: 'bouchon', finish: 'rose', trail: 'bulles', win: 'toupie' },
-  9: { ...DEFAULT_PAWN_LOOK, shape: 'loup', finish: 'vert', trail: 'jetons', win: 'maison' },
+  9: { ...DEFAULT_PAWN_LOOK, style: 'email', shape: 'loup', finish: 'vert', trail: 'jetons', win: 'maison' },
 }
 
 /** `count` membres humains `u1…uN` (u1 = hôte). */

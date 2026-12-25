@@ -12,11 +12,15 @@ import { GAMES, hasContentIn } from '@/lib/games'
 import { getGameAdapter } from '@/lib/online/game-adapters'
 import { readVdnThemesSetting } from '@/lib/vue-de-nez/themes'
 import { PC_CHALLENGE_MODES, PC_FUSES, PC_ROUNDS_OPTIONS } from '@/lib/patate-chaude/engine'
+import { TABOU_MAX_PLAYERS } from '@/lib/tabou/engine'
 
 type Params = { params: Promise<{ roomId: string }> }
 
 /** Les réglages sont une poignée de champs courts : 64 Ko est déjà très large. */
 const MAX_SETTINGS_BODY_BYTES = 64 * 1024
+
+/** Comme PUT /team : toute la table peut choisir son équipe pendant que l'hôte règle. */
+const WRITE_ATTEMPTS = 2 * TABOU_MAX_PLAYERS
 
 // `satisfies` adosse chaque liste blanche à l'union du type : une valeur qui
 // n'existe pas dans RoomSettings devient une erreur de compilation, ce qui rend
@@ -146,8 +150,8 @@ export async function PUT(request: Request, { params }: Params) {
     }
   }
 
-  const current = parseRoomSettings(room.settingsJson)
-  const next: RoomSettings = nextGameId ? settingsForGame(current, nextGameId, humans) : { ...current }
+  // Seulement ce que l'hôte change : posé plus bas sur les réglages du moment.
+  const next: Partial<RoomSettings> = {}
 
   if (typeof body.difficulty === 'string' && VALID_DIFFICULTIES.has(body.difficulty)) {
     next.difficulty = body.difficulty as NonNullable<RoomSettings['difficulty']>
@@ -245,7 +249,7 @@ export async function PUT(request: Request, { params }: Params) {
   if (body.vdnThemes !== undefined) {
     const themes = readVdnThemesSetting(body.vdnThemes)
     if (themes && themes.length > 0) next.vdnThemes = themes
-    else if (themes) delete next.vdnThemes
+    else if (themes) next.vdnThemes = undefined
   }
   if (typeof body.pcChallenge === 'string' && VALID_PC_CHALLENGES.has(body.pcChallenge)) {
     next.pcChallenge = body.pcChallenge as NonNullable<RoomSettings['pcChallenge']>
@@ -263,6 +267,10 @@ export async function PUT(request: Request, { params }: Params) {
       : {}
 
   if (nextGameId) {
+    const settings: RoomSettings = {
+      ...settingsForGame(parseRoomSettings(room.settingsJson), nextGameId, humans),
+      ...next,
+    }
     // Nouveau jeu = nouvelle décision : chacun se remet « prêt » en
     // connaissance de cause. Les deux écritures ensemble — une table au jeu
     // changé mais aux joueurs encore « prêts » se lancerait d'un clic.
@@ -270,14 +278,34 @@ export async function PUT(request: Request, { params }: Params) {
       prisma.onlineRoomMember.updateMany({ where: { roomId }, data: { isReady: false } }),
       prisma.onlineRoom.update({
         where: { id: roomId },
-        data: { gameId: nextGameId, settingsJson: JSON.stringify(next), ...visibilityUpdate },
+        data: { gameId: nextGameId, settingsJson: JSON.stringify(settings), ...visibilityUpdate },
       }),
     ])
   } else {
-    await prisma.onlineRoom.update({
-      where: { id: roomId },
-      data: { settingsJson: JSON.stringify(next), ...visibilityUpdate },
-    })
+    // Par compare-and-swap, comme PUT /team : un joueur qui choisit son équipe
+    // pendant que l'hôte règle la table garde son choix.
+    let { settingsJson } = room
+    for (let attempt = 1; ; attempt += 1) {
+      const { count } = await prisma.onlineRoom.updateMany({
+        where: { id: roomId, status: 'waiting', settingsJson },
+        data: {
+          settingsJson: JSON.stringify({ ...parseRoomSettings(settingsJson), ...next }),
+          ...visibilityUpdate,
+        },
+      })
+      if (count > 0) break
+      const fresh = await prisma.onlineRoom.findUnique({
+        where: { id: roomId },
+        select: { status: true, settingsJson: true },
+      })
+      if (fresh?.status !== 'waiting') {
+        return NextResponse.json(onlineErrorBody('game_already_started'), { status: 409 })
+      }
+      if (attempt >= WRITE_ATTEMPTS) {
+        return NextResponse.json(onlineErrorBody('version_conflict'), { status: 409 })
+      }
+      settingsJson = fresh.settingsJson
+    }
   }
   // Un passage public ↔ privé/invitation change ce que le guichet liste — et
   // un changement de jeu, le jeu affiché de la table.

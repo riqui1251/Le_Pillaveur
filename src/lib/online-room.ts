@@ -844,8 +844,8 @@ export async function purgeAbsentLobbyMembers(
  * l'état : le joueur restait « au tour » dans le moteur sans plus être membre,
  * et la partie des autres se figeait jusqu'au remplacement AFK. Puis son siège
  * est libéré (transfert d'hôte compris), la salle supprimée si elle se vide,
- * et les clients prévenus : `changed` (avec la version) si la partie a bougé,
- * `lobby` sinon.
+ * le tuto clos s'il ne manquait plus que lui, et les clients prévenus :
+ * `changed` (avec la version) si la partie a bougé, `lobby` sinon.
  */
 export async function leaveOtherRooms(userId: string, exceptRoomId?: string): Promise<void> {
   const memberships = await prisma.onlineRoomMember.findMany({
@@ -901,6 +901,11 @@ export async function leaveOtherRooms(userId: string, exceptRoomId?: string): Pr
         .then((ticker) => ticker.armRoomTicker(room.id))
         .catch(() => {})
     }
+    // Import dynamique, même raison ; publie lui-même l'événement s'il clôt.
+    const settled =
+      room.status === 'briefing' &&
+      (await import('@/lib/online/briefing-launch').then((m) => m.settleBriefing(room.id)))
+    if (settled) continue
     publishRoomChanged(
       room.id,
       stateVersion === null ? { type: 'lobby' } : { type: 'changed', stateVersion }

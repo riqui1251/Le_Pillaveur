@@ -111,9 +111,10 @@ export function GamesGrid({ solo = false }: { solo?: boolean }) {
   // Navigateur hors ligne : une table en ligne ne peut pas s'ouvrir — les
   // jeux « en ligne uniquement » s'éteignent, et TOUT le catalogue en mode en
   // ligne (le lobby a besoin du serveur). Les jeux sur un seul téléphone
-  // restent allumés : le service worker sert leur page (src/lib/offline/).
+  // restent allumés : le service worker sert leur page (src/lib/offline/). La
+  // Rafale aussi, en mode en ligne : sans réseau, sa page ouvre la série solo.
   const browserOnline = useBrowserOnline()
-  const unplayableOffline = (game: LocalizedGameMeta) => !browserOnline && (Boolean(game.onlineOnly) || isOnline)
+  const unplayableOffline = (game: LocalizedGameMeta) => !browserOnline && (Boolean(game.onlineOnly) || (isOnline && !game.soloRanked))
   const offlineCard = {
     isDisabled: unplayableOffline,
     disabledLabel: tOffline('title'),

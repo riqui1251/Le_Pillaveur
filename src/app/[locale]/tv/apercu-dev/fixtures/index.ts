@@ -20,6 +20,7 @@ import { build as motsCodes } from './mots-codes'
 import { build as dilemmes } from './dilemmes'
 import { build as petitBac } from './petit-bac'
 import { build as president } from './president'
+import { build as rafale } from './rafale'
 import { build as plinko } from './plinko'
 import { build as pmu } from './pmu'
 
@@ -46,6 +47,7 @@ export const PREVIEW_GAMES: { game: string; build: () => TvPreviewFixture[] }[] 
   { game: 'dilemmes', build: dilemmes },
   { game: 'petit-bac', build: petitBac },
   { game: 'president', build: president },
+  { game: 'rafale', build: rafale },
   { game: 'plinko', build: plinko },
   { game: 'pmu', build: pmu },
 ]

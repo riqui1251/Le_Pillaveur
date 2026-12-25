@@ -30,6 +30,7 @@ import {
   PyramidIcon,
   QuickDrawIcon,
   QuizBoltIcon,
+  RafaleIcon,
   ShipIcon,
   SpyGlassIcon,
   TabooIcon,
@@ -47,6 +48,7 @@ import { cn } from '@/lib/utils'
 
 /** Icône de chaque jeu du catalogue ; un id inconnu retombe sur le jeton générique. */
 export const GAME_ICONS: Record<string, ComponentType<IconProps>> = {
+  rafale: RafaleIcon,
   'monsieur-3': DieThreeIcon,
   pmu: HorseIcon,
   'petit-buveur': BeerIcon,

@@ -18,13 +18,13 @@ const allPieces = PAWN_SLOTS.flatMap((slot) => PAWN_CATALOG[slot].map((p) => ({ 
 
 describe('PAWN_CATALOG', () => {
   it('emplacements dans l’ordre de la maquette', () => {
-    expect(PAWN_SLOTS).toEqual(['shape', 'finish', 'hat', 'acc', 'base', 'trail', 'win'])
+    expect(PAWN_SLOTS).toEqual(['style', 'shape', 'finish', 'hat', 'acc', 'base', 'trail', 'win'])
   })
 
-  it('22 formes, 20 finitions, 12 coiffes, 11 accessoires, 9 socles, 8 traînées, 7 victoires', () => {
+  it('3 styles, 22 formes, 20 finitions, 12 coiffes, 11 accessoires, 9 socles, 8 traînées, 7 victoires', () => {
     const counts = PAWN_SLOTS.map((slot) => PAWN_CATALOG[slot].length)
-    expect(counts).toEqual([22, 20, 12, 11, 9, 8, 7])
-    expect(allPieces).toHaveLength(89)
+    expect(counts).toEqual([3, 22, 20, 12, 11, 9, 8, 7])
+    expect(allPieces).toHaveLength(92)
   })
 
   it('ids uniques par emplacement', () => {
@@ -49,6 +49,7 @@ describe('PAWN_CATALOG', () => {
 
 describe('isPawnPieceUnlocked', () => {
   it('joueur local (null) : uniquement les pièces gratuites', () => {
+    expect(unlockedIds(null, 'style')).toEqual(['dessin', 'email', 'bois'])
     expect(unlockedIds(null, 'shape')).toEqual(['pion', 'bouchon', 'de', 'jeton', 'shooter', 'boule'])
     expect(unlockedIds(null, 'finish')).toEqual(['ivoire', 'encre', 'rouge', 'bleu', 'vert', 'ambre', 'rose', 'violet'])
     expect(unlockedIds(null, 'hat')).toEqual(['none', 'pointu'])

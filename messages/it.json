@@ -313,14 +313,15 @@
       "popular": "I più giocati del momento",
       "soloBanner": {
         "title": "Giocare da solo con i bot.",
-        "text": "Sono mostrati solo i giochi in cui i bot possono completare il tavolo.",
+        "text": "Sono mostrati solo i giochi che si giocano da soli con i bot.",
         "showAll": "Vedi tutto il catalogo"
       },
       "soloFit": {
         "greatTitle": "Perfetti da soli",
         "greatHint": "Qui i bot giocano sul serio: perfetto per scoprire il gioco, anche da solo.",
         "othersTitle": "Giocabili anche con i bot",
-        "groupBadge": "Meglio in compagnia"
+        "groupBadge": "Meglio in compagnia",
+        "soloBadge": "Da solo"
       },
       "onlineOnly": {
         "hint": "Questi giochi richiedono un telefono per giocatore: apri un tavolo online con un account gratuito, oppure provali da solo contro i bot.",
@@ -467,7 +468,7 @@
     "seul-avec-des-bots": {
       "title": "Giocare da solo: i giochi con i bot",
       "description": "Nessuno in giro stasera? Apri un tavolo e i bot completano: Lupo Mannaro, quiz, Président, Purple… Gratis, online, da soli o in due.",
-      "intro": "Nessuno disponibile, o la voglia di allenarsi prima della prossima festa: in questi giochi chi apre il tavolo può riempire i posti vuoti con i bot dalla lobby, e la partita parte anche sotto il minimo di giocatori — da soli, quindi. I bot hanno ciascuno il proprio nome e la propria personalità, e tengono il loro posto: rispondono al Gran Pillaveur, il quiz coi pulsanti, giocano le loro carte a Président, votano e accusano a Lupo Mannaro, scommettono a Purple e a 1220, tirano il dado al Piccolo Bevitore. Sono i giochi che si giocano davvero da soli. All'Impostore i bot danno veri indizi tratti dalla propria parola e votano contro chi ha dato l'indizio che non torna: un tavolo da cinque regge pure da soli, anche se il bluff dà il meglio tra amici. A Chi è la Spia?, a Crobard, al Grande Bluff, a Sans Filtre, a Dilemmes o al Bugiardo i bot completano un tavolo senza animarlo: un bot non disegna, non inventa bluff, non racconta nulla e non conduce le indagini, e al Bugiardo rilancia, ma senza un volto da leggere il bluff non regge. Quei giochi vogliono giocatori veri. Se qualcuno molla a metà partita, un bot lo sostituisce perché il tavolo vada avanti. È la stessa lista della scorciatoia «Gioca da solo con i bot» della vetrina. Tutto avviene online, sul tuo telefono, e una volta presa la mano con un gioco, basta condividere il codice del tavolo perché gli amici prendano i posti a loro volta."
+      "intro": "Nessuno disponibile, o la voglia di allenarsi prima della prossima festa: in questi giochi chi apre il tavolo può riempire i posti vuoti con i bot dalla lobby, e la partita parte anche sotto il minimo di giocatori — da soli, quindi. I bot hanno ciascuno il proprio nome e la propria personalità, e tengono il loro posto: rispondono al Gran Pillaveur, il quiz coi pulsanti, giocano le loro carte a Président, votano e accusano a Lupo Mannaro, scommettono a Purple e a 1220, tirano il dado al Piccolo Bevitore. Sono i giochi che si giocano davvero da soli. All'Impostore i bot danno veri indizi tratti dalla propria parola e votano contro chi ha dato l'indizio che non torna: un tavolo da cinque regge pure da soli, anche se il bluff dà il meglio tra amici. A Chi è la Spia?, a Crobard, al Grande Bluff, a Sans Filtre, a Dilemmes o al Bugiardo i bot completano un tavolo senza animarlo: un bot non disegna, non inventa bluff, non racconta nulla e non conduce le indagini, e al Bugiardo rilancia, ma senza un volto da leggere il bluff non regge. Quei giochi vogliono giocatori veri. Se qualcuno molla a metà partita, un bot lo sostituisce perché il tavolo vada avanti. È la stessa lista della scorciatoia «Gioca da solo con i bot» della vetrina. Tutto avviene online, sul tuo telefono, e una volta presa la mano con un gioco, basta condividere il codice del tavolo perché gli amici prendano i posti a loro volta. La Raffica si gioca in entrambi i modi: a un tavolo con i bot, o senza tavolo, otto minigiochi lampo e la stessa serie per tutti ogni settimana."
     },
     "en-grand-groupe": {
       "title": "Giochi da festa per gruppi numerosi",
@@ -818,7 +819,8 @@
       "word_wrong_letter": "Questa parola non inizia con la lettera giusta.",
       "word_missing_syllable": "Questa parola non contiene la sillaba richiesta.",
       "contest_unavailable": "Questa parola non si può contestare.",
-      "game_unavailable": "Questo gioco non è disponibile al momento."
+      "game_unavailable": "Questo gioco non è disponibile al momento.",
+      "rafale_run_invalid": "Questa serie non può più entrare in classifica. Rigiocala per esserci."
     },
     "showcase": {
       "players": "Da {min} a {max} giocatori",
@@ -1597,6 +1599,10 @@
       "doigt-du-destin": {
         "title": "Gioca al Dito del Destino gratis — gioco alcolico del caso",
         "description": "Un gioco alcolico del caso: ognuno posa un dito sullo schermo e il destino decide, vittima, due squadre, ordine di gioco o sopravvivenza. Gratis."
+      },
+      "rafale": {
+        "title": "La Raffica: otto minigiochi di riflessi online, gratis",
+        "description": "Otto minigiochi lampo online, da 2 a 12 giocatori, ognuno sul proprio telefono: non arrivare per ultimo. O da solo, con classifica settimanale. Gratis."
       }
     },
     "catalog": {
@@ -1762,6 +1768,10 @@
       "doigt-du-destin": {
         "title": "Il Dito del Destino",
         "description": "Tutti mettono un dito sullo schermo. Il destino ne sceglie uno."
+      },
+      "rafale": {
+        "title": "La Raffica",
+        "description": "Otto minigiochi lampo di fila: online con gli amici, ognuno sul proprio telefono, o da soli, con una classifica ogni settimana."
       }
     },
     "ballon-surprise": {
@@ -7109,6 +7119,436 @@
           "liftedMany": "{fingers} dita alzate troppo presto: {count, plural, one {−# punto} other {−# punti}} a testa"
         }
       }
+    },
+    "rafale": {
+      "title": "La Raffica",
+      "leave": "Esci",
+      "page": {
+        "rulesTitle": "Come funziona",
+        "rules": {
+          "series": "Otto manche tra ventuno minigiochi, nello stesso ordine per tutti. Ogni giovedì arriva una nuova serie.",
+          "bots": "Alcuni minigiochi si giocano contro tre bot: Estrai, Patata Bollente, Palloncino e Corsa PMU. A Estrai e alla corsa, ogni bot più veloce di te ti costa 10 punti.",
+          "points": "Ogni manche vale da 0 a 100 punti: 800 al massimo.",
+          "best": "Tutti i tentativi che vuoi: in classifica va il tuo miglior punteggio della settimana.",
+          "leave": "Uscire dallo schermo durante una serie la interrompe: bisogna ricominciare da capo."
+        }
+      },
+      "solo": {
+        "title": "La Raffica del giovedì",
+        "you": "Tu",
+        "series": "Serie del {date}",
+        "lead": "Otto manche, nello stesso ordine per tutti. In classifica va il tuo miglior punteggio.",
+        "change": "Nuova serie {day} alle {hour}.",
+        "board": "Classifica",
+        "start": "Inizia la serie",
+        "outOf": "su {max}",
+        "points": "{points, plural, one {# punto} other {# punti}}",
+        "best": "Il tuo miglior punteggio in questa serie.",
+        "bestStays": "Il tuo miglior punteggio resta {points}.",
+        "unranked": "Punteggio salvato su questo dispositivo: non c’era connessione all’inizio della serie.",
+        "interrupted": {
+          "title": "Serie interrotta",
+          "text": "Hai lasciato lo schermo: questa serie non conta.",
+          "restart": "Ricomincia"
+        },
+        "share": {
+          "cta": "Sfida gli amici",
+          "copied": "Link copiato",
+          "failed": "Copia non riuscita",
+          "text": "La Raffica del giovedì, serie del {date}\n{marks}\n{points} su {max}. Tocca a te!"
+        }
+      },
+      "claim": {
+        "title": "{points, plural, one {# punto} other {# punti}}: che posto in classifica?",
+        "placeholder": "Il tuo nickname",
+        "submit": "Vedi il mio posto",
+        "note": "Basta un nickname, senza e-mail né password. Il tuo punteggio entra in classifica; solo i giocatori connessi vedono il tuo nickname. Account ospite, eliminato dopo 90 giorni senza attività.",
+        "login": "Ho già un account",
+        "sending": "Invio del punteggio…",
+        "rank": "Il tuo posto: {position} su {total}",
+        "closed": "Questa serie è appena finita: il tuo punteggio vale per i record.",
+        "failed": "Punteggio non ancora inviato: la connessione è mancata."
+      },
+      "gather": {
+        "waiting": "La serie sta arrivando…",
+        "title": "La tua pedina, il tuo pulsante",
+        "sub": "Toccala per iniziare"
+      },
+      "arena": {
+        "mySeat": "La mia pedina",
+        "quit": "Esci dalla partita",
+        "progress": "Manche {current} di {total}",
+        "soundOn": "Riattiva l’audio",
+        "soundOff": "Disattiva l’audio",
+        "against": "Contro {names}"
+      },
+      "fire": "Fuoco!",
+      "decoys": {
+        "decoy1": "Fuori",
+        "decoy2": "Fumo",
+        "decoy3": "Fungo",
+        "decoy4": "Fiocco",
+        "decoy5": "Gioco",
+        "decoy6": "Fuga",
+        "decoy7": "Fuso",
+        "decoy8": "Cuoco"
+      },
+      "temptations": {
+        "hurry": {
+          "title": "Presto!",
+          "sub": "Solo due secondi ancora"
+        },
+        "free": {
+          "title": "Gratis",
+          "sub": "Solo per oggi"
+        },
+        "press": {
+          "title": "Premi",
+          "sub": "Nessuno sta guardando"
+        },
+        "won": {
+          "title": "Hai vinto!",
+          "sub": "Tocca per incassare"
+        },
+        "here": {
+          "title": "Qui",
+          "sub": "L’hanno fatto tutti"
+        },
+        "fire": {
+          "title": "Fuoco!",
+          "sub": "Ah no, è un altro gioco"
+        }
+      },
+      "labels": {
+        "early": "troppo presto",
+        "late": "troppo tardi",
+        "never": "mai",
+        "boom": "bum",
+        "none": "zero",
+        "pop": "pop",
+        "right": "giusto",
+        "wrong": "sbagliato",
+        "caved": "ceduto",
+        "still": "bene",
+        "higher": "più alta",
+        "lower": "più bassa",
+        "of": "{count} su {goal}",
+        "unserved": "al sicuro",
+        "absent": "assente",
+        "splash": "pluf",
+        "open": "aperto",
+        "compass": "compasso",
+        "round": "tondo",
+        "egg": "uovo",
+        "lump": "patata",
+        "banana": "banana",
+        "seen": "visto",
+        "fallen": "a terra",
+        "empty": "vuoto",
+        "standing": "in piedi",
+        "exact": "preciso",
+        "overflow": "trabocca",
+        "cm": "{n} cm",
+        "percent": "{n}%"
+      },
+      "rounds": {
+        "degaine": {
+          "name": "Estrai",
+          "title": "Estrai",
+          "sub": "Tocca al «fuoco», non prima"
+        },
+        "trois": {
+          "name": "Monsieur 3",
+          "title": "Punta al 3",
+          "sub": "Tocca appena un dado mostra un tre"
+        },
+        "pile": {
+          "name": "Pile Poil",
+          "title": "{seconds} secondi",
+          "sub": "Tocca quando ci sei",
+          "note": "Il cronometro sparisce. Conta tu."
+        },
+        "patate": {
+          "name": "Patata Bollente",
+          "title": "Passala",
+          "sub": "Tocca la tua pedina appena ce l’hai, non prima",
+          "boom": "Bum!",
+          "mine": "Tocca a te!",
+          "wait": "Aspetta…"
+        },
+        "ballon": {
+          "name": "Palloncino",
+          "title": "Gonfia!",
+          "sub": "Più colpi che puoi, ma non farlo scoppiare",
+          "subTable": "Un palloncino a testa: il più grande, senza farlo scoppiare"
+        },
+        "hilo": {
+          "name": "Hi/Lo",
+          "title": "Più alta?",
+          "sub": "Sì: tocca. Più bassa: non toccare",
+          "note": "L’asso è la più bassa, il re la più alta"
+        },
+        "rien": {
+          "name": "Dito del Destino",
+          "title": "Non toccare nulla",
+          "sub": "Proprio nulla",
+          "button": "Tocca!",
+          "cue": "Dai…"
+        },
+        "compte": {
+          "name": "A Occhio",
+          "title": "Conta",
+          "sub": "Poi tocca la tua pedina altrettante volte",
+          "cue": "Quanti?"
+        },
+        "coups": {
+          "name": "Corsa PMU",
+          "title": "Venti colpi",
+          "sub": "Più veloce dei bot",
+          "subTable": "Più veloce degli altri"
+        },
+        "rond": {
+          "name": "Giro del Bicchiere",
+          "title": "Fai un cerchio",
+          "sub": "Porta la tua pedina attorno al bicchiere, un giro intero",
+          "words": {
+            "splash": "Pluf, nel bicchiere",
+            "none": "Nemmeno un segno",
+            "open": "Il giro non è chiuso",
+            "compass": "Col compasso",
+            "round": "Bello tondo",
+            "egg": "Un uovo",
+            "lump": "Una patata",
+            "banana": "Una banana"
+          }
+        },
+        "zinc": {
+          "name": "1, 2, 3, Bancone!",
+          "title": "Avanti… stop!",
+          "sub": "Tieni premuto per avanzare, lascia appena il barista si gira",
+          "verb": "Avanti",
+          "scene": {
+            "hm": "Hm?",
+            "you": "Ehi, tu!"
+          },
+          "words": {
+            "arrived": "Al bancone in {time}{more, plural, =0 {} one {, un passo falso} other {, # passi falsi}}",
+            "seen": "{n, plural, one {Un passo falso} other {# passi falsi}} davanti al barista",
+            "almost": "Quasi al bancone",
+            "shy": "Troppa prudenza",
+            "none": "Nemmeno un passo"
+          }
+        },
+        "photo": {
+          "name": "La Foto",
+          "title": "Una sola foto",
+          "sub": "Tocca quando nessuno dorme né salta",
+          "verb": "Foto",
+          "scene": {
+            "count": "{n} su 5"
+          },
+          "words": {
+            "none": "Niente foto",
+            "posing": "{n, plural, =0 {Nessuno in posa} one {Uno solo in posa} =5 {Tutti in posa} other {# su {total} in posa}}"
+          }
+        },
+        "toc": {
+          "name": "Toc Toc",
+          "title": "Bussa uguale",
+          "sub": "Ascolta la porta, poi ripeti gli stessi colpi",
+          "verb": "Bussa",
+          "scene": {
+            "door": "Porta",
+            "mine": "Tu",
+            "listen": "Ascolta…",
+            "answer": "Tocca a te!",
+            "no": "No."
+          },
+          "words": {
+            "none": "Nemmeno un colpo",
+            "missing": "{n, plural, one {Manca un colpo} other {Mancano # colpi}}",
+            "same": "Colpo su colpo",
+            "close": "Ti si riconosce",
+            "far": "Somiglia appena",
+            "other": "Un’altra canzone"
+          }
+        },
+        "glisse": {
+          "name": "Scivolata",
+          "title": "Fai scivolare",
+          "sub": "Tira la pedina verso di te e lascia: fermala sul sottobicchiere",
+          "scene": {
+            "floor": "Per terra!",
+            "bullseye": "In pieno!",
+            "cm": "{cm} cm",
+            "again": "Secondo tentativo"
+          },
+          "words": {
+            "none": "Mai partita",
+            "fallen": "{n, plural, one {Per terra} other {Due volte per terra}}",
+            "bullseye": "In pieno sul sottobicchiere",
+            "away": "A {n} cm dal centro"
+          }
+        },
+        "club": {
+          "name": "Club Sandwich",
+          "title": "Impila",
+          "sub": "Tocca per lasciare la fetta. Quello che sporge viene tagliato",
+          "verb": "Lascia",
+          "scene": {
+            "exact": "Preciso!"
+          },
+          "words": {
+            "fallen": "La fetta {n} è per terra",
+            "unfinished": "Sandwich incompleto",
+            "none": "Nemmeno una fetta",
+            "perfect": "Un club impeccabile",
+            "left": "Ne resta il {n}%"
+          }
+        },
+        "gobelets": {
+          "name": "Tre Bussolotti",
+          "title": "Non perderti",
+          "sub": "Segui con gli occhi il bussolotto in cui ti nascondi, poi toccalo",
+          "scene": {
+            "where": "Dove sei?",
+            "empty": "Vuoto!"
+          },
+          "words": {
+            "none": "Nessun bussolotto toccato",
+            "found": "Trovato in {time}",
+            "empty": "Il bussolotto è vuoto"
+          }
+        },
+        "foule": {
+          "name": "Dove Sei?",
+          "title": "Dove sei?",
+          "sub": "Trova la tua pedina nella folla. Attenzione ai sosia",
+          "scene": {
+            "notYou": "Non sei tu"
+          },
+          "words": {
+            "lost": "La tua pedina non si trova",
+            "found": "Trovata in {time}{more, plural, =0 {} one {, un errore} other {, # errori}}"
+          }
+        },
+        "cacahuetes": {
+          "name": "Noccioline",
+          "title": "Prendile tutte",
+          "sub": "Muovi la pedina sotto le noccioline, evita i cubetti di ghiaccio",
+          "scene": {
+            "cold": "Brr!"
+          },
+          "words": {
+            "caught": "{n, plural, =0 {Nemmeno una nocciolina} one {# nocciolina su {total}} other {# noccioline su {total}}}{more, plural, =0 {} one {, un cubetto di ghiaccio} other {, # cubetti di ghiaccio}}"
+          }
+        },
+        "saute": {
+          "name": "Salta il Tappo",
+          "title": "Salta!",
+          "sub": "Tocca per saltare quello che rotola",
+          "verb": "Salta",
+          "scene": {
+            "over": "Hop!"
+          },
+          "words": {
+            "perfect": "Nemmeno un inciampo",
+            "none": "Tutti tra i piedi",
+            "cleared": "{n, plural, one {Un ostacolo} other {# ostacoli}} su {total}"
+          }
+        },
+        "debout": {
+          "name": "Resta in Piedi",
+          "title": "Resta in piedi",
+          "sub": "Pende a destra? Tocca a destra per raddrizzarla",
+          "words": {
+            "standing": "In piedi fino alla fine",
+            "fallen": "Per terra dopo {time}"
+          }
+        },
+        "pression": {
+          "name": "Fino alla Linea",
+          "title": "Fino alla linea",
+          "sub": "Tieni premuto per versare, lascia alla linea. Una volta sola",
+          "verb": "Versa",
+          "words": {
+            "none": "Bicchiere vuoto",
+            "overflow": "Trabocca",
+            "exact": "Giusto alla linea",
+            "above": "{n}% sopra la linea",
+            "below": "{n}% sotto la linea"
+          }
+        }
+      },
+      "verdict": {
+        "higher": "Più alta!",
+        "lower": "Più bassa!",
+        "counted": "Erano {count}",
+        "first": "Davanti a tutti e tre i bot",
+        "beaten": "{names} ti {count, plural, one {passa} other {passano}} davanti: −{lost}",
+        "early": "{count, plural, one {Un tocco} other {# tocchi}} troppo presto: −{lost}",
+        "hold": "{time} tra le tue mani, in media",
+        "share": "{count, plural, =0 {Nessun colpo} one {# colpo} other {# colpi}} su {limit}"
+      },
+      "online": {
+        "try": "Provala, si comincia",
+        "watching": "Stai guardando la partita",
+        "waiting": "Aspettiamo gli altri…",
+        "late": "Rientri alla prossima manche",
+        "several": "{count} giocatori",
+        "drinks": "{names} {count, plural, one {beve} other {bevono}} un sorso",
+        "meDrinks": "Bevi un sorso",
+        "noDrinks": "Nessuno beve",
+        "allDrink": "Bevono tutti un sorso",
+        "last": "Ultimo posto: {names}",
+        "meLast": "L’ultimo posto è tuo",
+        "noLast": "Nessun ultimo posto",
+        "allLast": "Zero punti per tutti",
+        "answer": {
+          "limit": "Il palloncino scoppiava a {count} colpi",
+          "target": "Bisognava puntare a {time}"
+        },
+        "lead": "{names} in testa con {points}",
+        "you": "(tu)",
+        "soloHint": "Da solo, per la classifica della settimana",
+        "soloCta": "Gioca da solo",
+        "end": {
+          "winner": "{names} {count, plural, one {vince} other {vincono}}!",
+          "nobody": "Nessuno ha fatto punti",
+          "subtitle": "In {count, plural, one {# manche} other {# manche}}",
+          "best": "{count, plural, =0 {nessuna manche vinta} one {# manche vinta} other {# manche vinte}}"
+        }
+      },
+      "table": {
+        "title": "In gruppo",
+        "text": "Online, ognuno sul proprio telefono.",
+        "cta": "Apri un tavolo"
+      },
+      "tv": {
+        "ready": "Otto manche lampo. Un telefono e una pedina a testa.",
+        "phones": "Sui vostri telefoni!"
+      },
+      "tutorial": {
+        "steps": [
+          {
+            "title": "La tua pedina, il tuo pulsante",
+            "body": "Una carta dà la consegna, poi il minigioco parte. Toccare, tenere, lasciare, far scivolare la pedina: un gesto per manche."
+          },
+          {
+            "title": "Tutti insieme",
+            "body": "Tutto il tavolo gioca la stessa manche, ognuno sul proprio telefono. La Patata Bollente salta davvero da uno schermo all’altro: rimandala appena arriva da te."
+          },
+          {
+            "title": "Occhio all’ultimo posto",
+            "body": "Otto manche, da 0 a 100 punti ciascuna. L’ultimo della manche beve un sorso; senza alcol contano solo i punti. Vince il totale più alto."
+          }
+        ]
+      },
+      "about": {
+        "p1": "La Raffica mette in fila otto minigiochi lampo, scelti tra ventuno: estrarre alla parola giusta, fare il giro di un bicchiere senza tremare, trovare la tua pedina nella folla, versare fino alla linea, gonfiare un palloncino senza farlo scoppiare… Una carta dà la consegna, poi tutto si decide in pochi secondi, con la punta di un dito.",
+        "p2": "Online, tutto il tavolo gioca la stessa manche nello stesso momento, ognuno sul proprio telefono, da 2 a 12 giocatori. La Patata Bollente salta davvero da uno schermo all’altro, e nessuno sa quando esplode. Alla fine di ogni manche le pedine corrono fino ai loro punti, da 0 a 100; dopo le otto, vince il totale più alto.",
+        "p3": "In modalità aperitivo, l’ultimo della manche beve un sorso; in modalità analcolica contano solo i punti. I bot completano un tavolo piccolo, ognuno con i propri riflessi. Da soli, la serie del giovedì propone otto manche nello stesso ordine per tutti e una classifica ogni settimana."
+      }
     }
   },
   "stats": {
@@ -7192,7 +7632,8 @@
     "tabs": {
       "label": "Scegli la classifica",
       "online": "Online",
-      "drinks": "Sorsi"
+      "drinks": "Sorsi",
+      "rafale": "La Raffica"
     },
     "drinks": {
       "subtitle": "Quale gioco fa bere di più? Sorsi medi per giocatore e per partita, su tutto il sito, poi da voi.",
@@ -7226,6 +7667,27 @@
       "periodWeekHint": "Conta le partite finite da lunedì alle 00:00 (ora di Parigi). Si azzera ogni lunedì: solo per onore, nessun premio.",
       "hiddenName": "Giocatore in classifica",
       "loginForNames": "Accedi per vedere i nickname, la tua posizione e la classifica della settimana."
+    },
+    "rafale": {
+      "title": "La Raffica",
+      "lead": "Otto manche lampo, da solo sul telefono, nello stesso ordine per tutti. Una nuova serie ogni giovedì alle 18 (ora di Parigi).",
+      "play": "Gioca la serie",
+      "period": "Periodo della classifica",
+      "periods": {
+        "week": "Questa settimana",
+        "all": "Record"
+      },
+      "loading": "Caricamento della classifica…",
+      "error": "Classifica non disponibile al momento.",
+      "empty": {
+        "week": "Nessuno in classifica questa settimana: il primo posto è libero.",
+        "all": "Ancora nessun punteggio."
+      },
+      "total": {
+        "week": "{count, plural, one {# giocatore in classifica} other {# giocatori in classifica}} questa settimana.",
+        "all": "{count, plural, one {# giocatore in classifica} other {# giocatori in classifica}} dall’inizio."
+      },
+      "guestHint": "I nickname sono visibili solo ai giocatori connessi."
     }
   },
   "feedback": {
@@ -9706,6 +10168,10 @@
     "tabsLabel": "Slot",
     "tabCount": "{unlocked} su {total} sbloccati",
     "slots": {
+      "style": {
+        "label": "Stile",
+        "hint": "Il modo in cui è disegnata. Tre stili gratis; ogni pezzo esiste in tutti e tre."
+      },
       "shape": {
         "label": "Sagoma",
         "hint": "La forma della pedina. Le prime sei sono gratis; una sagoma bloccata si può comunque provare."
@@ -9813,6 +10279,20 @@
       "playerHint": "La sua pedina sui tabelloni (Petit Buveur, Black Jack, PMU)"
     },
     "pieces": {
+      "style": {
+        "dessin": {
+          "name": "Cartone animato",
+          "desc": "Una faccia, carattere e un bel tratto d’inchiostro."
+        },
+        "email": {
+          "name": "Smalto dorato",
+          "desc": "Colori profondi incastonati nell’oro, come una spilla."
+        },
+        "bois": {
+          "name": "Legno dipinto",
+          "desc": "Un giocattolo di legno tornito, dipinto a mano."
+        }
+      },
       "shape": {
         "pion": {
           "name": "Pedina classica",
@@ -9950,7 +10430,7 @@
         },
         "verre": {
           "name": "Vetro fumé",
-          "desc": "Trasparente: si vede il tabellone attraverso."
+          "desc": "Riflessi chiari, come un bicchiere appena asciugato."
         },
         "marbre": {
           "name": "Marmo",

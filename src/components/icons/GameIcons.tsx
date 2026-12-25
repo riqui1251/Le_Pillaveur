@@ -394,6 +394,17 @@ export function DestinyFingerIcon(props: IconProps) {
   )
 }
 
+// La Rafale : un pion debout sur son bouton
+export function RafaleIcon(props: IconProps) {
+  return (
+    <IconSvg {...props}>
+      <path d="M12 2.2a3.1 3.1 0 0 1 1.75 5.66L15.9 14.9C16.2 16.3 14.4 17.5 12 17.5C9.6 17.5 7.8 16.3 8.1 14.9L10.25 7.86A3.1 3.1 0 0 1 12 2.2Z" />
+      <path fill={ACCENT} fillRule="evenodd" d="M12 12.9a9.4 4.55 0 1 1 0 9.1a9.4 4.55 0 1 1 0 -9.1ZM12 13.5a5.7 2.75 0 1 0 0 5.5a5.7 2.75 0 1 0 0 -5.5Z" />
+      <path {...LINE} d="M4.4 4.6L6.3 5.8M19.6 4.6L17.7 5.8M3.4 9.4H5.6M20.6 9.4H18.4" />
+    </IconSvg>
+  )
+}
+
 // Jeu (générique)
 export function GenericGameIcon(props: IconProps) {
   return (

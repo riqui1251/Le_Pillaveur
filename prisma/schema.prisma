@@ -94,6 +94,7 @@ model User {
   featureBansIssued     FeatureBan[]       @relation("FeatureBanActor")
   onlineMatchResults    OnlineMatchResult[]
   onlineDrinkResults    OnlineDrinkResult[]
+  rafaleScores          RafaleScore[]
   onlineGameHistory     OnlineGameHistory[]
   onlineGameSessions    OnlineGameSessionPlayer[] @relation("OnlineGameSessionPlayer")
   cosmeticGrants        CosmeticGrant[]    @relation("CosmeticGrantTarget")
@@ -248,6 +249,23 @@ model OnlineDrinkResult {
 
   @@index([gameId, userId])
   @@index([userId, finishedAt])
+}
+
+// Meilleur score SOLO d'un compte à La Rafale, pour une semaine : une ligne par
+// compte et par semaine, relevée quand il fait mieux. `week` = date du jeudi qui
+// ouvre la série (18 h, heure de Paris), 'AAAA-MM-JJ' (src/lib/rafale/week.ts).
+// En points, jamais en gorgées. Pseudos montrés aux seuls comptes connectés.
+// Gardée tant que le compte existe (cascade).
+model RafaleScore {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  week       String
+  points     Int
+  achievedAt DateTime @default(now())
+
+  @@unique([userId, week])
+  @@index([week, points])
 }
 
 // Derniers jeux joués en ligne : une ligne par couple (user, jeu), horodatée

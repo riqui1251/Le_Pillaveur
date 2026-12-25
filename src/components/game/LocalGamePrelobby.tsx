@@ -22,7 +22,7 @@ import { PlayerName } from '@/components/ui/PlayerName'
 
 interface LocalGamePrelobbyProps {
   gameId: string
-  players: Player[]
+  players?: Player[]
   minPlayers?: number
   onStart: () => void
   startLabel?: string
@@ -30,6 +30,8 @@ interface LocalGamePrelobbyProps {
   description?: string
   children?: ReactNode
   secondaryAction?: ReactNode
+  /** Jeu à un joueur (La Rafale) : ni section Joueurs, ni table à réunir, ni jauge « Fait boire ». */
+  alone?: boolean
 }
 
 /**
@@ -45,7 +47,7 @@ interface LocalGamePrelobbyProps {
  */
 export function LocalGamePrelobby({
   gameId,
-  players,
+  players = [],
   minPlayers,
   onStart,
   startLabel,
@@ -53,6 +55,7 @@ export function LocalGamePrelobby({
   description,
   children,
   secondaryAction,
+  alone = false,
 }: LocalGamePrelobbyProps) {
   const tCommon = useTranslations('common')
   const tPlayers = useTranslations('players')
@@ -75,7 +78,7 @@ export function LocalGamePrelobby({
       .then(() => router.push(playersHref))
   }
 
-  const needMore = players.length < min
+  const needMore = !alone && players.length < min
   const empty = players.length === 0
   const tall = !needMore && Boolean(secondaryAction)
 
@@ -121,45 +124,47 @@ export function LocalGamePrelobby({
           {game && (
             <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
               <DifficultyBadge level={difficultyOf(game.id)} tone="felt" />
-              <DrinkLevelBadge level={drinkLevelOf(game.id)} tone="felt" />
+              {!alone && <DrinkLevelBadge level={drinkLevelOf(game.id)} tone="felt" />}
             </p>
           )}
         </div>
       </header>
 
       <div className="mt-5 space-y-4">
-        <PrelobbySection
-          label={empty ? tCommon('players') : `${tCommon('players')} — ${players.length}`}
-          action={playersLink}
-        >
-          {empty ? (
-            // Places vides en pointillé : la table attend ses joueurs.
-            <div aria-hidden className="mb-2 flex flex-wrap gap-2">
-              {Array.from({ length: Math.min(min, 3) }, (_, i) => (
-                <span key={i} className="h-9 w-24 rounded-full border border-dashed border-gold/40" />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {players.map((p) => (
-                <span
-                  key={p.id}
-                  className="flex items-center gap-1.5 rounded-full border border-gold/[0.15] bg-black/25 px-3 py-1.5 text-sm font-medium text-cream"
-                >
-                  <PlayerIcon player={p} size="sm" className="h-6 w-6 text-sm" />
-                  <PlayerName player={p} />
-                </span>
-              ))}
-            </div>
-          )}
-          {/* Le seul endroit qui dit ce qui manque (il était répété dans un
-              encadré or juste au-dessus du bouton). */}
-          {needMore && (
-            <p className={cn('text-sm text-cream/80', !empty && 'mt-3')}>
-              {tPlayers('selectionStatus.needMore', { min, current: players.length })}
-            </p>
-          )}
-        </PrelobbySection>
+        {!alone && (
+          <PrelobbySection
+            label={empty ? tCommon('players') : `${tCommon('players')} — ${players.length}`}
+            action={playersLink}
+          >
+            {empty ? (
+              // Places vides en pointillé : la table attend ses joueurs.
+              <div aria-hidden className="mb-2 flex flex-wrap gap-2">
+                {Array.from({ length: Math.min(min, 3) }, (_, i) => (
+                  <span key={i} className="h-9 w-24 rounded-full border border-dashed border-gold/40" />
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {players.map((p) => (
+                  <span
+                    key={p.id}
+                    className="flex items-center gap-1.5 rounded-full border border-gold/[0.15] bg-black/25 px-3 py-1.5 text-sm font-medium text-cream"
+                  >
+                    <PlayerIcon player={p} size="sm" className="h-6 w-6 text-sm" />
+                    <PlayerName player={p} />
+                  </span>
+                ))}
+              </div>
+            )}
+            {/* Le seul endroit qui dit ce qui manque (il était répété dans un
+                encadré or juste au-dessus du bouton). */}
+            {needMore && (
+              <p className={cn('text-sm text-cream/80', !empty && 'mt-3')}>
+                {tPlayers('selectionStatus.needMore', { min, current: players.length })}
+              </p>
+            )}
+          </PrelobbySection>
+        )}
 
         {children}
       </div>
