@@ -39,14 +39,14 @@ export function FridayReminderSetting() {
   const known = state === 'on' || state === 'off' || state === 'pending'
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+    <div className="rounded-2xl border-[2.5px] border-line bg-sheet px-4 py-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p id={labelId} className="flex min-w-0 items-center gap-2 text-sm font-semibold text-white/80">
-            <BellRing aria-hidden className="h-4 w-4 shrink-0 text-amber-300" />
+          <p id={labelId} className="flex min-w-0 items-center gap-2 text-[17px] font-bold leading-tight text-ink">
+            <BellRing aria-hidden className="h-5 w-5 shrink-0" strokeWidth={2.3} />
             <span className="min-w-0 break-words">{t('title')}</span>
           </p>
-          <p aria-live="polite" className="mt-0.5 text-xs text-white/50">
+          <p aria-live="polite" className="mt-1 text-[15px] font-medium leading-snug">
             {state === 'loading'
               ? t('loading')
               : state === 'error'
@@ -68,24 +68,24 @@ export function FridayReminderSetting() {
           aria-busy={pending || undefined}
           onClick={() => void setReminder(!on)}
           className={cn(
-            "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors before:absolute before:-inset-2.5 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
-            on ? 'border-gold/60 bg-gold/80' : 'border-white/20 bg-white/10'
+            "relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border-[2.5px] border-line transition-colors before:absolute before:-inset-2 before:content-[''] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
+            on ? 'bg-gold' : 'bg-paper'
           )}
         >
           <span
             aria-hidden
             className={cn(
-              'inline-block h-4 w-4 rounded-full bg-cream shadow transition-transform motion-reduce:transition-none',
-              on ? 'translate-x-6' : 'translate-x-1'
+              'inline-block h-5 w-5 rounded-full bg-coal transition-transform motion-reduce:transition-none',
+              on ? 'translate-x-[26px]' : 'translate-x-1'
             )}
           />
         </button>
       </div>
-      <p id={hintId} className="mt-2 text-[11px] leading-snug text-white/40">
+      <p id={hintId} className="mt-2 text-sm font-medium leading-snug text-ink/80">
         {t('hint')}
       </p>
       {failed && (
-        <p role="alert" className="mt-1.5 text-xs text-rose-200">
+        <p role="alert" className="mt-1.5 text-[15px] font-bold text-red-300">
           {t('saveError')}
         </p>
       )}

@@ -1,14 +1,18 @@
 "use client"
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, Crown, Hourglass } from 'lucide-react'
 import type { TvRoomDto } from '@/lib/online-room'
 import { cn } from '@/lib/utils'
 import { crestTierForRole } from '@/lib/roles'
+import { gamePoster, posterBackground } from '@/lib/moods'
+import { letteringWidth } from '@/lib/moods/lettering'
+import { Mascot } from '@/components/hub/moods/Mascot'
 import { OnlinePlayerIcon, RankCrest } from '@/components/online/OnlinePlayerTag'
 import { JoinQR } from './JoinQR'
 import { tvRem } from './tv-shared'
+import { TvCode, tvPlate } from './TvStage'
 
 type Density = 'roomy' | 'medium' | 'dense' | 'packed'
 
@@ -27,22 +31,23 @@ function densityFor(count: number): Density {
 const COLUMNS: Record<Density, number> = { roomy: 1, medium: 2, dense: 2, packed: 3 }
 const ROWS: Record<Density, number> = { roomy: 5, medium: 5, dense: 8, packed: 8 }
 const AVATAR_CLASS: Record<Density, string> = {
-  roomy: 'h-16 w-16',
-  medium: 'h-14 w-14',
-  dense: 'h-11 w-11',
-  packed: 'h-10 w-10',
+  roomy: 'h-[3.25rem] w-[3.25rem]',
+  medium: 'h-12 w-12',
+  dense: 'h-9 w-9',
+  packed: 'h-9 w-9',
 }
 const NAME_CLASS: Record<Density, string> = {
-  roomy: 'text-4xl',
-  medium: 'text-2xl',
-  dense: 'text-xl',
-  packed: 'text-xl',
+  // L'interligne suit toujours la taille : écrit avant, `cn()` l'efface.
+  roomy: 'text-[2.625rem]',
+  medium: 'text-[2.25rem]',
+  dense: 'text-[1.75rem]',
+  packed: 'text-[1.375rem]',
 }
 const ROW_CLASS: Record<Density, string> = {
-  roomy: 'gap-4 px-5 py-3',
-  medium: 'gap-3 px-4 py-2.5',
-  dense: 'gap-3 px-3 py-1.5',
-  packed: 'gap-2 px-3 py-1.5',
+  roomy: 'gap-4 px-5 py-2',
+  medium: 'gap-3 px-4 py-2',
+  dense: 'gap-3 px-3 py-1',
+  packed: 'gap-2 px-2.5 py-1',
 }
 
 /**
@@ -75,14 +80,16 @@ function TvRankCrest({ role, scale }: { role: string; scale: number }) {
   )
 }
 
-/** Contenu TV en salle d'attente : code géant + QR pour rejoindre + sièges (prêt / hôte), comme la table du téléphone. */
+/** Salle d'attente : l'affiche du jeu en grand, le code + QR sur son ticket, et les sièges (prêt / hôte), comme la table du téléphone. */
 export function TvLobby({ room, joinUrl }: { room: TvRoomDto; joinUrl: string }) {
   const t = useTranslations('tv')
   const tLobby = useTranslations('onlineLobby')
+  const tWho = useTranslations('hub.table.who')
   const remScale = useRemScale()
 
   const members = room.members
   const density = densityFor(members.length)
+  const large = density === 'roomy' || density === 'medium'
   const capacity = COLUMNS[density] * ROWS[density]
   // Au-delà de la grille (salle sans plafond, Petit Buveur), le dernier siège
   // devient un « +N » plutôt que de pousser la liste hors de l'écran.
@@ -91,34 +98,51 @@ export function TvLobby({ room, joinUrl }: { room: TvRoomDto; joinUrl: string })
   const readyCount = members.filter((m) => m.isReady || m.isHost).length
   const rows = Math.min(ROWS[density], Math.ceil((shown.length + (overflow > 0 ? 1 : 0)) / COLUMNS[density]))
 
+  const gameId = room.gameId ?? ''
+  const poster = gamePoster(gameId)
+  const title = members.length === 1 ? tLobby('table.alone') : tWho('titleMany', { count: members.length })
+
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center gap-12 px-10 py-5">
-      <div className="flex w-[27rem] shrink-0 flex-col items-center gap-5">
-        <div className="flex flex-col items-center gap-4 rounded-3xl border border-[#D8CCAE] bg-cream px-8 py-6 shadow-[0_14px_30px_-14px_rgba(0,0,0,0.7)]">
-          <p className="text-lg font-bold uppercase tracking-[0.3em] text-[#55503F]">{t('scanToJoin')}</p>
-          <JoinQR url={joinUrl} size={224} className="shadow-none" />
-          <p className="font-mono text-6xl font-black tracking-[0.3em] text-[#24201A]">{room.code}</p>
+    // La marge remonte l'affiche derrière la frange du store.
+    <div
+      className="relative -mt-[1.75rem] flex min-h-0 flex-1 items-center gap-12 overflow-hidden px-12 pb-5 pt-[3rem]"
+      style={{ background: posterBackground(poster), color: poster.ink, '--poster-x': '88%', '--poster-y': '22%' } as CSSProperties}
+    >
+      <div className="flex w-[25rem] shrink-0 flex-col items-center gap-6 text-center">
+        <div className={cn('flex w-full flex-col items-center gap-3 rounded-[1.75rem] px-6 pb-6 pt-5', tvPlate)}>
+          <p className="text-2xl font-bold">{t('scanToJoin')}</p>
+          <JoinQR url={joinUrl} size={232} className="p-0" />
+          <TvCode code={room.code} className="text-[6rem] leading-[0.85]" />
         </div>
-        <div className="text-center">
-          <p className="text-3xl font-black text-cream">{t('waiting')}</p>
-          <p className="mt-1 text-xl text-white/80">{t('waitingHint')}</p>
+        <div>
+          <p className="font-poster text-[2.75rem] leading-none">{t('waiting')}</p>
+          <p className="mt-2 text-xl font-semibold">{t('waitingHint')}</p>
         </div>
       </div>
 
-      <div className={cn('flex min-w-0 flex-col', density === 'roomy' ? 'w-[40rem]' : 'flex-1')}>
-        <div className="mb-4 flex items-baseline justify-between gap-4">
-          <p className="text-xl font-bold uppercase tracking-[0.25em] text-gold/90">
-            {t('players')} · {members.length}
-          </p>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className={cn('flex items-center gap-6', large ? 'mb-5' : 'mb-3')}>
+          <h2
+            className="min-w-0 flex-1 whitespace-nowrap font-poster uppercase leading-[0.8] tracking-[-0.02em]"
+            style={{ fontSize: `${Math.min(large ? 7.5 : 5.5, 23 / letteringWidth(title, -0.02))}rem` }}
+          >
+            {title}
+          </h2>
           {members.length > 0 && (
             <p
               className={cn(
-                'rounded-full px-4 py-1 text-xl font-bold tabular-nums',
-                readyCount === members.length ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-white/80'
+                'shrink-0 rounded-full border-[0.1875rem] border-coal px-5 py-1 text-2xl font-bold tabular-nums',
+                readyCount === members.length ? 'bg-emerald-700 text-cream' : 'bg-carton text-coal'
               )}
             >
               {tLobby('readyCount', { ready: readyCount, total: members.length })}
             </p>
+          )}
+          {gameId && (
+            <Mascot
+              id={gameId}
+              className={large ? '-mb-4 -mt-3 h-[10.5rem] w-[10.5rem]' : '-my-3 h-[7.5rem] w-[7.5rem]'}
+            />
           )}
         </div>
         <ul
@@ -130,26 +154,19 @@ export function TvLobby({ room, joinUrl }: { room: TvRoomDto; joinUrl: string })
           }}
         >
           {shown.map((m) => (
-            <li
-              key={m.userId}
-              className={cn(
-                'flex min-w-0 items-center rounded-2xl border',
-                ROW_CLASS[density],
-                m.isReady ? 'border-emerald-400/30 bg-emerald-500/10' : 'border-white/10 bg-white/5'
-              )}
-            >
+            <li key={m.userId} className={cn('flex min-w-0 items-center rounded-2xl', tvPlate, ROW_CLASS[density])}>
               {/* Couronne sur le coin de l'icône, comme la table du téléphone : le nom garde sa largeur. */}
               <span className="relative shrink-0">
                 <OnlinePlayerIcon
                   icon={m.preferences?.icon}
-                  className={cn('border border-[#D8CCAE] bg-cream text-[#24201A]', AVATAR_CLASS[density])}
+                  className={cn('border-[0.1875rem] border-coal bg-paper', AVATAR_CLASS[density])}
                 />
                 {m.isHost && (
                   <Crown
                     role="img"
                     aria-label={t('host')}
                     className={cn(
-                      'absolute -left-2 -top-3 -rotate-12 fill-gold text-gold drop-shadow',
+                      'absolute -left-2 -top-3 -rotate-12 fill-gold text-coal',
                       density === 'roomy' ? 'h-8 w-8' : 'h-6 w-6'
                     )}
                   />
@@ -159,27 +176,27 @@ export function TvLobby({ room, joinUrl }: { room: TvRoomDto; joinUrl: string })
               {density !== 'packed' && m.role && crestTierForRole(m.role) && (
                 <TvRankCrest role={m.role} scale={remScale} />
               )}
-              <span className={cn('min-w-0 flex-1 truncate font-bold text-white', NAME_CLASS[density])}>
+              <span className={cn(
+                  'min-w-0 flex-1 truncate py-[0.08em] font-poster',
+                  density === 'medium' && m.displayName.length > 12 ? 'text-[1.625rem]' : NAME_CLASS[density],
+                  'leading-none'
+                )}
+              >
                 {m.displayName}
               </span>
               {density === 'roomy' ? (
-                <span
-                  className={cn(
-                    'shrink-0 rounded-full px-4 py-1 text-xl font-bold',
-                    m.isReady ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-white/80'
-                  )}
-                >
+                <span className={cn('shrink-0 text-2xl font-bold', m.isReady ? 'text-emerald-600' : 'text-coal/70')}>
                   {m.isReady ? t('ready') : t('notReady')}
                 </span>
               ) : m.isReady ? (
-                <Check role="img" aria-label={t('ready')} className="h-7 w-7 shrink-0 text-emerald-300" />
+                <Check role="img" aria-label={t('ready')} className="h-7 w-7 shrink-0 text-emerald-600" strokeWidth={4} />
               ) : (
-                <Hourglass role="img" aria-label={t('notReady')} className="h-6 w-6 shrink-0 text-white/70" />
+                <Hourglass role="img" aria-label={t('notReady')} className="h-6 w-6 shrink-0 text-coal/70" strokeWidth={2.5} />
               )}
             </li>
           ))}
           {overflow > 0 && (
-            <li className={cn('flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 font-black text-white/80', ROW_CLASS[density], NAME_CLASS[density])}>
+            <li className={cn('flex items-center justify-center rounded-2xl font-poster', tvPlate, ROW_CLASS[density], NAME_CLASS[density])}>
               +{overflow}
             </li>
           )}

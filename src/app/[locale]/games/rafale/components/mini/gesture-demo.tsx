@@ -28,7 +28,7 @@ const GROUNDS: Readonly<Record<MiniDemo, string>> = {
   circle: `<path class="rfm-demo-lap" pathLength="100" d="M66 56C101 56 101 12 66 12S31 56 66 56" fill="none" stroke="${MINE}" stroke-width="7" stroke-linecap="round"/><circle cx="66" cy="34" r="7.5" fill="#e79a2c" stroke="${INK}" stroke-width="2.6"/>`,
   sweep: `<path d="M22 56H110M30 47L20 56L30 65M102 47L112 56L102 65" fill="none" stroke="${MINE}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`,
   pull: `<path class="rfm-demo-band" d="M36 24L66 54L96 24" fill="none" stroke="${RED}" stroke-width="6.5" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>${each([36, 96], (x) => `<circle cx="${x}" cy="24" r="6" fill="${GOLD}" stroke="${INK}" stroke-width="2.6"/>`)}`,
-  choose: each([28, 66, 104], (x, i) => `<circle cx="${x}" cy="46" r="13" fill="${i === 1 ? MINE : '#d8ccae'}" stroke="${INK}" stroke-width="2.8"/>`),
+  choose: each([28, 66, 104], (x, i) => `<circle cx="${x}" cy="46" r="13" fill="${i === 1 ? MINE : '#1a100b'}" stroke="${INK}" stroke-width="2.8"/>`),
   sides: each([34, 98], (x, i) => at(x, 55, plaque(52, [-11, 11], arrow(i ? -1 : 1)))),
 }
 

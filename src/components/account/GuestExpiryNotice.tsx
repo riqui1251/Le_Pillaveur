@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Calendar } from 'lucide-react'
+import { Notice } from '@/components/ui/Notice'
 import { GUEST_INACTIVITY_DAYS, ORPHAN_GUEST_INACTIVITY_DAYS } from './guest-retention'
 
 /**
@@ -32,13 +33,10 @@ export function GuestExpiryNotice() {
   }, [locale])
 
   return (
-    <div className="flex gap-3 rounded-2xl border border-gold/20 bg-felt-deep/50 px-4 py-3 text-sm text-white/70">
-      <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-      <div className="min-w-0 flex-1">
-        <p>{t('guestExpiry.rule', { days: GUEST_INACTIVITY_DAYS })}</p>
-        <p className="mt-1">{t('guestExpiry.loss', { days: ORPHAN_GUEST_INACTIVITY_DAYS })}</p>
-        {deadline && <p className="mt-1 text-white/50">{t('guestExpiry.deadline', { date: deadline })}</p>}
-      </div>
-    </div>
+    <Notice tone="plain" icon={Calendar} className="font-medium">
+      <p>{t('guestExpiry.rule', { days: GUEST_INACTIVITY_DAYS })}</p>
+      <p className="mt-1.5">{t('guestExpiry.loss', { days: ORPHAN_GUEST_INACTIVITY_DAYS })}</p>
+      {deadline && <p className="mt-1.5 font-bold">{t('guestExpiry.deadline', { date: deadline })}</p>}
+    </Notice>
   )
 }

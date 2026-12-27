@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Swords, Trophy } from 'lucide-react'
 import { usePlayers } from '@/hooks/usePlayers'
 import { useSelectedPlayers } from '@/hooks/useSelectedPlayers'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
@@ -73,9 +72,6 @@ export default function DegainePage() {
               key={value}
               active={settings.format === value}
               onClick={() => setSettings(s => ({ ...s, format: value }))}
-              icon={value === 'tournament'
-                ? <Trophy className="h-5 w-5 text-gold" />
-                : <Swords className="h-5 w-5 text-gold" />}
               title={t(`page.formats.${value}.label`)}
               description={t(`page.formats.${value}.desc`)}
             />
@@ -112,7 +108,7 @@ export default function DegainePage() {
       </PrelobbySection>
 
       <PrelobbyDisclosure label={t('page.rulesTitle')} open={showRules} onToggle={() => setShowRules(v => !v)}>
-        <div className="space-y-1.5 text-sm text-cream/70">
+        <div className="space-y-1.5 text-[15px] text-ink/80">
           {RULE_KEYS.map(key => (
             <p key={key}>{ruleText(key)}</p>
           ))}

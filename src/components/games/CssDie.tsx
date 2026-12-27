@@ -57,11 +57,9 @@ export function CssDie({
       role="img"
       aria-label={`${face}`}
       className={cn(
-        'inline-grid select-none grid-cols-3 grid-rows-3 place-items-center rounded-lg border shadow-inner',
+        'inline-grid select-none grid-cols-3 grid-rows-3 place-items-center rounded-lg border-2 border-coal',
         rem === undefined && BOX[size],
-        face === 1
-          ? 'border-amber-400/60 bg-amber-500/20 text-amber-300'
-          : 'border-white/25 bg-white/95 text-gray-900'
+        face === 1 ? 'bg-gold text-coal' : 'bg-carton text-coal'
       )}
       style={boxStyle}
     >

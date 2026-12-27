@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils'
 
 const INK = '#1d1914'
-const CREAM = '#F3EAD3'
+const CREAM = '#fdeccb'
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 const darken = (hex: string, t: number) =>

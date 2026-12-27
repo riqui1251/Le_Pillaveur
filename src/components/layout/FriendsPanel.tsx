@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Loader2, ShieldOff, UserPlus, Users, X } from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
+import { BarPanel, panelTitle } from '@/components/layout/BarPanel'
+import { Button } from '@/components/ui/button'
 import { FriendsManager, type FriendsManagerState } from '@/components/friends/FriendsManager'
 import { useAuth } from '@/components/providers/AuthProvider'
 import type { Friend } from '@/hooks/useFriends'
@@ -32,54 +33,20 @@ type BlockedUser = {
 /** Panneau amis (ajout, demandes, liste + statut en ligne) ouvert depuis le bouton du header, à côté du menu. */
 export function FriendsPanel({ open, onClose, friendsState }: FriendsPanelProps) {
   const tFriends = useTranslations('account.friends')
-  const tNav = useTranslations('nav')
 
   return (
-    <AnimatePresence>
-      {open && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm"
-            aria-hidden
-          />
-          <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.97 }}
-            transition={{ type: 'spring', damping: 26, stiffness: 340 }}
-            role="dialog"
-            aria-modal="true"
-            aria-label={tFriends('title')}
-            className="fixed left-3 right-3 top-16 z-[61] mx-auto max-w-sm overflow-hidden rounded-2xl border border-white/10 bg-[#0c0b12]/98 shadow-2xl backdrop-blur-xl sm:left-16 sm:right-auto sm:top-[4.25rem]"
-          >
-            <div className="flex items-center justify-between border-b border-white/10 bg-gradient-to-br from-amber-600/15 to-transparent px-4 py-3">
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-amber-300" />
-                <h2 className="text-sm font-bold text-white">{tFriends('title')}</h2>
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label={tNav('closeMenu')}
-                className="touch-target flex h-7 w-7 items-center justify-center rounded-lg text-white/50 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="max-h-[70vh] space-y-3 overflow-y-auto p-3">
-              <InviteToTable friends={friendsState.friends} />
-              <FriendsManager compact state={friendsState} />
-              <BlockedList open={open} />
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+    <BarPanel
+      open={open}
+      onClose={onClose}
+      label={tFriends('title')}
+      header={<h2 className={panelTitle}>{tFriends('title')}</h2>}
+    >
+      <div className="max-h-[70vh] space-y-4 overflow-y-auto p-4">
+        <InviteToTable friends={friendsState.friends} />
+        <FriendsManager compact state={friendsState} />
+        <BlockedList open={open} />
+      </div>
+    </BarPanel>
   )
 }
 
@@ -116,46 +83,36 @@ function InviteToTable({ friends }: { friends: Friend[] }) {
   }
 
   return (
-    <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/[0.07] p-3">
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-emerald-300/80">
-        {tFriends('inviteSection')}
-      </p>
-      <ul className="space-y-1.5">
+    <section className="rounded-2xl border-[2.5px] border-line bg-gold p-3 text-coal">
+      <h3 className="font-poster text-[26px] leading-none">{tFriends('inviteSection')}</h3>
+      <ul className="mt-1">
         {[...invitable]
           .sort((a, b) => Number(b.isOnline) - Number(a.isOnline))
           .map((f) => {
             const invited = invitedIds.has(f.userId)
             return (
-              <li key={f.friendshipId} className="flex items-center gap-2">
+              <li key={f.friendshipId} className="flex items-center gap-2.5 border-t-2 border-dashed border-line/40 py-2 first:border-t-0">
                 <span
-                  className={cn('h-2 w-2 shrink-0 rounded-full', f.isOnline ? 'bg-emerald-400' : 'bg-white/20')}
+                  aria-hidden
+                  className={cn('h-3 w-3 shrink-0 rounded-full border-2 border-line', f.isOnline ? 'bg-emerald-600' : 'bg-transparent')}
                 />
-                <span className="min-w-0 flex-1 truncate text-sm text-white/85">{f.displayName}</span>
-                <button
-                  type="button"
-                  onClick={() => void invite(f.userId)}
-                  disabled={invited || pendingId === f.userId}
-                  className={cn(
-                    'flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors',
-                    invited
-                      ? 'bg-emerald-500/[0.15] text-emerald-300'
-                      : 'bg-emerald-500/25 text-emerald-50 hover:bg-emerald-500/40 disabled:opacity-50'
-                  )}
-                >
-                  {pendingId === f.userId ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : invited ? (
-                    <Check className="h-3.5 w-3.5" />
-                  ) : (
-                    <UserPlus className="h-3.5 w-3.5" />
-                  )}
-                  {invited ? tFriends('invited') : tFriends('inviteToTable')}
-                </button>
+                <span className="min-w-0 flex-1 truncate text-[17px] font-bold">{f.displayName}</span>
+                {invited ? (
+                  <span className="flex min-h-[44px] shrink-0 items-center gap-1 text-[15px] font-bold">
+                    <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
+                    {tFriends('invited')}
+                  </span>
+                ) : (
+                  <Button variant="quiet" size="game" onClick={() => void invite(f.userId)} disabled={pendingId === f.userId}>
+                    {pendingId === f.userId && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
+                    {tFriends('inviteToTable')}
+                  </Button>
+                )}
               </li>
             )
           })}
       </ul>
-    </div>
+    </section>
   )
 }
 
@@ -189,27 +146,19 @@ function BlockedList({ open }: { open: boolean }) {
   }
 
   return (
-    <div className="border-t border-white/10 pt-3">
-      <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-white/40">
-        <ShieldOff className="h-3.5 w-3.5" />
-        {tFriends('blockedTitle')}
-      </p>
-      <ul className="space-y-1.5">
+    <section className="border-t-2 border-dashed border-line/40 pt-4">
+      <h3 className="font-poster text-[26px] leading-none">{tFriends('blockedTitle')}</h3>
+      <ul>
         {blocked.map((b) => (
-          <li key={b.userId} className="flex items-center gap-2 px-1">
-            <span className="min-w-0 flex-1 truncate text-sm text-white/55">{b.displayName}</span>
-            <button
-              type="button"
-              onClick={() => void unblock(b.userId)}
-              disabled={pendingId === b.userId}
-              className="flex shrink-0 items-center gap-1 rounded-lg bg-white/[0.06] px-2.5 py-1.5 text-xs font-medium text-white/70 transition-colors hover:bg-white/10 disabled:opacity-50"
-            >
-              {pendingId === b.userId && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+          <li key={b.userId} className="flex items-center gap-2.5 border-t-2 border-dashed border-line/40 py-2 first:border-t-0">
+            <span className="min-w-0 flex-1 truncate text-[17px] font-medium">{b.displayName}</span>
+            <Button variant="outline" className="touch-target" onClick={() => void unblock(b.userId)} disabled={pendingId === b.userId}>
+              {pendingId === b.userId && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden />}
               {tFriends('unblock')}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   )
 }

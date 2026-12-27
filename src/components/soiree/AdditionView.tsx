@@ -4,15 +4,16 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { BarChart3, Copy, Image as ImageIcon, Share2 } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
+import { PlayerPawn } from '@/components/pawns/PlayerPawn'
 import { Button } from '@/components/ui/button'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
 import { useLocalizedGames } from '@/lib/games-i18n'
 import { cn } from '@/lib/utils'
 import { soireeSummary, type SoireeAward, type SoireeMoment } from '@/lib/soiree/summary'
 import { readHistory } from '@/lib/soiree/storage'
 import type { Soiree } from '@/lib/soiree/state'
 import { playGameSound } from '@/lib/sound/game-sounds'
-import { GameBadge, SoireeCta, StepHeader, gameGradient, useSoireePlayer, useSoireeUnits } from './soiree-ui'
+import { gamePoster } from '@/lib/moods'
+import { GameBadge, SoireeCta, SoireeHeading, StepHeader, useSoireePlayers, useSoireeUnits } from './soiree-ui'
 import { ADDITION_FORMATS, drawAdditionImage, type AdditionFormat } from './share-image'
 import { celebrate } from './confetti'
 import { SoireeVote } from './SoireeVote'
@@ -26,6 +27,9 @@ const AWARD_CARD: Record<SoireeAward['kind'], { rank: string; suit: string; red:
   'gros-coup': { rank: 'J', suit: '♦', red: true },
   arrose: { rank: '10', suit: '♥', red: true },
 }
+
+const PANEL = 'rounded-[18px] border-[2.5px] border-line bg-sheet p-4'
+const RULE = 'my-3 border-t-2 border-dashed border-coal/50'
 
 /** La fin de la soirée : le ticket, le palmarès, de quoi le partager et la revanche. */
 export function AdditionView({
@@ -44,7 +48,7 @@ export function AdditionView({
   const t = useTranslations('soiree.addition')
   const locale = useLocale()
   const units = useSoireeUnits()
-  const playerOf = useSoireePlayer(soiree)
+  const playerOf = useSoireePlayers(soiree)
   const games = useLocalizedGames()
   const title = (id: string) => games.find((g) => g.id === id)?.title ?? id
   const name = (id: string | null | undefined) => (id ? soiree.playerNames[id] ?? '?' : '')
@@ -82,7 +86,7 @@ export function AdditionView({
         return t('moments.sober', { name: name(m.playerId) })
     }
   }
-  const payerLine = summary.payerId ? t('receipt.payer', { name: name(summary.payerId).toLocaleUpperCase(locale) }) : t('receipt.tie')
+  const payerLine = summary.payerId ? t('receipt.payer', { name: name(summary.payerId) }) : t('receipt.tie')
 
   const recap = () =>
     [
@@ -126,8 +130,8 @@ export function AdditionView({
         date: date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }),
         rows: summary.standings.slice(0, 8).map((s) => ({ name: name(s.playerId), value: t(`receipt.short.${metric}`, { count: s[metric] }) })),
         payer: payerLine,
-        awards: summary.awards.slice(0, 3).map((a) => `${awardText(a).title} : ${awardText(a).who}`),
-        moment: summary.moments[0] ? momentText(summary.moments[0]) : null,
+        awards: summary.awards.slice(0, 3).map((a) => t('share.award', { title: awardText(a).title, who: awardText(a).who })),
+        moment: summary.moments[0] ? t('quote', { text: momentText(summary.moments[0]) }) : null,
         footer: t('recap.footer'),
         soft: soiree.soft,
         format,
@@ -161,60 +165,65 @@ export function AdditionView({
     <>
       <StepHeader eyebrow={t('eyebrow')} title={t('title')} />
 
-      <div className="drop-shadow-[0_14px_26px_rgba(0,0,0,0.5)]">
-        <div className="soiree-receipt soiree-print bg-[#F7F0DE] px-5 pb-7 pt-5 font-mono text-[15px] leading-relaxed text-[#2A251C]">
-          <p className="text-center text-xl font-bold tracking-[0.08em]">{t('receipt.brand')}</p>
-          <p className="text-center text-sm">{t('receipt.counter')}</p>
-          <hr className="my-2.5 border-t-2 border-dashed border-[#2A251C]/40" />
+      <div className="soiree-receipt-edge">
+        <div className="soiree-receipt soiree-print bg-carton px-5 pb-8 pt-6 text-[17px] font-medium leading-relaxed text-coal">
+          <p className="text-center font-poster text-[34px] leading-none">{t('receipt.brand')}</p>
+          <p className="mt-1 text-center text-[15px]">{t('receipt.counter')}</p>
+          <hr className={RULE} />
           <p className="text-center">{t('receipt.night', { bande: soiree.bandeName || t('receipt.table'), number: nightNumber })}</p>
-          <p className="text-center">{date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })} · {date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</p>
-          <hr className="my-2.5 border-t-2 border-dashed border-[#2A251C]/40" />
+          <p className="text-center text-[15px]">
+            {t('receipt.date', {
+              date: date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }),
+              time: date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
+            })}
+          </p>
+          <hr className={RULE} />
           {summary.standings.map((s) => (
-            <p key={s.playerId} className="flex gap-1.5">
+            <p key={s.playerId} className="flex items-baseline gap-2">
               <span className="min-w-0 truncate">{name(s.playerId)}</span>
-              <span aria-hidden className="flex-1 -translate-y-1.5 border-b-2 border-dotted border-[#2A251C]/40" />
+              <span aria-hidden className="dots-leader" />
               <span className="tabular-nums">{t(`receipt.short.${metric}`, { count: s[metric] })}</span>
             </p>
           ))}
-          <hr className="my-2.5 border-t-2 border-dashed border-[#2A251C]/40" />
-          <p className="flex gap-1.5 font-bold">
+          <hr className={RULE} />
+          <p className="flex items-baseline gap-2 font-poster text-[30px] leading-[1.15]">
             <span>{t('receipt.total')}</span>
-            <span aria-hidden className="flex-1 -translate-y-1.5 border-b-2 border-dotted border-[#2A251C]/40" />
-            <span className="tabular-nums">{units(metric, metric === 'drinks' ? summary.totalDrinks : summary.totalWins)}</span>
+            <span aria-hidden className="dots-leader" />
+            <span>{units(metric, metric === 'drinks' ? summary.totalDrinks : summary.totalWins)}</span>
           </p>
-          <p className="flex gap-1.5">
+          <p className="flex items-baseline gap-2">
             <span>{t('receipt.rounds')}</span>
-            <span aria-hidden className="flex-1 -translate-y-1.5 border-b-2 border-dotted border-[#2A251C]/40" />
+            <span aria-hidden className="dots-leader" />
             <span className="tabular-nums">{summary.roundsPlayed}/{soiree.rounds.length}</span>
           </p>
-          <p className="soiree-stamp mt-3 border-[3px] border-suit-red px-2 py-2 text-center font-bold text-suit-red">{payerLine}</p>
-          <p className="mt-3 text-center text-sm">{t('receipt.thanks')}</p>
+          <p className="soiree-stamp mt-5 rounded-lg border-[3px] border-current px-3 py-2.5 text-center font-poster text-[26px] leading-none text-suit-red">{payerLine}</p>
+          <p className="mt-4 text-center text-[15px]">{t('receipt.thanks')}</p>
         </div>
       </div>
 
-      <section className="rounded-2xl border border-gold/30 bg-felt-deep/60 p-4">
+      <section className={PANEL}>
         <SoireeVote target={{ scope: 'soiree', soireeId: soiree.id }} soft={soiree.soft} value={soiree.vote} onVoted={onVote} />
       </section>
 
       {summary.games.length > 0 && (
-        <section className="space-y-2" aria-label={t('gamesTitle')}>
-          <h2 className="font-display text-2xl font-bold">{t('gamesTitle')}</h2>
-          <ul className="space-y-1.5">
+        <section className="space-y-3" aria-label={t('gamesTitle')}>
+          <SoireeHeading>{t('gamesTitle')}</SoireeHeading>
+          <ul className="space-y-2.5">
             {summary.games.map((g, i) => (
-              <li key={g.index} className="soiree-deal relative flex items-center gap-3 overflow-hidden rounded-xl border border-gold/20 bg-felt-deep/50 px-3 py-2" style={{ animationDelay: `${i * 70}ms` }}>
-                <span aria-hidden className="absolute inset-y-0 left-0 opacity-25" style={{ background: gameGradient(g.gameId, 90), width: `${Math.round((g.drinks / Math.max(1, summary.totalDrinks)) * 100)}%` }} />
+              <li key={g.index} className="soiree-deal relative flex items-center gap-3 overflow-hidden rounded-2xl border-2 border-line bg-sheet p-2.5" style={{ animationDelay: `${i * 70}ms` }}>
+                <span aria-hidden className="absolute inset-y-0 left-0 opacity-20" style={{ background: gamePoster(g.gameId).color, width: `${Math.round((g.drinks / Math.max(1, summary.totalDrinks)) * 100)}%` }} />
                 <GameBadge gameId={g.gameId} size="sm" className="relative" />
                 <span className="relative min-w-0 flex-1">
-                  <span className="block font-semibold">{title(g.gameId)}</span>
+                  <span className="block font-poster text-[24px] leading-none">{title(g.gameId)}</span>
                   {metric === 'drinks' && g.topPlayerId && g.topDrinks > 0 && (
-                    <span className="block text-xs text-cream/60">
+                    <span className="mt-0.5 block text-sm font-semibold text-ink/75">
                       {g.topDrinks === g.drinks && g.drinks >= 2
                         ? t('gameTopAll', { name: name(g.topPlayerId) })
                         : t('gameTop', { name: name(g.topPlayerId), count: g.topDrinks })}
                     </span>
                   )}
                 </span>
-                <span className="relative font-display text-lg font-bold tabular-nums">{units(metric, metric === 'drinks' ? g.drinks : g.wins)}</span>
+                <span className="relative shrink-0 font-poster text-[22px] leading-none">{units(metric, metric === 'drinks' ? g.drinks : g.wins)}</span>
               </li>
             ))}
           </ul>
@@ -222,8 +231,8 @@ export function AdditionView({
       )}
 
       {summary.awards.length > 0 && (
-        <section className="space-y-2" aria-label={t('awardsTitle')}>
-          <h2 className="font-display text-2xl font-bold">{t('awardsTitle')}</h2>
+        <section className="space-y-3" aria-label={t('awardsTitle')}>
+          <SoireeHeading>{t('awardsTitle')}</SoireeHeading>
           <div className="grid grid-cols-2 gap-2.5">
             {summary.awards.map((a, i) => {
               const card = AWARD_CARD[a.kind]
@@ -231,19 +240,17 @@ export function AdditionView({
               return (
                 <div
                   key={a.kind}
-                  className="soiree-deal relative flex flex-col items-center gap-1.5 overflow-hidden rounded-xl border border-[#D8CCAE] bg-cream px-2.5 pb-3 pt-5 text-center text-[#24201A] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.6)]"
+                  className="soiree-deal relative flex flex-col items-center gap-1 rounded-[18px] last:odd:col-span-2 border-[2.5px] border-line bg-sheet px-3 pb-3.5 pt-4 text-center"
                   style={{ animationDelay: `${300 + i * 90}ms` }}
                 >
-                  <span aria-hidden className="absolute inset-x-0 top-0 h-1.5" style={{ background: a.gameId && !a.playerId ? gameGradient(a.gameId, 90) : card.red ? 'linear-gradient(90deg, #B3382E, #E0796C)' : 'linear-gradient(90deg, #B8862F, #E7C97D)' }} />
-                  <span aria-hidden className={cn('absolute left-1.5 top-1 font-display text-xs font-bold leading-none', card.red ? 'text-suit-red' : 'text-[#24201A]')}>
+                  <span aria-hidden className={cn('absolute left-2.5 top-2 text-center font-poster text-[23px] leading-[0.9]', card.red && 'text-suit-red')}>
                     {card.rank}
-                    <br />
-                    {card.suit}
+                    <span className="block font-sans text-lg leading-none">{card.suit}</span>
                   </span>
-                  {a.playerId && <PlayerIcon player={playerOf(a.playerId)} size="md" />}
-                  <span className="font-display text-base font-bold leading-tight">{x.title}</span>
-                  <span className="font-bold">{x.who}</span>
-                  <span className="text-xs leading-snug text-[#5E5444]">{x.why}</span>
+                  {a.playerId ? <PlayerPawn look={playerOf(a.playerId).look} height={84} /> : a.gameId && <GameBadge gameId={a.gameId} className="my-3.5" />}
+                  <span className="mt-1 text-sm font-bold text-pop">{x.title}</span>
+                  <span className="max-w-full truncate font-poster text-[27px] leading-none">{x.who}</span>
+                  <span className="text-pretty text-sm font-medium leading-snug">{x.why}</span>
                 </div>
               )
             })}
@@ -252,19 +259,19 @@ export function AdditionView({
       )}
 
       {summary.moments.length > 0 && (
-        <section className="space-y-2" aria-label={t('momentsTitle')}>
-          <h2 className="font-display text-2xl font-bold">{t('momentsTitle')}</h2>
+        <section className="space-y-3" aria-label={t('momentsTitle')}>
+          <SoireeHeading>{t('momentsTitle')}</SoireeHeading>
           {summary.moments.map((m, i) => (
-            <blockquote key={i} className="rounded-2xl border border-gold/20 bg-black/20 px-4 py-3 font-display text-lg italic leading-snug">
-              « {momentText(m)} »
+            <blockquote key={i} className="text-balance rounded-[18px] border-[2.5px] border-line bg-gold px-4 py-3.5 font-poster text-[27px] leading-[1.02] text-coal">
+              {t('quote', { text: momentText(m) })}
             </blockquote>
           ))}
         </section>
       )}
 
-      <section className="space-y-3 rounded-2xl border border-gold/20 bg-felt-deep/50 p-4" aria-label={t('share.title')}>
-        <h2 className="font-display text-2xl font-bold">{t('share.title')}</h2>
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-gold/20 bg-felt-deep/50 p-1.5" role="group" aria-label={t('share.format')}>
+      <section className={cn(PANEL, 'space-y-3')} aria-label={t('share.title')}>
+        <SoireeHeading>{t('share.title')}</SoireeHeading>
+        <div className="grid grid-cols-2 gap-[2.5px] overflow-hidden rounded-2xl border-[2.5px] border-line bg-line" role="group" aria-label={t('share.format')}>
           {ADDITION_FORMATS.map((option) => {
             const active = format === option
             return (
@@ -274,12 +281,12 @@ export function AdditionView({
                 aria-pressed={active}
                 onClick={() => pickFormat(option)}
                 className={cn(
-                  'rounded-xl px-2 py-2.5 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold',
-                  active ? 'bg-cream text-[#24201A]' : 'text-cream hover:bg-gold/10'
+                  'px-2 py-2.5 text-center transition-colors focus-visible:relative focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-focus',
+                  active ? 'bg-gold text-coal' : 'bg-sheet text-ink hover:bg-[#ffeec2]'
                 )}
               >
-                <span className="block text-sm font-bold">{t(`share.formats.${option}.label`)}</span>
-                <span className={cn('block text-xs', active ? 'text-[#5E5444]' : 'text-cream/60')}>{t(`share.formats.${option}.hint`)}</span>
+                <span className="block font-poster text-[23px] leading-none">{t(`share.formats.${option}.label`)}</span>
+                <span className="mt-1 block text-sm font-semibold">{t(`share.formats.${option}.hint`)}</span>
               </button>
             )
           })}
@@ -289,62 +296,62 @@ export function AdditionView({
           <img
             src={image.url}
             alt={t('share.alt')}
-            className={cn('rounded-xl', format === 'story' ? 'mx-auto max-h-[70vh] w-auto' : 'w-full')}
+            className={cn('rounded-xl border-2 border-line', format === 'story' ? 'mx-auto max-h-[70vh] w-auto' : 'w-full')}
           />
         ) : (
           <Button variant="quiet" size="game" className="w-full" onClick={makeImage}>
-            <ImageIcon aria-hidden className="mr-1.5 h-4 w-4" />
+            <ImageIcon aria-hidden className="mr-2 h-5 w-5" />
             {t('share.make')}
           </Button>
         )}
         {image && (
           <Button variant="primary" size="game" className="w-full" onClick={shareImage}>
-            <Share2 aria-hidden className="mr-1.5 h-4 w-4" />
+            <Share2 aria-hidden className="mr-2 h-5 w-5" />
             {t('share.share')}
           </Button>
         )}
         <Button variant="quiet" size="game" className="w-full" onClick={copyRecap}>
-          <Copy aria-hidden className="mr-1.5 h-4 w-4" />
+          <Copy aria-hidden className="mr-2 h-5 w-5" />
           {t('share.copy')}
         </Button>
-        {status && <p role="status" className="text-center text-sm text-cream/70">{status}</p>}
+        {status && <p role="status" className="text-center text-[15px] font-semibold">{status}</p>}
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-gold/20 bg-felt-deep/50 p-4" aria-label={t('keep.title')}>
+      <section className={cn(PANEL, 'space-y-3')} aria-label={t('keep.title')}>
         {soiree.bandeId ? (
           <>
-            <h2 className="font-display text-2xl font-bold">{soiree.bandeName}</h2>
-            <p className="text-sm text-cream/70">{t('keep.known', { name: soiree.bandeName, count: nightNumber })}</p>
+            <SoireeHeading>{soiree.bandeName}</SoireeHeading>
+            <p className="text-[15px] font-medium">{t('keep.known', { name: soiree.bandeName, count: nightNumber })}</p>
           </>
         ) : (
           <>
-            <h2 className="font-display text-2xl font-bold">{t('keep.title')}</h2>
-            <p className="text-sm text-cream/70">{t('keep.lead')}</p>
-            <label className="block text-sm font-semibold text-cream/70" htmlFor="soiree-bande-name">{t('keep.label')}</label>
+            <SoireeHeading>{t('keep.title')}</SoireeHeading>
+            <p className="text-[15px] font-medium">{t('keep.lead')}</p>
+            <label className="block text-[15px] font-bold" htmlFor="soiree-bande-name">{t('keep.label')}</label>
             <input
               id="soiree-bande-name"
               value={bandeName}
               onChange={(e) => setBandeName(e.target.value)}
               maxLength={28}
               autoComplete="off"
-              className="w-full rounded-xl border border-gold/30 bg-black/20 px-3 py-2.5 font-semibold text-cream focus:border-gold focus:outline-none"
+              className="h-14 w-full rounded-2xl border-[2.5px] border-line bg-sheet px-4 text-lg font-semibold text-ink focus:outline focus:outline-[3px] focus:outline-offset-2 focus:outline-focus"
             />
             <Button variant="primary" size="game" className="w-full" onClick={() => onKeepBande(bandeName.trim() || t('keep.default', { name: name(soiree.playerIds[0]) }))}>
               {t('keep.save')}
             </Button>
           </>
         )}
-        <Link href="/soiree/stats" className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-200 underline underline-offset-4 hover:text-amber-100">
-          <BarChart3 aria-hidden className="h-4 w-4" />
+        <Link href="/soiree/stats" className="inline-flex items-center gap-2 py-1 text-[15px] font-bold underline underline-offset-4">
+          <BarChart3 aria-hidden className="h-5 w-5" />
           {t('stats')}
         </Link>
       </section>
 
       <SoireeCta>
-        <Button variant="primary" size="gameLg" className="w-full" onClick={onRevanche}>
+        <Button variant="primary" size="page" className="w-full" onClick={onRevanche}>
           {t('revanche')}
         </Button>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           <Button variant="quiet" size="game" onClick={onNew}>{t('new')}</Button>
           <Button variant="quiet" size="game" asChild>
             <Link href="/">{t('home')}</Link>

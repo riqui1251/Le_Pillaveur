@@ -6,7 +6,6 @@ import { soireeSlice } from '@/i18n/messages-slices'
 import { ClientMessages } from '@/components/i18n/ClientMessages'
 import { HomeLanding } from '@/components/home/HomeLanding'
 import { HomeSiteLinks } from '@/components/home/HomeSiteLinks'
-import { SoireeShell } from '@/components/soiree/soiree-ui'
 import { GAMES } from '@/lib/games'
 import { buildAlternates, buildOpenGraphLocale, siteOgImage } from '@/lib/seo/alternates'
 
@@ -59,16 +58,16 @@ export default async function Home({
   // avec locale = « apple-touch-icon.png » et l'heure de la table du vendredi
   // (Intl.DateTimeFormat) levait un RangeError — 500 au lieu de 404.
   if (!isAppLocale(locale)) notFound()
-  // Mode Soirée ou Jeu libre, pour tout le monde : un compte en mode en ligne
-  // n'est plus renvoyé vers /jeux, l'accueil lui présélectionne « Jeu libre ·
-  // En ligne » (src/components/home/home-choice.ts).
+  // Mode Soirée ou Jeu libre, pour tout le monde : un compte qui jouait en
+  // ligne n'est plus renvoyé vers /jeux, l'accueil lui présélectionne « Jeu
+  // libre » (src/components/home/home-choice.ts).
   setRequestLocale(locale)
   return (
     <ClientMessages messages={soireeSlice(await getMessages({ locale }))}>
-      <SoireeShell>
+      <main className="relative text-ink">
         <HomeLanding />
         <HomeSiteLinks locale={locale} />
-      </SoireeShell>
+      </main>
     </ClientMessages>
   )
 }

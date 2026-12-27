@@ -86,7 +86,7 @@ describe('PhaseCountdown — barre chiffrée', () => {
     const html = renderToStaticMarkup(
       createElement(PhaseCountdown, { variant: 'bar', endsAt: Date.now() + 20_000, total: 40_000, colorClassName: 'bg-gold' })
     )
-    expect(html).toContain('class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"')
+    expect(html).toContain('class="mt-2 h-3 overflow-hidden rounded-full border-2 border-line bg-sheet"')
     expect(html).not.toContain('role="timer"')
   })
 
@@ -101,13 +101,13 @@ describe('PhaseCountdown — barre chiffrée', () => {
         colorClassName: 'bg-gold',
       })
     )
-    expect(html).toContain('h-2.5')
+    expect(html).toContain('class="h-4 ')
     expect(html).toMatch(/role="timer"[^>]*>0:24</)
-    expect(html).toContain('text-cream')
+    expect(html).toContain('text-ink')
     expect(html).toContain('bg-gold')
   })
 
-  it('passe le chiffre en rouge pulsé et la barre en red-400 par défaut sous le seuil', () => {
+  it('passe le chiffre en rouge pulsé et la barre en rouge du store sous le seuil', () => {
     const html = renderToStaticMarkup(
       createElement(PhaseCountdown, {
         variant: 'bar',
@@ -119,7 +119,7 @@ describe('PhaseCountdown — barre chiffrée', () => {
       })
     )
     expect(html).toContain('text-red-300 motion-safe:animate-pulse')
-    expect(html).toContain('bg-red-400')
+    expect(html).toContain('bg-suit-red')
     expect(html).not.toContain('bg-gold')
   })
 
@@ -148,7 +148,7 @@ describe('PhaseCountdown — barre chiffrée', () => {
 })
 
 describe('PhaseHeader', () => {
-  it('pose manche, phase en titre d’or, chrono chiffré et ligne d’état', () => {
+  it('pose manche, phase en lettres d’affiche, chrono chiffré et ligne d’état', () => {
     const html = renderToStaticMarkup(
       createElement(PhaseHeader, {
         round: 'Nuit 1',
@@ -159,7 +159,7 @@ describe('PhaseHeader', () => {
       })
     )
     expect(html).toContain('Nuit 1')
-    expect(html).toMatch(/font-display text-base[^"]*text-gold[^>]*>Les loups choisissent/)
+    expect(html).toMatch(/font-poster [^>]*>Les loups choisissent/)
     expect(html).toContain('line-clamp-2')
     expect(html).toContain('role="timer"')
     expect(html).toContain('En attente de 3 joueurs')

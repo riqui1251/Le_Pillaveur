@@ -186,7 +186,7 @@ describe('MenteurSpeechFeed', () => {
       const html = render(toMenteurClientView(revealState(), 'h'))
       const items = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => m[1])
       expect(items).toHaveLength(3)
-      expect(items[2]).toContain('border-gold/40')
+      expect(items[2]).toContain('border-coal bg-gold')
       expect(html).not.toContain(game('fr').speechAimedYou)
     })
 

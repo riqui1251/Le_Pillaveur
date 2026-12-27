@@ -18,12 +18,16 @@ export type RafaleTableSeat = {
 }
 
 export function rafaleTableSeats(players: readonly RafaleOnlinePlayerView[], pawns: TablePawns): RafaleTableSeat[] {
-  return players.map(({ id, name, isBot, leftAt, done }, i) => ({
-    id,
-    name,
-    color: RAFALE_SEAT_COLORS[i % RAFALE_SEAT_COLORS.length],
-    look: (isBot ? RAFALE_BOT_PAWNS[name] : undefined) ?? tablePawnOf(pawns, id, name).look,
-    away: leftAt !== null,
-    done,
-  }))
+  return players.map(({ id, name, isBot, leftAt, done }, i) => {
+    const { look } = tablePawnOf(pawns, id, name)
+    const costume = isBot ? RAFALE_BOT_PAWNS[name] : undefined
+    return {
+      id,
+      name,
+      color: RAFALE_SEAT_COLORS[i % RAFALE_SEAT_COLORS.length],
+      look: costume ? { ...costume, style: look.style } : look,
+      away: leftAt !== null,
+      done,
+    }
+  })
 }

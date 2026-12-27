@@ -1,36 +1,30 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { useTranslations } from 'next-intl'
 import { Crown } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import type { PetitBuveurT } from '../case-config'
 
 export type CoinSide = 'pile' | 'face'
 
-function CoinFaceContent({ side }: { side: CoinSide }) {
-  const t = useTranslations('games.petit-buveur.coinFlip')
-  const isPile = side === 'pile'
-
+/** Une face de la pièce, en aplat cerné d'encre : son chiffre ou sa couronne. */
+export function CoinFace({ side, className }: { side: CoinSide; className?: string }) {
   return (
-    <div
-      className={`flex h-full w-full flex-col items-center justify-center rounded-full border-[3px] shadow-[inset_0_2px_8px_rgba(0,0,0,0.25),0_4px_16px_rgba(0,0,0,0.35)] ${
-        isPile
-          ? 'border-gold-strong bg-gold text-[#24201A]'
-          : 'border-gold bg-gold-strong text-[#24201A]'
-      }`}
-    >
-      <span className="font-display text-xs font-bold uppercase tracking-[0.15em]">
-        {isPile ? t('pile') : t('face')}
-      </span>
-      {/* Face : une couronne à l'encre (le 👤 gris se perdait sur l'or cuivré). */}
-      {isPile ? (
-        <span className="mt-0.5 text-3xl font-black sm:text-4xl" aria-hidden>
-          1
-        </span>
-      ) : (
-        <Crown aria-hidden className="mt-1 h-8 w-8 sm:h-9 sm:w-9" strokeWidth={2.25} />
+    <span
+      aria-hidden
+      className={cn(
+        'relative flex items-center justify-center rounded-full border-[3px] border-coal text-coal',
+        side === 'pile' ? 'bg-gold' : 'bg-gold-strong',
+        className
       )}
-    </div>
+    >
+      <span className="absolute inset-[7%] rounded-full border-2 border-dashed border-coal/60" />
+      {side === 'pile' ? (
+        <span className="font-poster text-[52px] leading-none">1</span>
+      ) : (
+        <Crown className="h-1/2 w-1/2" strokeWidth={2.25} />
+      )}
+    </span>
   )
 }
 
@@ -50,9 +44,9 @@ export function CoinFlip({ result, isFlipping }: CoinFlipProps) {
   const hideResult = isFlipping && Boolean(reduced)
 
   return (
-    <div className="flex items-center justify-center py-4 [perspective:900px]">
+    <div className="flex items-center justify-center py-3 [perspective:900px]">
       <motion.div
-        className="relative h-28 w-28 sm:h-32 sm:w-32 [transform-style:preserve-3d]"
+        className="relative h-32 w-32 [transform-style:preserve-3d]"
         initial={{ rotateY: 0 }}
         animate={
           spinning
@@ -71,19 +65,10 @@ export function CoinFlip({ result, isFlipping }: CoinFlipProps) {
               : { type: 'spring', stiffness: 280, damping: 24 }
         }
       >
-        {/* Halo pulsant coupé quand l'appareil demande moins d'animations. */}
-        {spinning && (
-          <motion.div
-            className="pointer-events-none absolute -inset-6 rounded-full bg-gold/20 blur-2xl"
-            animate={{ opacity: [0.2, 0.65, 0.15], scale: [0.85, 1.2, 0.9] }}
-            transition={{ duration: 0.55, repeat: Infinity, repeatType: 'reverse' }}
-          />
-        )}
-
         {hideResult ? (
           <div
             aria-hidden
-            className="absolute inset-0 flex items-center justify-center rounded-full border-[3px] border-gold bg-gold/20 font-display text-4xl font-black text-gold"
+            className="absolute inset-0 flex items-center justify-center rounded-full border-[3px] border-coal bg-gold font-poster text-[64px] leading-none text-coal"
           >
             ?
           </div>
@@ -93,14 +78,14 @@ export function CoinFlip({ result, isFlipping }: CoinFlipProps) {
               className="absolute inset-0 [backface-visibility:hidden]"
               style={{ transform: 'rotateY(0deg) translateZ(2px)' }}
             >
-              <CoinFaceContent side="pile" />
+              <CoinFace side="pile" className="h-full w-full" />
             </div>
 
             <div
               className="absolute inset-0 [backface-visibility:hidden]"
               style={{ transform: 'rotateY(180deg) translateZ(2px)' }}
             >
-              <CoinFaceContent side="face" />
+              <CoinFace side="face" className="h-full w-full" />
             </div>
           </>
         )}

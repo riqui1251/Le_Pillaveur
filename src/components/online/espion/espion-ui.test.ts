@@ -182,7 +182,7 @@ describe('l’écran de l’espion ne se reconnaît pas de loin', () => {
       const spy = render(createElement(EspionRoleCard, { ...props, location: null }), locale, errors)
       const skeleton = (html: string) => html.replace(/>[^<]*</g, '><').replace(/aria-label="[^"]*"/g, '')
       expect(skeleton(spy), locale).toBe(skeleton(crew))
-      expect(spy, locale).toContain('bg-cream')
+      expect(spy, locale).toContain('bg-carton')
       expect(textOf(crew), locale).toContain('Hôpital')
       // Le lieu passe sur deux lignes plutôt que d'être coupé (« Chantier de construction » à 375 px).
       expect(crew, locale).not.toMatch(/\btruncate\b/)

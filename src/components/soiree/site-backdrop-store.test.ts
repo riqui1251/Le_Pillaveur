@@ -8,14 +8,14 @@ import { DEFAULT_BACKDROP, claimBackdrop, readBackdrop, subscribeBackdrop } from
 describe('fond animé du site', () => {
   it('teinte de la page affichée, puis couleurs par défaut quand elle part', () => {
     expect(readBackdrop()).toBe(DEFAULT_BACKDROP)
-    const release = claimBackdrop({ accent: 'hi-lo', strong: true })
-    expect(readBackdrop()).toEqual({ accent: 'hi-lo', strong: true })
+    const release = claimBackdrop({ accent: 'hi-lo' })
+    expect(readBackdrop()).toEqual({ accent: 'hi-lo' })
     release()
     expect(readBackdrop()).toBe(DEFAULT_BACKDROP)
   })
 
   it('l’ancienne page démontée après la nouvelle ne lui reprend pas le fond', () => {
-    const releaseGame = claimBackdrop({ accent: 'hi-lo', strong: true })
+    const releaseGame = claimBackdrop({ accent: 'hi-lo' })
     const releaseSoiree = claimBackdrop({ accent: 'purple' })
     releaseGame()
     expect(readBackdrop()).toEqual({ accent: 'purple' })

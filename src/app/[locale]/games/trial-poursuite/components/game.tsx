@@ -4,14 +4,18 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { motion } from 'framer-motion'
-import { Card } from '@/components/ui/card'
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
+import { GameShell } from '@/components/game/GameShell'
+import { ResumeGamePrompt } from '@/components/game/ResumeGamePrompt'
+import { EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
+import { cn } from '@/lib/utils'
 import { Player as BasePlayer, PlayerPreferences } from '@/lib/players'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { EndConfetti } from '@/components/online/EndConfetti'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
-import { RefreshCw, Home, Clock, CheckCircle, XCircle } from 'lucide-react'
+import { Clock } from 'lucide-react'
 import { isSameLocalTable, useResumableLocalGame } from '@/lib/game-session'
 
 interface GamePlayer extends Omit<BasePlayer, 'stats' | 'createdAt'> {
@@ -135,6 +139,16 @@ const CATEGORY_CONFIG: Record<ChallengeCategory, {
     tokenColor: 'orange',
     neededTokenColor: 'green'
   }
+}
+
+// Classes écrites en entier : Tailwind ne génère pas un nom composé à l'exécution.
+const TOKEN_FILL: Record<string, string> = {
+  blue: 'bg-blue-500',
+  red: 'bg-red-500',
+  purple: 'bg-purple-500',
+  yellow: 'bg-yellow-500',
+  green: 'bg-green-500',
+  orange: 'bg-orange-500',
 }
 
 type GameState = 'preparing' | 'playing' | 'completed' | 'failed'
@@ -480,11 +494,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
     return CATEGORY_CONFIG[category]
   }
 
-  const getTimerColor = () => {
-    if (timeLeft <= 5) return 'text-red-500 animate-pulse'
-    if (timeLeft <= 10) return 'text-orange-500'
-    return 'text-green-500'
-  }
+  const getTimerColor = () => (timeLeft <= 5 ? 'animate-pulse text-red-300' : '')
 
   const winner = useMemo(() => {
     if (gameState !== 'completed') return null
@@ -504,253 +514,156 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
   if (!session.ready) return null
 
   if (session.pending) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center p-4 text-white">
-        <div className="w-full max-w-sm space-y-4 rounded-3xl border border-amber-500/20 bg-amber-950/20 p-6 text-center">
-          <h2 className="text-xl font-extrabold">{tc('resumeGame.title')}</h2>
-          <p className="text-sm text-white/55">{tc('resumeGame.body')}</p>
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={resumeSavedGame}
-              className="min-h-[44px] w-full rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 py-3 text-sm font-bold text-white hover:from-amber-400 hover:to-orange-500"
-            >
-              {tc('resumeGame.resume')}
-            </button>
-            <button
-              type="button"
-              onClick={session.discard}
-              className="min-h-[44px] w-full rounded-2xl border border-white/[0.15] bg-white/[0.05] py-3 text-sm font-semibold text-white/70 hover:bg-white/10"
-            >
-              {tc('resumeGame.newGame')}
-            </button>
-          </div>
-        </div>
-      </div>
-    )
+    return <ResumeGamePrompt onResume={resumeSavedGame} onDiscard={session.discard} />
   }
 
+  const panel = 'rounded-[18px] border-[2.5px] border-line bg-sheet p-4 sm:p-5'
+  const sectionTitle = 'font-poster text-[28px] leading-none text-pop'
+  const coaster = (player: GamePlayer) => <PlayerCoaster player={player} className="h-11 w-11 text-xl" />
+
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-red-900 via-orange-900 to-yellow-900 text-white">
-      {/* Rideau de fin (200 pièces recyclées, l'ancien défaut) ; z-[2] : au-dessus
-          des cartes positionnées, comme le posait react-confetti. `relative` sur
-          la racine : le canevas se borne au jeu au lieu de s'ancrer sur la page
-          entière (et de grandir avec elle). */}
+    <GameShell
+      title={t('title')}
+      headerSubtitle={t('headerStatus', { current: Math.min(currentProgress + 1, CATEGORY_ORDER.length), total: CATEGORY_ORDER.length })}
+      onBack={onGameEnd}
+      maxWidth={640}
+      actionBar={
+        currentChallenge && gameState === 'playing' ? (
+          <div className="mb-1 flex w-full flex-col gap-2">
+            <Button variant="primary" size="gameLg" onClick={completeChallenge} className="w-full">
+              {t('challengeSuccess')}
+            </Button>
+            <Button variant="quiet" size="game" onClick={failChallenge} className="w-full">
+              {t('challengeFailed')}
+            </Button>
+          </div>
+        ) : currentChallenge && gameState === 'failed' ? (
+          <Button variant="quiet" size="gameLg" onClick={() => setGameState('failed')} className="mb-1 w-full">
+            {t('willDrink')}
+          </Button>
+        ) : undefined
+      }
+    >
       {showConfetti && <EndConfetti rain pieces={200} className="z-[2]" />}
 
-      <div className="container mx-auto max-w-4xl px-2 py-4 space-y-4">
-        <Card className="bg-black/20 backdrop-blur-sm border-white/20 p-6">
-          <div className="text-center space-y-2">
-            <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-yellow-400 to-orange-400 bg-clip-text text-transparent">
-              🏍️ {t('title')}
-            </h1>
-            <p className="text-lg text-orange-200">
-              {t('headerStatus', {
-                name: currentPlayer.name,
-                current: currentProgress + 1,
-                total: CATEGORY_ORDER.length,
-                icon: getChallengeCategoryConfig(currentCategory).icon,
-                category: categoryLabel,
-                difficulty: difficultyLabel,
-              })}
+      <div className="space-y-4">
+        <div className="flex items-center gap-3">
+          <PlayerCoaster player={currentPlayer} className="h-16 w-16 text-3xl" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-bold text-pop">{t('yourTurn')}</p>
+            <p className="truncate font-poster text-[44px] leading-[1.1]">
+              <PlayerName player={currentPlayer} />
             </p>
           </div>
-        </Card>
-
-        <Card className="bg-black/20 backdrop-blur-sm border-white/20 p-6">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center space-x-3">
-              <Avatar className="w-12 h-12 border-2 border-yellow-400">
-                <AvatarImage src={currentPlayer.preferences?.avatar} />
-                <AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-white font-bold">
-                  {currentPlayer.name.charAt(0).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <div>
-                <div className="text-lg font-semibold">
-                  <PlayerName player={currentPlayer} />
-                </div>
-                <div className="text-sm text-yellow-200">{t('yourTurn')}</div>
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Clock className="w-6 h-6 text-yellow-400" />
-              <span className={`text-2xl font-bold ${getTimerColor()}`}>
-                {timeLeft}
-              </span>
-            </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Clock aria-hidden className="h-6 w-6" strokeWidth={2.6} />
+            <span className={cn('font-poster text-[52px] leading-[0.8] tabular-nums', getTimerColor())}>{timeLeft}</span>
           </div>
+        </div>
 
-          {currentChallenge && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="space-y-4"
-            >
-              <div className="text-center">
-                <div className="text-2xl mb-4">
-                  {getChallengeCategoryConfig(currentCategory).icon} {t('challengeLabel', { category: categoryLabel })}
-                </div>
-                <div className="text-xl mb-6 bg-gradient-to-r from-yellow-400 to-orange-400 bg-clip-text text-transparent font-semibold">
-                  {currentChallenge}
-                </div>
-              </div>
+        {currentChallenge && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-[22px] border-[3px] border-line bg-sheet p-5 text-center"
+          >
+            <p className="text-[15px] font-bold text-pop">
+              {getChallengeCategoryConfig(currentCategory).icon} {t('challengeLabel', { category: categoryLabel })}
+              <span className="ml-2 text-ink">({difficultyLabel})</span>
+            </p>
+            <p className="mt-2 text-balance font-poster text-[34px] leading-[0.95]">{currentChallenge}</p>
+          </motion.div>
+        )}
 
-              <div className="flex justify-center space-x-4">
-                {gameState === 'playing' && (
-                  <>
-                    <Button
-                      onClick={completeChallenge}
-                      size="lg"
-                      className="bg-green-600 hover:bg-green-700 text-white font-bold px-8 py-3"
-                    >
-                      <CheckCircle className="w-5 h-5 mr-2" />
-                      {t('challengeSuccess')}
-                    </Button>
+        <div className={panel}>
+          <h3 className={sectionTitle}>{t('playerProgressTitle', { name: currentPlayer.name })}</h3>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {CATEGORY_ORDER.map((category, index) => {
+              const categoryConfig = getChallengeCategoryConfig(category)
+              const currentPlayerProgress = playerProgress[currentPlayer.id] || 0
+              const isCompleted = index < currentPlayerProgress
+              const isCurrent = index === currentPlayerProgress
+              const label = getCategoryLabel(category)
 
-                    <Button
-                      onClick={failChallenge}
-                      size="lg"
-                      className="bg-red-600 hover:bg-red-700 text-white font-bold px-8 py-3"
-                    >
-                      <XCircle className="w-5 h-5 mr-2" />
-                      {t('challengeFailed')}
-                    </Button>
-                  </>
-                )}
+              return (
+                <li
+                  key={category}
+                  className={cn(
+                    'rounded-full border-2 border-line bg-sheet px-3 py-1 text-[15px] font-semibold',
+                    isCompleted && 'bg-emerald-700 text-cream',
+                    isCurrent && 'bg-gold text-coal'
+                  )}
+                >
+                  <span aria-hidden className="mr-1">{categoryConfig.icon}</span>
+                  {label}
+                  {isCompleted && <span className="ml-1">✓</span>}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
 
-                {gameState === 'failed' && (
-                  <Button
-                    onClick={() => setGameState('failed')}
-                    size="lg"
-                    className="bg-red-600 hover:bg-red-700 text-white font-bold px-8 py-3"
-                  >
-                    <XCircle className="w-5 h-5 mr-2" />
-                    {t('willDrink')}
-                  </Button>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </Card>
-
-        <Card className="bg-black/20 backdrop-blur-sm border-white/20 p-6">
-          <h3 className="text-xl font-bold mb-4">{t('playerTokens')}</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className={panel}>
+          <h3 className={sectionTitle}>{t('playerTokens')}</h3>
+          <ol className="mt-2">
             {players.map((player, index) => (
-              <div
+              <RankingRow
                 key={player.id}
-                className={`p-4 rounded-lg border-2 transition-all ${
-                  index === currentPlayerIndex
-                    ? 'border-yellow-400 bg-yellow-400/10'
-                    : 'border-white/20 bg-white/5'
-                }`}
-              >
-                <div className="flex items-center space-x-3">
-                  <Avatar className="w-10 h-10">
-                    <AvatarImage src={player.preferences?.avatar} />
-                    <AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-white font-bold">
-                      {player.name.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <div className="font-semibold">
-                      <PlayerName player={player} />
-                    </div>
-                    <div className="text-sm space-y-1">
-                      <div className="flex items-center space-x-1 flex-wrap">
-                        <span className="text-yellow-400 mr-2">{t('progression')}</span>
-                        <span className="text-cyan-400">
-                          {t('categoriesCount', {
-                            current: playerProgress[player.id] || 0,
-                            total: CATEGORY_ORDER.length,
-                          })}
-                        </span>
-                      </div>
-                      <div className="flex items-center space-x-1 flex-wrap">
-                        <span className="text-yellow-400 mr-2">{t('tokens')}</span>
-                        {playerTokens[player.id]?.map((token, i) => (
-                          <div
-                            key={i}
-                            className={`w-4 h-4 rounded-full ${'bg-' + token + '-500'} mr-1`}
-                            title={t('tokensCount', { count: 1 })}
-                          />
-                        )) || <span className="text-gray-400">{t('noTokens')}</span>}
-                      </div>
-                      {player.drinks > 0 && (
-                        <div className="text-red-400">{t('sips', { count: player.drinks })}</div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
+                figure={coaster(player)}
+                name={<PlayerName player={player} />}
+                value={`${playerProgress[player.id] || 0}/${CATEGORY_ORDER.length}`}
+                mine={index === currentPlayerIndex}
+                lead={false}
+                note={
+                  <span className="flex flex-wrap items-center gap-x-3">
+                    <span className="flex items-center gap-1">
+                      {playerTokens[player.id]?.map((token, i) => (
+                        <span
+                          key={i}
+                          className={cn('h-4 w-4 rounded-full border-2 border-coal', TOKEN_FILL[token])}
+                          title={t('tokensCount', { count: 1 })}
+                        />
+                      )) || <span>{t('noTokens')}</span>}
+                    </span>
+                    {player.drinks > 0 && <span>{t('sips', { count: player.drinks })}</span>}
+                  </span>
+                }
+              />
             ))}
-          </div>
+          </ol>
+        </div>
 
-          <div className="mt-6 p-4 bg-white/5 rounded-lg">
-            <h4 className="text-lg font-semibold mb-3">
-              {t('playerProgressTitle', { name: currentPlayer.name })}
-            </h4>
-            <div className="flex flex-wrap gap-2">
-              {CATEGORY_ORDER.map((category, index) => {
-                const categoryConfig = getChallengeCategoryConfig(category)
-                const currentPlayerProgress = playerProgress[currentPlayer.id] || 0
-                const isCompleted = index < currentPlayerProgress
-                const isCurrent = index === currentPlayerProgress
-                const label = getCategoryLabel(category)
-
-                return (
-                  <div
-                    key={category}
-                    className={`px-3 py-1 rounded-full text-white text-sm ${
-                      isCompleted
-                        ? 'bg-green-500'
-                        : isCurrent
-                          ? 'bg-yellow-500'
-                          : 'bg-gray-600'
-                    }`}
-                  >
-                    <span className="mr-1">{categoryConfig.icon}</span>
-                    {label} {isCompleted ? '✅' : isCurrent ? '🔥' : ''}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </Card>
-
-        <div className="flex justify-center space-x-4">
-          <Button
-            onClick={handleFinish}
-            variant="outline"
-            className="border-white/20 text-white hover:bg-white/10"
-          >
-            <Home className="w-4 h-4 mr-2" />
-            {tc('quit')}
-          </Button>
-          <Button
-            onClick={restartGame}
-            className="bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-700 hover:to-orange-700"
-          >
-            <RefreshCw className="w-4 h-4 mr-2" />
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          <Button variant="quiet" size="game" onClick={restartGame}>
             {t('restart')}
           </Button>
+          <button
+            type="button"
+            onClick={handleFinish}
+            className="min-h-[44px] text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line"
+          >
+            {tc('quit')}
+          </button>
         </div>
       </div>
 
       <Dialog open={showResultDialog} onOpenChange={setShowResultDialog}>
-        <DialogContent className="bg-gray-900 border-white/20">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-center text-2xl">
+            <DialogTitle className="px-10 text-center">
               {gameState === 'completed' ? t('dialogSuccessTitle') : t('dialogFailTitle')}
             </DialogTitle>
           </DialogHeader>
-          <div className="text-center space-y-4">
-            <p className="text-lg">{resultMessage}</p>
-          </div>
+          <p
+            className={cn(
+              'text-balance text-center font-poster text-[30px] leading-[0.95]',
+              gameState !== 'completed' && 'text-red-300'
+            )}
+          >
+            {resultMessage}
+          </p>
           <DialogFooter>
-            <Button onClick={nextPlayer} className="w-full">
+            <Button variant="primary" size="gameLg" onClick={nextPlayer} className="w-full">
               {t('nextPlayer')}
             </Button>
           </DialogFooter>
@@ -760,72 +673,51 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
       <Dialog open={showEndDialog} onOpenChange={setShowEndDialog}>
         {/* Hauteur bornée et défilante : classement + avis de première partie
             peuvent dépasser un petit écran, et le pied (Rejouer) doit rester atteignable. */}
-        <DialogContent className="max-h-[90dvh] overflow-y-auto bg-gray-900 border-white/20">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto [&>*]:min-w-0">
           <DialogHeader>
-            <DialogTitle className="text-center text-3xl">
+            <DialogTitle className="px-10 text-center">
               {t('gameCompletedTitle')}
             </DialogTitle>
           </DialogHeader>
-          <div className="text-center space-y-6">
-            {winner && (
-              <div className="space-y-2">
-                <p className="text-2xl">{t('championLabel')}</p>
-                <div className="flex items-center justify-center space-x-3">
-                  <Avatar className="w-16 h-16 border-4 border-yellow-400">
-                    <AvatarImage src={winner.preferences?.avatar} />
-                    <AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-white text-xl font-bold">
-                      {winner.name.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <div className="text-xl font-bold">
-                      <PlayerName player={winner} />
-                    </div>
-                    <div className="text-yellow-400">
-                      {t('tokensCount', { count: playerTokens[winner.id]?.length || 0 })}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <h4 className="text-lg font-semibold">{t('finalResults')}</h4>
-              <div className="space-y-2">
-                {players
-                  .sort((a, b) => {
-                    const aTokens = playerTokens[a.id]?.length || 0
-                    const bTokens = playerTokens[b.id]?.length || 0
-                    return bTokens - aTokens
-                  })
-                  .map((player, index) => (
-                    <div key={player.id} className="flex items-center justify-between p-2 rounded bg-white/10">
-                      <div className="flex items-center space-x-2">
-                        <span className="text-lg">{index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`}</span>
-                        <PlayerName player={player} />
-                      </div>
-                      <div className="text-right">
-                        <div>{t('tokensCount', { count: playerTokens[player.id]?.length || 0 })}</div>
-                        {player.drinks > 0 && (
-                          <div className="text-red-400 text-sm">{t('sips', { count: player.drinks })}</div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          </div>
+          {winner && (
+            <p className="text-center text-base font-semibold">
+              {t('championLabel')} <PlayerName player={winner} />
+            </p>
+          )}
+          <EndScores title={t('finalResults')}>
+            {players
+              .sort((a, b) => {
+                const aTokens = playerTokens[a.id]?.length || 0
+                const bTokens = playerTokens[b.id]?.length || 0
+                return bTokens - aTokens
+              })
+              .map((player, index) => (
+                <RankingRow
+                  key={player.id}
+                  position={index + 1}
+                  figure={coaster(player)}
+                  name={<PlayerName player={player} />}
+                  value={playerTokens[player.id]?.length || 0}
+                  note={
+                    <span className="flex flex-wrap gap-x-3">
+                      <span>{t('tokensCount', { count: playerTokens[player.id]?.length || 0 })}</span>
+                      {player.drinks > 0 && <span>{t('sips', { count: player.drinks })}</span>}
+                    </span>
+                  }
+                />
+              ))}
+          </EndScores>
           <FirstGameFeedbackCard mode="local" gameId="trial-poursuite" />
-          <DialogFooter className="flex-col space-y-2">
-            <Button onClick={restartGame} className="w-full">
+          <DialogFooter className="flex-col sm:flex-col">
+            <Button variant="primary" size="page" onClick={restartGame} className="w-full">
               {tc('replay')}
             </Button>
-            <Button onClick={handleFinish} variant="outline" className="w-full">
+            <Button variant="quiet" size="game" onClick={handleFinish} className="w-full">
               {t('backToMenu')}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </GameShell>
   )
 }

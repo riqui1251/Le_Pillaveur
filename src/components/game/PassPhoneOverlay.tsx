@@ -3,10 +3,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
+import { CoasterDisc } from '@/components/pawns/PawnCoaster'
+import { letteringWidth } from '@/lib/moods/lettering'
 import { playGameSound } from '@/lib/sound/game-sounds'
 
 /** Durée du flash (ms) : le temps de lire un nom et de tendre le téléphone. */
 const FLASH_MS = 1100
+
+const RAYS = 'repeating-conic-gradient(from 6deg at 50% 44%, #fcbb28 0deg 12deg, #f8ab17 12deg 24deg)'
+
+/** Le prénom en lettres d'affiche, aussi grand que l'écran le permet. */
+const nameSize = (name: string) => `min(9rem, calc(86vw / ${Math.max(letteringWidth(name) * 0.82, 0.6).toFixed(2)}))`
 
 export type PassPhoneOverlayProps = {
   /**
@@ -103,7 +110,8 @@ export function PassPhoneOverlay({ playerKey, name, avatar, enabled = true }: Pa
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-center gap-4 bg-felt-deep/95 px-6 text-center text-cream focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-gold"
+            className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-center bg-gold px-4 text-center text-coal focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-focus"
+            style={{ backgroundImage: RAYS }}
           >
             <span className="sr-only">{t('label', { name })}</span>
             <motion.span
@@ -111,13 +119,16 @@ export function PassPhoneOverlay({ playerKey, name, avatar, enabled = true }: Pa
               initial={reduced ? false : { scale: 0.8, y: 12 }}
               animate={{ scale: 1, y: 0 }}
               transition={{ type: 'spring', stiffness: 340, damping: 22 }}
-              className="flex flex-col items-center gap-4"
+              className="flex max-w-full flex-col items-center"
             >
-              <span className="text-base font-semibold text-cream/80">{t('lead')}</span>
               {avatar != null && (
-                <span className="flex h-20 w-20 items-center justify-center text-6xl leading-none">{avatar}</span>
+                <span className="relative mb-5 grid h-44 w-44 place-items-center text-7xl leading-none sm:h-56 sm:w-56 sm:text-8xl">
+                  <CoasterDisc color="var(--carton)" className="absolute inset-0 h-full w-full" />
+                  <span className="relative">{avatar}</span>
+                </span>
               )}
-              <span className="max-w-full break-words font-display text-3xl font-bold leading-tight text-cream">
+              <span className="text-lg font-bold leading-tight sm:text-xl">{t('lead')}</span>
+              <span className="mt-1 max-w-full break-words font-poster leading-[0.95]" style={{ fontSize: nameSize(name) }}>
                 {name}
               </span>
             </motion.span>

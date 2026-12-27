@@ -2,11 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, Plus, X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
+import { PawnCoaster } from '@/components/pawns/PawnCoaster'
+import { PlayerPawn } from '@/components/pawns/PlayerPawn'
 import { Button } from '@/components/ui/button'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
+import { chipClass } from '@/components/ui/chip'
 import { usePlayers } from '@/hooks/usePlayers'
-import { cn } from '@/lib/utils'
+import { useLocalTablePawns } from '@/hooks/useTablePawns'
+import { defaultPawnLook, lineupPawns } from '@/lib/pawns/look'
+import { getColorFromClass } from '@/lib/playerUtils'
 import { getSelectedPlayerIds } from '@/lib/selectedPlayers'
 import { validateLocalPlayerName } from '@/lib/name-moderation'
 import { PLAYER_NAME_MAX_LENGTH } from '@/lib/players'
@@ -16,6 +20,9 @@ import { SoireeCta, StepHeader } from './soiree-ui'
 const MIN_PLAYERS = 2
 const MAX_PLAYERS = 12
 
+/** Un pion devant chaque case de prénom, avant que le joueur existe. */
+const LINEUP = lineupPawns(MAX_PLAYERS)
+
 type Row = { key: string; name: string }
 
 let rowSeq = 0
@@ -24,15 +31,17 @@ const newRow = (): Row => ({ key: `r${++rowSeq}`, name: '' })
 export type BandeChoice = { players: { id: string; name: string }[]; bande: SoireeBande | null }
 
 /**
- * Qui joue ce soir : on COCHE les joueurs locaux déjà enregistrés sur le
- * téléphone (src/lib/players.ts, ceux de la page Joueurs) — on ne retape
- * pas leurs prénoms. Un nouveau prénom crée le joueur tout de suite, avec le
- * même filtre que la page Joueurs. Sans aucun joueur enregistré, des cases
- * de prénoms (autant que demandé à l'accueil) servent à créer la bande.
+ * Qui joue : on TOUCHE les joueurs locaux déjà enregistrés sur le téléphone
+ * (src/lib/players.ts, ceux de la page Joueurs), posés chacun sur son
+ * sous-verre — on ne retape pas leurs prénoms. Un nouveau prénom crée le
+ * joueur tout de suite, avec le même filtre que la page Joueurs. Sans aucun
+ * joueur enregistré, des cases de prénoms (autant que demandé à l'accueil)
+ * servent à créer la bande.
  */
 export function BandeStep({ initialCount, initialBandeId, onDone }: { initialCount: number; initialBandeId: string | null; onDone: (choice: BandeChoice) => void }) {
   const t = useTranslations('soiree.bande')
   const { players, loading, addPlayers } = usePlayers()
+  const { looks } = useLocalTablePawns(players)
   const [selected, setSelected] = useState<string[]>([])
   const [rows, setRows] = useState<Row[]>([])
   const [draft, setDraft] = useState('')
@@ -125,16 +134,10 @@ export function BandeStep({ initialCount, initialBandeId, onDone }: { initialCou
 
       {bandes.length > 0 && (
         <div className="space-y-2">
-          <p className="text-sm font-semibold text-cream/60">{t('bandes')}</p>
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <p className="text-[15px] font-bold">{t('bandes')}</p>
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1">
             {bandes.map((b) => (
-              <button
-                key={b.id}
-                type="button"
-                onClick={() => loadBande(b)}
-                aria-pressed={bandeId === b.id}
-                className="shrink-0 rounded-full border border-gold/25 bg-felt-deep/50 px-3.5 py-2 text-sm font-bold text-cream transition aria-pressed:border-gold aria-pressed:bg-gold/20 hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-              >
+              <button key={b.id} type="button" onClick={() => loadBande(b)} aria-pressed={bandeId === b.id} className={chipClass(bandeId === b.id)}>
                 {b.name}
               </button>
             ))}
@@ -143,39 +146,29 @@ export function BandeStep({ initialCount, initialBandeId, onDone }: { initialCou
       )}
 
       {players.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-sm font-semibold text-cream/60">{t('known')}</p>
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('listLabel')}>
-            {players.map((p) => {
-              const on = selected.includes(p.id)
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => toggle(p.id)}
-                  className={cn(
-                    'flex min-w-0 items-center gap-2 rounded-2xl border px-2.5 py-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold',
-                    on ? 'border-gold bg-gold/20' : 'border-gold/20 bg-felt-deep/50 hover:bg-gold/10'
-                  )}
-                >
-                  <PlayerIcon player={p} size="sm" />
-                  <span className="min-w-0 flex-1 truncate font-semibold text-cream">{p.name}</span>
-                  <span aria-hidden className={cn('grid h-5 w-5 shrink-0 place-items-center rounded-full border', on ? 'border-gold bg-amber-500 text-[#24201A]' : 'border-cream/30')}>
-                    {on && <Check className="h-3.5 w-3.5" />}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+        <div className="-mx-1.5 grid grid-cols-3 gap-x-2.5 gap-y-2 sm:grid-cols-4" role="group" aria-label={t('known')}>
+          {players.map((p) => {
+            const on = selected.includes(p.id)
+            return (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggle(p.id)}
+                className="min-w-0 rounded-3xl focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-focus"
+              >
+                <PawnCoaster look={looks.get(p.id) ?? defaultPawnLook(p.id)} name={p.name} color={getColorFromClass(p.preferences.color)} on={on} />
+              </button>
+            )
+          })}
         </div>
       )}
 
       {rows.length > 0 && (
-        <ol className="space-y-2" aria-label={t('listLabel')}>
+        <ol className="space-y-2.5" aria-label={t('listLabel')}>
           {rows.map((row, i) => (
-            <li key={row.key} className="flex items-center gap-2 rounded-2xl border border-gold/20 bg-felt-deep/50 py-1.5 pl-2.5 pr-1.5 focus-within:border-gold">
-              <PlayerIcon player={{ name: row.name || String(i + 1) }} size="md" />
+            <li key={row.key} className="flex h-16 items-center gap-2 rounded-2xl border-[2.5px] border-line bg-sheet pl-3 pr-1.5 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-focus">
+              <PlayerPawn look={LINEUP[i % LINEUP.length]} height={50} />
               <label className="sr-only" htmlFor={`soiree-player-${row.key}`}>
                 {t('nameLabel', { number: i + 1 })}
               </label>
@@ -190,15 +183,17 @@ export function BandeStep({ initialCount, initialBandeId, onDone }: { initialCou
                 placeholder={t('placeholder', { number: i + 1 })}
                 maxLength={PLAYER_NAME_MAX_LENGTH}
                 autoComplete="off"
-                className="min-w-0 flex-1 bg-transparent py-2 text-base font-semibold text-cream placeholder:text-cream/40 focus:outline-none"
+                autoCapitalize="words"
+                enterKeyHint="next"
+                className="h-full min-w-0 flex-1 bg-transparent text-lg font-semibold text-ink placeholder:text-ink/70 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setRows((all) => (all.length > 1 ? all.filter((r) => r.key !== row.key) : all))}
                 aria-label={t('remove', { number: i + 1 })}
-                className="grid h-10 w-10 place-items-center rounded-xl text-cream/50 transition hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                className="grid h-11 w-11 place-items-center rounded-xl transition-colors hover:bg-ink/10 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-focus"
               >
-                <X aria-hidden className="h-5 w-5" />
+                <X aria-hidden className="h-5 w-5" strokeWidth={3} />
               </button>
             </li>
           ))}
@@ -207,7 +202,7 @@ export function BandeStep({ initialCount, initialBandeId, onDone }: { initialCou
 
       {players.length > 0 && (
         <form
-          className="flex items-center gap-2"
+          className="flex items-center gap-2.5"
           onSubmit={(e) => {
             e.preventDefault()
             addDraft()
@@ -224,31 +219,37 @@ export function BandeStep({ initialCount, initialBandeId, onDone }: { initialCou
             placeholder={t('newPlaceholder')}
             maxLength={PLAYER_NAME_MAX_LENGTH}
             autoComplete="off"
+            autoCapitalize="words"
             enterKeyHint="done"
-            className="min-w-0 flex-1 rounded-2xl border border-gold/20 bg-felt-deep/50 px-3.5 py-3 text-base font-semibold text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none"
+            className="h-[58px] min-w-0 flex-1 rounded-2xl border-[2.5px] border-line bg-sheet px-4 text-lg font-semibold text-ink placeholder:text-ink/70 focus:outline focus:outline-[3px] focus:outline-offset-2 focus:outline-focus"
           />
-          <Button type="submit" variant="quiet" size="game" disabled={!draft.trim() || selected.length >= MAX_PLAYERS}>
-            <Plus aria-hidden className="mr-1 h-4 w-4" />
-            {t('add')}
+          <Button
+            type="submit"
+            variant="quiet"
+            aria-label={t('add')}
+            className="h-[58px] w-[58px] shrink-0 rounded-2xl border-[2.5px] p-0"
+            disabled={selected.length >= MAX_PLAYERS}
+          >
+            <Plus aria-hidden className="h-7 w-7" strokeWidth={3} />
           </Button>
         </form>
       )}
 
       {rows.length > 0 && rows.length < MAX_PLAYERS && (
         <Button variant="quiet" size="game" className="self-start" onClick={() => setRows((all) => [...all, newRow()])}>
-          <Plus aria-hidden className="mr-1.5 h-4 w-4" />
+          <Plus aria-hidden className="mr-1.5 h-5 w-5" strokeWidth={3} />
           {t('add')}
         </Button>
       )}
 
       {error && (
-        <p role="alert" className="rounded-xl border border-suit-red/50 bg-suit-red/20 px-3 py-2 text-sm font-semibold text-red-200">
+        <p role="alert" className="rounded-2xl border-2 border-line bg-gold px-3.5 py-2.5 text-[15px] font-bold text-coal">
           {error}
         </p>
       )}
 
       <SoireeCta>
-        <Button variant="primary" size="gameLg" className="w-full" onClick={submit} disabled={loading || count < MIN_PLAYERS}>
+        <Button variant="primary" size="page" className="w-full" onClick={submit} disabled={loading || count < MIN_PLAYERS}>
           {count < MIN_PLAYERS ? t('pickMore', { min: MIN_PLAYERS }) : t('continue', { count })}
         </Button>
       </SoireeCta>

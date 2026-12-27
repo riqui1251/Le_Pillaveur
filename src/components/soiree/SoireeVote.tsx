@@ -78,9 +78,9 @@ export function SoireeVote({
 
   if (value !== undefined) {
     return (
-      <p role="status" className={cn('flex items-center gap-2.5 text-sm font-semibold text-emerald-200', className)}>
+      <p role="status" className={cn('flex items-center gap-2.5 text-[15px] font-bold', className)}>
         <VoteIcon set={iconSet} rating={value} className="h-8 w-8 shrink-0" />
-        <Check aria-hidden className="h-4 w-4 shrink-0" />
+        <Check aria-hidden className="h-5 w-5 shrink-0" strokeWidth={3} />
         {t('thanks')}
       </p>
     )
@@ -88,7 +88,7 @@ export function SoireeVote({
 
   return (
     <div className={cn('space-y-2.5', className)}>
-      <p id={questionId} className="font-semibold text-cream">{t(withComment ? 'soiree' : 'round')}</p>
+      <p id={questionId} className="font-poster text-[25px] leading-none">{t(withComment ? 'soiree' : 'round')}</p>
       <div role="group" aria-labelledby={questionId} className="flex justify-between gap-1.5 sm:justify-start sm:gap-2">
         {RATINGS.map((rating) => {
           const active = picked === rating
@@ -101,15 +101,13 @@ export function SoireeVote({
               aria-pressed={active}
               aria-label={t(`faces.${rating}`)}
               className={cn(
-                'grid h-[52px] w-[52px] place-items-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:cursor-wait',
-                active
-                  ? 'scale-110 border-gold bg-gold/20 shadow-[0_0_0_3px_rgba(217,164,65,0.28)]'
-                  : 'border-gold/25 bg-black/20 hover:bg-gold/10',
+                'grid h-[54px] w-[54px] place-items-center rounded-full border-2 border-line transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-wait',
+                active ? 'bg-gold' : 'bg-paper hover:bg-gold/40',
                 sending && !active && 'opacity-40'
               )}
             >
               {sending && active && !withComment ? (
-                <Loader2 aria-hidden className="h-5 w-5 animate-spin text-gold" />
+                <Loader2 aria-hidden className="h-5 w-5 animate-spin" />
               ) : (
                 <VoteIcon set={iconSet} rating={rating} className="h-10 w-10" />
               )}
@@ -120,7 +118,7 @@ export function SoireeVote({
 
       {withComment && picked !== null && (
         <div className="space-y-2">
-          <label htmlFor={commentId} className="block text-sm font-semibold text-cream/70">
+          <label htmlFor={commentId} className="block text-[15px] font-bold">
             {t('commentLabel')}
           </label>
           <textarea
@@ -130,7 +128,7 @@ export function SoireeVote({
             maxLength={SOIREE_VOTE_COMMENT_MAX}
             rows={3}
             placeholder={t('commentPlaceholder')}
-            className="w-full resize-none rounded-xl border border-gold/30 bg-black/20 px-3 py-2.5 text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none"
+            className="w-full resize-none rounded-2xl border-[2.5px] border-line bg-sheet px-4 py-3 text-ink placeholder:text-ink/70 focus:outline focus:outline-[3px] focus:outline-offset-2 focus:outline-focus"
           />
           <Button variant="primary" size="game" className="w-full" onClick={() => void send(picked)} disabled={sending}>
             {sending ? <Loader2 aria-hidden className="mr-1.5 h-4 w-4 animate-spin" /> : <Send aria-hidden className="mr-1.5 h-4 w-4" />}
@@ -140,11 +138,11 @@ export function SoireeVote({
       )}
 
       {error && (
-        <p role="alert" className="text-sm font-semibold text-red-300">
+        <p role="alert" className="text-[15px] font-bold text-red-300">
           {t(error === 'tooMany' ? 'tooMany' : 'error')}
         </p>
       )}
-      <p className="text-xs text-cream/50">{t('note')}</p>
+      <p className="text-sm font-medium text-ink/75">{t('note')}</p>
     </div>
   )
 }

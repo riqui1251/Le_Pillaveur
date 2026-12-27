@@ -1,27 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { mcTileTextClass } from './tile-text'
+import { mcTileStyle } from './tile-text'
 
-describe('mcTileTextClass', () => {
+const plafond = (word: string, roomy = false) => Number(/min\((\d+)px/.exec(mcTileStyle(word, roomy).fontSize)?.[1])
+
+describe('mcTileStyle', () => {
   it('grandit les mots courts, réduit les longs', () => {
-    expect(mcTileTextClass('chat')).toBe('text-base')
-    expect(mcTileTextClass('soleil')).toBe('text-[13px]')
-    expect(mcTileTextClass('ordinateur')).toBe('text-xs')
+    expect(plafond('chat', true)).toBeGreaterThan(plafond('carnaval', true))
+    expect(plafond('carnaval', true)).toBeGreaterThan(plafond('ordinateur', true))
   })
 
-  it('compte les lettres, pas les octets ni les espaces de bord', () => {
-    expect(mcTileTextClass('  été  ')).toBe('text-base')
-    expect(mcTileTextClass('éléphant')).toBe('text-xs')
+  it('compte les lettres, pas les accents ni les espaces de bord', () => {
+    expect(mcTileStyle('  été  ')).toEqual(mcTileStyle('ete'))
+    expect(plafond('mammouth', true)).toBeLessThan(plafond('jeunesse', true))
   })
 
-  it('la grille de jeu grandit dès sm', () => {
-    expect(mcTileTextClass('lune', true)).toBe('text-base sm:text-xl')
-    expect(mcTileTextClass('bouteille', true)).toBe('text-xs sm:text-sm')
+  it('la grille de jeu monte plus haut que la grille de fin', () => {
+    expect(plafond('bouteille', true)).toBeGreaterThan(plafond('bouteille'))
   })
 
-  it('ne descend jamais sous 12 px', () => {
+  it('ne descend jamais sous 14 px', () => {
     for (const word of ['a', 'chat', 'cheval', 'interruttore', 'anticonstitutionnellement']) {
       for (const roomy of [false, true]) {
-        expect(mcTileTextClass(word, roomy)).not.toMatch(/text-\[(?:[0-9]|1[01])px\]/)
+        expect(mcTileStyle(word, roomy).fontSize).toMatch(/^max\(14px, /)
       }
     }
   })

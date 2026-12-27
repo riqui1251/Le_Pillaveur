@@ -23,7 +23,7 @@ export type AdditionLayout = {
   awards: { gap: number; lineHeight: number; spacing: number; font: number }
   moment: { gap: number; lineHeight: number; font: number; maxY: number }
   footer: { y: number; size: number }
-  /** Second filet et enseignes d'angle, comme une carte à jouer : la story a la hauteur pour eux. */
+  /** Enseignes aux deux coins du bas : la story a la hauteur pour elles. */
   corners: boolean
 }
 
@@ -131,6 +131,32 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   return y + lineHeight
 }
 
+const PAPER = '#fdeccb'
+const SHEET = '#fffaf0'
+const INK = '#1a100b'
+const RED = '#bd2c37'
+const BLUE = '#3352cc'
+
+/** Le store du site en haut de l'image : un bandeau, puis sa frange festonnée. */
+function drawAwning(ctx: CanvasRenderingContext2D, width: number, band: number, color: string) {
+  const count = 12
+  const step = width / count
+  ctx.lineWidth = 5
+  ctx.strokeStyle = INK
+  for (let i = 0; i < count; i++) {
+    ctx.beginPath()
+    ctx.moveTo(i * step, band - 4)
+    ctx.lineTo(i * step, band + 14)
+    ctx.ellipse(i * step + step / 2, band + 14, step / 2, step * 0.4, 0, Math.PI, 0, true)
+    ctx.lineTo((i + 1) * step, band - 4)
+    ctx.fillStyle = i % 2 ? SHEET : color
+    ctx.fill()
+    ctx.stroke()
+  }
+  ctx.fillStyle = color
+  ctx.fillRect(0, 0, width, band)
+}
+
 export async function drawAdditionImage(input: AdditionImageInput): Promise<{ url: string; blob: Blob }> {
   try {
     await document.fonts?.ready
@@ -148,64 +174,65 @@ export async function drawAdditionImage(input: AdditionImageInput): Promise<{ ur
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('canvas indisponible')
 
-  const display = siteFont('--font-display', 'Georgia, serif')
+  const poster = siteFont('--font-poster', 'Impact, sans-serif')
   const sans = siteFont('--font-sans', 'system-ui, sans-serif')
-  const mono = '"Courier New", ui-monospace, monospace'
+  const pop = input.soft ? BLUE : RED
 
-  const felt = input.soft ? ['#24406B', '#152238'] : ['#17533F', '#0A2C22']
-  const bg = ctx.createRadialGradient(W / 2, -200, 100, W / 2, 300, H - 50)
-  bg.addColorStop(0, felt[0])
-  bg.addColorStop(1, felt[1])
-  ctx.fillStyle = bg
+  ctx.fillStyle = PAPER
   ctx.fillRect(0, 0, W, H)
-  ctx.strokeStyle = 'rgba(217,164,65,0.55)'
-  ctx.lineWidth = 4
-  ctx.strokeRect(36, 36, W - 72, H - 72)
+  drawAwning(ctx, W, L.corners ? 120 : 26, pop)
   if (L.corners) {
-    ctx.strokeStyle = 'rgba(217,164,65,0.3)'
-    ctx.lineWidth = 2
-    ctx.strokeRect(52, 52, W - 104, H - 104)
     ctx.textAlign = 'center'
-    ctx.font = `700 64px ${display}`
-    ctx.fillStyle = 'rgba(243,234,211,0.5)'
-    ctx.fillText('♠', 118, 160)
-    ctx.save()
-    ctx.translate(W - 118, H - 160)
-    ctx.rotate(Math.PI)
-    ctx.fillStyle = 'rgba(214,74,62,0.65)'
-    ctx.fillText('♥', 0, 0)
-    ctx.restore()
+    ctx.font = `700 70px ${sans}`
+    ctx.fillStyle = INK
+    ctx.fillText('♠', 104, H - 96)
+    ctx.fillStyle = pop
+    ctx.fillText('♥', W - 104, H - 96)
   }
 
+  // La lettre d'affiche est étroite : à taille égale elle paraît d'un tiers plus petite.
+  const lettering = (size: number) => `900 ${Math.round(size * 1.35)}px ${poster}`
   ctx.textAlign = 'center'
-  ctx.fillStyle = '#D9A441'
-  ctx.font = `800 ${L.brand.size}px ${sans}`
-  ctx.fillText(input.brand.toLocaleUpperCase(), W / 2, L.brand.y)
-  ctx.fillStyle = '#F3EAD3'
-  ctx.font = `700 ${L.title.size}px ${display}`
+  ctx.fillStyle = pop
+  ctx.font = lettering(L.brand.size)
+  ctx.fillText(input.brand, W / 2, L.brand.y + 10)
+  ctx.fillStyle = INK
+  ctx.font = lettering(L.title.size)
   ctx.fillText(input.title, W / 2, L.title.y)
   ctx.font = `600 ${L.subtitle.size}px ${sans}`
-  ctx.fillStyle = 'rgba(243,234,211,0.78)'
-  ctx.fillText(`${input.subtitle} · ${input.date}`, W / 2, L.subtitle.y)
+  ctx.fillText(`${input.subtitle}, ${input.date}`, W / 2, L.subtitle.y)
 
   const { x: px, y: py, width: pw, height: ph, firstRow, rowHeight } = L.receipt
-  ctx.fillStyle = '#F7F0DE'
-  ctx.fillRect(px, py, pw, ph)
-  ctx.font = `400 ${L.receipt.font}px ${mono}`
+  const zig = py + ph
+  ctx.beginPath()
+  ctx.moveTo(px, zig)
+  for (let x = px; x < px + pw; x += 30) {
+    ctx.lineTo(x + 15, zig + 17)
+    ctx.lineTo(x + 30, zig)
+  }
+  ctx.lineTo(px + pw, py)
+  ctx.lineTo(px, py)
+  ctx.closePath()
+  ctx.fillStyle = SHEET
+  ctx.fill()
+  ctx.strokeStyle = INK
+  ctx.lineWidth = 6
+  ctx.lineJoin = 'round'
+  ctx.stroke()
+
+  ctx.font = `600 ${L.receipt.font}px ${sans}`
   rows.forEach((row, i) => {
     const y = firstRow + i * rowHeight
-    ctx.fillStyle = '#2A251C'
+    ctx.fillStyle = INK
     ctx.textAlign = 'left'
     ctx.fillText(row.name, px + 40, y)
     ctx.textAlign = 'right'
     ctx.fillText(row.value, px + pw - 40, y)
     const from = px + 60 + ctx.measureText(row.name).width
     const to = px + pw - 60 - ctx.measureText(row.value).width
-    ctx.fillStyle = 'rgba(42,37,28,0.35)'
     for (let x = from; x < to; x += 16) ctx.fillRect(x, y - 6, 5, 5)
   })
   ctx.setLineDash([14, 10])
-  ctx.strokeStyle = 'rgba(42,37,28,0.4)'
   ctx.lineWidth = 3
   const ly = firstRow + rows.length * rowHeight - Math.round(rowHeight * 0.45)
   ctx.beginPath()
@@ -214,35 +241,22 @@ export async function drawAdditionImage(input: AdditionImageInput): Promise<{ ur
   ctx.stroke()
   ctx.setLineDash([])
   ctx.textAlign = 'center'
-  ctx.fillStyle = '#2A251C'
-  ctx.font = `700 ${L.payer.font}px ${mono}`
+  ctx.fillStyle = pop
+  ctx.font = lettering(L.payer.font)
   wrap(ctx, input.payer, W / 2, ly + L.payer.gap, pw - 80, L.payer.lineHeight, 2)
-  const zig = py + ph
-  ctx.fillStyle = '#F7F0DE'
-  ctx.beginPath()
-  ctx.moveTo(px, zig)
-  for (let x = px; x < px + pw; x += 24) {
-    ctx.lineTo(x + 12, zig + 14)
-    ctx.lineTo(x + 24, zig)
-  }
-  ctx.closePath()
-  ctx.fill()
 
   let y = zig + L.awards.gap
-  ctx.fillStyle = '#E7C97D'
-  ctx.font = `700 ${L.awards.font}px ${display}`
+  ctx.fillStyle = INK
+  ctx.font = lettering(L.awards.font)
   for (const award of awards) {
     y = wrap(ctx, award, W / 2, y, W - 220, L.awards.lineHeight, 1) + L.awards.spacing
   }
   if (input.moment) {
-    ctx.fillStyle = 'rgba(243,234,211,0.88)'
-    ctx.font = `italic 700 ${L.moment.font}px ${display}`
-    // Espaces insécables autour des guillemets : le « » ne reste jamais seul en bout de ligne.
-    const nbsp = String.fromCharCode(160)
-    wrap(ctx, `«${nbsp}${input.moment}${nbsp}»`, W / 2, Math.min(y + L.moment.gap, L.moment.maxY), W - 220, L.moment.lineHeight, 3)
+    ctx.font = `600 ${L.moment.font}px ${sans}`
+    wrap(ctx, input.moment, W / 2, Math.min(y + L.moment.gap, L.moment.maxY), W - 220, L.moment.lineHeight, 3)
   }
-  ctx.fillStyle = '#D9A441'
-  ctx.font = `800 ${L.footer.size}px ${sans}`
+  ctx.fillStyle = pop
+  ctx.font = lettering(L.footer.size)
   ctx.fillText(input.footer, W / 2, L.footer.y)
 
   const blob = await new Promise<Blob>((resolve, reject) =>

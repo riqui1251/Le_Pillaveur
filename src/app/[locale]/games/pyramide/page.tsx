@@ -66,8 +66,8 @@ export default function PyramidePage() {
               active={gameMode === value}
               onClick={() => setGameMode(value)}
               icon={value === 'fun'
-                ? <Shuffle className="h-5 w-5 text-gold" />
-                : <Layers className="h-5 w-5 text-gold" />}
+                ? <Shuffle className="h-5 w-5 text-pop" />
+                : <Layers className="h-5 w-5 text-pop" />}
               title={t(`page.modes.${value}.label`)}
               description={t(`page.modes.${value}.desc`)}
             />
@@ -109,7 +109,7 @@ export default function PyramidePage() {
 
       <PrelobbySection
         label={t('page.height')}
-        action={<span className="text-xs text-cream/70">{rowsCardsLabel}</span>}
+        action={<span className="text-[15px] font-semibold text-ink/75">{rowsCardsLabel}</span>}
       >
         {/* Sélecteur − N + : le curseur natif faisait 6 px de haut, une cible
             ratée sur deux au doigt, et sans surface visible sur le feutre. */}
@@ -123,7 +123,7 @@ export default function PyramidePage() {
           >
             <Minus aria-hidden className="h-5 w-5" />
           </Button>
-          <p aria-live="polite" className="w-12 text-center font-display text-3xl font-bold leading-none tabular-nums text-gold">
+          <p aria-live="polite" className="w-12 text-center font-poster text-[52px] leading-[0.8] tabular-nums text-pop">
             <span aria-hidden>{pyramidHeight}</span>
             <span className="sr-only">{rowsCardsLabel}</span>
           </p>
@@ -143,7 +143,7 @@ export default function PyramidePage() {
               {Array.from({ length: i + 1 }, (_, j) => (
                 <div
                   key={j}
-                  className={cn('h-3 w-3 rounded-sm transition-all', i === 0 ? 'bg-suit-red/80' : 'bg-gold/50')}
+                  className={cn('h-3 w-3 rounded-sm border-[1.5px] border-line', i === 0 ? 'bg-suit-red' : 'bg-gold')}
                 />
               ))}
             </div>
@@ -156,7 +156,7 @@ export default function PyramidePage() {
         open={showRules}
         onToggle={() => setShowRules(v => !v)}
       >
-        <div className="space-y-1.5 text-sm text-cream/70">
+        <div className="space-y-1.5 text-[15px] font-medium">
           {rules.map((rule, i) => (
             <p key={i}>{rule}</p>
           ))}

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { motion, AnimatePresence, useMotionValue, useReducedMotion, animate } from 'framer-motion'
-import { Dice6, Trophy, ArrowRight, RefreshCw, Home, Target, Link2, CircleDot, Sparkles, Swords, History, Shuffle, User, Check, Beer, Leaf, Volume2, VolumeX, Tv, ChevronDown, ChevronRight, Shield, Crown, Flag } from 'lucide-react'
+import { ArrowRight, ChevronDown, ChevronRight, Flag, Shield, Trophy, Tv, Volume2, VolumeX } from 'lucide-react'
 import { usePlayers } from '@/hooks/usePlayers'
 import { useCastRoom } from '@/hooks/useCastRoom'
 import type { PetitBuveurCastEffect, PetitBuveurCastReveal, PetitBuveurCastStage } from '@/lib/cast-types'
@@ -23,11 +23,13 @@ import { PlayerName, isSpecialPlayer } from '@/components/ui/PlayerName'
 import { formatPlayerNameHtml } from '@/lib/playerUtils'
 import { cn } from '@/lib/utils'
 import { EndConfetti } from '@/components/online/EndConfetti'
-import { MedalDot } from '@/components/online/MedalDot'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
 import { GameShell } from '@/components/game/GameShell'
 import { PassPhoneOverlay } from '@/components/game/PassPhoneOverlay'
 import { EndActionDock } from '@/components/game/EndActionDock'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
+import { Notice } from '@/components/ui/Notice'
 import { recordWinnerStats } from '@/lib/petit-buveur/local-stats'
 import { beginLocalGameDrinks } from '@/lib/local-drink-tally'
 // Plateau (grille, cases, pions) : la feuille suit le composant — servie avec
@@ -112,16 +114,17 @@ import {
   type SlotPart,
 } from '../board-display'
 import { ShameDice, getDeHonteOutcomeLabel, buildDeHonteDescription } from './shame-dice'
-import { CoinFlip, getPileFaceOutcomeLabel, type CoinSide } from './coin-flip'
+import { CoinFace, CoinFlip, getPileFaceOutcomeLabel, type CoinSide } from './coin-flip'
 import { DiceOverlay, type DiceOverlayState } from '@/components/petit-buveur/DiceOverlay'
 import { useSteppedPositions } from '@/components/petit-buveur/useSteppedPositions'
-import { useDrinkDeltas, FloatingDrinkBadge, PulsingCount, drinkIcon } from '@/components/petit-buveur/drink-feedback'
+import { useDrinkDeltas, FloatingDrinkBadge, PulsingCount } from '@/components/petit-buveur/drink-feedback'
 import { useGameSounds } from '@/hooks/useGameSounds'
 import { isSoundMuted } from '@/lib/sound/game-sounds'
+import { CaseHeading } from '@/components/petit-buveur/CaseHeading'
 import { CaseRevealCard } from '@/components/petit-buveur/CaseRevealCard'
 import { CaseToken } from '@/components/petit-buveur/CaseToken'
 import { PbPawn, pbPawnColumns, pbPawnSize } from '@/components/petit-buveur/PbPawn'
-import { PbDifficultyIcon, PbEffectIcon, PB_EFFECT_STYLE, pbEffectKindOf } from '@/components/petit-buveur/effects'
+import { PbEffectIcon, pbEffectKindOf } from '@/components/petit-buveur/effects'
 import { PbDialogClose, allowEscapeClose } from '@/components/petit-buveur/PbDialogClose'
 import { useLocalTablePawns } from '@/hooks/useTablePawns'
 import { useLocalPawnUnlocks } from '@/hooks/useLocalPawnUnlocks'
@@ -180,13 +183,25 @@ type WheelSegment = {
 
 const DEFI_WHEEL_DRINKS = 2
 
+/* Toutes les fenêtres du jeu sont la même feuille : au pouce sur téléphone, au
+   centre ailleurs, un titre d'affiche, une phrase, puis ce qu'on touche. */
+const VEIL = 'fixed inset-0 flex items-end justify-center bg-coal/70 p-3 sm:items-center sm:p-4'
+/** `on-paper` : le voile sombre passe ses encres claires (rouge, vert, bleu) à ce qu'il porte ; la feuille reprend celles du papier. */
+const SHEET = 'on-paper flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-[22px] border-[3px] border-line bg-sheet text-ink outline-none'
+const SHEET_TITLE = 'text-balance font-poster text-[34px] leading-[0.95] sm:text-[40px]'
+const SHEET_HINT = 'text-pretty text-base font-medium leading-snug'
+const SHEET_FOOTER = 'shrink-0 border-t-2 border-dashed border-line/40 px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-3 sm:px-5'
+/** La même feuille pour les fenêtres Radix, centrées et animées depuis le côté par défaut. */
+const DIALOG_SHEET =
+  'bottom-3 top-auto max-h-[92dvh] w-[calc(100%-1.5rem)] translate-y-0 gap-4 overflow-y-auto rounded-[22px] border-[3px] p-5 sm:bottom-auto sm:top-[50%] sm:max-w-md sm:translate-y-[-50%] data-[state=open]:![--tw-enter-translate-y:1.5rem] data-[state=closed]:![--tw-exit-translate-y:1.5rem] sm:data-[state=open]:![--tw-enter-translate-y:-48%] sm:data-[state=closed]:![--tw-exit-translate-y:-48%]'
+
 const DIFFICULTIES: readonly Difficulty[] = ['facile', 'normal', 'difficile', 'extreme']
 
 const resolveDifficulty = (value: Difficulty | undefined): Difficulty =>
   value && DIFFICULTIES.includes(value) ? value : 'normal'
 
-/** Encre sur or (7,2:1) ou crème sur feutre : le chiffre d'un secteur reste lisible sur sa couleur. */
-const INK = '#24201A'
+/** Encre sur jaune (7,2:1) ou crème sur vert et rouge : le chiffre d'un secteur reste lisible sur sa couleur. */
+const INK = 'rgb(var(--coal-rgb))'
 const CREAM = 'rgb(var(--cream-rgb))'
 
 /**
@@ -197,7 +212,7 @@ const CREAM = 'rgb(var(--cream-rgb))'
 function wheelTier(value: number): { fill: string; ink: string } {
   if (value === 0) return { fill: '#047857', ink: CREAM }
   if (value <= 4) return { fill: 'rgb(var(--gold-rgb))', ink: INK }
-  if (value <= 8) return { fill: '#B8862F', ink: INK }
+  if (value <= 8) return { fill: 'rgb(var(--gold-strong-rgb))', ink: INK }
   return { fill: 'rgb(var(--suit-red-rgb))', ink: CREAM }
 }
 
@@ -205,7 +220,7 @@ function wheelTier(value: number): { fill: string; ink: string } {
 function defiTier(kind: DefiWheelSegmentKind | undefined, index: number): { fill: string; ink: string } {
   if (kind === 'drink') return { fill: 'rgb(var(--suit-red-rgb))', ink: CREAM }
   if (kind === 'safe') return { fill: '#047857', ink: CREAM }
-  return index % 2 === 0 ? { fill: 'rgb(var(--gold-rgb))', ink: INK } : { fill: '#B8862F', ink: INK }
+  return index % 2 === 0 ? { fill: 'rgb(var(--gold-rgb))', ink: INK } : { fill: 'rgb(var(--gold-strong-rgb))', ink: INK }
 }
 
 /** Initiale d'un joueur pour les secteurs du duel. */
@@ -235,7 +250,7 @@ const playerColors = [
   'bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500',
   'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-orange-500',
   'bg-teal-500', 'bg-cyan-500', 'bg-rose-500', 'bg-emerald-500',
-  'bg-violet-500', 'bg-amber-500', 'bg-lime-500'
+  'bg-violet-500', 'bg-gold', 'bg-lime-500'
 ]
 
 interface GameSave {
@@ -266,7 +281,6 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
   const { mode: ambianceMode } = useAmbianceMode()
   const ambiance = resolveAmbianceMode(ambianceMode)
   const t = useMemo(() => withAmbiance(baseT, ambiance), [baseT, ambiance])
-  const DrinkGlyph = ambiance === 'soft' ? Leaf : Beer
   const tCommon = useTranslations('common')
   const { updatePlayerStats } = usePlayers();
   const defaultColor = 'bg-primary';
@@ -1066,7 +1080,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
 
     const result = Math.floor(Math.random() * 6) + 1;
     castDiceRoll();
-    const overlayIcon = renderPawn(player, 17);
+    const overlayIcon = renderPawn(player, 40);
     setDiceOverlay({ phase: 'rolling', playerName: player.name, playerIcon: overlayIcon });
 
     // Séquence skippable : un tap sur l'overlay saute à l'étape suivante.
@@ -1182,7 +1196,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
           description: t('game.effects.protectionDesc'),
           remainingTurns: getProtectionRemainingRounds(player),
           player,
-          accentClass: 'border-chip-blue/60 bg-chip-blue/30',
+          accentClass: 'border-chip-blue bg-chip-blue/30',
         })
       }
       if (player.cursed > 0) {
@@ -1192,7 +1206,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
           description: t('game.effects.curseDesc'),
           remainingTurns: player.cursed,
           player,
-          accentClass: 'border-suit-red/50 bg-suit-red/[0.15]',
+          accentClass: 'border-suit-red bg-suit-red/20',
         })
       }
       if (player.linkedTo && player.linkedTurns > 0) {
@@ -1204,7 +1218,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
           remainingTurns: player.linkedTurns,
           player,
           linkedPlayer: linked,
-          accentClass: 'border-gold/50 bg-gold/[0.12]',
+          accentClass: 'border-line bg-gold/30',
         })
       }
       if (player.skipNextTurn) {
@@ -1214,7 +1228,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
           description: t('game.effects.skipTurnDesc'),
           remainingTurns: 1,
           player,
-          accentClass: 'border-gold/20 bg-black/20',
+          accentClass: 'border-line bg-paper',
         })
       }
       if (player.anchored) {
@@ -1224,7 +1238,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
           description: t('game.effects.anchorDesc'),
           remainingTurns: 1,
           player,
-          accentClass: 'border-chip-blue/60 bg-chip-blue/30',
+          accentClass: 'border-chip-blue bg-chip-blue/30',
         })
       }
       if (player.mirrorDrinkTargetId && (player.mirrorDrinkTurns ?? 0) > 0) {
@@ -1238,7 +1252,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
           remainingTurns: player.mirrorDrinkTurns ?? 1,
           player,
           linkedPlayer: mirrorTarget,
-          accentClass: 'border-suit-red/50 bg-suit-red/[0.15]',
+          accentClass: 'border-suit-red bg-suit-red/20',
         })
       }
     })
@@ -2071,23 +2085,6 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
   const getPlayerRanking = () => rankByShownPosition(players, shownPositions)
   const shownCaseNumber = (player: GamePlayer) => shownPosition(player, shownPositions) + 1
 
-  const renderRankBadge = (index: number, size: 'sm' | 'md' = 'md') =>
-    index < 3 ? (
-      <MedalDot
-        position={index + 1}
-        className={cn('shrink-0', size === 'md' && 'h-6 w-6 text-xs')}
-      />
-    ) : (
-      <span
-        className={cn(
-          'inline-flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-md border border-gold/20 bg-black/25 text-xs font-bold tabular-nums text-cream/80',
-          size === 'sm' ? 'px-1' : 'px-1.5'
-        )}
-      >
-        {index + 1}
-      </span>
-    )
-
   /** Rang du joueur dans la table : couleur de son pion, la même que sur la TV. */
   const playerIndexOf = (id: string) => Math.max(0, players.findIndex(p => p.id === id))
   const renderPawn = (
@@ -2111,58 +2108,60 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
     )
   }
 
-  /** Cible des dialogues « Qui cibler ? » et défi en chaîne : une ligne de 56 px (pion, nom, case). */
-  const renderTargetTile = (player: GamePlayer, onPick: () => void) => (
+  /** Un joueur à toucher, dans toutes les fenêtres de choix : son pion, son nom, sa case. */
+  const renderTargetTile = (player: GamePlayer, onPick: () => void, showCase = true) => (
     <button
       key={player.id}
       type="button"
       onClick={onPick}
-      className="flex h-14 w-full items-center gap-3 rounded-xl border border-gold/20 bg-black/20 px-3 text-left text-cream transition-all hover:border-gold/60 hover:bg-gold/[0.15] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+      className="flex min-h-[58px] w-full items-center gap-3 rounded-2xl border-2 border-line bg-sheet px-3 py-1.5 text-left text-ink transition-colors hover:bg-gold/40 active:scale-[0.98]"
     >
-      {renderPawn(player, 28)}
-      <PlayerName player={player} className="min-w-0 flex-1 truncate text-[15px] font-semibold" />
-      <span className="shrink-0 rounded-full border border-gold/20 bg-black/25 px-2 py-0.5 text-xs font-medium text-cream/80">
-        {t('game.caseLabel', { number: player.position + 1 })}
-      </span>
+      {renderPawn(player, 30)}
+      <PlayerName player={player} className="min-w-0 flex-1 truncate font-poster text-[28px] leading-[1.15]" />
+      {showCase && (
+        <span className="shrink-0 text-[15px] font-semibold">{t('game.caseLabel', { number: player.position + 1 })}</span>
+      )}
     </button>
   )
 
+  /** Combien on boit : le plus gros chiffre de l'écran. */
+  const renderSips = (count: number) => (
+    <p className="mt-2 flex items-baseline justify-center gap-2.5">
+      <span className="font-poster text-[104px] leading-[0.85] text-red-300">{count}</span>
+      <span className="font-poster text-[34px] leading-none">{t('game.verdict.unit', { count })}</span>
+    </p>
+  )
+
   const renderPlayerChip = (player: GamePlayer) => (
-    <div className="flex min-w-0 items-center gap-1.5">
-      {renderPawn(player, 20)}
-      <PlayerName player={player} className="max-w-[7rem] truncate text-sm font-semibold text-cream sm:max-w-[9rem]" />
-    </div>
+    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+      {renderPawn(player, 22)}
+      <PlayerName player={player} className="truncate text-base font-bold" />
+    </span>
   )
 
   const renderActiveEffectCard = (effect: ActiveEffectItem) => {
     const kind = pbEffectKindOf(effect.id)
     return (
-      <div
-        key={effect.id}
-        className={cn('rounded-xl border p-3', kind ? PB_EFFECT_STYLE[kind].chip : effect.accentClass)}
-      >
-        <div className="flex items-start gap-3">
-          {kind && <PbEffectIcon kind={kind} className="mt-0.5 h-6 w-6" />}
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-              <span className="font-display text-base font-bold text-cream">{effect.title}</span>
-              <span className="shrink-0 rounded-lg border border-gold/30 bg-gold/10 px-2.5 py-0.5 text-xs font-semibold text-gold">
-                {t('game.effects.turnsLeft', { count: effect.remainingTurns })}
-              </span>
-            </div>
-            {effect.linkedPlayer ? (
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                {renderPlayerChip(effect.player)}
-                <span className="shrink-0 text-base font-bold text-gold" aria-hidden="true">→</span>
-                {renderPlayerChip(effect.linkedPlayer)}
-              </div>
-            ) : (
-              <div className="mt-1.5">{renderPlayerChip(effect.player)}</div>
-            )}
-            <p className="mt-1.5 text-sm leading-snug text-cream/70">{effect.description}</p>
-          </div>
+      <li key={effect.id} className="border-t-2 border-dashed border-line/40 py-3 first:border-t-0">
+        <div className="flex items-baseline gap-2">
+          {kind && <PbEffectIcon kind={kind} className="h-5 w-5 self-center" />}
+          <span className="font-poster text-[26px] leading-none">{effect.title}</span>
+          <span aria-hidden className="dots-leader" />
+          <span className="shrink-0 text-[15px] font-bold">
+            {t('game.effects.turnsLeft', { count: effect.remainingTurns })}
+          </span>
         </div>
-      </div>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+          {renderPlayerChip(effect.player)}
+          {effect.linkedPlayer && (
+            <>
+              <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2.6} aria-hidden="true" />
+              {renderPlayerChip(effect.linkedPlayer)}
+            </>
+          )}
+        </div>
+        <p className="mt-1 text-pretty text-[15px] font-medium leading-snug">{effect.description}</p>
+      </li>
     )
   }
 
@@ -2178,9 +2177,8 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
         type="button"
         onClick={() => setShowEffectsSheet(true)}
         aria-haspopup="dialog"
-        className="flex min-h-[44px] w-full items-center gap-2 rounded-2xl border border-gold/20 bg-felt-deep/70 px-3 py-2 text-left transition-colors hover:bg-felt-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="flex min-h-[44px] w-full items-center gap-2 rounded-2xl text-left"
       >
-        <Sparkles aria-hidden className="h-4 w-4 shrink-0 text-gold" />
         <span className="sr-only">{t('game.effects.activeTitle')} :</span>
         <span className="flex min-w-0 flex-1 flex-wrap gap-1.5">
           {effects.map(effect => {
@@ -2188,25 +2186,22 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
             return (
               <span
                 key={effect.id}
-                className={cn(
-                  'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border pl-1.5 pr-2 text-sm font-semibold text-cream',
-                  kind ? PB_EFFECT_STYLE[kind].chip : effect.accentClass
-                )}
+                className="inline-flex h-10 max-w-full items-center gap-1.5 rounded-full border-2 border-line bg-sheet pl-2 pr-3 text-[15px] font-semibold"
               >
-                {renderPawn(effect.player, 18)}
-                {kind && <PbEffectIcon kind={kind} className="h-4 w-4" />}
+                {renderPawn(effect.player, 20)}
+                {kind && <PbEffectIcon kind={kind} className="h-5 w-5" />}
                 <span className="truncate">{effect.player.name}</span>
                 <span className="sr-only">
-                  {effect.title} · {t('game.effects.turnsLeft', { count: effect.remainingTurns })}
+                  {effect.title}, {t('game.effects.turnsLeft', { count: effect.remainingTurns })}
                 </span>
-                <span aria-hidden className="rounded-full bg-black/30 px-1.5 text-xs tabular-nums">
+                <span aria-hidden className="font-poster text-[22px] leading-none">
                   {effect.remainingTurns}
                 </span>
               </span>
             )
           })}
         </span>
-        <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-cream/70" />
+        <ChevronRight aria-hidden className="h-5 w-5 shrink-0" strokeWidth={2.6} />
       </button>
     )
   }
@@ -2222,27 +2217,28 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
     const effectHtml = buildLastActionHtml(lastActionHistory, notificationCtx)
 
     return (
-      <details className="group rounded-2xl border border-gold/20 bg-felt-deep/70">
-        <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2.5 rounded-2xl px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold [&::-webkit-details-marker]:hidden">
-          <History aria-hidden className="h-4 w-4 shrink-0 text-gold" />
-          <CaseToken caseType={caseType} size={24} />
-          <span className="min-w-0 flex-1 text-sm leading-snug text-cream">
-            <span className="sr-only">{t('game.history.title')} · </span>
-            <span className="text-cream/70">{t('game.turn', { count: turnNumber })} · </span>
-            <PlayerName player={actor} className="font-semibold" />
-            <span className="text-cream/70"> · </span>
-            <span className="font-semibold text-gold">{caseLabel}</span>
-            {target && (
-              <>
-                <span className="text-cream/70"> → </span>
-                <PlayerName player={target} className="font-semibold" />
-              </>
-            )}
+      <details className="group rounded-[18px] border-[2.5px] border-line bg-sheet">
+        <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-2.5 rounded-2xl px-3 py-1.5 [&::-webkit-details-marker]:hidden">
+          <CaseToken caseType={caseType} size={34} />
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 text-[15px] font-semibold leading-snug">
+            <span className="sr-only">
+              {t('game.history.title')}, {t('game.turn', { count: turnNumber })} :
+            </span>
+            <span className="font-poster text-[24px] leading-[1.1]">{caseLabel}</span>
+            <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+              <PlayerName player={actor} className="min-w-0 truncate" />
+              {target && (
+                <>
+                  <ArrowRight aria-hidden className="h-4 w-4 shrink-0" strokeWidth={2.6} />
+                  <PlayerName player={target} className="min-w-0 truncate" />
+                </>
+              )}
+            </span>
           </span>
-          <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-cream/70 transition-transform group-open:rotate-180" />
+          <ChevronDown aria-hidden className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" strokeWidth={2.6} />
         </summary>
         <div
-          className="border-t border-gold/20 px-3 pb-3 pt-2 text-[13px] leading-snug text-cream/80 [&_.player-name-special]:align-baseline [&_strong]:text-cream"
+          className="border-t-2 border-dashed border-line/40 mx-3 pb-3 pt-2 text-[15px] font-medium leading-snug [&_.player-name-special]:align-baseline"
           dangerouslySetInnerHTML={{ __html: getCaseEffectMainHtml(effectHtml) }}
         />
       </details>
@@ -2632,8 +2628,8 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
 
   if (!gameStarted) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center text-cream/70">
-        <p className="text-sm text-cream/70">{t('game.loading')}</p>
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <p className="text-base font-semibold">{t('game.loading')}</p>
       </div>
     )
   }
@@ -2649,7 +2645,6 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
   const currentGamePlayer = players[currentPlayer]
   const activeEffects = collectActiveEffects()
   const diffKey = resolveDifficulty(gameDifficulty)
-  const headerButtonClass = 'border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold'
   // Le nom du joueur dans le bouton : un seul téléphone circule, c'était
   // souvent le mauvais joueur qui lançait.
   const rollLabel = isDiceRolling
@@ -2667,21 +2662,23 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
       {currentGamePlayer && (
         <span
           aria-hidden
-          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-gold/60 bg-gold/[0.15]"
+          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-line bg-gold"
         >
-          {renderPawn(currentGamePlayer, 30)}
+          {renderPawn(currentGamePlayer, 34)}
         </span>
       )}
       <Button
         type="button"
         variant="primary"
-        size="gameLg"
+        size="page"
         onClick={rollDice}
         disabled={!canRollDice()}
-        className="min-w-0 flex-1 touch-manipulation select-none gap-2"
+        className={cn(
+          'min-w-0 flex-1 touch-manipulation select-none whitespace-normal px-3',
+          rollLabel.length > 22 ? 'text-[24px] leading-[0.95] sm:text-[32px]' : rollLabel.length > 17 && 'text-[clamp(1.5rem,7vw,2rem)] leading-none'
+        )}
       >
-        <span className="truncate">{rollLabel}</span>
-        <Dice6 aria-hidden className={cn('h-5 w-5 shrink-0', isDiceRolling && 'motion-safe:animate-spin')} />
+        <span className="line-clamp-2 text-balance break-words">{rollLabel}</span>
       </Button>
     </>
   )
@@ -2693,39 +2690,29 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
       <div ref={shellRef} className="flex min-h-0 w-full flex-1 flex-col">
         <GameShell
           title={t('game.title')}
-          headerSubtitle={
-            <>
-              {t('game.turn', { count: turnCount })} ·{' '}
-              <PbDifficultyIcon difficulty={diffKey} className="inline h-3.5 w-3.5 align-[-2px] text-gold" />{' '}
-              {t(`difficultyLabels.${diffKey}`)}
-            </>
-          }
+          headerSubtitle={t('game.turn', { count: turnCount })}
           onBack={onGameEnd}
-          maxWidth={768}
-          contentClassName="gap-3 px-0 pt-3 sm:px-4"
+          maxWidth={1120}
+          contentClassName="px-0 pt-3 sm:px-4"
           headerRight={
             <>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="gameIcon"
                 onClick={toggleMuted}
                 aria-label={muted ? t('game.soundOn') : t('game.soundOff')}
-                className={headerButtonClass}
               >
                 {muted ? <VolumeX aria-hidden className="h-5 w-5" /> : <Volume2 aria-hidden className="h-5 w-5" />}
               </Button>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="gameIcon"
                 onClick={toggleCast}
                 aria-pressed={castActive}
                 aria-label={tTv('castToTv')}
-                className={cn(
-                  headerButtonClass,
-                  castActive && 'border-gold/60 bg-gold/[0.15] text-gold hover:bg-gold/20'
-                )}
+                className={castActive ? 'bg-gold text-coal hover:bg-gold' : undefined}
               >
                 <Tv aria-hidden className="h-5 w-5" />
               </Button>
@@ -2734,137 +2721,130 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
           actionBar={actionBar}
         >
           {castActive && castCode && (
-            <div className="flex items-center justify-center gap-2 rounded-2xl border border-gold/30 bg-gold/10 px-3 py-2 text-center text-sm text-cream">
-              <Tv aria-hidden className="h-4 w-4 shrink-0 text-gold" /> {tTv('castHint')}{' '}
-              <span className="font-mono text-base font-black tracking-widest text-gold">{castCode}</span>
-            </div>
+            <Notice icon={Tv} className="mb-3">
+              {tTv('castHint')} <span className="font-poster text-[24px] leading-none tracking-[0.06em]">{castCode}</span>
+            </Notice>
           )}
 
           {/* Plateau EN TÊTE : le pion qui marche reste sous les yeux (rien au-dessus
               ne le repousse sous le pli, même avec des effets en cours). */}
-          <div ref={boardRef} className="pb-board">
-            <PawnTrails
-              root={boardRef}
-              pawns={players.map(p => ({
-                id: p.id,
-                position: shownPosition(p, shownPositions),
-                trail: tablePawnOf(tablePawns, p.id, p.name).look.trail,
-              }))}
-            />
-            <div className="pb-board-grid grid grid-cols-6 gap-1.5 sm:gap-2.5">
-              {Array.from({ length: boardSize }).map((_, index) => {
-                const playersOnCase = players.filter(p => shownPosition(p, shownPositions) === index)
-                const isStart = index === 0
-                const isFinish = index === boardSize - 1
-
-                return (
-                  <div
-                    key={index}
-                    ref={el => {
-                      boardCellRefs.current[index] = el
-                    }}
-                    className={cn(
-                      'relative flex aspect-square min-h-[2.75rem] scroll-mb-28 scroll-mt-32 items-center justify-center rounded-lg sm:min-h-[3.25rem] sm:rounded-xl',
-                      getBoardCaseBaseClass(index),
-                      boardHighlightClass(index, highlights)
-                    )}
-                  >
-                    {!isFinish && (
-                      <span
-                        className={cn(
-                          'pb-board-case-num absolute left-0.5 top-0.5 z-[3] font-semibold sm:left-1 sm:top-1',
-                          isStart && 'text-xs text-emerald-300'
-                        )}
-                      >
-                        {isStart ? <Flag aria-hidden className="h-3 w-3" /> : index + 1}
-                      </span>
-                    )}
-                    {isFinish && playersOnCase.length === 0 && (
-                      <Trophy aria-hidden className="pb-board-finish-icon h-7 w-7 text-gold sm:h-9 sm:w-9" />
-                    )}
-                    {isFinish && playersOnCase.length > 0 && (
-                      <Trophy aria-hidden className="pb-board-finish-icon absolute right-0.5 top-0.5 z-[3] h-4 w-4 text-gold" />
-                    )}
-                    {playersOnCase.length > 0 && (
-                      <div
-                        className={cn(
-                          'pb-board-players absolute inset-0 grid place-content-center place-items-center gap-0.5 p-1',
-                          pbPawnColumns(playersOnCase.length)
-                        )}
-                      >
-                        {playersOnCase.map(player => renderBoardPawn(player, playersOnCase.length))}
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Case actuelle — carte flip teintée par la famille de case */}
-          {caseNotification && !showNotification && !showTargetDialog && !showDuelDialog && !showWheel && !showChanceDialog && !showExchangeDialog && !showChainDialog && !showTeleportDialog && !showVoteDialog && !showDeHonteDialog && !showPileFaceDialog && (
-            <CaseRevealCard
-              caseType={caseNotification.case.type}
-              label={getCaseTypeLabel(caseNotification.case.type, t)}
-              revealKey={`${turnCount}:${caseNotification.case.type}:${pendingPosition ?? ''}`}
-              headerExtra={
-                <span className="text-sm font-semibold text-cream/80">
-                  {t('game.caseLabel', { number: currentGamePlayer?.position != null ? currentGamePlayer.position + 1 : '—' })}
-                </span>
-              }
-            >
-              <div
-                className="mt-2 max-h-28 overflow-y-auto text-sm leading-relaxed text-cream/90 [&_strong]:text-gold"
-                dangerouslySetInnerHTML={{ __html: getCaseEffectMainHtml(activeNotificationHtml) }}
+          <div className="pb-table">
+            <div ref={boardRef} className="pb-board">
+              <PawnTrails
+                root={boardRef}
+                pawns={players.map(p => ({
+                  id: p.id,
+                  position: shownPosition(p, shownPositions),
+                  trail: tablePawnOf(tablePawns, p.id, p.name).look.trail,
+                }))}
               />
-            </CaseRevealCard>
-          )}
+              <div className="pb-board-grid grid grid-cols-6 gap-1.5 sm:gap-2.5">
+                {Array.from({ length: boardSize }).map((_, index) => {
+                  const playersOnCase = players.filter(p => shownPosition(p, shownPositions) === index)
+                  const isStart = index === 0
+                  const isFinish = index === boardSize - 1
 
-          {!showNotification && renderEffectsRow(activeEffects)}
-
-          {renderLastActionHistory()}
-
-          {/* Classement — défilement horizontal */}
-          <div className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-            <div className="mb-2.5 flex items-center gap-2">
-              <Trophy aria-hidden className="h-4 w-4 text-gold" />
-              <h2 className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.ranking')}</h2>
-            </div>
-            <div className="flex gap-2 overflow-x-auto p-0.5 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {getPlayerRanking().map((player, index) => {
-                const isActive = currentGamePlayer?.id === player.id
-                const rankBorder =
-                  index === 0
-                    ? 'border-gold/50 bg-gold/10'
-                    : index === 1
-                      ? 'border-cream/30 bg-black/20'
-                      : index === 2
-                        ? 'border-[#D3A275]/40 bg-[#8C5F35]/20'
-                        : 'border-gold/20 bg-black/20'
-                return (
-                  <div
-                    key={player.id}
-                    className={cn(
-                      'relative flex w-[9rem] shrink-0 items-center gap-2 rounded-xl border p-2 transition-colors sm:w-[10rem] sm:p-2.5',
-                      isActive
-                        ? 'border-gold/60 bg-gold/[0.15] shadow-[inset_0_0_0_1px_rgb(var(--gold-rgb)/0.35)]'
-                        : rankBorder
-                    )}
-                  >
-                    {renderRankBadge(index)}
-                    <div className="min-w-0 flex-1">
-                      <div className="mb-1 flex items-center gap-1.5">
-                        {renderPawn(player, 18)}
-                        <PlayerName player={player} className="min-w-0 truncate text-sm font-semibold text-cream" />
-                      </div>
-                      <span className="flex items-center gap-1.5 text-xs font-medium text-cream/80">
-                        {t('game.caseLabel', { number: shownCaseNumber(player) })}
-                        <DrinkGlyph aria-hidden className="h-3.5 w-3.5" /> <PulsingCount value={player.drinks} />
-                      </span>
+                  return (
+                    <div
+                      key={index}
+                      ref={el => {
+                        boardCellRefs.current[index] = el
+                      }}
+                      className={cn(
+                        'relative flex aspect-square scroll-mb-28 scroll-mt-[calc(var(--bar-h)+var(--fringe-h)+4.75rem)] items-center justify-center rounded-lg sm:rounded-xl',
+                        getBoardCaseBaseClass(index),
+                        boardHighlightClass(index, highlights)
+                      )}
+                    >
+                      {!isFinish && (
+                        <span className="pb-board-case-num absolute left-0.5 top-0.5 z-[3] sm:left-1 sm:top-1">
+                          {isStart ? <Flag aria-hidden className="h-4 w-4 fill-current sm:h-5 sm:w-5" /> : index + 1}
+                        </span>
+                      )}
+                      {isFinish && playersOnCase.length === 0 && (
+                        <Trophy aria-hidden className="pb-board-finish-icon h-8 w-8 sm:h-10 sm:w-10" />
+                      )}
+                      {isFinish && playersOnCase.length > 0 && (
+                        <Trophy aria-hidden className="pb-board-finish-icon absolute right-0.5 top-0.5 z-[3] h-4 w-4" />
+                      )}
+                      {playersOnCase.length > 0 && (
+                        <div
+                          className={cn(
+                            'pb-board-players absolute inset-0 grid place-content-center place-items-center gap-0.5 p-1',
+                            pbPawnColumns(playersOnCase.length)
+                          )}
+                        >
+                          {playersOnCase.map(player => renderBoardPawn(player, playersOnCase.length))}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                )
-              })}
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-3">
+              {/* Case actuelle — carte flip sous le bandeau de la famille de case */}
+              {caseNotification && !showNotification && !showTargetDialog && !showDuelDialog && !showWheel && !showChanceDialog && !showExchangeDialog && !showChainDialog && !showTeleportDialog && !showVoteDialog && !showDeHonteDialog && !showPileFaceDialog && (
+                <CaseRevealCard
+                  caseType={caseNotification.case.type}
+                  label={getCaseTypeLabel(caseNotification.case.type, t)}
+                  revealKey={`${turnCount}:${caseNotification.case.type}:${pendingPosition ?? ''}`}
+                  headerExtra={
+                    <span className="text-[15px] font-semibold">
+                      {t('game.caseLabel', { number: currentGamePlayer?.position != null ? currentGamePlayer.position + 1 : '—' })}
+                    </span>
+                  }
+                >
+                  <div
+                    className="max-h-28 overflow-y-auto text-base font-medium leading-snug"
+                    dangerouslySetInnerHTML={{ __html: getCaseEffectMainHtml(activeNotificationHtml) }}
+                  />
+                </CaseRevealCard>
+              )}
+
+              {!showNotification && renderEffectsRow(activeEffects)}
+
+              {renderLastActionHistory()}
+
+              {/* Classement : une ligne par joueur, écrite comme une carte de restaurant. */}
+              <section className="rounded-[18px] border-[2.5px] border-line bg-sheet px-3 pb-2 pt-3">
+                <div className="flex items-baseline gap-2 px-1.5 text-[15px] font-bold">
+                  <h2 className="min-w-0 flex-1 font-poster text-[28px] leading-none text-pop">{t('game.ranking')}</h2>
+                  <span aria-hidden className="w-14 shrink-0 text-right">{t('game.column.square')}</span>
+                  <span aria-hidden className="w-[4.75rem] shrink-0 text-right">{t('game.column.drinks')}</span>
+                </div>
+                <ol className="mt-1.5">
+                  {getPlayerRanking().map((player, index) => {
+                    const isActive = currentGamePlayer?.id === player.id
+                    return (
+                      <li
+                        key={player.id}
+                        aria-current={isActive ? 'true' : undefined}
+                        className={cn(
+                          'flex min-h-[42px] items-center gap-2 rounded-xl px-1.5 transition-colors',
+                          isActive && 'bg-gold text-coal'
+                        )}
+                      >
+                        <span className="w-5 shrink-0 text-center font-poster text-[26px] leading-none">{index + 1}</span>
+                        {renderPawn(player, 22)}
+                        <span className="flex min-w-0 flex-1 items-baseline gap-2 font-poster text-[25px] leading-[1.15]">
+                          <PlayerName player={player} className="min-w-0 truncate" />
+                          <span aria-hidden className="dots-leader min-w-[12px]" />
+                        </span>
+                        <span className="w-8 shrink-0 text-right font-poster text-[25px] leading-none">
+                          <span className="sr-only">{t('game.column.square')} </span>
+                          {shownCaseNumber(player)}
+                        </span>
+                        <span className="w-[4.25rem] shrink-0 text-right font-poster text-[34px] leading-none">
+                          <span className="sr-only">{t('game.column.drinks')} </span>
+                          <PulsingCount value={player.drinks} className="inline-block" />
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </section>
             </div>
           </div>
         </GameShell>
@@ -2875,16 +2855,13 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
         <DialogContent
           showCloseButton={false}
           onEscapeKeyDown={allowEscapeClose}
-          className="max-h-[85dvh] overflow-y-auto sm:max-w-md"
+          className={DIALOG_SHEET}
         >
           <PbDialogClose label={tCommon('close')} />
           <DialogHeader>
-            <DialogTitle className="flex min-h-[44px] items-center gap-2 pr-12 font-display text-cream">
-              <Sparkles aria-hidden className="h-5 w-5 shrink-0 text-gold" />
-              {t('game.effects.activeTitle')}
-            </DialogTitle>
+            <DialogTitle className="flex min-h-[44px] items-center pr-14 text-pop">{t('game.effects.activeTitle')}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-2">{activeEffects.map(effect => renderActiveEffectCard(effect))}</div>
+          <ul className="-my-3">{activeEffects.map(effect => renderActiveEffectCard(effect))}</ul>
         </DialogContent>
       </Dialog>
 
@@ -2908,7 +2885,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[105] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-4"
+            className={cn(VEIL, 'z-[105]')}
           >
             <motion.div
               initial={{ opacity: 0, y: 24, scale: 0.97 }}
@@ -2920,53 +2897,30 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
               aria-labelledby={dialogTitleId('duel')}
               tabIndex={-1}
               ref={focusDialogOnMount}
-              className="z-[100] max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gold/20 bg-felt-deep text-cream shadow-2xl outline-none"
+              className={cn(SHEET, 'z-[100] max-w-md overflow-y-auto')}
             >
               <div className="p-5">
-                <div className="mb-4 flex flex-col items-center text-center">
-                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gold/10 ring-1 ring-gold/30">
-                    <Swords className="h-6 w-6 text-gold" />
-                  </div>
-                  <h2 id={dialogTitleId('duel')} className="font-display text-lg font-bold text-cream">{t('game.duel.title')}</h2>
-                  <p className="mt-1 text-sm text-cream/70">
-                    {t('game.caseLabel', { number: duelBoardPosition + 1 })} ·{' '}
-                    <PlayerName player={players[currentPlayer]} className="font-semibold text-gold" />
-                  </p>
-                  <p className="mt-2 max-w-[18rem] text-sm text-cream/70">
-                    {t('game.duel.rules')}
-                  </p>
-                </div>
+                <h2 id={dialogTitleId('duel')} className={cn(SHEET_TITLE, 'text-pop')}>{t('game.duel.title')}</h2>
+                <p className={cn(SHEET_HINT, 'mt-1.5')}>{t('game.duel.rules')}</p>
 
                 {duelPhase === 'pick' && (
                   <>
-                    <p className="mt-4 text-center text-sm text-cream/70">
-                      {t('game.duel.pickOpponent')}
-                    </p>
-                    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <p className="mt-5 font-poster text-[24px] leading-none">{t('game.duel.pickOpponent')}</p>
+                    <div className="mt-2.5 grid gap-2">
                       {players
                         .filter(
                           p =>
                             p.position === duelBoardPosition &&
                             p.id !== players[currentPlayer]?.id
                         )
-                        .map(player => (
-                          <button
-                            key={player.id}
-                            type="button"
-                            onClick={() => startDuelWithOpponent(player.id)}
-                            className="flex flex-col items-center gap-2 rounded-xl border border-gold/20 bg-black/20 p-3 text-cream transition-all hover:border-gold/60 hover:bg-gold/[0.15] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                          >
-                            {renderPawn(player, 40)}
-                            <PlayerName player={player} className="max-w-full truncate text-center text-sm font-semibold" />
-                          </button>
-                        ))}
+                        .map(player => renderTargetTile(player, () => startDuelWithOpponent(player.id), false))}
                     </div>
                     <Button
                       type="button"
                       variant="quiet"
                       size="game"
                       onClick={skipDuelAndTarget}
-                      className="mt-5 w-full"
+                      className="mt-4 w-full"
                     >
                       {t('game.duel.skip')}
                     </Button>
@@ -2975,45 +2929,47 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
 
                 {duelPhase === 'wheel' && duelOpponentId && (
                   <div className="mt-4 flex flex-col items-center gap-5">
-                    {/* Chaque joueur a SA couleur sur la roue (or / bleu jeton) et son
+                    {/* Chaque joueur a SA couleur sur la roue (jaune / bleu) et son
                         initiale sur ses secteurs : le vert contre rouge à 1,5:1 ne
                         disait pas qui gagnait, et se confondait chez un daltonien. */}
-                    <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-sm">
+                    <p className="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-base font-bold">
                       {renderSlots(translateWithSlots(t, 'game.duel.vs', ['a', 'b']), {
                         a: (
-                          <span className="inline-flex max-w-[10rem] items-center gap-1.5 rounded-full bg-amber-500 px-2.5 py-1 font-semibold text-[#24201A]">
-                            <span aria-hidden className="font-display font-bold">{initialOf(players[currentPlayer]?.name)}</span>
+                          <span className="inline-flex max-w-full items-center rounded-full border-2 border-coal bg-gold px-3 py-1 font-poster text-[24px] font-normal leading-none text-coal">
                             <span className="truncate">{players[currentPlayer]?.name}</span>
                           </span>
                         ),
                         b: (
-                          <span className="inline-flex max-w-[10rem] items-center gap-1.5 rounded-full bg-chip-blue px-2.5 py-1 font-semibold text-cream">
-                            <span aria-hidden className="font-display font-bold">{initialOf(players.find(p => p.id === duelOpponentId)?.name)}</span>
+                          <span className="inline-flex max-w-full items-center rounded-full border-2 border-coal bg-chip-blue px-3 py-1 font-poster text-[24px] font-normal leading-none text-cream">
                             <span className="truncate">{players.find(p => p.id === duelOpponentId)?.name}</span>
                           </span>
                         ),
                       })}
                     </p>
 
-                    <div className="relative h-56 w-56 sm:h-64 sm:w-64">
-                      <div className="absolute -top-3 left-1/2 z-10 -translate-x-1/2 drop-shadow">
-                        <svg width="28" height="28" viewBox="0 0 28 28">
-                          <polygon points="14,0 24,16 4,16" fill="rgb(var(--suit-red-rgb))" />
-                          <rect x="12.5" y="16" width="3" height="8" rx="1.5" fill="rgb(var(--suit-red-rgb))" />
-                        </svg>
+                    <div className="relative mt-2 h-64 w-64 [@media(max-height:520px)]:h-40 [@media(max-height:520px)]:w-40">
+                      <div className="absolute -top-4 left-1/2 z-10 -translate-x-1/2">
+                      <svg width="34" height="34" viewBox="0 0 28 28" aria-hidden>
+                        <polygon
+                          points="4,4 24,4 14,22"
+                          strokeWidth={2.4}
+                          strokeLinejoin="round"
+                          style={{ fill: 'rgb(var(--suit-red-rgb))', stroke: 'rgb(var(--coal-rgb))' }}
+                        />
+                      </svg>
                       </div>
                       <motion.div
-                        className="absolute inset-0 overflow-visible rounded-full shadow-[0_8px_30px_rgba(0,0,0,0.35)] ring-2 ring-gold/40"
+                        className="absolute inset-0 overflow-visible rounded-full"
                         style={{ originX: 0.5, originY: 0.5, rotate: duelWheelRotation }}
                       >
                         <svg viewBox="0 0 200 200" width="100%" height="100%">
-                          <circle cx="100" cy="100" r="98" fill="rgb(var(--felt-deep-rgb))" />
+                          <circle cx="100" cy="100" r="99" style={{ fill: 'rgb(var(--coal-rgb))' }} />
                           {duelWheelSegments.map((seg, i) => {
                             const anglePerSegment = 360 / Math.max(duelWheelSegments.length, 1)
                             const start = -90 + i * anglePerSegment
                             const end = start + anglePerSegment
                             const mid = start + anglePerSegment / 2
-                            const path = arcPath(100, 100, 95, start, end)
+                            const path = arcPath(100, 100, 96.5, start, end)
                             const label = polar(100, 100, 68, mid)
                             const challengerSide = seg.value === 1
                             return (
@@ -3024,8 +2980,8 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                                 />
                                 <path
                                   d={`M 100 100 L ${polar(100, 100, 95, start).x} ${polar(100, 100, 95, start).y}`}
-                                  style={{ stroke: 'rgb(var(--felt-deep-rgb))' }}
-                                  strokeWidth={1.2}
+                                  style={{ stroke: 'rgb(var(--coal-rgb))' }}
+                                  strokeWidth={2}
                                 />
                                 <text
                                   x={label.x}
@@ -3033,8 +2989,8 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                                   transform={`rotate(${mid + 90} ${label.x} ${label.y})`}
                                   textAnchor="middle"
                                   dominantBaseline="central"
-                                  className="font-display"
-                                  style={{ fill: challengerSide ? INK : CREAM, fontSize: 20, fontWeight: 700 }}
+                                  className="font-poster"
+                                  style={{ fill: challengerSide ? INK : CREAM, fontSize: 30 }}
                                 >
                                   {initialOf(
                                     challengerSide
@@ -3045,8 +3001,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                               </g>
                             )
                           })}
-                          <circle cx="100" cy="100" r="10" fill="rgb(var(--cream-rgb))" />
-                          <circle cx="100" cy="100" r="4" fill="rgb(var(--felt-deep-rgb))" />
+                          <circle cx="100" cy="100" r="15" strokeWidth={3} style={{ fill: 'rgb(var(--carton-rgb))', stroke: 'rgb(var(--coal-rgb))' }} />
                         </svg>
                       </motion.div>
                     </div>
@@ -3057,23 +3012,22 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                         size="gameLg"
                         disabled={duelWheelSpinning}
                         onClick={spinDuelWheel}
-                        className="mx-auto w-full max-w-xs"
+                        className="w-full"
                       >
                         {duelWheelSpinning ? t('game.duel.spinning') : t('game.duel.spin')}
                       </Button>
                     )}
 
                     {duelWheelResult && (
-                      <div className="w-full rounded-xl border border-gold/40 bg-gold/[0.12] px-4 py-4 text-center">
-                        <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.duel.result')}</p>
-                        <p className="mt-2 text-base font-semibold text-cream">
+                      <div className="w-full text-center">
+                        <p className="text-balance font-poster text-[30px] leading-[0.95]">
                           {duelResultLine()}
                         </p>
                         <Button
                           variant="primary"
                           size="gameLg"
                           onClick={finishDuelAndTarget}
-                          className="mt-4 w-full max-w-xs"
+                          className="mt-4 h-auto min-h-[3.5rem] w-full whitespace-normal py-2 leading-none"
                         >
                           {t('game.duel.applyCase')}
                         </Button>
@@ -3081,7 +3035,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                     )}
 
                     {!duelWheelResult && !duelWheelSpinning && (
-                      <Button type="button" variant="quiet" size="game" onClick={() => setDuelPhase('pick')} className="w-full max-w-xs">
+                      <Button type="button" variant="quiet" size="game" onClick={() => setDuelPhase('pick')} className="w-full">
                         {t('game.duel.changeOpponent')}
                       </Button>
                     )}
@@ -3103,7 +3057,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[105] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-4"
+            className={cn(VEIL, 'z-[105]')}
           >
             <motion.div
               initial={{ opacity: 0, y: 24, scale: 0.97 }}
@@ -3116,41 +3070,35 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
               aria-describedby={dialogTitleId('target-hint')}
               tabIndex={-1}
               ref={focusDialogOnMount}
-              className="z-[100] flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-gold/20 bg-felt-deep text-cream shadow-2xl outline-none"
+              className={cn(SHEET, 'z-[100] max-w-md')}
             >
-              <div className="shrink-0 border-b border-gold/20 px-4 pb-3 pt-4">
-                <div className="flex items-center gap-2.5">
-                  <Target aria-hidden className="h-6 w-6 shrink-0 text-gold" />
-                  <h2 id={dialogTitleId('target')} className="font-display text-lg font-bold text-cream">{t('game.target.title')}</h2>
-                </div>
-                <p id={dialogTitleId('target-hint')} className="mt-1 text-sm text-cream/70">
+              <div className="shrink-0 px-4 pt-5 sm:px-5">
+                <h2 id={dialogTitleId('target')} className={cn(SHEET_TITLE, 'text-pop')}>{t('game.target.title')}</h2>
+                <p id={dialogTitleId('target-hint')} className={cn(SHEET_HINT, 'mt-1.5')}>
                   {t('game.target.hint')}
                 </p>
               </div>
 
-              <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-2 overflow-y-auto overscroll-contain px-4 py-3 min-[400px]:grid-cols-2">
+              <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
                 {players
                   .filter(p => p.id !== players[currentPlayer].id)
                   .map(player => renderTargetTile(player, () => handleTargetSelection(player.id)))}
               </div>
 
-              <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-gold/20 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-3">
-                <Button type="button" variant="quiet" size="game" onClick={selectRandomPlayer} className="min-w-0 gap-2">
-                  <Shuffle aria-hidden className="h-4 w-4 shrink-0 text-gold" />
+              <div className={cn(SHEET_FOOTER, 'grid grid-cols-2 gap-2')}>
+                <Button type="button" variant="quiet" size="gameLg" onClick={selectRandomPlayer} className="min-w-0 px-3">
                   <span className="truncate">{t('game.target.random')}</span>
                 </Button>
                 <Button
                   type="button"
                   variant="quiet"
-                  size="game"
+                  size="gameLg"
                   onClick={() => handleTargetSelection(players[currentPlayer].id)}
-                  className="min-w-0 gap-2"
+                  className="min-w-0 gap-2.5 px-3"
                 >
-                  <User aria-hidden className="h-4 w-4 shrink-0 text-gold" />
-                  <span className="flex min-w-0 items-center gap-1 truncate">
-                    {t('game.target.me')}
-                    <PlayerName player={players[currentPlayer]} className="truncate font-semibold" />
-                  </span>
+                  {renderPawn(players[currentPlayer], 26)}
+                  {t('game.target.meShort')}
+                  <span className="sr-only">{players[currentPlayer].name}</span>
                 </Button>
               </div>
             </motion.div>
@@ -3159,18 +3107,18 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
       </AnimatePresence>
 
       <Dialog open={showTeleportDialog} onOpenChange={() => {}}>
-        <DialogContent showCloseButton={false} className="sm:max-w-md">
+        <DialogContent showCloseButton={false} className={DIALOG_SHEET}>
           <DialogHeader>
-            <DialogTitle className="font-display text-cream">{t('game.dialogs.teleport')}</DialogTitle>
+            <DialogTitle className="text-pop">{t('game.dialogs.teleport')}</DialogTitle>
           </DialogHeader>
-          <p className="text-center text-sm text-cream/70">
+          <p className={SHEET_HINT}>
             {t('game.dialogs.teleportPrompt')}
           </p>
-          <div className="grid grid-cols-1 gap-3 py-2">
-            <Button variant="primary" size="game" onClick={() => applyTeleportChoice('leader')} className="w-full whitespace-normal leading-tight">
+          <div className="grid grid-cols-1 gap-2.5">
+            <Button variant="quiet" size="gameLg" onClick={() => applyTeleportChoice('leader')} className="h-auto min-h-[3.5rem] w-full whitespace-normal py-2 leading-none">
               {t('game.dialogs.teleportLeader', { name: getLeader(players).name })}
             </Button>
-            <Button variant="quiet" size="game" onClick={() => applyTeleportChoice('last')} className="w-full whitespace-normal leading-tight">
+            <Button variant="quiet" size="gameLg" onClick={() => applyTeleportChoice('last')} className="h-auto min-h-[3.5rem] w-full whitespace-normal py-2 leading-none">
               {t('game.dialogs.teleportLast', { name: getLastPlayer(players).name })}
             </Button>
           </div>
@@ -3178,26 +3126,15 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
       </Dialog>
 
       <Dialog open={showVoteDialog} onOpenChange={() => {}}>
-        <DialogContent showCloseButton={false} className="sm:max-w-md">
+        <DialogContent showCloseButton={false} className={DIALOG_SHEET}>
           <DialogHeader>
-            <DialogTitle className="font-display text-cream">{t('game.dialogs.vote')}</DialogTitle>
+            <DialogTitle className="text-pop">{t('game.dialogs.vote')}</DialogTitle>
           </DialogHeader>
-          <p className="text-center text-sm text-cream/70">
+          <p className={SHEET_HINT}>
             {t('game.dialogs.votePrompt', { count: pendingCase?.effect ?? 3 })}
           </p>
-          <div className="grid grid-cols-2 gap-2 py-2">
-            {players.map(player => (
-              <Button
-                key={player.id}
-                variant="quiet"
-                size="game"
-                onClick={() => applyVoteTarget(player.id)}
-                className="min-w-0 justify-start gap-2 px-3"
-              >
-                {renderPawn(player, 22)}
-                <PlayerName player={player} className="truncate" />
-              </Button>
-            ))}
+          <div className="grid gap-2">
+            {players.map(player => renderTargetTile(player, () => applyVoteTarget(player.id), false))}
           </div>
         </DialogContent>
       </Dialog>
@@ -3206,34 +3143,42 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
         open={showDeHonteDialog}
         onOpenChange={() => {}}
       >
-        <DialogContent showCloseButton={false} className="sm:max-w-md overflow-hidden">
+        <DialogContent showCloseButton={false} className={DIALOG_SHEET}>
           <DialogHeader>
-            <DialogTitle className="font-display text-cream">{t('game.dialogs.shameDice')}</DialogTitle>
+            <DialogTitle className="text-pop">{t('game.dialogs.shameDice')}</DialogTitle>
           </DialogHeader>
-          <p className="text-center text-sm text-cream/70">
-            {t('game.dialogs.shameDiceRules')}
-          </p>
-
-          <div className="flex flex-col items-center gap-4 py-4">
+          <div className="flex flex-col items-center gap-5">
             <ShameDice
               displayValue={deHonteDisplayValue}
               isRolling={deHonteRolling}
             />
 
+            {/* Les quatre issues, écrites comme une carte ; la ligne tirée passe au jaune. */}
+            <ul className="w-full">
+              {([[1, 2], [3, 4], [5], [6]] as const).map(faces => {
+                const drawn = !deHonteRolling && deHonteResult != null && (faces as readonly number[]).includes(deHonteResult)
+                return (
+                  <li
+                    key={faces[0]}
+                    aria-current={drawn ? 'true' : undefined}
+                    className={cn(
+                      'flex min-h-[42px] items-center rounded-xl px-2.5 transition-colors',
+                      drawn && 'bg-gold text-coal'
+                    )}
+                  >
+                    <span className="flex w-full items-baseline gap-2">
+                      <span className="shrink-0 font-poster text-[29px] leading-none">{faces.join('–')}</span>
+                      <span aria-hidden className="dots-leader" />
+                      <span className="text-right font-poster text-[24px] leading-none">{getDeHonteOutcomeLabel(faces[0], t)}</span>
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
             {deHonteResult != null && !deHonteRolling && (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="w-full rounded-xl border border-gold/40 bg-gold/[0.12] px-4 py-3 text-center"
-              >
-                <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-                  {t('game.resultHeading')}
-                </p>
-                <p className="mt-1 font-display text-3xl font-bold tabular-nums text-gold">{deHonteResult}</p>
-                <p className="mt-1 text-sm font-medium text-cream">
-                  {getDeHonteOutcomeLabel(deHonteResult, t)}
-                </p>
-              </motion.div>
+              <p role="status" className="sr-only">
+                {t('game.resultLabel', { outcome: getDeHonteOutcomeLabel(deHonteResult, t) })}
+              </p>
             )}
           </div>
 
@@ -3254,14 +3199,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
               disabled={deHonteRolling}
               className="w-full"
             >
-              {deHonteRolling ? (
-                <span className="flex items-center justify-center gap-2">
-                  <Dice6 aria-hidden className="h-5 w-5 motion-safe:animate-spin" />
-                  {t('game.dialogs.diceRolling')}
-                </span>
-              ) : (
-                t('game.dialogs.rollD6')
-              )}
+              {deHonteRolling ? t('game.dialogs.diceRolling') : t('game.dialogs.rollD6')}
             </Button>
           )}
         </DialogContent>
@@ -3271,44 +3209,44 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
         open={showPileFaceDialog}
         onOpenChange={() => {}}
       >
-        <DialogContent showCloseButton={false} className="sm:max-w-md">
+        <DialogContent showCloseButton={false} className={DIALOG_SHEET}>
           <DialogHeader>
-            <DialogTitle className="font-display text-cream">{t('game.dialogs.coinFlip')}</DialogTitle>
+            <DialogTitle className="text-pop">{t('game.dialogs.coinFlip')}</DialogTitle>
           </DialogHeader>
 
           {pileFaceTargetId && (() => {
             const pileFaceTarget = players.find(p => p.id === pileFaceTargetId)
             if (!pileFaceTarget) return null
             return (
-              <p className="text-center text-sm text-cream/70">
-                <PlayerName player={pileFaceTarget} className="font-semibold text-gold" />
-                {' '}{t('game.dialogs.coinChooses')}
-              </p>
+              <div className="flex items-center gap-3">
+                {renderPawn(pileFaceTarget, 30)}
+                <p className="min-w-0 text-balance break-words font-poster text-[26px] leading-[0.95]">
+                  {renderSlots(translateWithSlots(t, 'game.dialogs.coinChoosesFull', ['player']), {
+                    player: <PlayerName player={pileFaceTarget} />,
+                  })}
+                </p>
+              </div>
             )
           })()}
 
           {!pileFaceChoice ? (
-            <div className="grid grid-cols-2 gap-3 py-2">
-              <Button
-                variant="quiet"
-                onClick={() => startPileFaceFlip('pile')}
-                className="h-auto flex-col gap-1 rounded-2xl py-4 text-base"
-              >
-                <span aria-hidden className="font-display text-2xl font-bold text-gold">1</span>
-                {t('coinFlip.pile')}
-              </Button>
-              <Button
-                variant="quiet"
-                onClick={() => startPileFaceFlip('face')}
-                className="h-auto flex-col gap-1 rounded-2xl py-4 text-base"
-              >
-                <Crown aria-hidden className="h-7 w-7 text-gold" />
-                {t('coinFlip.face')}
-              </Button>
+            <div className="grid grid-cols-2 gap-2.5">
+              {(['pile', 'face'] as const).map(side => (
+                <Button
+                  key={side}
+                  variant="quiet"
+                  size="gameLg"
+                  onClick={() => startPileFaceFlip(side)}
+                  className="h-auto flex-col gap-3 px-3 py-4 text-[30px] leading-none"
+                >
+                  <CoinFace side={side} className="h-20 w-20" />
+                  {t(`coinFlip.${side}`)}
+                </Button>
+              ))}
             </div>
           ) : (
             <div className="space-y-3">
-              <p className="text-center text-sm text-cream/80">
+              <p className="text-center text-base font-semibold">
                 {t('game.dialogs.coinChoice', {
                   choice:
                     pileFaceChoice === 'pile'
@@ -3325,19 +3263,19 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                 <motion.div
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className={`rounded-xl border px-4 py-3 text-center ${
-                    pileFaceChoice === pileFaceFlipResult
-                      ? 'border-emerald-400/40 bg-emerald-600/20'
-                      : 'border-suit-red/50 bg-suit-red/[0.15]'
-                  }`}
+                  className="text-center"
                 >
-                  <p className="text-sm font-bold text-cream">
-                    {getPileFaceOutcomeLabel(pileFaceChoice, pileFaceFlipResult, t).label}
-                  </p>
-                  {pileFaceChoice !== pileFaceFlipResult && (
-                    <p className="mt-1 text-sm text-cream/80">
-                      {t('game.dialogs.drinksToTake', { count: pendingCase?.effect || 2 })}
+                  {pileFaceChoice === pileFaceFlipResult ? (
+                    <p className="text-balance rounded-2xl border-2 border-coal bg-emerald-600 px-4 py-2 font-poster text-[26px] leading-[0.95] text-cream">
+                      {getPileFaceOutcomeLabel(pileFaceChoice, pileFaceFlipResult, t).label}
                     </p>
+                  ) : (
+                    <>
+                      <p className="text-base font-semibold">
+                        {getPileFaceOutcomeLabel(pileFaceChoice, pileFaceFlipResult, t).label}
+                      </p>
+                      {renderSips(pendingCase?.effect || 2)}
+                    </>
                   )}
                 </motion.div>
               )}
@@ -3350,10 +3288,9 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                   className="w-full"
                 >
                   {t('game.continue')}
-                  <ArrowRight aria-hidden className="ml-2 h-5 w-5" />
                 </Button>
               ) : (
-                <p className="text-center text-sm text-cream/80 motion-safe:animate-pulse">
+                <p className="text-center font-poster text-[26px] leading-none">
                   {t('game.dialogs.coinSpinning')}
                 </p>
               )}
@@ -3364,18 +3301,18 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
 
       {/* Dialog pour la case Chance */}
       <Dialog open={showChanceDialog} onOpenChange={() => {}}>
-        <DialogContent showCloseButton={false} className="sm:max-w-md">
+        <DialogContent showCloseButton={false} className={DIALOG_SHEET}>
           <DialogHeader>
-            <DialogTitle className="font-display text-cream">{t('game.dialogs.chance')}</DialogTitle>
+            <DialogTitle className="text-pop">{t('game.dialogs.chance')}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <p className="text-center text-cream/70">
+          <div className="space-y-4">
+            <p className={SHEET_HINT}>
               {t('game.dialogs.chancePrompt')}
             </p>
-            <div className="grid grid-cols-1 gap-3">
+            <div className="grid grid-cols-1 gap-2.5">
               <Button
-                variant="primary"
-                size="game"
+                variant="quiet"
+                size="gameLg"
                 onClick={() => {
                   setShowChanceDialog(false);
                   // Relancer le dé avec la fonction spéciale
@@ -3408,7 +3345,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                   }
                 }}
                 variant="quiet"
-                size="game"
+                size="gameLg"
                 className="w-full"
               >
                 {t('game.dialogs.chanceAdvance')}
@@ -3425,7 +3362,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[105] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-4"
+            className={cn(VEIL, 'z-[105]')}
           >
             <motion.div
               initial={{ opacity: 0, y: 24, scale: 0.97 }}
@@ -3438,24 +3375,21 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
               aria-describedby={dialogTitleId('chain-hint')}
               tabIndex={-1}
               ref={focusDialogOnMount}
-              className="z-[100] flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-gold/20 bg-felt-deep text-cream shadow-2xl outline-none"
+              className={cn(SHEET, 'z-[100] max-w-md')}
             >
-              <div className="shrink-0 border-b border-gold/20 px-4 pb-3 pt-4">
-                <div className="flex items-center gap-2.5">
-                  <Link2 aria-hidden className="h-6 w-6 shrink-0 text-gold" />
-                  <h2 id={dialogTitleId('chain')} className="font-display text-lg font-bold text-cream">{t('game.dialogs.chainTitle')}</h2>
-                </div>
-                <p id={dialogTitleId('chain-hint')} className="mt-1 text-sm text-cream/70">
+              <div className="shrink-0 px-4 pt-5 sm:px-5">
+                <h2 id={dialogTitleId('chain')} className={cn(SHEET_TITLE, 'text-pop')}>{t('game.dialogs.chainTitle')}</h2>
+                <p id={dialogTitleId('chain-hint')} className={cn(SHEET_HINT, 'mt-1.5')}>
                   {t('game.dialogs.chainPrompt', { count: pendingCase?.effect || 5 })}
                 </p>
-                <p className="mt-1 text-sm text-gold">
+                <p className="mt-3 font-poster text-[24px] leading-none">
                   {renderSlots(translateWithSlots(t, 'game.dialogs.chainChooser', ['player']), {
-                    player: <PlayerName player={players[currentPlayer]} className="font-semibold" />,
+                    player: <PlayerName player={players[currentPlayer]} />,
                   })}
                 </p>
               </div>
 
-              <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-2 overflow-y-auto overscroll-contain px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-3 min-[400px]:grid-cols-2">
+              <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-3 sm:px-5">
                 {players
                   .filter(p => p.id !== players[currentPlayer].id)
                   .map(player => renderTargetTile(player, () => handleChainPlayerSelect(player.id)))}
@@ -3467,19 +3401,17 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
 
       {/* Dialog pour la case Échange */}
       <Dialog open={showExchangeDialog} onOpenChange={() => {}}>
-        <DialogContent showCloseButton={false} className="sm:max-w-md">
+        <DialogContent showCloseButton={false} className={DIALOG_SHEET}>
           <DialogHeader>
-            <DialogTitle className="font-display text-cream">{t('game.dialogs.exchange')}</DialogTitle>
+            <DialogTitle className="text-pop">{t('game.dialogs.exchange')}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <p className="text-center text-cream/70">
+          <div className="space-y-4">
+            <p className={SHEET_HINT}>
               {t('game.dialogs.exchangePrompt')}
             </p>
-            <div className="grid grid-cols-2 gap-2">
-              {players.filter(p => p.id !== players[currentPlayer].id).map(player => (
-                <Button
-                  key={player.id}
-                  onClick={() => {
+            <div className="grid gap-2">
+              {players.filter(p => p.id !== players[currentPlayer].id).map(player =>
+                renderTargetTile(player, () => {
                     setShowExchangeDialog(false);
                     const list = playersRef.current;
                     const actorIndex = currentPlayerRef.current;
@@ -3498,15 +3430,8 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                       includeEffectsSummary: false,
                     })
                     recordLastAction(currentPlayerObj, 'echange', exchangeOutcome, targetPlayerObj)
-                  }}
-                  variant="quiet"
-                  size="game"
-                  className="min-w-0 justify-start gap-2 px-3"
-                >
-                  {renderPawn(player, 22)}
-                  <PlayerName player={player} className="truncate" />
-                </Button>
-              ))}
+                })
+              )}
             </div>
           </div>
         </DialogContent>
@@ -3519,7 +3444,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[105] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-4"
+            className={cn(VEIL, 'z-[105]')}
           >
             <motion.div
               initial={{ opacity: 0, y: 24, scale: 0.97 }}
@@ -3531,45 +3456,44 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
               aria-labelledby={dialogTitleId('wheel')}
               tabIndex={-1}
               ref={focusDialogOnMount}
-              className="z-[100] max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gold/20 bg-felt-deep text-cream shadow-2xl outline-none"
+              className={cn(SHEET, 'z-[100] max-w-md overflow-y-auto')}
             >
               <div className="p-5">
-                <div className="mb-4 flex items-center gap-3">
-                  <CircleDot aria-hidden className="h-6 w-6 shrink-0 text-gold" />
-                  <div className="min-w-0">
-                    <h2 id={dialogTitleId('wheel')} className="font-display text-lg font-bold text-cream">
-                      {wheelMode === 'defis' ? t('game.wheel.defis') : t('game.wheel.drinks')}
-                    </h2>
-                    <p className="text-sm text-cream/70">
-                      {t('game.wheel.turnOf', { player: players[currentPlayer]?.name ?? '' })}
-                    </p>
-                  </div>
-                </div>
+                <h2 id={dialogTitleId('wheel')} className={cn(SHEET_TITLE, 'text-pop')}>
+                  {wheelMode === 'defis' ? t('game.wheel.defis') : t('game.wheel.drinks')}
+                </h2>
+                <p className={cn(SHEET_HINT, 'mt-1.5')}>
+                  {t('game.wheel.turnOf', { player: players[currentPlayer]?.name ?? '' })}
+                </p>
 
                 <div className="flex flex-col items-center gap-5">
-                  <div className="relative h-60 w-60 sm:h-64 sm:w-64">
+                  <div className="relative mt-3 h-64 w-64 sm:h-72 sm:w-72 [@media(max-height:520px)]:h-40 [@media(max-height:520px)]:w-40">
                     {/* Flèche fixe (pointeur résultat) */}
-                    <div className="absolute -top-3 left-1/2 z-10 -translate-x-1/2 drop-shadow">
-                      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden>
-                        <polygon points="14,0 24,16 4,16" style={{ fill: 'rgb(var(--cream-rgb))' }} />
-                        <rect x="12.5" y="16" width="3" height="8" rx="1.5" style={{ fill: 'rgb(var(--cream-rgb))' }} />
+                    <div className="absolute -top-4 left-1/2 z-10 -translate-x-1/2">
+                      <svg width="34" height="34" viewBox="0 0 28 28" aria-hidden>
+                        <polygon
+                          points="4,4 24,4 14,22"
+                          strokeWidth={2.4}
+                          strokeLinejoin="round"
+                          style={{ fill: 'rgb(var(--suit-red-rgb))', stroke: 'rgb(var(--coal-rgb))' }}
+                        />
                       </svg>
                     </div>
 
                     {/* Roue animée : chaque secteur porte sa valeur (gorgées, SAFE ou numéro du défi). */}
                     <motion.div
-                      className="absolute inset-0 overflow-visible rounded-full shadow-[0_8px_30px_rgba(0,0,0,0.35)] ring-2 ring-gold/40"
+                      className="absolute inset-0 overflow-visible rounded-full"
                       style={{ originX: 0.5, originY: 0.5, rotate: wheelRotation }}
                       ref={wheelRef}
                     >
                       <svg viewBox="0 0 200 200" width="100%" height="100%" aria-hidden>
-                        <circle cx="100" cy="100" r="98" style={{ fill: 'rgb(var(--felt-deep-rgb))' }} />
+                        <circle cx="100" cy="100" r="99" style={{ fill: 'rgb(var(--coal-rgb))' }} />
                         {wheelSegments.map((seg, i) => {
                           const anglePerSegment = 360 / Math.max(wheelSegments.length, 1)
                           const start = -90 + i * anglePerSegment
                           const end = start + anglePerSegment
                           const mid = start + anglePerSegment / 2
-                          const path = arcPath(100, 100, 95, start, end)
+                          const path = arcPath(100, 100, 96.5, start, end)
                           const tier = wheelMode === 'defis' ? defiTier(seg.kind, i) : wheelTier(seg.value)
                           const label = polar(100, 100, 72, mid)
                           const rotation = `rotate(${mid + 90} ${label.x} ${label.y})`
@@ -3579,12 +3503,12 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                               <path d={path} style={{ fill: tier.fill }} />
                               <path
                                 d={`M 100 100 L ${polar(100, 100, 95, start).x} ${polar(100, 100, 95, start).y}`}
-                                style={{ stroke: 'rgb(var(--felt-deep-rgb))' }}
-                                strokeWidth={1.2}
+                                style={{ stroke: 'rgb(var(--coal-rgb))' }}
+                                strokeWidth={2}
                               />
                               {isSafe && wheelMode === 'drinks' ? (
                                 <g transform={rotation} style={{ color: tier.ink }}>
-                                  <Shield x={label.x - 8} y={label.y - 8} width={16} height={16} strokeWidth={2.5} />
+                                  <Shield x={label.x - 10} y={label.y - 10} width={20} height={20} strokeWidth={2.6} />
                                 </g>
                               ) : (
                                 <text
@@ -3593,8 +3517,8 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                                   transform={rotation}
                                   textAnchor="middle"
                                   dominantBaseline="central"
-                                  className="font-display"
-                                  style={{ fill: tier.ink, fontSize: 15, fontWeight: 700 }}
+                                  className="font-poster"
+                                  style={{ fill: tier.ink, fontSize: 25 }}
                                 >
                                   {wheelMode === 'defis' ? i + 1 : seg.value}
                                 </text>
@@ -3602,8 +3526,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                             </g>
                           )
                         })}
-                        <circle cx="100" cy="100" r="12" style={{ fill: 'rgb(var(--cream-rgb))' }} />
-                        <circle cx="100" cy="100" r="5" style={{ fill: 'rgb(var(--felt-deep-rgb))' }} />
+                        <circle cx="100" cy="100" r="15" strokeWidth={3} style={{ fill: 'rgb(var(--carton-rgb))', stroke: 'rgb(var(--coal-rgb))' }} />
                       </svg>
                     </motion.div>
                   </div>
@@ -3614,22 +3537,24 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                       size="gameLg"
                       disabled={wheelSpinning}
                       onClick={spinWheel}
-                      className="mx-auto w-full max-w-xs"
+                      className="w-full"
                     >
                       {wheelSpinning ? t('game.wheel.spinning') : t('game.wheel.spin')}
                     </Button>
                   )}
 
                   {wheelResult && (
-                    <div className="w-full rounded-xl border border-gold/30 bg-gold/10 px-4 py-4 text-center">
-                      <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.duel.result')}</p>
-                      <p className="mt-1 font-display text-2xl font-bold text-gold">{wheelResult.label}</p>
-                      <p className="mt-1 text-sm font-semibold text-cream">{players[currentPlayer]?.name}</p>
+                    <div className="w-full text-center">
+                      {wheelMode === 'drinks' && wheelResult.value > 0 ? (
+                        renderSips(wheelResult.value)
+                      ) : (
+                        <p className="text-balance font-poster text-[40px] leading-[0.95]">{wheelResult.label}</p>
+                      )}
                       <Button
                         variant="primary"
                         size="gameLg"
                         onClick={finishWheelModal}
-                        className="mt-4 w-full max-w-xs"
+                        className="mt-4 w-full"
                       >
                         {t('game.continue')}
                       </Button>
@@ -3641,21 +3566,21 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                     (visible aussi pendant que la roue tourne). La roue des
                     gorgées écrit ses valeurs sur la roue, sans légende. */}
                 {wheelMode === 'defis' && wheelSegments.length > 0 && (
-                  <div className="mt-4 rounded-xl border border-gold/20 bg-black/20 px-3 py-2.5">
-                    <p className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.wheel.legend')}</p>
-                    <ol className="space-y-1 text-sm">
+                  <div className="mt-5 border-t-2 border-dashed border-line/40 pt-4">
+                    <p className="sr-only">{t('game.wheel.legend')}</p>
+                    <ol className="grid gap-x-4 gap-y-1.5 text-base font-medium leading-snug sm:grid-cols-2">
                       {wheelSegments.map((seg, i) => {
                         const tier = defiTier(seg.kind, i)
                         return (
                           <li key={seg.id} className="flex items-start gap-2">
                             <span
                               aria-hidden
-                              className="mt-px inline-flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded px-1 font-display text-xs font-bold tabular-nums"
+                              className="inline-flex h-6 w-7 shrink-0 items-center justify-center rounded-md border-2 border-coal font-poster text-[17px] leading-none"
                               style={{ backgroundColor: tier.fill, color: tier.ink }}
                             >
                               {i + 1}
                             </span>
-                            <span className="text-cream/80">{seg.label}</span>
+                            <span className={cn(wheelResult?.id === seg.id && 'font-bold')}>{seg.label}</span>
                           </li>
                         )
                       })}
@@ -3668,93 +3593,52 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
         )}
       </AnimatePresence>
 
-      {/* Écran de victoire — feuille ancrée en bas sur téléphone : un bandeau
-          d'avis qui arrive tard la fait grandir vers le haut, sans recentrer
-          la carte ni bouger « Rejouer », collé au bas de la carte. */}
+      {/* Écran de victoire : une page de papier sous le store, comme la fin des autres
+          jeux ; « Rejouer » reste collé en bas, même quand un bandeau d'avis arrive tard. */}
       <AnimatePresence>
         {showVictoryScreen && winner && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={dialogTitleId('victory')}
+            tabIndex={-1}
+            ref={focusDialogOnMount}
+            className="fixed inset-0 z-[35] overflow-y-auto bg-paper pt-[calc(var(--bar-h)+var(--fringe-h))] text-ink outline-none"
           >
-            {/* z-[2] : le rideau reste au-dessus de la carte animée, comme avec react-confetti. */}
             <EndConfetti rain pieces={200} className="z-[2]" />
-            <motion.div
-              initial={reducedMotion ? { opacity: 0 } : { scale: 0.85, y: 30 }}
-              animate={reducedMotion ? { opacity: 1 } : { scale: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 280, damping: 22, delay: 0.15 }}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={`${dialogTitleId('victory')} ${dialogTitleId('victory-name')}`}
-              tabIndex={-1}
-              ref={focusDialogOnMount}
-              className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-y-auto rounded-2xl border border-gold/20 bg-felt-deep text-cream shadow-2xl outline-none"
-            >
-              <div className="p-6 pb-4">
-                {/* Trophée : deux rebonds, pas de boucle (réduire les animations les coupe) */}
-                <div className="mb-4 flex flex-col items-center gap-3">
-                  <motion.div
-                    animate={reducedMotion ? undefined : { scale: [1, 1.1, 1], rotate: [0, -8, 8, 0] }}
-                    transition={{ duration: 1.5, repeat: 2, repeatDelay: 1.5 }}
-                    className="flex h-20 w-20 items-center justify-center rounded-2xl border border-gold/40 bg-gold/[0.15] text-gold"
-                  >
-                    <Trophy aria-hidden className="h-10 w-10" />
-                  </motion.div>
-                  <div className="text-center">
-                    <p id={dialogTitleId('victory')} className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.victory.winner')}</p>
-                    <h2 id={dialogTitleId('victory-name')} className="mt-1 font-display text-2xl font-bold">
-                      <PlayerName player={winner} className="text-gold" />
-                    </h2>
-                    <p className="mt-0.5 text-sm text-cream/70">{t('game.victory.wonGame')}</p>
-                  </div>
-                </div>
+            <div className="flex min-h-full flex-col">
+              <div className="flex-1 px-4 pb-6 pt-6">
+                <EndHeading
+                  title={
+                    <span id={dialogTitleId('victory')} className="break-words">
+                      {renderSlots(translateWithSlots(t, 'game.victory.title', ['name']), {
+                        name: <PlayerName player={winner} />,
+                      })}
+                    </span>
+                  }
+                >
+                  <p>{t('game.victory.summary', { count: turnCount, difficulty: t(`difficultyLabels.${diffKey}`) })}</p>
+                </EndHeading>
 
-                {/* Stats */}
-                <div className="mb-4 grid grid-cols-3 gap-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-                  <div className="text-center">
-                    <p className="font-display text-lg font-bold text-gold">{turnCount}</p>
-                    <p className="text-xs text-cream/70">{t('game.victory.turns')}</p>
-                  </div>
-                  <div className="text-center">
-                    <p className="font-display text-lg font-bold text-gold">{players.length}</p>
-                    <p className="text-xs text-cream/70">{t('game.victory.players')}</p>
-                  </div>
-                  <div className="text-center">
-                    <p className="flex items-center justify-center gap-1 font-display text-sm font-bold text-gold">
-                      <PbDifficultyIcon difficulty={diffKey} className="h-4 w-4" />
-                      {t(`difficultyLabels.${diffKey}`)}
-                    </p>
-                    <p className="mt-0.5 text-xs text-cream/70">{t('game.victory.difficulty')}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-                  <p className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.finalRanking')}</p>
+                <EndScores title={t('game.finalRanking')} className="mt-6">
                   {getPlayerRanking().map((player, index) => (
-                    <div
+                    <RankingRow
                       key={player.id}
-                      className={`flex items-center justify-between rounded-xl px-3 py-2 ${
-                        player.id === winner.id
-                          ? 'border border-gold/60 bg-gold/[0.15]'
-                          : 'border border-gold/20 bg-black/20'
-                      }`}
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        {renderRankBadge(index, 'sm')}
+                      position={index + 1}
+                      figure={
                         <WinPawn win={player.id === winner.id ? tablePawnOf(tablePawns, player.id, player.name).look.win : null} soft={ambiance === 'soft'}>
-                          {renderPawn(player, 22)}
+                          {renderPawn(player, 32)}
                         </WinPawn>
-                        <PlayerName player={player} className="truncate text-sm font-semibold text-cream" />
-                      </div>
-                      <div className="flex shrink-0 gap-3 text-xs text-cream/80">
-                        <span>{player.drinks} {drinkIcon(ambiance)}</span>
-                        <span>{t('game.caseLabel', { number: shownCaseNumber(player) })}</span>
-                      </div>
-                    </div>
+                      }
+                      name={<PlayerName player={player} />}
+                      value={t('wheel.sips', { count: player.drinks })}
+                      note={t('game.caseLabel', { number: shownCaseNumber(player) })}
+                    />
                   ))}
-                </div>
+                </EndScores>
               </div>
 
               <EndActionDock
@@ -3762,77 +3646,69 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                 className="px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]"
                 feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="petit-buveur" />}
               >
-                <Button variant="primary" size="gameLg" onClick={resetGame} className="w-full">
-                  <RefreshCw aria-hidden className="mr-2 h-5 w-5" /> {t('game.replay')}
+                <Button variant="primary" size="page" onClick={resetGame} className="w-full">
+                  {t('game.replay')}
                 </Button>
                 <Button variant="quiet" size="game" onClick={onGameEnd} className="w-full">
-                  <Home aria-hidden className="mr-2 h-4 w-4" /> {t('game.backToMenu')}
+                  {t('game.backToMenu')}
                 </Button>
               </EndActionDock>
-            </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* Dialog de sauvegarde */}
       <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className={DIALOG_SHEET}>
           <DialogHeader>
-            <DialogTitle className="font-display text-cream">{t('game.dialogs.saveGame')}</DialogTitle>
+            <DialogTitle className="pr-12 text-pop">{t('game.dialogs.saveGame')}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            {hasActiveSave ? (
-              <>
-                <p className="text-center text-cream/70">
-                  {t('game.save.prompt')}
-                </p>
-                <div className="flex flex-col gap-2">
-                  <Button
-                    onClick={() => {
-                      resumeGame();
-                    }}
-                    variant="primary"
-                    size="game"
-                    className="w-full"
-                  >
-                    <RefreshCw aria-hidden className="mr-2 h-4 w-4" />
-                    {t('game.save.resume')}
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      deleteSave();
-                      setShowSaveDialog(false);
-                    }}
-                    variant="quiet"
-                    size="game"
-                    className="w-full"
-                  >
-                    <Home className="mr-2 h-4 w-4" />
-                    {t('game.save.newGame')}
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="text-center text-cream/70">
-                  {t('game.save.none')}
-                </p>
+          {hasActiveSave ? (
+            <>
+              <p className={SHEET_HINT}>{t('game.save.prompt')}</p>
+              <div className="flex flex-col gap-2.5">
                 <Button
+                  onClick={() => {
+                    resumeGame();
+                  }}
                   variant="primary"
-                  size="game"
-                  onClick={() => setShowSaveDialog(false)}
+                  size="gameLg"
                   className="w-full"
                 >
-                  {t('game.close')}
+                  {t('game.save.resume')}
                 </Button>
-              </>
-            )}
-          </div>
+                <Button
+                  onClick={() => {
+                    deleteSave();
+                    setShowSaveDialog(false);
+                  }}
+                  variant="quiet"
+                  size="game"
+                  className="w-full"
+                >
+                  {t('game.save.newGame')}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className={SHEET_HINT}>{t('game.save.none')}</p>
+              <Button
+                variant="primary"
+                size="gameLg"
+                onClick={() => setShowSaveDialog(false)}
+                className="w-full"
+              >
+                {t('game.close')}
+              </Button>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
       {/* Effet de la case — feuille ancrée en bas : la case en titre, le verdict
-          NOMMÉ (qui boit combien) en tête sur une carte crème, et « Suivant »
+          NOMMÉ (qui boit combien) en lettres d'affiche, et « Suivant »
           dans un pied collé, jamais à défiler pour l'atteindre. */}
       <AnimatePresence>
         {showNotification && caseNotification && (() => {
@@ -3853,7 +3729,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[110] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-4"
+            className={cn(VEIL, 'z-[110]')}
           >
             <motion.div
               initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
@@ -3865,10 +3741,12 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
               aria-labelledby={dialogTitleId('effect')}
               tabIndex={-1}
               ref={focusDialogOnMount}
-              className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gold/20 bg-felt-deep text-cream shadow-2xl outline-none"
+              className={cn(SHEET, 'max-w-md')}
             >
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
-                <div className="mb-4 flex items-center gap-3">
+              <CaseHeading
+                caseType={caseType}
+                className="shrink-0 px-4 py-3 sm:px-5"
+                token={
                   <motion.span
                     initial={reducedMotion ? false : { scale: 0, rotate: -25 }}
                     animate={{ scale: 1, rotate: 0 }}
@@ -3876,93 +3754,98 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                     className="inline-flex"
                     aria-hidden
                   >
-                    <CaseToken caseType={caseType} size={48} />
+                    <CaseToken caseType={caseType} size={56} className="border-coal" />
                   </motion.span>
-                  <div className="min-w-0 flex-1">
-                    <h2 id={dialogTitleId('effect')} className="font-display text-2xl font-bold leading-tight text-gold">
-                      <span className="sr-only">{t('game.effectTitle')} : </span>
-                      {getCaseTypeLabel(caseType, t)}
-                    </h2>
-                    <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 text-sm text-cream/80">
-                      {caseNumber != null && <span>{t('game.caseLabel', { number: caseNumber })}</span>}
-                      {currentGamePlayer && (
-                        <>
-                          <span aria-hidden>·</span>
-                          <PlayerName player={currentGamePlayer} className="font-semibold text-cream" />
-                        </>
-                      )}
-                    </p>
-                  </div>
-                </div>
+                }
+                title={
+                  <h2 id={dialogTitleId('effect')} className={cn(SHEET_TITLE, 'w-full')}>
+                    <span className="sr-only">{t('game.effectTitle')} : </span>
+                    {getCaseTypeLabel(caseType, t)}
+                  </h2>
+                }
+              >
+                {currentGamePlayer && <span className="min-w-0 truncate text-base font-bold">{currentGamePlayer.name}</span>}
+                {caseNumber != null && (
+                  <span className="shrink-0 text-base font-medium">{t('game.caseLabel', { number: caseNumber })}</span>
+                )}
+              </CaseHeading>
 
-                {drinkers.length > 0 && (
-                  <div className="mb-3 rounded-2xl bg-cream p-4 text-[#24201A] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.6)]">
-                    {drinkers.length === 1 ? (
-                      <div className="flex items-center gap-3">
-                        {renderPawn(drinkers[0].player, 36)}
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-base font-bold">{drinkers[0].player.name}</p>
-                          <p className="text-sm text-[#6B6455]">
-                            {t('game.verdict.drinks', { count: drinkers[0].change.drinks })}
-                          </p>
-                        </div>
-                        <span className="font-display text-5xl font-bold leading-none tabular-nums">
-                          {drinkers[0].change.drinks}
-                        </span>
-                        <DrinkGlyph aria-hidden className="h-7 w-7 shrink-0" />
-                      </div>
-                    ) : (
-                      <ul className="flex flex-wrap gap-2">
-                        {drinkers.map(({ change, player }) => (
-                          <li
-                            key={player.id}
-                            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#24201A]/20 bg-[#24201A]/[0.06] py-1 pl-1 pr-2.5 text-sm font-bold"
-                          >
-                            {renderPawn(player, 20)}
-                            <span className="truncate">{player.name}</span>
-                            <span className="font-display text-lg leading-none tabular-nums">{change.drinks}</span>
-                            <DrinkGlyph aria-hidden className="h-4 w-4 shrink-0" />
-                            <span className="sr-only">{t('game.verdict.drinks', { count: change.drinks })}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+                {drinkers.length === 1 && (
+                  <div className="mb-4">
+                    <div className="flex items-center justify-center gap-3">
+                      {renderPawn(drinkers[0].player, 38)}
+                      <p className="min-w-0 text-balance break-words font-poster text-[38px] leading-[0.95]">
+                        {t('game.verdict.who', { name: drinkers[0].player.name })}
+                      </p>
+                    </div>
+                    {renderSips(drinkers[0].change.drinks)}
                   </div>
                 )}
 
-                {movers.length > 0 && (
-                  <ul className="mb-3 flex flex-wrap gap-2">
-                    {movers.map(({ change, player }) => (
+                {drinkers.length > 1 && (
+                  <ul className="mb-3">
+                    {drinkers.map(({ change, player }) => (
                       <li
                         key={player.id}
-                        className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-chip-blue/60 bg-chip-blue/30 py-1 pl-1 pr-2.5 text-sm font-semibold text-cream"
+                        className="flex min-h-[48px] items-center gap-3 border-t-2 border-dashed border-line/40 first:border-t-0"
                       >
-                        {renderPawn(player, 20)}
-                        <span className="truncate">{player.name}</span>
-                        <span aria-hidden>→</span>
-                        <span className="whitespace-nowrap">{t('game.caseLabel', { number: change.to + 1 })}</span>
+                        {renderPawn(player, 24)}
+                        <span className="flex min-w-0 flex-1 items-baseline gap-2">
+                          <span className="truncate font-poster text-[28px] leading-[1.15]">{player.name}</span>
+                          <span aria-hidden className="dots-leader" />
+                          <span aria-hidden className="shrink-0 font-poster text-[40px] leading-none text-red-300">{change.drinks}</span>
+                          <span aria-hidden className="w-[4.25rem] shrink-0 text-[15px] font-bold">
+                            {t('game.verdict.unit', { count: change.drinks })}
+                          </span>
+                          <span className="sr-only">{t('game.verdict.drinks', { count: change.drinks })}</span>
+                        </span>
                       </li>
                     ))}
                   </ul>
                 )}
 
-                <div className="rounded-xl border border-gold/20 bg-black/20 p-4 text-left">
-                  <div
-                    className="text-base leading-relaxed text-cream [&_span]:inline-flex [&_strong]:text-gold"
-                    dangerouslySetInnerHTML={{ __html: getCaseEffectMainHtml(activeNotificationHtml) }}
-                  />
-                </div>
+                {movers.length > 0 && (
+                  <ul className="mb-3">
+                    {movers.map(({ change, player }) => (
+                      <li
+                        key={player.id}
+                        className="flex min-h-[46px] items-center gap-3 border-t-2 border-dashed border-line/40 first:border-t-0"
+                      >
+                        {renderPawn(player, 24)}
+                        <span className="flex min-w-0 flex-1 items-baseline gap-2">
+                          <span className="truncate font-poster text-[28px] leading-[1.15]">{player.name}</span>
+                          <span aria-hidden className="dots-leader" />
+                          <ArrowRight aria-hidden className="h-5 w-5 shrink-0 self-center" strokeWidth={2.6} />
+                          <span className="shrink-0 whitespace-nowrap font-poster text-[28px] leading-none">
+                            {t('game.caseLabel', { number: change.to + 1 })}
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {/* Rien à compter (défi, question, protection…) : la phrase est le message, elle grossit. */}
+                <div
+                  className={cn(
+                    'text-pretty [&_.player-name-special]:inline-flex',
+                    drinkers.length > 0 || movers.length > 0
+                      ? 'border-t-2 border-dashed border-line/40 pt-3 text-base font-medium leading-snug'
+                      : 'text-[21px] font-semibold leading-[1.3]'
+                  )}
+                  dangerouslySetInnerHTML={{ __html: getCaseEffectMainHtml(activeNotificationHtml) }}
+                />
 
                 {/* Les effets en cours restent sous le plateau : ici, une ligne suffit. */}
                 {activeEffects.length > 0 && (
-                  <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-cream/80">
-                    <Sparkles aria-hidden className="h-4 w-4 shrink-0 text-gold" />
-                    <span className="font-semibold">{t('game.effects.activeTitle')}</span>
+                  <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] font-medium">
+                    <span className="font-bold">{t('game.effects.activeTitle')}</span>
                     {activeEffects.map(effect => {
                       const kind = pbEffectKindOf(effect.id)
                       return (
                         <span key={effect.id} className="inline-flex items-center gap-1">
-                          {kind && <PbEffectIcon kind={kind} className="h-4 w-4" />}
+                          {kind && <PbEffectIcon kind={kind} className="h-5 w-5" />}
                           <span className="sr-only">{effect.title} :</span>
                           {effect.player.name}
                         </span>
@@ -3972,10 +3855,10 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                 )}
               </div>
 
-              <div className="shrink-0 border-t border-gold/20 bg-felt-deep/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-3">
+              <div className={SHEET_FOOTER}>
                 {pendingChallenge ? (
                   <>
-                    <p className="mb-2 text-center text-sm font-semibold text-cream/80">
+                    <p className="mb-2.5 text-center font-poster text-[26px] leading-none">
                       {t('game.challengeQuestion')}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
@@ -3984,19 +3867,17 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                         variant="primary"
                         size="gameLg"
                         onClick={() => resolveChallengeChoice(true)}
-                        className="min-w-0 gap-2 whitespace-normal px-3 leading-tight"
+                        className="h-auto min-h-[4rem] min-w-0 whitespace-normal px-3 py-2 leading-none"
                       >
-                        <Check aria-hidden className="h-5 w-5 shrink-0" />
                         {t('game.challengeSuccess')}
                       </Button>
                       <Button
                         type="button"
-                        variant="danger"
+                        variant="quiet"
                         size="gameLg"
                         onClick={() => resolveChallengeChoice(false)}
-                        className="min-w-0 gap-2 whitespace-normal px-3 leading-tight"
+                        className="h-auto min-h-[4rem] min-w-0 whitespace-normal px-3 py-2 leading-none"
                       >
-                        <DrinkGlyph aria-hidden className="h-5 w-5 shrink-0" />
                         {t('game.challengeDrink', { count: pendingChallenge.drinks })}
                       </Button>
                     </div>
@@ -4005,12 +3886,11 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
                   <Button
                     type="button"
                     variant="primary"
-                    size="gameLg"
+                    size="page"
                     onClick={handleNextButtonClick}
-                    className="w-full gap-2"
+                    className="w-full"
                   >
                     {t('game.next')}
-                    <ArrowRight aria-hidden className="h-5 w-5" />
                   </Button>
                 )}
               </div>

@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Globe } from 'lucide-react'
-import { GameIconById } from '@/components/hub/GameIconById'
+import { Mascot } from '@/components/hub/moods/Mascot'
 import { useLocalizedGames } from '@/lib/games-i18n'
 
 /** Mes stats de jeux EN LIGNE (V/D/%/parties par jeu) — page compte. */
@@ -40,42 +39,25 @@ export function MyOnlineStats() {
 
   return (
     <section>
-      <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-white/70">
-        <Globe className="h-4 w-4 text-amber-300" />
-        {t('myTitle')}
-      </div>
+      <h2 className="mb-2 font-poster text-[30px] leading-none text-ink">{t('myTitle')}</h2>
       {!stats || stats.length === 0 ? (
-        <p className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-4 text-center text-xs text-white/40">
-          {t('myEmpty')}
-        </p>
+        <p className="text-[15px] leading-snug text-ink/80">{t('myEmpty')}</p>
       ) : (
-        <div className="space-y-1.5">
-          {stats.map((s) => {
-            const game = games.find((g) => g.id === s.gameId)
-            return (
-              <div
-                key={s.gameId}
-                className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2.5"
-              >
-                <span className="shrink-0" aria-hidden>
-                  <GameIconById id={s.gameId} surface="feltGold" className="block h-5 w-5" />
+        <ul>
+          {stats.map((s) => (
+            <li key={s.gameId} className="flex items-center gap-3 py-1">
+              <Mascot id={s.gameId} alone lazy className="h-12 w-12" />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline gap-2 font-poster text-[26px] leading-[1.1]">
+                  <span className="truncate">{games.find((g) => g.id === s.gameId)?.title ?? s.gameId}</span>
+                  <span aria-hidden className="dots-leader" />
+                  <span className="shrink-0 text-pop">{t('rate', { value: s.winRate })}</span>
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                  {game?.title ?? s.gameId}
-                </span>
-                <span className="shrink-0 text-sm font-bold tabular-nums text-emerald-300">
-                  {s.wins} {t('winsShort')}
-                </span>
-                <span className="shrink-0 text-sm font-bold tabular-nums text-red-300/80">
-                  {s.losses} {t('lossesShort')}
-                </span>
-                <span className="w-12 shrink-0 text-right text-sm font-semibold tabular-nums text-amber-300">
-                  {s.winRate}%
-                </span>
-              </div>
-            )
-          })}
-        </div>
+                <span className="block text-sm font-semibold text-ink/75">{t('record', { wins: s.wins, losses: s.losses })}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   )

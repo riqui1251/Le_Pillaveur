@@ -18,6 +18,7 @@ import { OnlineGameSkeleton } from '@/components/online/OnlineGameSkeleton'
 import { OnlineGameStage } from '@/components/online/OnlineGameStage'
 import { GameShowcase } from '@/components/online/GameShowcase'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
 import { useSoireeRound } from '@/components/soiree/useSoiree'
 import {
   PC_CHALLENGE_MODES,
@@ -140,15 +141,12 @@ export default function PatateChaudePage() {
       startDisabled={!bank}
     >
       {loadFailed && (
-        <div
-          role="alert"
-          className="flex flex-col gap-3 rounded-2xl border border-red-300/40 bg-suit-red/20 p-4 text-sm text-cream"
-        >
+        <Notice tone="error" role="alert">
           <p>{t('page.loadFailed')}</p>
-          <Button variant="quiet" size="game" className="self-start" onClick={() => setLoadAttempt((n) => n + 1)}>
+          <Button variant="quiet" size="game" className="mt-2" onClick={() => setLoadAttempt((n) => n + 1)}>
             {t('page.retry')}
           </Button>
-        </div>
+        </Notice>
       )}
 
       <PrelobbySection label={t('page.challenge')}>
@@ -160,7 +158,7 @@ export default function PatateChaudePage() {
                 key={value}
                 active={settings.challenge === value}
                 onClick={() => update({ challenge: value })}
-                icon={<Icon className="h-5 w-5 text-gold" />}
+                icon={<Icon className="h-5 w-5 text-pop" />}
                 title={t(`page.challenges.${value}.label`)}
                 description={t(`page.challenges.${value}.desc`)}
               />
@@ -181,7 +179,7 @@ export default function PatateChaudePage() {
             />
           ))}
         </div>
-        <p className="mt-3 text-xs text-cream/70">{t('page.fuseSecret')}</p>
+        <p className="mt-3 text-[15px] font-medium text-ink/75">{t('page.fuseSecret')}</p>
       </PrelobbySection>
 
       <PrelobbySection label={t('page.rounds')}>
@@ -192,7 +190,7 @@ export default function PatateChaudePage() {
                 key={value}
                 active={playedSettings.rounds === value}
                 onClick={() => update({ rounds: value })}
-                icon={<InfinityIcon className="h-5 w-5 text-gold" />}
+                icon={<InfinityIcon className="h-5 w-5 text-pop" />}
                 title={t('page.unlimited')}
                 description={t('page.unlimitedDesc')}
               />
@@ -210,7 +208,7 @@ export default function PatateChaudePage() {
       </PrelobbySection>
 
       <PrelobbyDisclosure label={t('page.rulesTitle')} open={showRules} onToggle={() => setShowRules((v) => !v)}>
-        <div className="space-y-1.5 text-sm text-cream/70">
+        <div className="space-y-1.5 text-[15px] font-medium">
           {RULE_KEYS.map((key) => (
             <p key={key}>{t(soft && SOFT_RULE_KEYS.has(key) ? `soft.rules.${key}` : `page.rules.${key}`)}</p>
           ))}

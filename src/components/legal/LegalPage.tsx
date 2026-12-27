@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { BackLink } from '@/components/layout/BackLink'
+import { chipClass } from '@/components/ui/chip'
 import { loadLegalDoc, type LegalDocId } from '@/lib/legal/load-legal-doc'
 import { renderMarkdown } from '@/lib/legal/render-markdown'
 
@@ -29,40 +30,21 @@ export async function LegalPage({ docId, locale }: LegalPageProps) {
   const titleKey = DOC_TITLE_KEYS[docId]
 
   return (
-    <div className="mx-auto min-h-screen max-w-3xl px-4 py-8 pb-24 sm:px-6">
+    <div className="mx-auto min-h-screen w-full max-w-3xl px-4 pb-24 pt-3 text-ink sm:px-6 sm:pt-6">
       {/* Retour vers la vitrine, pas vers /compte : un visiteur arrivé d'un
           moteur n'a pas de compte, et la page est noindex — lien mort pour
           lui, et un maillage interne qui pointait sur une page interdite. */}
-      <Link
-        href="/"
-        className="mb-6 inline-flex items-center gap-2 text-sm text-white/50 transition-colors hover:text-white/80"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('back')}
-      </Link>
-
-      <article className="rounded-2xl border border-gold/10 bg-felt-deep/60 p-6 sm:p-10">
-        {renderMarkdown(content)}
-      </article>
-
-      <nav className="mt-6 flex flex-wrap gap-4 text-sm text-white/40">
-        {docId !== 'cgu' && (
-          <Link href="/legal/cgu" className="hover:text-amber-400">
-            {tNav('cgu')}
-          </Link>
-        )}
-        {docId !== 'confidentialite' && (
-          <Link href="/legal/confidentialite" className="hover:text-amber-400">
-            {tNav('confidentialite')}
-          </Link>
-        )}
-        {docId !== 'mentions-legales' && (
-          <Link href="/legal/mentions-legales" className="hover:text-amber-400">
-            {tNav('mentionsLegales')}
-          </Link>
-        )}
+      <BackLink href="/">{t('back')}</BackLink>
+      <article className="mt-3">{renderMarkdown(content)}</article>
+      <nav className="mt-10 flex flex-wrap gap-2 border-t-2 border-dashed border-line/40 pt-5">
+        {(Object.keys(DOC_TITLE_KEYS) as LegalDocId[])
+          .filter((id) => id !== docId)
+          .map((id) => (
+            <Link key={id} href={`/legal/${id}`} className={chipClass()}>
+              {tNav(DOC_TITLE_KEYS[id])}
+            </Link>
+          ))}
       </nav>
-
       <p className="sr-only">{t(titleKey)}</p>
     </div>
   )

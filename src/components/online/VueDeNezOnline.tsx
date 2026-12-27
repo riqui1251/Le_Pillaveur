@@ -3,8 +3,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocale, useTranslations } from 'next-intl'
-import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, Check, Diff, Loader2, Lock, PencilLine, Trophy, WifiOff } from 'lucide-react'
+import { useReducedMotion } from 'framer-motion'
+import { Check, Diff, Loader2, WifiOff } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
@@ -20,10 +20,14 @@ import { XpGainBanner } from './XpGainBanner'
 import { GameTutorialModal, TutorialReopenButton, useGameTutorial } from './GameTutorialModal'
 import { OnlinePlayerName, useMemberCosmetics } from './OnlinePlayerTag'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
 import { botAvatarFromName, botTickDelayMs } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import { playGameSound } from '@/lib/sound/game-sounds'
+import { typeset } from '@/i18n/typography'
 import { cn } from '@/lib/utils'
 import {
   VDN_MAX_ABS_ESTIMATE,
@@ -75,11 +79,20 @@ function parseView(json: string | null | undefined): VdnClientView | null {
   }
 }
 
+/** Lettre d'affiche du nombre envoyé : aussi grand que sa longueur le permet sur un téléphone. */
+function numberSize(text: string): string {
+  if (text.length <= 6) return 'text-[104px]'
+  if (text.length <= 9) return 'text-[76px]'
+  if (text.length <= 13) return 'text-[54px]'
+  return 'text-[36px]'
+}
+
 export function VueDeNezOnline() {
   const { user } = useAuth()
   const { room, voteRematch, leaveRoom } = useOnlineRoom()
   const t = useTranslations('games.vue-de-nez')
   const tc = useTranslations('common')
+  const tr = useTranslations('ranking.online')
   const locale = useLocale()
   const formats = useNumberFormats(locale)
   const reduceMotion = useReducedMotion() ?? false
@@ -192,7 +205,7 @@ export function VueDeNezOnline() {
   if (!view || !user || !room) {
     return (
       <div role="status" className="flex flex-1 items-center justify-center p-6">
-        <Loader2 aria-hidden className="h-8 w-8 text-gold motion-safe:animate-spin" />
+        <Loader2 aria-hidden className="h-8 w-8 text-pop motion-safe:animate-spin" />
         <span className="sr-only">{tc('loading')}</span>
       </div>
     )
@@ -208,12 +221,10 @@ export function VueDeNezOnline() {
       : t(`verdict.${tag}`, { count: VDN_SIPS[tag] })
   const question = view.question
   const withUnit = (value: string) => (question?.unit ? t('game.valueUnit', { value, unit: question.unit }) : value)
-  const youTag = (id: string) =>
-    id === user.id ? <span className="ml-1 text-sm font-semibold text-cream/70">{t('online.you')}</span> : null
-  const avatarOf = (id: string, className = 'text-2xl') => {
+  const avatarOf = (id: string) => {
     const p = playerOf(id)
     return p ? (
-      <span aria-hidden className={cn('shrink-0 leading-none', className)}>
+      <span aria-hidden className="w-9 shrink-0 text-center text-3xl leading-none">
         <PlayerAvatarGlyph value={iconOf(p)} />
       </span>
     ) : null
@@ -237,56 +248,37 @@ export function VueDeNezOnline() {
         onRematch={voteRematch}
         onLeave={leaveRoom}
         header={
-          <motion.div
-            initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
-            <Trophy aria-hidden className="h-14 w-14 text-gold" />
-            <h2 className="font-display text-3xl font-bold text-gold">{title}</h2>
-            <p className="text-sm text-cream/80">{t('end.subtitle', { count: view.questionCount })}</p>
-          </motion.div>
+          <EndHeading title={title} className="soiree-pop">
+            <p>{t('end.subtitle', { count: view.questionCount })}</p>
+          </EndHeading>
         }
         ranking={
-          <section className="w-full max-w-sm rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-            <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('end.ranking')}</h3>
-            <ol className="space-y-2">
-              {view.ranking.map((row) => (
-                <li
-                  key={row.playerId}
-                  className={cn(
-                    'flex items-start gap-3 rounded-xl px-3 py-2',
-                    row.won ? 'bg-gold/[0.15] ring-1 ring-inset ring-gold/40' : 'bg-black/20'
-                  )}
-                >
-                  <span className="w-6 shrink-0 text-center font-display text-lg font-bold tabular-nums text-gold">{row.rank}</span>
-                  {avatarOf(row.playerId, 'text-xl')}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p className="min-w-0 truncate font-display text-base font-bold text-cream">
-                        <OnlinePlayerName name={nameOf(row.playerId)} cosmetics={cosmetics.get(row.playerId)} />
-                        {youTag(row.playerId)}
-                      </p>
-                      <span className="shrink-0 font-display text-base font-bold tabular-nums text-gold">
-                        {t('end.points', { count: row.score, score: formats.full(row.score) })}
-                      </span>
-                    </div>
-                    <p className="text-xs text-cream/70">
+          <EndScores title={t('end.ranking')}>
+            {view.ranking.map((row) => (
+              <RankingRow
+                key={row.playerId}
+                position={row.rank}
+                figure={avatarOf(row.playerId)}
+                name={<OnlinePlayerName name={nameOf(row.playerId)} cosmetics={cosmetics.get(row.playerId)} />}
+                mark={row.playerId === user.id ? tr('you') : undefined}
+                value={t('end.points', { count: row.score, score: formats.full(row.score) })}
+                note={
+                  <>
+                    <span className="block text-balance">
                       {t('end.tally', { closest: row.tally.closest, bullseye: row.tally.bullseye, farthest: row.tally.farthest })}
-                    </p>
+                    </span>
                     {!soft && (
-                      <p className="text-xs text-cream/70">
-                        {t('end.sips', { given: sipsGiven(row.tally), drunk: sipsDrunk(row.tally) })}
-                      </p>
+                      <span className="block">{t('end.sips', { given: sipsGiven(row.tally), drunk: sipsDrunk(row.tally) })}</span>
                     )}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
+                  </>
+                }
+                mine={row.playerId === user.id}
+                lead={row.won}
+              />
+            ))}
+          </EndScores>
         }
-        xp={<XpGainBanner won={won} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
+        xp={<XpGainBanner won={won} playerIds={view.players.map((p) => p.id)} className="w-full max-w-md" />}
       />
     )
   }
@@ -391,6 +383,7 @@ export function VueDeNezOnline() {
       : []
   })
   const scale = revealed ? scaleFor(revealed.answer, results.map((r) => r.estimate)) : null
+  const myRow = results.find((r) => r.playerId === user.id)
   const silent = view.players.filter((p) => !results.some((r) => r.playerId === p.id))
   const allEqual = results.length > 1 && results.every((r) => r.tag === null)
   const revealNote =
@@ -428,9 +421,9 @@ export function VueDeNezOnline() {
             id={formId}
             onSubmit={(event) => void submit(event)}
             autoComplete="off"
-            className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-4"
+            className="rounded-[18px] border-[2.5px] border-line bg-sheet p-4 sm:p-5"
           >
-            <label htmlFor={inputId} className="font-display text-lg font-bold text-cream">
+            <label htmlFor={inputId} className="block font-poster text-[34px] leading-none">
               {t('online.yourEstimate')}
             </label>
             <div className="mt-3 flex items-stretch gap-2">
@@ -439,14 +432,14 @@ export function VueDeNezOnline() {
                   type="button"
                   variant="quiet"
                   size="gameIcon"
-                  className="h-14 w-14 shrink-0"
+                  className="h-16 w-14 shrink-0"
                   onClick={toggleSign}
                   aria-label={t('game.input.sign')}
                 >
                   <Diff aria-hidden className="h-6 w-6" />
                 </Button>
               ) : null}
-              <div className="flex min-w-0 flex-1 items-center rounded-xl border border-[#D8CCAE] bg-cream px-4 focus-within:ring-2 focus-within:ring-gold">
+              <div className="flex min-w-0 flex-1 items-center rounded-xl border-[2.5px] border-coal bg-carton px-4 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-focus">
                 <input
                   ref={inputRef}
                   id={inputId}
@@ -464,44 +457,53 @@ export function VueDeNezOnline() {
                   placeholder={t('game.input.placeholder')}
                   aria-describedby={hintId}
                   aria-invalid={draftError ? true : undefined}
-                  className="h-14 min-w-0 flex-1 bg-transparent font-display text-base font-bold tabular-nums text-[#24201A] placeholder:text-[#24201A]/40 focus:outline-none sm:text-3xl"
+                  // globals.css force 16 px sur les champs des téléphones (zoom d'iOS) : le `:not(#x)` passe devant, 36 px ne zoome pas.
+                  className="h-16 w-full min-w-0 flex-1 bg-transparent font-poster text-[36px] tabular-nums [&:not(#x)]:!text-[36px] text-coal placeholder:text-coal/60 focus:outline-none focus-visible:outline-none"
                 />
                 {question?.unit ? (
-                  <span className="ml-2 max-w-[40%] shrink-0 truncate text-sm font-semibold text-[#24201A]/70">{question.unit}</span>
+                  <span className="ml-2 max-w-[40%] shrink-0 truncate text-[17px] font-bold text-coal">{question.unit}</span>
                 ) : null}
               </div>
             </div>
             <p
               id={hintId}
               aria-live="polite"
-              className={cn('mt-2 min-h-[2.5rem] text-sm', errorText ? 'font-semibold text-red-300' : 'text-cream/80')}
+              className={cn(
+                'mt-2 min-h-[2.75rem]',
+                errorText
+                  ? 'text-[15px] font-bold leading-snug text-red-300'
+                  : parsed !== null
+                    ? 'break-words text-center font-poster text-[40px] leading-[1.1] tabular-nums'
+                    : 'text-[15px] font-medium leading-snug'
+              )}
             >
               {errorText ??
                 (parsed !== null ? t('game.input.preview', { value: formats.full(parsed) }) : t('game.input.hint'))}
             </p>
           </form>
         ) : seated && view.myEstimate !== null ? (
-          <section className="flex flex-col items-center gap-1 rounded-2xl border border-emerald-300/40 bg-felt-deep/70 px-4 py-5 text-center">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-300">
-              <Lock aria-hidden className="h-4 w-4 shrink-0" />
+          <section className="flex flex-col items-center gap-2 py-2 text-center">
+            <p className="inline-flex items-center gap-2 rounded-2xl border-2 border-coal bg-emerald-600 px-4 py-2 font-poster text-[26px] leading-[0.95] text-cream">
+              <Check aria-hidden className="h-5 w-5 shrink-0" strokeWidth={4} />
               {t('online.sealedTitle')}
             </p>
-            <p className="max-w-full break-words font-display text-3xl font-bold tabular-nums text-cream">
-              {withUnit(formats.full(view.myEstimate))}
+            <p className="max-w-full break-words text-pop">
+              <span className={cn('font-poster tabular-nums', numberSize(formats.full(view.myEstimate)), 'leading-[0.95]')}>
+                {formats.full(view.myEstimate)}
+              </span>
+              {question?.unit ? <span className="ml-2 text-[17px] font-bold text-ink">{question.unit}</span> : null}
             </p>
-            <p className="text-sm text-cream/70">{t('online.sealedHint')}</p>
+            <p className="max-w-sm text-pretty text-base font-medium leading-snug">{t('online.sealedHint')}</p>
           </section>
         ) : (
-          <p className="rounded-2xl border border-gold/20 bg-felt-deep/70 px-4 py-4 text-center text-sm text-cream/80">
-            {t('online.spectating')}
-          </p>
+          <p className="text-balance py-2 text-center font-poster text-[30px] leading-[0.95]">{t('online.spectating')}</p>
         )}
 
-        <section>
-          <h2 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+        <section className="border-t-2 border-dashed border-line/40 pt-4">
+          <h2 className="mb-3 text-center text-[15px] font-bold text-pop">
             {t('game.answered', { count: answeredCount, total: active.length })}
           </h2>
-          <ul className="flex flex-wrap gap-2">
+          <ul className="flex flex-wrap justify-center gap-2">
             {view.players.map((p) => {
               const away = Boolean(p.leftAt)
               const done = p.hasAnswered && !away
@@ -509,24 +511,27 @@ export function VueDeNezOnline() {
                 <li
                   key={p.id}
                   className={cn(
-                    'inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-full border bg-black/20 px-3 text-sm',
-                    done ? 'border-emerald-300/40 text-cream' : 'border-gold/20 text-cream/80',
-                    away && 'opacity-40'
+                    'inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full border-2 px-3.5 text-[17px] font-semibold',
+                    done
+                      ? 'border-coal bg-emerald-700 text-cream'
+                      : away
+                        ? 'border-dashed border-line/60'
+                        : 'border-line bg-sheet'
                   )}
                 >
-                  <span aria-hidden className="shrink-0 leading-none">
+                  <span aria-hidden className="shrink-0 text-xl leading-none">
                     <PlayerAvatarGlyph value={iconOf(p)} />
                   </span>
                   <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="min-w-0 truncate" />
                   {done && (
                     <>
-                      <Check aria-hidden className="h-4 w-4 shrink-0 text-emerald-300" strokeWidth={3} />
+                      <Check aria-hidden className="h-5 w-5 shrink-0" strokeWidth={3} />
                       <span className="sr-only">{` (${t('game.chipDone')})`}</span>
                     </>
                   )}
                   {away && (
                     <>
-                      <WifiOff aria-hidden className="h-4 w-4 shrink-0 text-cream/80" />
+                      <WifiOff aria-hidden className="h-4 w-4 shrink-0" />
                       <span className="sr-only">{` (${t('online.awayTag')})`}</span>
                     </>
                   )}
@@ -553,11 +558,7 @@ export function VueDeNezOnline() {
             className="min-w-0 flex-1"
             disabled={busy || parsed === null || draftError !== null}
           >
-            {busy ? (
-              <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 motion-safe:animate-spin" />
-            ) : (
-              <Check aria-hidden className="mr-2 h-5 w-5 shrink-0" />
-            )}
+            {busy ? <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 motion-safe:animate-spin" /> : null}
             {t('game.input.submit')}
           </Button>
         </div>
@@ -565,7 +566,6 @@ export function VueDeNezOnline() {
     } else if (seated && view.myEstimate !== null) {
       actions = (
         <Button ref={editButtonRef} variant="quiet" size="gameLg" className="w-full" disabled={busy} onClick={startEditing}>
-          <PencilLine aria-hidden className="mr-2 h-5 w-5 shrink-0" />
           {t('online.edit')}
         </Button>
       )
@@ -573,79 +573,93 @@ export function VueDeNezOnline() {
   } else if (revealed && scale) {
     content = (
       <>
-        <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 px-2 pb-4 pt-5">
-          <VdnRuler
-            scale={scale}
-            markers={markers}
-            shownCount={beat}
-            answer={revealDone ? { value: revealed.answer, label: formats.short(revealed.answer) } : null}
-            startLabel={formats.short(scale.min)}
-            endLabel={formats.short(scale.max)}
-            reduceMotion={reduceMotion}
-          />
-          {scale.kind === 'log' ? <p className="mt-1 px-2 text-right text-xs text-cream/60">{t('game.reveal.logScale')}</p> : null}
-          {revealDone ? (
-            <div className="mt-3 px-2 text-center">
-              <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.reveal.answer')}</p>
-              <p className="font-display text-3xl font-bold leading-tight tabular-nums text-gold">
+        <section className="rounded-[18px] border-[2.5px] border-line bg-sheet px-2 pb-3 pt-4">
+          {/* La place de la réponse est tenue dès l'arrivée : la règle ne descend pas quand elle tombe. */}
+          <div className="mx-2 border-b-2 border-dashed border-line/40 pb-3 text-center">
+            <p className="text-base font-bold text-pop">{t('game.reveal.answer')}</p>
+            {revealDone ? (
+              <p
+                className={cn(
+                  'break-words font-poster tabular-nums text-pop',
+                  formats.full(revealed.answer).length <= 9 ? 'text-[72px]' : 'text-[52px]',
+                  'leading-[0.95]'
+                )}
+              >
                 {formats.full(revealed.answer)}
                 {question?.unit ? (
                   <>
                     {' '}
-                    <span className="ml-1 font-sans text-base font-semibold text-cream/80">{question.unit}</span>
+                    <span className="font-sans text-[17px] font-bold text-ink">{question.unit}</span>
                   </>
                 ) : null}
               </p>
-              <p className="mt-1 text-xs text-cream/70">{t('game.reveal.source', { source: revealed.source })}</p>
-            </div>
+            ) : (
+              <p aria-hidden className="font-poster text-[72px] leading-[0.95] text-ink/20">
+                ?
+              </p>
+            )}
+          </div>
+          <div className="pt-4">
+            <VdnRuler
+              scale={scale}
+              markers={markers}
+              shownCount={beat}
+              answer={revealDone ? { value: revealed.answer, label: formats.short(revealed.answer) } : null}
+              startLabel={formats.short(scale.min)}
+              endLabel={formats.short(scale.max)}
+              reduceMotion={reduceMotion}
+            />
+          </div>
+          {scale.kind === 'log' ? <p className="mt-1 px-2 text-right text-sm font-medium text-ink/75">{t('game.reveal.logScale')}</p> : null}
+          {revealDone ? (
+            <p className="mt-1 px-2 text-center text-sm font-medium text-ink/75">{t('game.reveal.source', { source: revealed.source })}</p>
           ) : null}
         </section>
         {revealDone ? (
-          <section>
-            <ul className="space-y-2">
-              {results.map((row) => {
-                const tone = row.tag ? TAG_TONE[row.tag] : null
-                return (
-                  <li
-                    key={row.playerId}
-                    className={cn(
-                      'flex items-center gap-3 rounded-xl px-3 py-2',
-                      tone === 'win' ? 'bg-gold/[0.15] ring-1 ring-inset ring-gold/40' : 'bg-black/20'
-                    )}
-                  >
-                    {avatarOf(row.playerId)}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-display text-base font-bold text-cream">
-                        <OnlinePlayerName name={nameOf(row.playerId)} cosmetics={cosmetics.get(row.playerId)} />
-                        {youTag(row.playerId)}
-                      </p>
-                      <p className="text-xs tabular-nums text-cream/70">
-                        {t('game.reveal.row', { estimate: formats.full(row.estimate), gap: formats.full(row.gap) })}
-                      </p>
-                    </div>
-                    {row.tag ? (
-                      <div className={cn('shrink-0 text-right', tone === 'win' ? 'text-gold' : 'text-red-300')}>
-                        {row.tag === 'bullseye' ? (
-                          <p className="text-xs font-semibold uppercase tracking-wide">{t('game.reveal.bullseye')}</p>
-                        ) : null}
-                        <p className="text-sm font-bold">{verdictFor(row.tag)}</p>
-                      </div>
-                    ) : null}
-                  </li>
-                )
-              })}
+          <section className="space-y-3">
+            {revealNote ? <p className="text-balance text-center font-poster text-[30px] leading-[0.95]">{revealNote}</p> : null}
+            <ul className="rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-1">
+              {results.map((row) => (
+                <RankingRow
+                  key={row.playerId}
+                  className={cn(
+                    'border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0',
+                    // Rien gagné, rien bu : pas de points de conduite vers une place vide.
+                    !row.tag && '[&_.dots-leader]:invisible'
+                  )}
+                  figure={avatarOf(row.playerId)}
+                  name={<OnlinePlayerName name={nameOf(row.playerId)} cosmetics={cosmetics.get(row.playerId)} />}
+                  mark={row.playerId === user.id ? tr('you') : undefined}
+                  value={
+                    row.tag ? (
+                      TAG_TONE[row.tag] === 'win' ? (
+                        <span className="rounded-lg border-2 border-coal bg-gold px-2 text-[26px] text-coal">{verdictFor(row.tag)}</span>
+                      ) : (
+                        <span className="text-red-300">{verdictFor(row.tag)}</span>
+                      )
+                    ) : (
+                      ''
+                    )
+                  }
+                  note={
+                    <span className="tabular-nums">
+                      {row.tag === 'bullseye' ? <b className="mr-1 text-pop">{t('game.reveal.bullseye')}</b> : null}
+                      {t('game.reveal.row', { estimate: formats.full(row.estimate), gap: formats.full(row.gap) })}
+                    </span>
+                  }
+                />
+              ))}
               {silent.map((p) => (
-                <li key={p.id} className="flex items-center gap-3 rounded-xl bg-black/20 px-3 py-2">
-                  {avatarOf(p.id)}
-                  <p className="min-w-0 flex-1 truncate font-display text-base font-bold text-cream/80">
-                    <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
-                    {youTag(p.id)}
-                  </p>
-                  <span className="shrink-0 text-sm text-cream/70">{t('online.noAnswer')}</span>
-                </li>
+                <RankingRow
+                  key={p.id}
+                  className="border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0"
+                  figure={avatarOf(p.id)}
+                  name={<OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />}
+                  mark={p.id === user.id ? tr('you') : undefined}
+                  value={<span className="font-sans text-[15px] font-semibold text-ink/75">{t('online.noAnswer')}</span>}
+                />
               ))}
             </ul>
-            {revealNote ? <p className="mt-3 text-center text-sm text-cream/80">{revealNote}</p> : null}
           </section>
         ) : null}
       </>
@@ -655,16 +669,26 @@ export function VueDeNezOnline() {
         <Button
           variant="primary"
           size="gameLg"
-          className="w-full whitespace-normal leading-tight"
+          className="w-full whitespace-normal"
           disabled={busy || !continueUnlocked || !revealDone}
           onClick={() => void sendUnlocked({ action: 'continue' })}
         >
           {isLast ? t('game.reveal.toRanking') : t('game.reveal.next')}
-          <ArrowRight aria-hidden className="ml-2 h-5 w-5 shrink-0" />
         </Button>
       )
     }
   }
+
+  // Ma conséquence, la même que dans la liste, là où le regard se pose : elle attend que la réponse soit tombée.
+  const myVerdict = (revealed && revealDone && myRow?.tag) || null
+  // Le meneur a son bouton : la consigne d'attente ne lui sert que s'il n'a rien d'autre à lire.
+  const waitHint = isAnswering
+    ? null
+    : leader && !isLeader
+      ? t('online.leaderNext', { name: leader.name })
+      : myVerdict
+        ? null
+        : t('online.autoNext')
 
   return (
     <>
@@ -675,9 +699,6 @@ export function VueDeNezOnline() {
           endsAt={view.phaseEndsAt}
           total={isAnswering ? VDN_ANSWER_MS : VDN_REVEAL_MS}
           right={<TutorialReopenButton onClick={tutorial.reopen} className="h-11 w-11" />}
-          status={
-            isAnswering ? null : leader && !isLeader ? t('online.leaderNext', { name: leader.name }) : t('online.autoNext')
-          }
         />
         {tutorial.open && <GameTutorialModal gameId="vue-de-nez" onClose={tutorial.close} />}
 
@@ -686,26 +707,49 @@ export function VueDeNezOnline() {
         </p>
 
         {leftPlayer?.leftAt ? (
-          <div className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
+          <Notice className="font-semibold">
             <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
               {({ seconds }) => t('online.waitingReturn', { name: leftPlayer.name, seconds })}
             </PhaseCountdown>
-          </div>
+          </Notice>
         ) : null}
 
         {question ? (
-          <QuestionCard
-            number={view.questionNumber}
-            theme={t(`themes.${question.theme}`)}
-            text={question.text}
-            compact={!isAnswering || showForm}
-          />
+          isAnswering ? (
+            <QuestionCard
+              number={view.questionNumber}
+              theme={t(`themes.${question.theme}`)}
+              text={question.text}
+              compact={showForm}
+            />
+          ) : (
+            // À la révélation, la question n'est plus qu'un rappel : la réponse et la règle prennent sa place.
+            <p className="text-balance text-center text-base font-semibold leading-snug">{typeset(question.text)}</p>
+          )
         ) : null}
 
         {content}
       </div>
 
-      <OnlineActionBar status={actionError ? <span className="font-semibold text-red-300">{actionError}</span> : null} maxWidthClass="max-w-lg">
+      <OnlineActionBar
+        status={actionError ? <span className="font-bold text-red-300">{actionError}</span> : null}
+        maxWidthClass="max-w-lg"
+        // Montée toute la partie pour sa région live, invisible quand elle n'a rien à dire.
+        className={cn(!actions && !waitHint && !myVerdict && !actionError && 'border-t-0 bg-transparent')}
+      >
+        {myVerdict ? (
+          <div className={cn('text-center', TAG_TONE[myVerdict] === 'win' ? 'text-emerald-300' : 'text-red-300', actions && 'mb-2.5')}>
+            <p className="text-[15px] font-semibold leading-snug text-ink">{t(`online.mineWhy.${myVerdict}`)}</p>
+            <p className="text-balance font-poster text-[34px] leading-[0.95]">
+              {soft ? verdictFor(myVerdict) : t(`online.mine.${myVerdict}`)}
+            </p>
+          </div>
+        ) : null}
+        {waitHint ? (
+          <p className={cn('text-balance text-center text-[15px] font-semibold leading-snug', actions && 'mb-2', myVerdict && 'mt-1.5')}>
+            {waitHint}
+          </p>
+        ) : null}
         <div ref={actionsRef}>{actions}</div>
       </OnlineActionBar>
     </>

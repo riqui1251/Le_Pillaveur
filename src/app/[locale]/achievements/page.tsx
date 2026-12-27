@@ -77,37 +77,31 @@ export default function AchievementsPage() {
 
   return (
     <HubShell title={t('title')} subtitle={t('subtitle')}>
-      {/* Un succès débloqué est une carte crème retournée face visible ;
-          verrouillé, il reste dos de carte — on sait qu'il existe, pas plus. */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {/* Débloqué, un succès est une carte retournée, sur fond jaune ;
+          verrouillé, il reste dos de carte : on sait qu'il existe, pas plus. */}
+      <ul className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-3">
         {userAchievements.map((achievement) => {
           const Icon = ACHIEVEMENT_ICONS[achievement.id]
           const unlocked = Boolean(achievement.unlockedAt)
           return (
-            <div
+            <li
               key={achievement.id}
               className={cn(
-                'flex items-center gap-3 rounded-xl border p-3',
-                unlocked
-                  ? 'border-[#D8CCAE] bg-cream text-[#24201A] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.6)]'
-                  : 'border-gold/15 bg-felt-deep/60 text-cream/80'
+                'flex items-center gap-4 rounded-[18px] border-[2.5px] border-line p-3.5',
+                unlocked ? 'bg-gold text-coal' : 'bg-sheet'
               )}
             >
               {unlocked ? (
-                <span className="flex h-14 w-11 shrink-0 items-center justify-center rounded-lg border border-[#24201A]/15 bg-[#24201A]/5">
-                  <Icon className="h-6 w-6 text-amber-700" />
+                <span aria-hidden className="grid h-[4.5rem] w-[3.25rem] shrink-0 place-items-center rounded-lg border-2 border-coal bg-carton">
+                  <Icon className="h-7 w-7 text-suit-red" />
                 </span>
               ) : (
-                <PlayingCardBack className="h-14 w-11 shrink-0" />
+                <PlayingCardBack className="h-[4.5rem] w-[3.25rem] shrink-0" />
               )}
               <div className="min-w-0">
-                <h2 className={cn('font-display text-base font-bold', unlocked ? 'text-[#24201A]' : 'text-cream')}>
-                  {achievement.title}
-                </h2>
-                <p className={cn('text-xs leading-snug', unlocked ? 'text-[#6B6455]' : 'text-cream/50')}>
-                  {achievement.description}
-                </p>
-                <p className={cn('mt-1 text-[11px] font-semibold', unlocked ? 'text-amber-700' : 'text-cream/35')}>
+                <h2 className="font-poster text-[27px] leading-[0.95]">{achievement.title}</h2>
+                <p className="mt-1 text-[15px] font-medium leading-snug">{achievement.description}</p>
+                <p className="mt-1 text-sm font-bold leading-snug">
                   {unlocked
                     ? t('unlockedOn', {
                         date: format.dateTime(new Date(achievement.unlockedAt as string), {
@@ -117,10 +111,10 @@ export default function AchievementsPage() {
                     : t('locked')}
                 </p>
               </div>
-            </div>
+            </li>
           )
         })}
-      </div>
+      </ul>
     </HubShell>
   )
 }

@@ -18,10 +18,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider
       attribute="class"
-      defaultTheme="dark"
+      defaultTheme="light"
       enableSystem={false}
-      forcedTheme="dark"
-      themes={['dark']}
+      forcedTheme="light"
+      themes={['light']}
     >
       <AuthProvider>
         <OnlineRoomProvider>

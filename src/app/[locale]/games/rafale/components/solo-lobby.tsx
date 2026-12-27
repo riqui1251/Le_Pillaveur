@@ -35,26 +35,29 @@ export function SoloLobby({ onTable }: { onTable: () => void }) {
       <OtherWay title={t('table.title')} text={t('table.text')} cta={t('table.cta')} onClick={onTable} />
 
       <PrelobbySection label={t('solo.series', { date: dates.series(week.key) })}>
-        <p className="text-sm leading-snug text-cream/80">{t('solo.lead')}</p>
+        <p className="text-pretty text-base font-medium leading-snug">{t('solo.lead')}</p>
         {best ? (
           <>
-            <p className="my-3 flex items-baseline justify-center gap-2 text-cream/80">
-              <span className="font-display text-5xl font-black lining-nums tabular-nums text-cream">{best.points}</span>
-              <span className="font-semibold">{t('solo.outOf', { max: RAFALE_MAX_POINTS })}</span>
+            <p className="my-3 flex items-baseline justify-center gap-2.5">
+              <span className="font-poster text-[80px] leading-[0.85] text-pop">{best.points}</span>
+              <span className="text-lg font-bold">{t('solo.outOf', { max: RAFALE_MAX_POINTS })}</span>
             </p>
             <RoundBars order={order} points={best.rounds} />
           </>
         ) : (
-          <ol className="mt-3 flex flex-wrap gap-1.5">
+          <ol className="mt-2 grid grid-cols-2 gap-x-4">
             {order.map((id, i) => (
-              <li key={id} className="rounded-full border border-gold/20 bg-black/25 px-3 py-1.5 text-sm font-medium text-cream/90">
-                <span className="mr-1.5 font-bold tabular-nums text-gold">{i + 1}</span>
+              <li
+                key={id}
+                className="flex items-center gap-2 border-t-2 border-dashed border-line/40 py-1.5 text-base font-semibold leading-tight [&:nth-child(-n+2)]:border-t-0"
+              >
+                <span className="w-5 shrink-0 text-center font-poster text-[28px] leading-none text-pop">{i + 1}</span>
                 {t(`rounds.${id}.name`)}
               </li>
             ))}
           </ol>
         )}
-        <p className="mt-3 text-sm text-cream/70">
+        <p className="mt-3 text-[15px] font-medium text-ink/80">
           {t('solo.change', { day: dates.changeDay(week.endsAt), hour: dates.changeHour(week.endsAt) })}
         </p>
       </PrelobbySection>
@@ -65,7 +68,7 @@ export function SoloLobby({ onTable }: { onTable: () => void }) {
       </PrelobbySection>
 
       <PrelobbyDisclosure label={t('page.rulesTitle')} open={showRules} onToggle={() => setShowRules((open) => !open)}>
-        <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-cream/80">
+        <ul className="list-disc space-y-1.5 pl-5 text-base font-medium leading-snug marker:text-pop">
           {RULES.map((rule) => (
             <li key={rule}>{t(`page.rules.${rule}`)}</li>
           ))}

@@ -112,44 +112,44 @@ export function ModerationTermsPanel() {
     <div className="space-y-4">
       <SectionCard icon={ShieldAlert} title={t('title')} description={t('description')} bodyClassName="space-y-4">
           {loading ? (
-            <p className="text-sm text-white/50">{t('loading')}</p>
+            <p className="text-sm text-ink/70">{t('loading')}</p>
           ) : stats ? (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-                <p className="text-xs text-white/45">{t('baseLists')}</p>
-                <p className="mt-1 text-sm text-white">
+              <div className="rounded-xl border-[1.5px] border-line bg-paper p-3">
+                <p className="text-xs text-ink/60">{t('baseLists')}</p>
+                <p className="mt-1 text-sm text-ink">
                   FR {stats.baseCounts.fr} · EN {stats.baseCounts.en} · ES {stats.baseCounts.es} · IT {stats.baseCounts.it}
                 </p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-                <p className="text-xs text-white/45">{t('fileExtra')}</p>
-                <p className="mt-1 text-2xl font-semibold text-white">{stats.fileExtraCount}</p>
+              <div className="rounded-xl border-[1.5px] border-line bg-paper p-3">
+                <p className="text-xs text-ink/60">{t('fileExtra')}</p>
+                <p className="mt-1 text-2xl font-semibold text-ink">{stats.fileExtraCount}</p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-                <p className="text-xs text-white/45">{t('dbExtra')}</p>
-                <p className="mt-1 text-2xl font-semibold text-white">{stats.dbExtraCount}</p>
+              <div className="rounded-xl border-[1.5px] border-line bg-paper p-3">
+                <p className="text-xs text-ink/60">{t('dbExtra')}</p>
+                <p className="mt-1 text-2xl font-semibold text-ink">{stats.dbExtraCount}</p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-                <p className="text-xs text-white/45">{t('fileHintTitle')}</p>
-                <p className="mt-1 text-xs text-white/60">{t('fileHint')}</p>
+              <div className="rounded-xl border-[1.5px] border-line bg-paper p-3">
+                <p className="text-xs text-ink/60">{t('fileHintTitle')}</p>
+                <p className="mt-1 text-xs text-ink/75">{t('fileHint')}</p>
               </div>
             </div>
           ) : null}
 
           <div className="grid gap-3 md:grid-cols-[1fr_160px_1fr_auto] md:items-end">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-white/55">{t('termLabel')}</label>
+              <label className="mb-1.5 block text-xs font-medium text-ink/70">{t('termLabel')}</label>
               <Input
                 value={term}
                 onChange={(e) => setTerm(e.target.value)}
                 placeholder={t('termPlaceholder')}
-                className="border-white/15 bg-white/[0.06] text-white"
+                className="border-line/50 bg-paper text-ink"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-white/55">{t('localeLabel')}</label>
+              <label className="mb-1.5 block text-xs font-medium text-ink/70">{t('localeLabel')}</label>
               <Select value={locale} onValueChange={setLocale}>
-                <SelectTrigger className="border-white/15 bg-white/[0.06] text-white">
+                <SelectTrigger className="border-line/50 bg-paper text-ink">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -163,12 +163,12 @@ export function ModerationTermsPanel() {
               </Select>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-white/55">{t('noteLabel')}</label>
+              <label className="mb-1.5 block text-xs font-medium text-ink/70">{t('noteLabel')}</label>
               <Input
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder={t('notePlaceholder')}
-                className="border-white/15 bg-white/[0.06] text-white"
+                className="border-line/50 bg-paper text-ink"
               />
             </div>
             <Button onClick={addTerm} disabled={saving || !term.trim()} className="md:mb-0.5">
@@ -180,16 +180,16 @@ export function ModerationTermsPanel() {
 
           {stats && stats.dbTerms.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm font-medium text-white">{t('recentTerms')}</p>
+              <p className="text-sm font-medium text-ink">{t('recentTerms')}</p>
               <ul className="space-y-2">
                 {stats.dbTerms.map((row) => (
                   <li
                     key={row.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2"
+                    className="flex items-center justify-between gap-3 rounded-xl border-[1.5px] border-line bg-paper px-3 py-2"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-white">{row.term}</p>
-                      <p className="text-xs text-white/45">
+                      <p className="truncate font-medium text-ink">{row.term}</p>
+                      <p className="text-xs text-ink/60">
                         {row.locale?.toUpperCase() ?? t('localeAll')}
                         {row.note ? ` · ${row.note}` : ''}
                       </p>
@@ -198,7 +198,7 @@ export function ModerationTermsPanel() {
                       variant="ghost"
                       size="icon"
                       onClick={() => removeTerm(row.id)}
-                      className="shrink-0 text-white/50 hover:text-red-400"
+                      className="shrink-0 text-ink/70 hover:text-red-400"
                       aria-label={t('deleteTerm')}
                     >
                       <Trash2 className="h-4 w-4" />

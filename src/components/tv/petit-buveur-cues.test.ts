@@ -9,6 +9,8 @@ import {
 } from './petit-buveur-cues'
 import {
   absentsBlockRem,
+  CARD_TITLE_REM,
+  cardTargetId,
   CELL_INNER_REM,
   cardHeaderRem,
   cardLayout,
@@ -21,8 +23,7 @@ import {
   pawnGridHeight,
   pendingLayout,
   RANKING_LIST_REM,
-  rankingDensity,
-  rankingHeight,
+  rankingRows,
   titleLayout,
 } from './petit-buveur/model'
 
@@ -231,22 +232,23 @@ describe('engineEffects — la liste des effets en cours du téléphone', () => 
 
 describe('densités de l’écran TV', () => {
   it('le classement se resserre avec le nombre de joueurs et résume au-delà de 15', () => {
-    expect(rankingDensity(7).mode).toBe('detailed')
-    expect(rankingDensity(12)).toEqual({ mode: 'single', visible: 12 })
-    expect(rankingDensity(15)).toEqual({ mode: 'dense', visible: 15 })
-    expect(rankingDensity(20)).toEqual({ mode: 'dense', visible: 14 })
+    expect(rankingRows(3).height).toBeGreaterThan(rankingRows(12).height)
+    expect(rankingRows(12)).toMatchObject({ visible: 12 })
+    expect(rankingRows(15)).toMatchObject({ visible: 15 })
+    expect(rankingRows(20)).toMatchObject({ visible: 14 })
   })
 
   it('l’encadré des absents en tête du classement : les lignes (et « +N ») tiennent toujours dans la colonne', () => {
     for (const absents of [0, 1, 2, 5]) {
       const reserved = absentsBlockRem(absents)
       for (const count of [2, 3, 7, 8, 12, 13, 15, 20, 99]) {
-        const { mode, visible } = rankingDensity(count, reserved)
+        const { height, visible } = rankingRows(count, reserved)
         const rows = visible + (visible < count ? 1 : 0)
-        expect(reserved + rankingHeight(mode, rows)).toBeLessThanOrEqual(RANKING_LIST_REM)
+        expect(reserved + rows * height).toBeLessThanOrEqual(RANKING_LIST_REM)
+        expect(height).toBeGreaterThanOrEqual(2.1)
       }
     }
-    expect(rankingDensity(12, absentsBlockRem(1)).visible).toBe(12)
+    expect(rankingRows(12, absentsBlockRem(1)).visible).toBe(12)
   })
 
   it('effets : une ligne par effet jusqu’à 4 (partenaire en toutes lettres quand ça tient), puis pastilles et « +N »', () => {
@@ -278,10 +280,17 @@ describe('densités de l’écran TV', () => {
 })
 
 describe('titres et encadré « en attente » — rien de coupé', () => {
-  it('le titre passe en text-3xl puis sur deux lignes plutôt que d’être tronqué', () => {
-    expect(titleLayout('Pile ou face')).toMatchObject({ size: '4xl', lines: 1 })
-    expect(titleLayout('Répétition → Malédiction').size).toBe('3xl')
-    expect(titleLayout('Double case (Gorgées + Malédiction)')).toMatchObject({ size: '3xl', lines: 2 })
+  it('le titre rapetisse, puis passe sur deux lignes plutôt que d’être tronqué', () => {
+    const short = titleLayout('Pile ou face', CARD_TITLE_REM.alone)
+    const via = titleLayout('Répétition : Malédiction', CARD_TITLE_REM.withMeta)
+    const double = titleLayout('Double case (Gorgées + Malédiction)', CARD_TITLE_REM.withMeta)
+    expect(short).toMatchObject({ sizeRem: 3, lines: 1 })
+    expect(via.sizeRem).toBeLessThan(short.sizeRem)
+    expect(double).toMatchObject({ lines: 2 })
+    for (const layout of [short, via, double]) {
+      expect(layout.sizeRem).toBeGreaterThanOrEqual(1.5)
+      expect(layout.heightRem).toBeLessThanOrEqual(4)
+    }
   })
 
   it('pile ou face avec une cible au nom long : le titre garde toute la largeur, la cible a sa rangée', () => {
@@ -292,7 +301,7 @@ describe('titres et encadré « en attente » — rien de coupé', () => {
       status: 'La pièce tourne…',
       die: false,
     })
-    expect(layout.title).toMatchObject({ size: '4xl', lines: 1 })
+    expect(layout.title).toMatchObject({ sizeRem: 3, lines: 1 })
   })
 
   it('verdict aux noms longs : qui juge reste en entier, le défi se resserre', () => {
@@ -303,39 +312,50 @@ describe('titres et encadré « en attente » — rien de coupé', () => {
       status: 'Jean-Baptiste juge si Marie-Charlotte a relevé le défi…',
       die: false,
     })
-    expect(layout.statusClamp).toBe(2)
-    expect(layout.detailClamp).toBeGreaterThanOrEqual(1)
+    expect(layout.statusLines).toBeLessThanOrEqual(2)
+    expect(layout.statusRem).toBeGreaterThanOrEqual(1.5)
+    expect(layout.detailClamp).toBeGreaterThanOrEqual(2)
   })
 
   it('l’en-tête de la carte grandit avec un titre sur deux lignes', () => {
-    expect(cardHeaderRem(titleLayout('Gorgées'), true)).toBeLessThan(cardHeaderRem(titleLayout('Double case (Gorgées + Malédiction)'), true))
+    const height = (title: string) => cardHeaderRem(titleLayout(title, CARD_TITLE_REM.withMeta))
+    expect(height('Gorgées')).toBeLessThan(height('Double case (Gorgées + Malédiction)'))
   })
 })
 
 describe('cardLayout — la carte de case ne coupe jamais une ligne', () => {
-  const name = () => 'Marie-Charlotte'
   const change = (i: number) => ({ playerId: `p${i}`, drinks: 2, from: i, to: i })
 
-  it('une case simple montre tout : pastilles avec nom, notes et défi', () => {
-    const layout = cardLayout({ detail: 'Cite 5 marques de soda', changes: [change(1)], lines: [], nothing: false }, name)
-    expect(layout).toMatchObject({ plainChips: true, visibleChips: 1, detailClamp: 2 })
+  it('une case simple montre tout : le joueur nommé, notes et défi', () => {
+    const layout = cardLayout({ title: 'Défi', caseNumber: 7, detail: 'Cite 5 marques de soda', changes: [change(1)], lines: [], nothing: false, targetId: 'p1' })
+    expect(layout).toMatchObject({ named: true, visibleChanges: 1, detailClamp: 3 })
   })
 
   it('toute la table touchée : pions sans nom, deux rangées au plus, le reste en « +N »', () => {
-    const changes = Array.from({ length: 12 }, (_, i) => change(i))
-    const layout = cardLayout({ detail: null, changes, lines: ['X est protégé'], nothing: false }, name)
-    expect(layout.plainChips).toBe(false)
-    expect(layout.visibleChips).toBeLessThan(12)
+    const changes = Array.from({ length: 24 }, (_, i) => change(i))
+    const layout = cardLayout({ title: 'Tout le monde boit', detail: null, changes, lines: ['X est protégé'], nothing: false, targetId: null })
+    expect(layout.named).toBe(false)
+    expect(layout.visibleChanges).toBeLessThan(24)
     expect(layout.lineCount).toBe(1)
   })
 
-  it('pastilles, notes et défi ensemble : le défi se resserre plutôt que de déborder', () => {
-    const layout = cardLayout(
-      { detail: 'Un long défi', changes: [change(1), change(2)], lines: ['a', 'b'], nothing: false },
-      name
-    )
-    expect(layout.plainChips).toBe(false)
+  it('joueurs, notes et défi ensemble : les noms cèdent la place aux notes plutôt que de déborder', () => {
+    const layout = cardLayout({
+      title: 'Double case (Gorgées + Malédiction)',
+      caseNumber: 7,
+      detail: 'Un long défi',
+      changes: [change(1), change(2), change(3)],
+      lines: ['a', 'b'],
+      nothing: false,
+      targetId: null,
+    })
+    expect(layout.named).toBe(false)
     expect(layout.lineCount).toBe(2)
     expect(layout.detailClamp).toBeLessThanOrEqual(1)
+  })
+
+  it('une cible sans gorgée ni déplacement a sa rangée, une cible déjà listée non', () => {
+    expect(cardTargetId({ targetId: 'p9', changes: [change(1)] })).toBe('p9')
+    expect(cardTargetId({ targetId: 'p1', changes: [change(1)] })).toBeNull()
   })
 })

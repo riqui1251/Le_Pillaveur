@@ -27,13 +27,15 @@ export type PawnSeat = {
   id: string
   /** Pion choisi, null pour un joueur qui n'en a pas choisi. */
   look: PawnLook | null
+  /** Pièces du pion de base que la table impose (les bots) ; les autres sont tirées de l'id. */
+  parts?: Partial<PawnLook>
 }
 
 /**
  * Pions d'une table, dans l'ordre des sièges. Un joueur sans pion choisi reçoit
  * un pion de base tiré de son id, retiré tant qu'il double celui d'un autre :
- * 48 combinaisons gratuites, et dès huit joueurs une collision arrivait près
- * d'une fois sur deux. Les doublons qui restent (deux joueurs ont CHOISI le
+ * 144 combinaisons gratuites, et à huit joueurs une collision arriverait encore
+ * près d'une fois sur cinq. Les doublons qui restent (deux joueurs ont CHOISI le
  * même pion) sont rendus pour afficher leur initiale en plus de l'anneau.
  */
 export function seatPawns(seats: readonly PawnSeat[]): { looks: Map<string, PawnLook>; duplicates: Set<string> } {
@@ -47,9 +49,10 @@ export function seatPawns(seats: readonly PawnSeat[]): { looks: Map<string, Pawn
   }
   for (const seat of seats) {
     if (seat.look) continue
-    let look = defaultPawnLook(seat.id)
+    const draw = (seed: string): PawnLook => ({ ...defaultPawnLook(seed), ...seat.parts })
+    let look = draw(seat.id)
     for (let k = 1; k < 64 && taken.some((other) => samePawnLook(other, look)); k++) {
-      look = defaultPawnLook(`${seat.id}#${k}`)
+      look = draw(`${seat.id}#${k}`)
     }
     looks.set(seat.id, look)
     taken.push(look)

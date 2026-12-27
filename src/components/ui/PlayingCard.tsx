@@ -2,9 +2,9 @@ import type { GameSuit } from '@/lib/games'
 import { cn } from '@/lib/utils'
 
 /**
- * Carte à jouer « Cartes sur Table » — LE composant signature de l'identité.
- * Fond crème, coins rang + enseigne (♠♥♦♣), ombre de table. Utilisée par le
- * hub (tuiles de jeux), les cartes de rôle et le mode TV.
+ * Carte à jouer, LE composant signature de l'identité : carton cerné d'encre,
+ * coins rang + enseigne (♠♥♦♣). Utilisée par les cartes de rôle, les jeux de
+ * cartes et le mode TV.
  */
 
 const SUIT_GLYPH: Record<GameSuit, string> = {
@@ -29,6 +29,22 @@ export function suitIsRed(suit: GameSuit): boolean {
   return SUIT_IS_RED[suit]
 }
 
+function Corner({ rank, glyph, red, className }: { rank?: string; glyph: string; red: boolean; className: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'pointer-events-none absolute select-none text-center font-poster text-[17px] leading-[0.9]',
+        red ? 'text-suit-red' : 'text-coal',
+        className
+      )}
+    >
+      {rank}
+      <span className="block font-sans text-[12px] leading-none">{glyph}</span>
+    </span>
+  )
+}
+
 export function PlayingCard({
   suit,
   rank,
@@ -47,37 +63,11 @@ export function PlayingCard({
   const red = suit ? SUIT_IS_RED[suit] : false
 
   return (
-    <div
-      className={cn(
-        'relative rounded-xl border border-[#D8CCAE] bg-cream text-[#24201A]',
-        'shadow-[0_10px_24px_-12px_rgba(0,0,0,0.6)]',
-        className
-      )}
-    >
+    <div className={cn('relative rounded-xl border-2 border-coal bg-carton text-coal', className)}>
       {corners && glyph && (
         <>
-          <span
-            aria-hidden
-            className={cn(
-              'pointer-events-none absolute left-1.5 top-1 select-none text-center font-display text-[11px] font-bold leading-[1.05]',
-              red ? 'text-suit-red' : 'text-[#24201A]'
-            )}
-          >
-            {rank}
-            <br />
-            {glyph}
-          </span>
-          <span
-            aria-hidden
-            className={cn(
-              'pointer-events-none absolute bottom-1 right-1.5 rotate-180 select-none text-center font-display text-[11px] font-bold leading-[1.05]',
-              red ? 'text-suit-red' : 'text-[#24201A]'
-            )}
-          >
-            {rank}
-            <br />
-            {glyph}
-          </span>
+          <Corner rank={rank} glyph={glyph} red={red} className="left-1.5 top-1" />
+          <Corner rank={rank} glyph={glyph} red={red} className="bottom-1 right-1.5 rotate-180" />
         </>
       )}
       {children}
@@ -85,33 +75,16 @@ export function PlayingCard({
   )
 }
 
-/**
- * Dos de carte — motif treillis or sur feutre. Sert de face « cachée »
- * (rôle masqué, carte retournée sur la TV).
- */
+/** Dos de carte : rayures rouges (bleues en Sans alcool) dans leur filet de carton. Sert aussi de face cachée (rôle masqué). */
 export function PlayingCardBack({ className }: { className?: string }) {
   return (
     <div
-      className={cn(
-        'relative overflow-hidden rounded-xl border border-gold/50 bg-felt-deep',
-        'shadow-[0_10px_24px_-12px_rgba(0,0,0,0.6)]',
-        className
-      )}
-    >
-      <div
-        aria-hidden
-        className="absolute inset-1.5 rounded-lg border border-gold/40"
-        style={{
-          backgroundImage:
-            'repeating-linear-gradient(45deg, rgb(var(--gold-rgb) / 0.16) 0 1.5px, transparent 1.5px 7px),' +
-            'repeating-linear-gradient(-45deg, rgb(var(--gold-rgb) / 0.16) 0 1.5px, transparent 1.5px 7px)',
-        }}
-      />
-      <div className="absolute inset-0 grid place-items-center">
-        <span aria-hidden className="font-display text-lg text-gold/80">
-          ♠
-        </span>
-      </div>
-    </div>
+      aria-hidden
+      className={cn('relative overflow-hidden rounded-xl border-2 border-coal bg-action', className)}
+      style={{
+        backgroundImage: 'repeating-linear-gradient(45deg, transparent 0 4px, rgb(253 236 203 / 0.28) 4px 8px)',
+        boxShadow: 'inset 0 0 0 3px #fffaf0',
+      }}
+    />
   )
 }

@@ -40,14 +40,14 @@ describe('TvToucherCoule — vue spectateur', () => {
   it('les grilles ne montrent que les tirs reçus', () => {
     const { html, view } = render('bataille-4v4', 5)
     const shots = [...Object.values(view.shotsAt.A), ...Object.values(view.shotsAt.B)]
-    const marked = (html.match(/💥|💀/g) ?? []).length
+    const marked = (html.match(/data-shot="(?:hit|sunk)"/g) ?? []).length
     expect(marked).toBe(shots.filter((r) => r === 'hit').length)
   })
 
   it('dernier tir, tour et gorgées affichés comme sur le téléphone', () => {
     const { html } = render('bataille-4v4', 1)
     expect(html).toContain("À l&#x27;eau")
-    expect(html).toContain('Au tour de')
+    expect(html).toContain('C’est à')
     expect(html).toContain('lucide-beer')
   })
 
@@ -62,7 +62,7 @@ describe('TvToucherCoule — vue spectateur', () => {
 
   it('plusieurs joueurs partis : un seul message central, un compte à rebours par joueur', () => {
     const { html } = render('bataille-4v4', 6)
-    expect((html.match(/En attente du retour de/g) ?? []).length).toBe(1)
+    expect((html.match(/On attend /g) ?? []).length).toBe(1)
     expect(html).toContain('+2')
     expect((html.match(/lucide-hourglass/g) ?? []).length).toBe(3)
     expect(html).not.toMatch(/text-white\/60/)

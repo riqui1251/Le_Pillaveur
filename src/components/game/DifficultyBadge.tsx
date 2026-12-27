@@ -2,17 +2,8 @@ import { useTranslations } from 'next-intl'
 import type { GameDifficulty } from '@/lib/games'
 import { cn } from '@/lib/utils'
 
-/**
- * Couleur des barres par niveau. `felt` : sur le feutre sombre (Soirée, lobby,
- * vitrine, Supervision) ; `card` : sur la crème des cartes du hub et de la
- * landing — plus soutenue pour garder le contraste.
- */
-const BAR_COLORS = {
-  felt: { 1: 'text-emerald-300', 2: 'text-amber-300', 3: 'text-red-300' },
-  card: { 1: 'text-emerald-700', 2: 'text-amber-700', 3: 'text-suit-red' },
-} as const
-
-const LABEL_COLORS = { felt: 'text-amber-100', card: 'text-[#4A443A]' } as const
+/** Couleur des barres par niveau : des encres qui suivent le support, papier ou tapis. */
+const BAR_COLORS = { 1: 'text-emerald-300', 2: 'text-amber-300', 3: 'text-red-300' } as const
 
 /** Trois barres montantes, comme un indicateur de réseau : une, deux ou trois pleines. */
 const BARS = [
@@ -33,7 +24,6 @@ export function DifficultyBars({ level, className }: { level: GameDifficulty; cl
 
 type DifficultyBadgeProps = {
   level: GameDifficulty
-  tone?: keyof typeof BAR_COLORS
   /** `bars` : barres seules, là où la place manque (le niveau passe au lecteur d'écran et à l'infobulle). */
   variant?: 'label' | 'bars'
   className?: string
@@ -44,14 +34,14 @@ type DifficultyBadgeProps = {
  * état ni effet : rendu aussi bien par une page serveur (landing, règles) que
  * par un écran client (hub, Soirée, lobby).
  */
-export function DifficultyBadge({ level, tone = 'felt', variant = 'label', className }: DifficultyBadgeProps) {
+export function DifficultyBadge({ level, variant = 'label', className }: DifficultyBadgeProps) {
   const t = useTranslations('common.difficulty')
   const word = t(`levels.${level}`)
   const spoken = t('aria', { level: word })
 
   if (variant === 'bars') {
     return (
-      <span role="img" aria-label={spoken} title={spoken} className={cn('inline-flex items-center', BAR_COLORS[tone][level], className)}>
+      <span role="img" aria-label={spoken} title={spoken} className={cn('inline-flex items-center', BAR_COLORS[level], className)}>
         <DifficultyBars level={level} />
       </span>
     )
@@ -60,9 +50,9 @@ export function DifficultyBadge({ level, tone = 'felt', variant = 'label', class
   return (
     <span
       title={spoken}
-      className={cn('inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold leading-none', LABEL_COLORS[tone], className)}
+      className={cn('inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold leading-none text-ink', className)}
     >
-      <DifficultyBars level={level} className={BAR_COLORS[tone][level]} />
+      <DifficultyBars level={level} className={BAR_COLORS[level]} />
       <span aria-hidden>{word}</span>
       <span className="sr-only">{spoken}</span>
     </span>

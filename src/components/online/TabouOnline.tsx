@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useReducer } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { ArrowRight, Ban, Check, Loader2, Mic, SkipForward, Trophy, WifiOff, type LucideIcon } from 'lucide-react'
+import { Ban, Check, Loader2, Mic, SkipForward, WifiOff } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { GameOnlineLobby } from './GameOnlineLobby'
@@ -13,7 +13,10 @@ import { PhaseCountdown } from './PhaseCountdown'
 import { PhaseCountdownLaunch } from './PhaseCountdownLaunch'
 import { PhaseHeader } from './PhaseHeader'
 import { TurnBanner } from '@/components/game/TurnBanner'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
 import { PlayingCard, PlayingCardBack } from '@/components/ui/PlayingCard'
 import { cn } from '@/lib/utils'
 import {
@@ -73,42 +76,66 @@ function parseView(json: string | null | undefined): TabouClientView | null {
   }
 }
 
-/** Couleurs de CONTENU des équipes (bleu ciel / rose), texte ≥ 4,5:1 sur le feutre. */
-const TEAM_STYLES: Record<TabouTeam, { card: string; text: string; ring: string }> = {
-  A: { card: 'border-sky-400/30 bg-sky-500/10', text: 'text-sky-300', ring: 'ring-2 ring-sky-300/60' },
-  B: { card: 'border-rose-400/30 bg-rose-500/10', text: 'text-rose-300', ring: 'ring-2 ring-rose-300/60' },
+/** Les deux camps, en aplats : les mêmes couleurs que les miniatures des règles. */
+const TEAM_BADGE: Record<TabouTeam, string> = {
+  A: 'bg-chip-blue text-cream',
+  B: 'bg-suit-red text-cream',
+}
+
+/** Corps du mot à faire deviner, selon son morceau le plus long : il ne se coupe pas au milieu. */
+function wordSize(word: string): string {
+  const longest = Math.max(...word.split(/[\s-]+/).map((part) => Array.from(part).length))
+  if (longest <= 8) return 'text-[68px]'
+  if (longest <= 11) return 'text-[56px]'
+  return 'text-[42px]'
 }
 
 /**
- * Carte du mot, crème et encre : le mot en titre, ses quatre interdits en
- * rouge carreau. Pas de fond teinté sous les interdits : le rouge sur crème
- * tient 5:1, sur un voile rose il tombait sous 4,5:1.
+ * Carte du mot, carton et encre : le mot en énorme, ses quatre interdits en
+ * rouge carreau dessous, comme une liste. `compact` : le rappel au bilan.
  */
 function WordCard({
   label,
   word,
   tabooLabel,
   taboo,
+  compact = false,
 }: {
   label: string
   word: string
   tabooLabel: string
   taboo: readonly string[]
+  compact?: boolean
 }) {
   return (
-    <PlayingCard suit="heart" rank="Q" className="px-5 pb-4 pt-5 text-center">
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#6B6455]">{label}</p>
-      <p className="mt-1 break-words font-display text-3xl font-bold leading-tight">{word}</p>
-      <div aria-hidden className="mx-auto my-3 h-px w-16 bg-[#24201A]/20" />
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-suit-red">{tabooLabel}</p>
-      <ul className="mt-2 grid grid-cols-2 gap-2">
+    <PlayingCard corners={false} className="rounded-[22px] border-[3px] px-4 pb-2 pt-3 text-center">
+      <p className="text-[15px] font-bold">{label}</p>
+      <p
+        className={cn(
+          'mt-1 break-words font-poster [overflow-wrap:anywhere]',
+          compact ? 'text-[44px]' : wordSize(word),
+          'leading-[0.95]',
+          // Petit téléphone : le mot et ses interdits doivent tenir sans défiler.
+          !compact && '[@media(max-height:700px)]:text-[44px]'
+        )}
+      >
+        {word}
+      </p>
+      <p className="mt-3 border-t-[2.5px] border-coal pt-2 text-[15px] font-bold text-suit-red">{tabooLabel}</p>
+      <ul className={compact ? 'flex flex-wrap justify-center gap-x-4 gap-y-1 py-1.5' : 'mt-1'}>
         {taboo.map((w) => (
           <li
             key={w}
-            className="flex min-h-[2.5rem] items-center justify-center gap-1.5 break-words rounded-lg border border-suit-red/40 px-2 py-1.5 text-base font-bold leading-tight text-suit-red"
+            className={cn(
+              'break-words font-poster text-suit-red',
+              compact
+                ? 'text-[26px]'
+                : 'border-t-2 border-dashed border-coal/30 py-1 text-[30px] first:border-t-0 [@media(max-height:700px)]:py-0.5 [@media(max-height:700px)]:text-[24px]',
+              // leading-* APRÈS la taille : cn() l'effacerait sinon.
+              'leading-none'
+            )}
           >
-            <Ban aria-hidden className="h-4 w-4 shrink-0" />
-            <span className="min-w-0">{w}</span>
+            {w}
           </li>
         ))}
       </ul>
@@ -116,22 +143,12 @@ function WordCard({
   )
 }
 
-function StatTile({
-  icon: Icon,
-  iconClassName,
-  value,
-  label,
-}: {
-  icon: LucideIcon
-  iconClassName: string
-  value: number
-  label: string
-}) {
+/** Un chiffre du bilan de manche. */
+function Stat({ value, label, className }: { value: number; label: string; className?: string }) {
   return (
-    <div className="flex flex-col items-center gap-1 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3 text-center">
-      <Icon aria-hidden className={cn('h-5 w-5', iconClassName)} />
-      <span className="font-display text-3xl font-bold tabular-nums leading-none text-cream">{value}</span>
-      <span className="text-sm font-semibold text-cream/80">{label}</span>
+    <div className="flex min-w-0 flex-col items-center gap-1 border-l-2 border-dashed border-line/40 px-1 text-center first:border-l-0">
+      <span className={cn('font-poster text-[52px] leading-[0.8] tabular-nums', className)}>{value}</span>
+      <span className="text-[15px] font-bold">{label}</span>
     </div>
   )
 }
@@ -189,7 +206,7 @@ export function TabouOnline() {
   if (!view || !user || !room) {
     return (
       <div role="status" className="flex flex-1 items-center justify-center p-6">
-        <Loader2 aria-hidden className="h-8 w-8 text-gold motion-safe:animate-spin" />
+        <Loader2 aria-hidden className="h-8 w-8 text-pop motion-safe:animate-spin" />
         <span className="sr-only">{tc('loading')}</span>
       </div>
     )
@@ -213,59 +230,55 @@ export function TabouOnline() {
   const sendAction = (body: Record<string, unknown>) =>
     postAction({ ...body, expectedVersion: room.stateVersion })
 
-  const renderTeams = (showScores: boolean) => (
-    <div className="grid grid-cols-2 gap-2">
-      {(['A', 'B'] as const).map((team) => {
-        const mine = team === myTeam
-        const teamName = team === 'A' ? t('teamA') : t('teamB')
-        return (
-          <section
-            key={team}
-            aria-label={teamName}
-            className={cn('min-w-0 rounded-2xl border p-3', TEAM_STYLES[team].card, mine && TEAM_STYLES[team].ring)}
+  const teamName = (team: TabouTeam) => (team === 'A' ? t('teamA') : t('teamB'))
+
+  const renderTeams = () => (
+    <div className="grid grid-cols-2 gap-3 rounded-[18px] border-[2.5px] border-line bg-sheet p-3">
+      {(['A', 'B'] as const).map((team) => (
+        <section key={team} aria-label={teamName(team)} className="min-w-0">
+          <p
+            className={cn(
+              'rounded-xl border-2 border-coal px-2 pb-1 pt-1.5 text-center font-poster text-[24px] leading-none',
+              TEAM_BADGE[team]
+            )}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className={cn('text-sm font-bold uppercase tracking-wide', TEAM_STYLES[team].text)}>{teamName}</p>
-                {mine && <p className="text-xs font-semibold text-cream/80">{t('yourTeam')}</p>}
-              </div>
-              {showScores && (
-                <span className="font-display text-3xl font-bold tabular-nums leading-none text-cream">
-                  {view.scores[team]}
+            {teamName(team)}
+          </p>
+          <ul className="mt-1">
+            {view.players.filter((p) => p.team === team).map((p) => (
+              <li
+                key={p.id}
+                className={cn(
+                  'flex min-w-0 items-center gap-1.5 border-t-2 border-dashed border-line/40 py-1.5 text-[15px] font-semibold leading-tight first:border-t-0',
+                  p.leftAt && 'opacity-40'
+                )}
+              >
+                <span aria-hidden className="shrink-0 text-base leading-none">
+                  <PlayerAvatarGlyph value={iconOf(p)} />
                 </span>
-              )}
-            </div>
-            <ul className="mt-2 space-y-1.5">
-              {view.players.filter((p) => p.team === team).map((p) => (
-                <li
-                  key={p.id}
-                  className={cn('flex min-w-0 items-center gap-1.5 text-sm font-semibold text-cream', p.leftAt && 'opacity-40')}
-                >
-                  <span aria-hidden className="shrink-0 text-base leading-none">
-                    <PlayerAvatarGlyph value={iconOf(p)} />
-                  </span>
-                  <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="min-w-0 break-words" />
-                  {p.id === user.id && <span className="shrink-0 text-xs font-medium text-cream/70">{t('you')}</span>}
-                  {/* Au bilan, le micro resterait sur l'ANCIEN décrivant alors que le
-                      bandeau annonce le suivant : marqueur limité à la manche. */}
-                  {(view.phase === 'countdown' || view.phase === 'describing') && p.id === view.describerId && (
-                    <>
-                      <Mic aria-hidden className="h-4 w-4 shrink-0 text-gold" />
-                      <span className="sr-only">{t('describerTag')}</span>
-                    </>
-                  )}
-                  {p.leftAt && (
-                    <>
-                      <WifiOff aria-hidden className="h-4 w-4 shrink-0" />
-                      <span className="sr-only">{t('leftTag')}</span>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      })}
+                <span className="min-w-0 break-words">
+                  <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
+                  {p.id === user.id && <span className="text-sm font-medium"> {t('you')}</span>}
+                </span>
+                {/* Au bilan, le micro resterait sur l'ANCIEN décrivant alors que le
+                    bandeau annonce le suivant : marqueur limité à la manche. */}
+                {(view.phase === 'countdown' || view.phase === 'describing') && p.id === view.describerId && (
+                  <>
+                    <Mic aria-hidden className="h-4 w-4 shrink-0 text-pop" />
+                    <span className="sr-only">{t('describerTag')}</span>
+                  </>
+                )}
+                {p.leftAt && (
+                  <>
+                    <WifiOff aria-hidden className="h-4 w-4 shrink-0" />
+                    <span className="sr-only">{t('leftTag')}</span>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   )
 
@@ -283,27 +296,51 @@ export function TabouOnline() {
             initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
           >
-            <Trophy
-              aria-hidden
-              className={cn(
-                'h-14 w-14',
-                view.winnerTeam === 'A' ? 'text-sky-300' : view.winnerTeam === 'B' ? 'text-rose-300' : 'text-gold'
-              )}
-            />
-            <h2 className="font-display text-3xl font-bold text-gold">
-              {view.winnerTeam === 'A'
-                ? t('victory.teamAWin')
-                : view.winnerTeam === 'B'
-                  ? t('victory.teamBWin')
-                  : t('victory.draw')}
-            </h2>
-            <p className="text-base font-semibold text-cream/80">{t('score', { a: view.scores.A, b: view.scores.B })}</p>
-            {!targetReached && <p className="max-w-xs text-sm font-semibold text-cream/80">{t('victory.stopped')}</p>}
+            <EndHeading
+              title={
+                view.winnerTeam === 'A'
+                  ? t('victory.teamAWin')
+                  : view.winnerTeam === 'B'
+                    ? t('victory.teamBWin')
+                    : t('victory.draw')
+              }
+            >
+              {!targetReached && <p>{t('victory.stopped')}</p>}
+            </EndHeading>
           </motion.div>
         }
-        ranking={<div className="w-full max-w-sm">{renderTeams(true)}</div>}
+        ranking={
+          <EndScores title={t('finalScores')}>
+            {[...(['A', 'B'] as const)]
+              .sort((a, b) => view.scores[b] - view.scores[a])
+              .map((team) => (
+                <RankingRow
+                  key={team}
+                  figure={
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-coal font-poster text-[26px] leading-none',
+                        TEAM_BADGE[team]
+                      )}
+                    >
+                      {team}
+                    </span>
+                  }
+                  name={teamName(team)}
+                  mark={team === myTeam ? t('you') : undefined}
+                  value={view.scores[team]}
+                  note={view.players
+                    .filter((p) => p.team === team)
+                    .map((p) => p.name)
+                    .join(', ')}
+                  mine={team === myTeam}
+                  lead={view.winnerTeam === team}
+                />
+              ))}
+          </EndScores>
+        }
         xp={<XpGainBanner won={Boolean(won)} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
       />
     )
@@ -355,26 +392,21 @@ export function TabouOnline() {
   const leftPlayer = view.players.find((p) => !p.isBot && p.leftAt)
   const hasBar = describing || roundEnd
 
-  const busyIcon = (Icon: LucideIcon) =>
-    busy ? (
-      <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 motion-safe:animate-spin" />
-    ) : (
-      <Icon aria-hidden className="mr-2 h-5 w-5 shrink-0" />
-    )
+  const spinner = busy && <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 motion-safe:animate-spin" />
 
   const statsLine = (
-    <span className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-semibold">
+    <span className="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-semibold">
       <span className="inline-flex items-center gap-1">
-        <Check aria-hidden className="h-4 w-4 text-emerald-300" />
-        <span className="tabular-nums text-cream">{view.roundStats.found}</span> {t('roundEnd.found')}
+        <Check aria-hidden className="h-4 w-4 text-emerald-300" strokeWidth={3} />
+        <span className="font-poster text-[24px] leading-none tabular-nums">{view.roundStats.found}</span> {t('roundEnd.found')}
       </span>
       <span className="inline-flex items-center gap-1">
-        <SkipForward aria-hidden className="h-4 w-4 text-cream/70" />
-        <span className="tabular-nums text-cream">{view.roundStats.passed}</span> {t('roundEnd.passed')}
+        <SkipForward aria-hidden className="h-4 w-4" />
+        <span className="font-poster text-[24px] leading-none tabular-nums">{view.roundStats.passed}</span> {t('roundEnd.passed')}
       </span>
       <span className="inline-flex items-center gap-1">
         <Ban aria-hidden className="h-4 w-4 text-red-300" />
-        <span className="tabular-nums text-cream">{view.roundStats.taboo}</span> {t('roundEnd.taboo')}
+        <span className="font-poster text-[24px] leading-none tabular-nums">{view.roundStats.taboo}</span> {t('roundEnd.taboo')}
       </span>
     </span>
   )
@@ -403,51 +435,58 @@ export function TabouOnline() {
           dangerMs={shortRound ? 0 : 15_000}
           right={<TutorialReopenButton onClick={tutorial.reopen} className="h-11 w-11" />}
           status={
-            <span className="flex flex-wrap items-center gap-x-2">
-              <span className="text-sky-300">
-                {t('teamA')} <span className="font-bold tabular-nums text-cream">{view.scores.A}</span>
-              </span>
-              <span aria-hidden className="text-cream/60">·</span>
-              <span className="text-rose-300">
-                {t('teamB')} <span className="font-bold tabular-nums text-cream">{view.scores.B}</span>
-              </span>
-            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {(['A', 'B'] as const).map((team) => (
+                <div
+                  key={team}
+                  className={cn(
+                    'flex min-w-0 items-center justify-between gap-2 rounded-2xl border-[2.5px] border-coal px-3 py-1',
+                    TEAM_BADGE[team]
+                  )}
+                >
+                  <span className="min-w-0">
+                    <span className="block font-poster text-[24px] leading-none">{teamName(team)}</span>
+                    {team === myTeam && <span className="block text-sm font-bold leading-tight">{t('yourTeam')}</span>}
+                  </span>
+                  <span className="font-poster text-[46px] leading-[0.9] tabular-nums [@media(max-height:700px)]:text-[34px]">{view.scores[team]}</span>
+                </div>
+              ))}
+            </div>
           }
         />
 
         {turn && (
-          <TurnBanner
-            mine={turn.mine}
-            name={turn.player.name}
-            avatar={<PlayerAvatarGlyph value={iconOf(turn.player)} />}
-            hint={turn.hint}
-            alertOnMine
-          />
-        )}
-
-        {leftPlayer?.leftAt && (
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
-            <WifiOff aria-hidden className="h-4 w-4 shrink-0 text-gold" />
-            <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
-              {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
-            </PhaseCountdown>
+          // Petit écran, et c'est moi qui décris : la carte du mot passe avant le
+          // bandeau « À toi », masqué (pas démonté : il porte le signal sonore).
+          <div className={cn(describing && turn.mine && '[@media(max-height:700px)]:hidden')}>
+            <TurnBanner
+              mine={turn.mine}
+              name={turn.player.name}
+              avatar={<PlayerAvatarGlyph value={iconOf(turn.player)} />}
+              hint={turn.hint}
+              alertOnMine
+            />
           </div>
         )}
 
-        {/* Cinq secondes au lieu de soixante : sans ce mot, la manche semble sauter. */}
-        {describing && shortRound && (
-          <p className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
-            {t('shortRound')}
-          </p>
+        {leftPlayer?.leftAt && (
+          <Notice icon={WifiOff}>
+            <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
+              {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
+            </PhaseCountdown>
+          </Notice>
         )}
 
+        {/* Cinq secondes au lieu de soixante : sans ce mot, la manche semble sauter. */}
+        {describing && shortRound && <Notice>{t('shortRound')}</Notice>}
+
         {countdown && (
-          <div className="flex flex-col items-center gap-2 py-4 text-center">
+          <div className="flex flex-col items-center gap-3 py-5 text-center">
             <PhaseCountdownLaunch
               endsAt={view.phaseEndsAt}
-              className="font-display text-8xl font-bold tabular-nums text-cream"
+              className="font-poster text-[140px] leading-[0.8] tabular-nums text-pop"
             />
-            <p className="text-sm font-semibold text-cream/80">{t('countdown.hint')}</p>
+            <p className="font-poster text-[30px] leading-[0.95]">{t('countdown.hint')}</p>
           </div>
         )}
 
@@ -467,40 +506,34 @@ export function TabouOnline() {
               />
             </motion.div>
           ) : isTeammate ? (
-            <div className="flex items-center gap-4 rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-              <PlayingCardBack className="h-24 w-16 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <Mic aria-hidden className="mb-1 h-6 w-6 text-gold" />
-                <p className="text-base font-semibold leading-snug text-cream/80">{t('teammateSecret')}</p>
-              </div>
+            <div className="flex flex-col items-center gap-4 rounded-[22px] border-[3px] border-line bg-sheet px-5 py-6 text-center">
+              <PlayingCardBack className="h-32 w-24 shrink-0" />
+              <p className="text-balance font-poster text-[30px] leading-[0.95]">{t('teammateSecret')}</p>
             </div>
           ) : null)}
 
         {roundEnd && (
           <>
             {/* Le bouton dit « Voir le résultat » loin de la cible : il faut dire pourquoi. */}
-            {gameDecided && !targetReached && (
-              <p className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
-                {t('victory.stopped')}
-              </p>
-            )}
+            {gameDecided && !targetReached && <Notice>{t('victory.stopped')}</Notice>}
+            <div className="grid grid-cols-3 rounded-[18px] border-[2.5px] border-line bg-sheet px-2 py-3">
+              <Stat value={view.roundStats.found} label={t('roundEnd.found')} className="text-emerald-300" />
+              <Stat value={view.roundStats.passed} label={t('roundEnd.passed')} />
+              <Stat value={view.roundStats.taboo} label={t('roundEnd.taboo')} className="text-red-300" />
+            </div>
             {view.lastRoundWord && (
               <WordCard
+                compact
                 label={t('roundEnd.wordWasLabel')}
                 word={view.lastRoundWord.word}
                 tabooLabel={t('tabooWords')}
                 taboo={view.lastRoundWord.taboo}
               />
             )}
-            <div className="grid grid-cols-3 gap-2">
-              <StatTile icon={Check} iconClassName="text-emerald-300" value={view.roundStats.found} label={t('roundEnd.found')} />
-              <StatTile icon={SkipForward} iconClassName="text-cream/70" value={view.roundStats.passed} label={t('roundEnd.passed')} />
-              <StatTile icon={Ban} iconClassName="text-red-300" value={view.roundStats.taboo} label={t('roundEnd.taboo')} />
-            </div>
           </>
         )}
 
-        {renderTeams(false)}
+        {renderTeams()}
       </div>
 
       {hasBar && (
@@ -514,52 +547,52 @@ export function TabouOnline() {
               aria-busy={busy}
               onClick={() => void sendAction({ action: 'pass' })}
             >
-              {busyIcon(SkipForward)}
+              {spinner}
               {t('passButton')}
             </Button>
           ) : describing && isTeammate ? (
             <Button
               variant="primary"
-              size="gameLg"
-              className="w-full text-lg"
+              size="page"
+              className="w-full"
               disabled={busy || !canScore}
               aria-busy={busy}
               onClick={() => void sendAction({ action: 'found' })}
             >
-              {busyIcon(Check)}
+              {spinner}
               {t('foundButton')}
             </Button>
           ) : describing && isOpponent ? (
             <Button
-              variant="danger"
-              size="gameLg"
-              className="w-full text-lg"
+              variant="primary"
+              size="page"
+              className="w-full"
               disabled={busy}
               aria-busy={busy}
               onClick={() => void sendAction({ action: 'taboo-called' })}
             >
-              {busyIcon(Ban)}
+              {spinner}
               {t('tabooButton')}
             </Button>
           ) : roundEnd ? (
             <Button
               variant="primary"
               size="gameLg"
-              className="w-full"
+              className="w-full whitespace-normal"
               disabled={busy}
               aria-busy={busy}
               onClick={() => void sendAction({ action: 'continue' })}
             >
-              {busyIcon(gameDecided ? Trophy : ArrowRight)}
+              {spinner}
               {/* Libellé nominatif : n'importe qui peut lancer, et le chrono du
                   prochain décrivant part aussitôt (pas de compte à rebours). */}
-              <span className="min-w-0 truncate">
+              <span className="min-w-0 break-words">
                 {gameDecided
                   ? t('roundEnd.seeResult')
                   : nextDescriber
                     ? nextDescriber.id === user.id
                       ? t('roundEnd.startMyRound')
-                      : t('roundEnd.startRoundOf', { name: nextDescriber.name })
+                      : t('roundEnd.startNextRound')
                     : t('roundEnd.continue')}
               </span>
             </Button>

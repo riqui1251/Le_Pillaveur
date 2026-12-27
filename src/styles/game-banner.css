@@ -1,0 +1,100 @@
+/* Le bandeau d'un jeu (src/components/game/GameBanner.tsx) : son affiche en
+   largeur, le titre en capitales à gauche, le personnage à droite. `--w` est la
+   largeur du bandeau : tout s'y mesure. */
+.game-banner {
+  --w: min(100vw - 2rem, 32rem);
+  --poster-x: 74%;
+  --poster-y: 48%;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: calc(var(--w) * 0.64);
+  border: 3px solid var(--coal);
+  border-radius: 18px;
+}
+
+.game-banner > .mood-mascot {
+  position: absolute;
+  right: 0;
+  top: 6%;
+  width: calc(var(--w) * 0.53);
+  height: calc(var(--w) * 0.53);
+}
+
+.game-banner-title {
+  position: absolute;
+  z-index: 1;
+  left: 5%;
+  bottom: 6%;
+  margin: 0;
+  font-family: var(--font-poster);
+  font-weight: 900;
+  font-size: min(calc(var(--w) * 0.43 / var(--title-em)), calc(var(--w) * var(--title-cap)));
+  line-height: 0.84;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.game-banner-title[data-roofed] {
+  line-height: 0.96;
+}
+.game-banner-title > span {
+  display: block;
+  white-space: nowrap;
+}
+
+/* En largeur (articles, ordinateur) : plus bas qu'une affiche, titre plus long. */
+@media (min-width: 640px) {
+  .game-banner[data-wide] {
+    --w: min(100vw - 3rem, 45rem);
+    height: calc(var(--w) * 0.42);
+  }
+  .game-banner[data-wide] > .mood-mascot {
+    right: 3%;
+    top: 5%;
+    width: calc(var(--w) * 0.38);
+    height: calc(var(--w) * 0.38);
+  }
+  .game-banner[data-wide] > .game-banner-title {
+    left: 4%;
+    bottom: 8%;
+    font-size: min(calc(var(--w) * 0.54 / var(--title-em)), calc(var(--w) * var(--title-cap) * 0.72));
+  }
+}
+
+/* Debout, en éventail à côté d'un titre : le personnage en haut, le titre dessous. */
+.game-banner[data-tall] {
+  --w: 10.5rem;
+  --poster-x: 50%;
+  --poster-y: 40%;
+  flex: none;
+  width: var(--w);
+  height: calc(var(--w) * 1.42);
+}
+.game-banner[data-tall] > .mood-mascot {
+  right: 4%;
+  top: 4%;
+  width: calc(var(--w) * 0.92);
+  height: calc(var(--w) * 0.92);
+}
+.game-banner[data-tall] > .game-banner-title {
+  left: 7%;
+  bottom: 5%;
+  font-size: min(calc(var(--w) * 0.86 / var(--title-em)), calc(var(--w) * var(--title-cap)));
+}
+
+/* Dans une colonne plus étroite que prévu (ordinateur), le bandeau se mesure à lui-même ; `--w` ci-dessus reste pour les navigateurs qui ne savent pas. */
+@supports (width: 1cqw) {
+  .game-banner:not([data-tall]) {
+    height: auto;
+    aspect-ratio: 25 / 16;
+    container-type: inline-size;
+  }
+  .game-banner:not([data-tall]) > * {
+    --w: 100cqw;
+  }
+  @media (min-width: 640px) {
+    .game-banner[data-wide] {
+      aspect-ratio: 50 / 21;
+    }
+  }
+}

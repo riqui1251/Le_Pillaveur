@@ -3,15 +3,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
+import { Beer, Check } from 'lucide-react'
 import type { TvRoomDto } from '@/lib/online-room'
 import type { PurpleSyncedState, SerializedCard } from '@/lib/online-game-state'
 import { cn } from '@/lib/utils'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import { PhaseCountdown } from '@/components/online/PhaseCountdown'
-import { rematchCounter } from '@/components/online/end-screen'
 import { botAvatarFromName } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
-import { TvAvatar } from './tv-shared'
+import { TvNotice, TvRematch, tvFit } from './tv-shared'
 
 /**
  * Purple sur grand écran. La vue spectateur porte le paquet entier (ordre
@@ -25,58 +25,100 @@ const AFK_WARN_AFTER_MS = ONLINE_REPLACE_GRACE_MS - 60_000
 
 type BetType = 'rouge' | 'double-rouge' | 'noir' | 'double-noir' | 'purple' | 'double-purple'
 
-const BET_META: Record<BetType, { gulps: number; labelKey: string; emoji: string }> = {
-  'rouge':         { gulps: 1, labelKey: 'rouge',        emoji: '🔴' },
-  'double-rouge':  { gulps: 2, labelKey: 'doubleRouge',  emoji: '🔴🔴' },
-  'noir':          { gulps: 1, labelKey: 'noir',         emoji: '⚫' },
-  'double-noir':   { gulps: 2, labelKey: 'doubleNoir',   emoji: '⚫⚫' },
-  'purple':        { gulps: 2, labelKey: 'purple',       emoji: '🟣' },
-  'double-purple': { gulps: 4, labelKey: 'doublePurple', emoji: '🟣🟣' },
+/** `glyph` : un paquet de mini-cartes par paire tirée, comme sur les boutons du téléphone. */
+const BET_META: Record<BetType, { gulps: number; labelKey: string; glyph: readonly string[] }> = {
+  'rouge':         { gulps: 1, labelKey: 'rouge',        glyph: ['♥'] },
+  'double-rouge':  { gulps: 2, labelKey: 'doubleRouge',  glyph: ['♥♥'] },
+  'noir':          { gulps: 1, labelKey: 'noir',         glyph: ['♠'] },
+  'double-noir':   { gulps: 2, labelKey: 'doubleNoir',   glyph: ['♠♠'] },
+  'purple':        { gulps: 2, labelKey: 'purple',       glyph: ['♥♠'] },
+  'double-purple': { gulps: 4, labelKey: 'doublePurple', glyph: ['♥♠', '♥♠'] },
 }
 
 const BET_TILE: Record<BetType, string> = {
-  'rouge':         'from-red-600 to-red-800 border-red-400/40',
-  'double-rouge':  'from-red-500 to-rose-700 border-red-300/40',
-  'noir':          'from-zinc-700 to-zinc-900 border-zinc-400/40',
-  'double-noir':   'from-zinc-600 to-neutral-900 border-zinc-300/40',
-  'purple':        'from-violet-600 to-purple-800 border-violet-400/40',
-  'double-purple': 'from-violet-500 to-fuchsia-800 border-violet-300/40',
+  'rouge':         'bg-suit-red text-cream',
+  'double-rouge':  'bg-suit-red text-cream',
+  'noir':          'bg-coal text-cream',
+  'double-noir':   'bg-coal text-cream',
+  'purple':        'bg-violet-500 text-cream',
+  'double-purple': 'bg-violet-500 text-cream',
 }
 
-const BET_TYPES: BetType[] = ['rouge', 'double-rouge', 'noir', 'double-noir', 'purple', 'double-purple']
+/** Simples en haut, doubles en dessous : chaque pari au-dessus de son double. */
+const BET_TYPES: BetType[] = ['rouge', 'noir', 'purple', 'double-rouge', 'double-noir', 'double-purple']
+
+/** Rangées de la liste des joueurs : 4,25 rem au plus, serrées à huit par colonne. */
+const ROW_REM = 4.25
 
 function betMeta(bet: string | null) {
   return bet && bet in BET_META ? BET_META[bet as BetType] : null
 }
 
-/** Taille du nom au tour : un nom long descend d'un cran au lieu d'être tronqué. */
-function nameSizeClass(name: string): string {
-  if (name.length <= 8) return 'text-6xl'
-  if (name.length <= 12) return 'text-5xl'
-  return 'text-4xl'
-}
-
-function TvCard({ card, size }: { card: SerializedCard; size: 'lg' | 'sm' }) {
-  const isRed = card.color === 'red'
-  const ink = isRed ? 'text-red-600' : 'text-[#24201A]'
+function TvCard({ card, size }: { card: SerializedCard; size: 'lg' | 'md' | 'sm' }) {
+  const ink = card.color === 'red' ? 'text-suit-red' : 'text-coal'
   return (
     <div
       className={cn(
-        'flex shrink-0 flex-col items-center justify-center rounded-2xl bg-white shadow-xl',
-        size === 'lg' ? 'h-36 w-24 border-[0.2rem]' : 'h-20 w-14 rounded-xl border-2',
-        isRed ? 'border-red-400' : 'border-gray-800'
+        'flex shrink-0 flex-col items-center justify-center border-coal bg-carton',
+        size === 'lg'
+          ? 'h-[12rem] w-[8rem] rounded-[1.25rem] border-[0.1875rem]'
+          : size === 'md'
+            ? 'h-[10.5rem] w-[6.5rem] rounded-[1.25rem] border-[0.1875rem]'
+            : 'h-[4.5rem] w-[3.25rem] rounded-xl border-[0.125rem]'
       )}
     >
-      <span className={cn('font-black leading-none', size === 'lg' ? 'text-5xl' : 'text-2xl', ink)}>{card.value}</span>
-      <span className={cn('leading-tight', size === 'lg' ? 'text-5xl' : 'text-2xl', ink)}>{card.suit}</span>
+      <span className={cn('font-poster', size === 'lg' ? 'text-[6rem]' : size === 'md' ? 'text-[5rem]' : 'text-[2.25rem]', 'leading-[0.9]', ink)}>{card.value}</span>
+      <span className={cn(size === 'lg' ? 'text-[3.5rem]' : size === 'md' ? 'text-[3rem]' : 'text-2xl', 'leading-none', ink)}>{card.suit}</span>
+    </div>
+  )
+}
+
+function BetGlyph({ glyph }: { glyph: readonly string[] }) {
+  return (
+    <span aria-hidden className="flex items-center justify-center gap-2.5">
+      {glyph.map((suits, g) => (
+        <span key={g} className="flex items-center">
+          {[...suits].map((suit, i) => (
+            <span
+              key={i}
+              className={cn(
+                'flex h-12 w-9 items-center justify-center rounded-lg border-[0.125rem] border-coal bg-carton text-2xl leading-none',
+                suit === '♥' ? 'text-suit-red' : 'text-coal',
+                suits.length > 1 && (i === 0 ? '-rotate-6' : 'rotate-6'),
+                i > 0 && (suits === '♥♠' ? '-ml-2.5' : '-ml-6')
+              )}
+            >
+              {suit}
+            </span>
+          ))}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/** Un pari, aux couleurs de son bouton : mini-cartes, nom, gorgées ajoutées au compteur. */
+function BetTile({ bet, className }: { bet: BetType; className?: string }) {
+  const t = useTranslations('games.purple')
+  const tCommon = useTranslations('common')
+  const meta = BET_META[bet]
+  return (
+    <div
+      className={cn(
+        'flex min-h-0 min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border-[0.1875rem] border-coal px-3 py-2 text-center',
+        BET_TILE[bet],
+        className
+      )}
+    >
+      <BetGlyph glyph={meta.glyph} />
+      <span className="max-w-full text-balance font-poster text-[2.25rem] leading-[0.95]">{t(`bets.${meta.labelKey}` as 'bets.rouge')}</span>
+      <span className="text-xl font-bold leading-tight tabular-nums">{tCommon('sipsCount', { count: meta.gulps })}</span>
     </div>
   )
 }
 
 export function TvPurple({ room, state }: { room: TvRoomDto; state: PurpleSyncedState }) {
   const t = useTranslations('games.purple')
-  const tCommon = useTranslations('common')
-  const tv = useTranslations('tv')
   const reduced = useReducedMotion()
 
   // Même détection que le téléphone : le serveur reboucle le paquet épuisé,
@@ -128,45 +170,41 @@ export function TvPurple({ room, state }: { room: TvRoomDto; state: PurpleSynced
   if (state.phase === 'finished') {
     const ranking = [...state.players].sort((a, b) => sipsOf(b.id) - sipsOf(a.id))
     const n = ranking.length
-    const cols = n <= 4 ? 1 : n <= 8 ? 2 : n <= 12 ? 3 : 4
-    const rows = Math.ceil(n / cols)
-    const counter = rematchCounter(room.members, state.rematchVotes ?? [], null)
+    const cols = n <= 6 ? 1 : n <= 12 ? 2 : 3
+    const perCol = Math.ceil(n / cols)
+    const nameRem = tvFit(ranking.map((p) => p.name), cols === 1 ? 30 : cols === 2 ? 24 : 13.5, cols === 1 ? 3 : 2.5, 1.5)
     return (
-      <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-6 px-10 py-6">
-        <div className="flex shrink-0 flex-col items-center gap-2 text-center">
-          <p className="text-6xl font-black text-gold">
-            <span aria-hidden>🟣 </span>
-            {t('online.finishedTitle')}
-          </p>
-          <p className="text-2xl font-semibold text-white/80">{t('online.totalCards', { count: state.totalCardsDrawn ?? 0 })}</p>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-8 py-4">
+        <div className="shrink-0 text-center">
+          <h2 className="font-poster text-[6rem] leading-[0.95]">{t('online.finishedTitle')}</h2>
+          <p className="text-3xl font-bold text-pop">{t('online.totalCards', { count: state.totalCardsDrawn ?? 0 })}</p>
         </div>
-        <p className="shrink-0 text-base font-bold uppercase tracking-[0.3em] text-gold/90">
-          <span aria-hidden>🍺 </span>
-          {tv('drinks')}
-        </p>
-        <div
-          className={cn('grid min-h-0 flex-1 content-center gap-3', cols === 1 ? 'w-[40rem]' : 'w-full')}
-          style={{
-            gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-            gridTemplateRows: `repeat(${rows}, minmax(0, 4.5rem))`,
-          }}
-        >
-          {ranking.map((p) => (
-            <div
-              key={p.id}
-              className="flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4"
-            >
-              <span className="shrink-0 text-3xl" aria-hidden><PlayerAvatarGlyph value={iconOf(p.id)} /></span>
-              <span className="min-w-0 flex-1 truncate text-2xl font-bold text-white">{p.name}</span>
-              <span className="shrink-0 text-3xl font-black tabular-nums text-amber-300">{sipsOf(p.id)}</span>
-            </div>
-          ))}
-        </div>
-        {counter.total > 1 && counter.count > 0 && (
-          <p className="shrink-0 text-2xl font-bold text-gold">
-            {tv('rematchPending')} {t('online.rematchWaiting', { count: counter.count, total: counter.total })}
-          </p>
-        )}
+        <section className={cn('shrink-0 rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-7 pb-2 pt-4', cols === 1 ? 'w-[48rem]' : 'w-full')}>
+          <h3 className="pb-1 font-poster text-[2.25rem] leading-none text-pop">{t('tallyTitle')}</h3>
+          <ul
+            className="grid grid-flow-col gap-x-10"
+            style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${perCol}, auto)` }}
+          >
+            {ranking.map((p, i) => (
+              <li
+                key={p.id}
+                className={cn(
+                  'flex min-w-0 items-center gap-3 font-poster leading-none',
+                  cols === 1 ? 'h-16' : 'h-14',
+                  i % perCol > 0 && 'border-t-[0.125rem] border-dashed border-line/40'
+                )}
+              >
+                <span className="flex w-10 shrink-0 justify-center text-3xl" aria-hidden><PlayerAvatarGlyph value={iconOf(p.id)} /></span>
+                <span className="min-w-0 flex-1 truncate py-[0.08em]" style={{ fontSize: `${nameRem}rem` }}>{p.name}</span>
+                <span className="flex shrink-0 items-center gap-2 text-[2.5rem] tabular-nums text-pop">
+                  {sipsOf(p.id)}
+                  <Beer aria-hidden className="h-7 w-7" strokeWidth={2.4} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <TvRematch room={room} votes={state.rematchVotes} />
       </div>
     )
   }
@@ -177,179 +215,157 @@ export function TvPurple({ room, state }: { room: TvRoomDto; state: PurpleSynced
   const drawn = state.drawnCards ?? []
   const history = state.cardHistory ?? []
   const lastBet = betMeta(state.lastBet)
-  const actorName = currentActor?.name ?? ''
+  const mustDrink = t('mustDrink', { name: currentActor?.name ?? '', count: state.amountToDrink })
+  const correct = t('correct', { count: lastBet?.gulps ?? 0 })
 
   const n = state.players.length
   const twoCols = n > 8
   const rows = twoCols ? Math.ceil(n / 2) : n
+  const asideRem = twoCols ? 30 : 25
+  const listRem = tvFit(state.players.map((p) => p.name), twoCols ? 7.8 : 15.5, twoCols ? 2.25 : 2.75, 1.5)
+  // Un message de table prend la place du titre des paris, ou celle des dernières cartes quand le tapis est posé.
+  const notices = [
+    leftPlayer?.leftAt ? (
+      <TvNotice key="left" className="self-center">
+        <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
+          {({ seconds }) => t('online.waitingReturn', { name: leftPlayer.name, seconds })}
+        </PhaseCountdown>
+      </TvNotice>
+    ) : null,
+    afkEndsAt !== null && afkTarget ? (
+      <TvNotice key="afk" className="self-center">
+        <PhaseCountdown endsAt={afkEndsAt}>
+          {({ seconds }) => t('online.afkWarning', { name: afkTarget.name, seconds })}
+        </PhaseCountdown>
+      </TvNotice>
+    ) : null,
+  ].filter((notice) => notice !== null)
 
   return (
-    <div className="flex h-full min-h-0 w-full gap-6 p-6">
+    <div className="flex min-h-0 flex-1 gap-6 px-6 pb-5 pt-3">
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-5">
         {currentActor && (
-          <div className="relative flex shrink-0 items-center gap-4 rounded-3xl border border-violet-400/30 bg-violet-500/10 py-2 pl-5 pr-2">
-            <span className="shrink-0 text-5xl leading-none" aria-hidden><PlayerAvatarGlyph value={iconOf(currentActor.id)} /></span>
+          <div className="flex shrink-0 items-center gap-5">
+            <span className="shrink-0 text-[4.5rem] leading-none" aria-hidden><PlayerAvatarGlyph value={iconOf(currentActor.id)} /></span>
             <div className="min-w-0 flex-1">
-              <p className="text-lg font-bold uppercase tracking-[0.2em] text-white/80">{t('yourTurn')}</p>
-              <p className={cn('truncate font-black leading-tight text-white', nameSizeClass(currentActor.name))}>
+              <p className="text-2xl font-bold leading-none text-pop">{t('yourTurn')}</p>
+              <p
+                className="truncate font-poster leading-[1.1]"
+                style={{ fontSize: `${tvFit(currentActor.name, 80 - asideRem - 33, 5.5, 2.5)}rem` }}
+              >
                 {currentActor.name}
               </p>
             </div>
-            <div
-              className={cn(
-                'flex w-[10.5rem] shrink-0 flex-col items-center rounded-2xl border px-3 py-2 text-center',
-                newDeckFlash ? 'border-violet-200 bg-violet-500/40' : 'border-violet-400/30 bg-violet-500/20'
-              )}
-            >
-              <p className="max-w-full truncate text-base font-bold uppercase tracking-[0.2em] text-violet-200">{t('counter')}</p>
-              <p className="text-5xl font-black leading-none tabular-nums text-violet-300">
-                {state.drinkCounter}
-                <span className="ml-1 text-3xl" aria-hidden>🍺</span>
-              </p>
-              {deckLen !== null && (
-                <p className="max-w-full truncate text-lg font-semibold text-white/80">{t('cardsLeft', { count: deckLen })}</p>
+            <div className="relative flex w-[18.5rem] shrink-0 items-center gap-4 rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-5 pb-2.5 pt-3.5">
+              <p className="shrink-0 font-poster text-[6rem] leading-[0.8] tabular-nums text-pop">{state.drinkCounter}</p>
+              <div className="min-w-0 text-xl leading-tight">
+                <p className="text-balance font-bold">{t('potUnit', { count: state.drinkCounter })}</p>
+                {deckLen !== null && <p className="mt-1 text-balance font-medium">{t('cardsLeft', { count: deckLen })}</p>}
+              </div>
+              {/* À cheval sur le bord bas, dans l'écart : le flash ne décale ni le nom ni le jeu. */}
+              {newDeckFlash && (
+                <p className="absolute left-1/2 top-full z-10 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border-[0.1875rem] border-coal bg-gold px-4 text-xl font-bold text-coal">
+                  {t('newDeck')}
+                </p>
               )}
             </div>
-            {/* À cheval sur le bord haut (dans la marge p-6) : le flash ne décale ni le nom ni le jeu. */}
-            {newDeckFlash && (
-              <p className="absolute -top-[1.125rem] right-2 whitespace-nowrap rounded-full border border-violet-200 bg-violet-700 px-4 py-0.5 text-lg font-bold text-white shadow-lg">
-                {t('newDeck')}
-              </p>
-            )}
           </div>
         )}
 
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-center">
-          {drawn.length > 0 ? (
-            <>
-              <div className="flex items-center justify-center gap-6">
-                {lastBet && state.lastBet && (
-                  <div
-                    className={cn(
-                      'flex w-40 shrink-0 flex-col items-center gap-1 rounded-2xl border bg-gradient-to-br px-3 py-3',
-                      BET_TILE[state.lastBet as BetType]
-                    )}
-                  >
-                    <span className="text-3xl leading-none" aria-hidden>{lastBet.emoji}</span>
-                    <span className="max-w-full truncate text-xl font-black text-white">
-                      {t(`bets.${lastBet.labelKey}` as 'bets.rouge')}
-                    </span>
-                    <span className="text-lg font-semibold text-white/80">{tCommon('sipsCount', { count: lastBet.gulps })}</span>
-                  </div>
-                )}
-                <div className="flex gap-3">
-                  {drawn.map((card, i) => (
-                    <motion.div
-                      key={`${state.totalCardsDrawn}-${i}`}
-                      initial={reduced ? false : { rotateY: 90, opacity: 0 }}
-                      animate={{ rotateY: 0, opacity: 1 }}
-                      transition={{ duration: 0.3, delay: reduced ? 0 : i * 0.12 }}
-                    >
-                      <TvCard card={card} size="lg" />
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-              {/* Le verdict attend que la dernière carte soit retournée à l'écran. */}
-              <motion.div
-                key={`verdict-${state.totalCardsDrawn}`}
-                initial={reduced ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.2, delay: reduced ? 0 : (drawn.length - 1) * 0.12 + 0.3 }}
-              >
-                {state.pendingReveal ? (
-                  <div className="flex flex-col items-center gap-1">
-                    <p className="text-4xl font-black text-red-300">
-                      <span aria-hidden>😬 </span>
-                      {t('wrongCombo')}
-                    </p>
-                    <p className="text-3xl font-black text-white">{t('mustDrink', { name: actorName, count: state.amountToDrink })}</p>
-                  </div>
-                ) : state.isCorrect === true && state.canContinue ? (
-                  <div className="flex flex-col items-center gap-1">
-                    <p className="text-4xl font-black text-emerald-300">{t('correct', { count: lastBet?.gulps ?? 0 })}</p>
-                    <p className="text-2xl font-semibold text-white/80">{t('online.waitingDecision', { name: actorName })}</p>
-                  </div>
-                ) : null}
-              </motion.div>
-            </>
-          ) : (
-            <>
-              <p className="line-clamp-2 text-4xl font-black text-white">{t('online.waitingBet', { name: actorName })}</p>
-              <div className="grid w-full grid-cols-3 gap-3">
-                {BET_TYPES.map((bet) => {
-                  const meta = BET_META[bet]
-                  return (
-                    <div
-                      key={bet}
-                      className={cn('flex min-w-0 flex-col items-center gap-1 rounded-2xl border bg-gradient-to-br px-3 py-2', BET_TILE[bet])}
-                    >
-                      <span className="text-3xl leading-none" aria-hidden>{meta.emoji}</span>
-                      <span className="max-w-full truncate text-xl font-black leading-tight text-white">{t(`bets.${meta.labelKey}` as 'bets.rouge')}</span>
-                      <span className="text-lg font-semibold leading-tight text-white/80">{tCommon('sipsCount', { count: meta.gulps })}</span>
-                    </div>
-                  )
-                })}
-              </div>
-            </>
-          )}
-        </div>
+        {notices}
 
-        {history.length > 0 && (
+        {drawn.length > 0 ? (
+          <div className="flex min-h-0 flex-1 flex-col gap-4">
+            <div className="on-felt flex min-h-0 flex-1 items-center justify-center gap-7 overflow-hidden rounded-[1.75rem] border-[0.1875rem] border-coal bg-felt px-6 text-cream">
+              {lastBet && state.lastBet && <BetTile bet={state.lastBet as BetType} className="h-[12rem] w-[10.5rem] shrink-0" />}
+              <div className={cn('flex', drawn.length > 2 ? 'gap-2.5' : 'gap-4')}>
+                {drawn.map((card, i) => (
+                  <motion.div
+                    key={`${state.totalCardsDrawn}-${i}`}
+                    initial={reduced ? false : { rotateY: 90, opacity: 0 }}
+                    animate={{ rotateY: 0, opacity: 1 }}
+                    transition={{ duration: 0.3, delay: reduced ? 0 : i * 0.12 }}
+                  >
+                    <TvCard card={card} size={drawn.length > 2 ? 'md' : 'lg'} />
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+            {/* Le verdict attend que la dernière carte soit retournée à l'écran. */}
+            <motion.div
+              key={`verdict-${state.totalCardsDrawn}`}
+              className="shrink-0"
+              initial={reduced ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.2, delay: reduced ? 0 : (drawn.length - 1) * 0.12 + 0.3 }}
+            >
+              {state.pendingReveal ? (
+                <div className="rounded-[1.75rem] border-[0.1875rem] border-coal bg-suit-red px-6 pb-3 pt-2 text-center text-cream">
+                  <p className="text-2xl font-bold">{t('wrongCombo')}</p>
+                  <p className="text-balance font-poster leading-[0.95]" style={{ fontSize: `${tvFit(mustDrink, 80 - asideRem - 9, 4.25, 2)}rem` }}>{mustDrink}</p>
+                </div>
+              ) : state.isCorrect === true && state.canContinue ? (
+                <div className="rounded-[1.75rem] border-[0.1875rem] border-coal bg-emerald-700 px-6 pb-3 pt-2.5 text-center text-cream">
+                  <p className="flex items-center justify-center gap-3 font-poster leading-[0.95]" style={{ fontSize: `${tvFit(correct, 80 - asideRem - 13, 3.5, 2)}rem` }}>
+                    <Check aria-hidden className="h-[0.8em] w-[0.8em] shrink-0" strokeWidth={4} />
+                    {correct}
+                  </p>
+                  <p className="mt-1 text-2xl font-bold">{t('online.phaseDecision')}</p>
+                </div>
+              ) : null}
+            </motion.div>
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col gap-4">
+            {notices.length === 0 && (
+              <p className="shrink-0 text-center font-poster text-[3.5rem] leading-none">{t('online.phaseBet')}</p>
+            )}
+            <div className="grid max-h-[24rem] min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-3">
+              {BET_TYPES.map((bet) => <BetTile key={bet} bet={bet} />)}
+            </div>
+          </div>
+        )}
+
+        {history.length > 0 && (notices.length === 0 || drawn.length === 0) && (
           <div className="flex shrink-0 items-center gap-4">
-            <p className="shrink-0 text-base font-bold uppercase tracking-[0.2em] text-white/70">{t('lastCards')}</p>
-            <div className="flex min-w-0 gap-3 overflow-hidden">
+            <p className="shrink-0 text-xl font-bold">{t('lastCards')}</p>
+            <div className="flex min-w-0 gap-2.5 overflow-hidden">
               {history.map((card, i) => <TvCard key={i} card={card} size="sm" />)}
             </div>
           </div>
         )}
       </section>
 
-      <aside className={cn('flex min-h-0 shrink-0 flex-col gap-3', twoCols ? 'w-[34rem]' : 'w-[26rem]')}>
-        {leftPlayer?.leftAt && (
-          <div className="shrink-0 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-2 text-xl font-semibold leading-snug text-amber-100">
-            <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
-              {({ seconds }) => t('online.waitingReturn', { name: leftPlayer.name, seconds })}
-            </PhaseCountdown>
-          </div>
-        )}
-        {afkEndsAt !== null && afkTarget && (
-          <div className="shrink-0 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-2 text-xl font-semibold leading-snug text-red-100">
-            <PhaseCountdown endsAt={afkEndsAt}>
-              {({ seconds }) => t('online.afkWarning', { name: afkTarget.name, seconds })}
-            </PhaseCountdown>
-          </div>
-        )}
-        <div className="flex min-h-0 flex-1 flex-col gap-3 rounded-3xl border border-white/10 bg-white/5 p-4">
-          <p className="shrink-0 text-base font-bold uppercase tracking-[0.3em] text-gold/90">
-            <span aria-hidden>🍺 </span>
-            {tv('drinks')}
-          </p>
-          <div
-            className={cn('grid min-h-0 flex-1 grid-flow-col content-center gap-x-3 gap-y-2', twoCols ? 'grid-cols-2' : 'grid-cols-1')}
-            style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 4rem))` }}
-          >
-            {state.players.map((p, i) => {
-              const active = p.id === currentActor?.id
-              return (
-                <div
-                  key={p.id}
-                  className={cn(
-                    'flex min-w-0 items-center gap-3 rounded-2xl border px-3',
-                    active ? 'border-gold/50 bg-gold/20' : 'border-white/10 bg-white/5'
-                  )}
-                >
-                  <TvAvatar name={p.name} index={i} size={twoCols ? 28 : 36} />
-                  <span className={cn('min-w-0 flex-1 truncate text-xl font-bold', p.leftAt ? 'text-white/60' : 'text-white')}>
-                    {p.name}
-                  </span>
-                  <span className="shrink-0 text-xl font-black tabular-nums text-amber-300">{sipsOf(p.id)}</span>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </aside>
+      <section
+        className="mt-3 flex shrink-0 flex-col self-center rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-3 pb-2 pt-3.5"
+        style={{ width: `${asideRem}rem` }}
+      >
+        <h2 className="px-2 pb-2 font-poster text-[2.25rem] leading-none text-pop">{t('tallyTitle')}</h2>
+        <ul
+          className={cn('grid grid-flow-col gap-x-3', twoCols ? 'grid-cols-2' : 'grid-cols-1')}
+          style={{ gridTemplateRows: `repeat(${rows}, ${Math.min(ROW_REM, 31 / rows)}rem)` }}
+        >
+          {state.players.map((p, i) => {
+            const active = p.id === currentActor?.id
+            return (
+              <li
+                key={p.id}
+                className={cn(
+                  'flex min-w-0 items-center gap-2 px-2 font-poster leading-none',
+                  active
+                    ? 'rounded-xl bg-gold text-coal'
+                    : i % rows > 0 && i - 1 !== currentIdx && 'border-t-[0.125rem] border-dashed border-line/40',
+                  p.leftAt && !active && 'text-ink/60'
+                )}
+              >
+                <span className="flex w-8 shrink-0 justify-center text-[1.75rem]" aria-hidden><PlayerAvatarGlyph value={iconOf(p.id)} /></span>
+                <span className="min-w-0 flex-1 truncate py-[0.08em]" style={{ fontSize: `${listRem}rem` }}>{p.name}</span>
+                <span className="shrink-0 text-[2.25rem] tabular-nums">{sipsOf(p.id)}</span>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
     </div>
   )
 }

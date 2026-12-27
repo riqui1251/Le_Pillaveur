@@ -1,0 +1,696 @@
+/*
+ * Le haut d'une salle d'attente (src/components/online/LobbyTable.tsx) et sa
+ * barre de lancement. Les mesures suivent la largeur du panneau, pas celle de
+ * la fenêtre : le guide des nouveaux joueurs le montre dans un cadre de
+ * téléphone, même sur un ordinateur.
+ */
+
+.lobby-table {
+  container: lobby-table / inline-size;
+  --poster-x: 50%;
+  --poster-y: 250px;
+  /* Les téléphones du premier rang touchent les bords de l'écran. */
+  overflow-x: clip;
+  color: var(--poster-ink);
+}
+
+.lobby-table-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 14px 16px;
+}
+
+.lobby-table-tools {
+  display: flex;
+  gap: 8px;
+  padding-top: 16px;
+}
+
+.lobby-table-quit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 17px 0 14px;
+  border-radius: 22px;
+  background: #1a100b;
+  color: #fdeccb;
+  font-size: 15px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+.lobby-table-quit > svg {
+  width: 17px;
+  height: 17px;
+}
+
+.lobby-table-hero {
+  width: 112px;
+  height: 112px;
+  margin: -4px -6px -64px auto;
+}
+
+.lobby-table-head {
+  padding: 14px 0 0 4px;
+}
+
+/* `.lobby-table` devant : les pages de jeu donnent leur propre police à tous les h1. */
+.lobby-table .lobby-table-title {
+  display: grid;
+  align-items: end;
+  height: 72px;
+  margin: 0;
+  font: 900 min(88px, calc((min(100cqw, 560px) - 156px) / var(--title-em))) / 0.8 var(--font-poster);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.lobby-table-text {
+  max-width: 22em;
+  margin: 10px 0 0 2px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+/* Dans la phrase, mais aussi haut qu'un bouton sous le doigt. */
+.lobby-table-link {
+  margin: -11px 0;
+  padding: 11px 0;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  touch-action: manipulation;
+}
+
+.lobby-table-scene {
+  width: min(calc(100cqw - 18px), 44vh, 460px);
+  min-width: 250px;
+  margin-top: -4px;
+  justify-self: center;
+}
+
+/* Le nom se coche quand le joueur est prêt. */
+.lobby-table .table-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lobby-table .table-name > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #34d399;
+  color: #1a100b;
+}
+
+.lobby-table .table-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lobby-table .table-name > b {
+  color: #fcbb28;
+  font-size: 0.85em;
+}
+
+.lobby-table .table-name[data-late] {
+  outline: 2px dashed #fdeccb;
+  outline-offset: -1px;
+}
+
+/* Grandes tablées : par rangées de quatre, chacun à portée de doigt. */
+.lobby-crowd {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 4px;
+  /* Les téléphones de la dernière rangée dépassent sous leur place. */
+  margin: 14px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.lobby-crowd > li {
+  position: relative;
+  width: 58px;
+  aspect-ratio: 100 / 142;
+  margin: 0 auto 12px;
+}
+
+.lobby-crowd > li > button {
+  color: inherit;
+  touch-action: manipulation;
+}
+
+.lobby-crowd > li > button,
+.lobby-seat {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lobby-crowd > li > button:focus-visible {
+  outline: 3px solid #fdeccb;
+  outline-offset: 3px;
+  border-radius: 14px;
+}
+
+.lobby-crowd .table-name {
+  max-width: 84px;
+  font-size: 13px;
+}
+
+/* Sous la table, une seule chose à la fois : qui l'on attend, un conseil, ou la fiche du joueur touché. */
+.lobby-table-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 10px 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.lobby-table-note > svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+
+.lobby-seat-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 10px;
+  padding: 7px 7px 7px 14px;
+  border-radius: 16px;
+  background: #1a100b;
+  color: #fdeccb;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lobby-seat-card > button,
+.lobby-seat-card > a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: rgb(253 236 203 / 0.14);
+  font-size: 14px;
+  touch-action: manipulation;
+}
+
+.lobby-seat-card > button:hover {
+  background: rgb(253 236 203 / 0.24);
+}
+
+.lobby-seat-card > button[data-armed] {
+  background: #bd2c37;
+}
+
+.lobby-seat-card > span {
+  flex: 1 1 5rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lobby-seat-card > em {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-style: normal;
+  opacity: 0.85;
+}
+
+/* Un joueur : son nom et la croix, puis ce qu'on peut faire de lui, à pleine largeur. */
+.lobby-seat-card[data-player] > span {
+  flex-basis: calc(100% - 60px);
+}
+
+.lobby-seat-card[data-player] > span ~ :not(:nth-child(2)) {
+  flex: 1 1 0;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.lobby-seat-card svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* Le billet. */
+.lobby-ticket {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px 10px 10px;
+  border: 2.5px solid #1a100b;
+  border-radius: 18px;
+  background: #fffaf0;
+  color: #1a100b;
+}
+
+.lobby-ticket > :first-child {
+  flex: none;
+  width: 100px;
+  height: 100px;
+  padding: 4px;
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+}
+
+.lobby-ticket > :first-child > svg {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.lobby-ticket > :last-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.lobby-ticket p {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.lobby-ticket .lobby-ticket-code {
+  display: flex;
+  gap: 0.18em;
+  margin: 3px 0 0;
+  font: 900 min(50px, 12.6cqw) / 0.9 var(--font-poster);
+  letter-spacing: 0.02em;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.lobby-ticket .lobby-ticket-send {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  margin: -7px 0;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  touch-action: manipulation;
+}
+
+.lobby-table-bot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  height: 48px;
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+.lobby-table-bot > svg {
+  width: 18px;
+  height: 18px;
+}
+
+.lobby-table :is(.lobby-table-quit, .lobby-table-link, .lobby-table-bot):focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 22px;
+}
+
+.lobby-ticket button:focus-visible {
+  outline: 3px solid #1a100b;
+  outline-offset: 1px;
+  border-radius: 8px;
+}
+
+/* À gauche ce qu'on lit et ce qu'on fait, à droite la table. */
+@container lobby-table (min-width: 860px) {
+  .lobby-table-in {
+    grid-template:
+      'tools scene' auto
+      'head scene' auto
+      'ticket scene' auto
+      'bot scene' auto
+      '. note' auto / min(400px, 40%) minmax(0, 1fr);
+    column-gap: 48px;
+    max-width: 1180px;
+    padding: 0 32px 20px 46px;
+  }
+
+  .lobby-table-tools {
+    grid-area: tools;
+    align-items: center;
+    padding-top: 14px;
+  }
+
+  .lobby-table-hero {
+    width: 128px;
+    height: 128px;
+    margin: 0 0 0 10px;
+  }
+
+  .lobby-table-head {
+    grid-area: head;
+    padding: 0;
+  }
+
+  .lobby-table .lobby-table-title {
+    height: 104px;
+    font-size: min(128px, calc(min(400px, 40cqw) / var(--title-em)));
+  }
+
+  .lobby-table-text {
+    margin-top: 14px;
+    font-size: 19px;
+  }
+
+  .lobby-table-scene,
+  .lobby-crowd {
+    grid-area: scene;
+    align-self: end;
+    justify-self: center;
+    width: min(100%, 72vh);
+    margin: 0;
+  }
+
+  .lobby-crowd {
+    align-self: center;
+    max-width: 560px;
+    row-gap: 22px;
+  }
+
+  .lobby-crowd > li {
+    width: 76px;
+  }
+
+  .lobby-crowd .table-name {
+    max-width: 122px;
+    font-size: 15px;
+  }
+
+  .lobby-table-note,
+  .lobby-seat-card {
+    grid-area: note;
+    justify-self: center;
+  }
+
+  .lobby-seat-card[data-player] > span {
+    flex-basis: auto;
+    max-width: 14rem;
+  }
+
+  .lobby-seat-card[data-player] > :nth-child(2) {
+    order: 1;
+  }
+
+  .lobby-ticket {
+    grid-area: ticket;
+    gap: 16px;
+    margin-top: 22px;
+    padding: 14px;
+    border-radius: 22px;
+  }
+
+  .lobby-ticket > :first-child {
+    width: 128px;
+    height: 128px;
+  }
+
+  .lobby-ticket p,
+  .lobby-ticket .lobby-ticket-send {
+    font-size: 16px;
+  }
+
+  .lobby-ticket .lobby-ticket-code {
+    margin-top: 6px;
+    font-size: 58px;
+  }
+
+  .lobby-table-bot {
+    grid-area: bot;
+    justify-content: flex-start;
+    height: 52px;
+    margin-top: 10px;
+    padding: 0 6px;
+    font-size: 19px;
+  }
+}
+
+/* La barre du bas : la couleur de l'affiche, et le grand bouton du moment. */
+.lobby-bar-in {
+  max-width: 532px;
+  margin: 0 auto;
+}
+
+.lobby-bar {
+  border-top: 2.5px solid #1a100b;
+  background: var(--poster-color);
+  color: var(--poster-ink);
+}
+
+.lobby-go {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 66px;
+  padding: 0 14px;
+  border: 2.5px solid #1a100b;
+  border-radius: 16px;
+  background: #fffaf0;
+  color: #1a100b;
+  font: 900 38px / 1 var(--font-poster);
+  touch-action: manipulation;
+}
+
+.lobby-go:disabled {
+  opacity: 0.7;
+}
+
+/* Il manque du monde : le bouton le dit au lieu de lancer. */
+.lobby-go[data-short] {
+  border: 3px solid currentColor;
+  background: none;
+  color: inherit;
+}
+
+.lobby-go[data-long] {
+  padding: 10px 16px;
+  font-size: 25px;
+  line-height: 1.05;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.lobby-go:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.lobby-ready {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 66px;
+  padding: 4px 6px 4px 16px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 3px currentColor;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.lobby-ready > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 50%;
+  background: #34d399;
+  color: #1a100b;
+}
+
+.lobby-ready > p {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.lobby-bar-link {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  touch-action: manipulation;
+}
+
+.lobby-bar-link:disabled {
+  opacity: 0.7;
+}
+
+.lobby-bar-force {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.lobby-refusal {
+  margin: 0 0 10px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: #1a100b;
+  color: #fdeccb;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Un petit téléphone : le code de la table se lit sans défiler. */
+@media (max-height: 700px) and (orientation: portrait) {
+  .lobby-table-tools {
+    padding-top: 8px;
+  }
+
+  .lobby-table-head {
+    padding-top: 6px;
+  }
+
+  .lobby-table-text {
+    margin-top: 6px;
+    font-size: 16px;
+  }
+
+  .lobby-table-note {
+    min-height: 34px;
+    padding-block: 4px;
+  }
+
+  .lobby-go,
+  .lobby-ready {
+    min-height: 58px;
+  }
+
+  .lobby-go {
+    font-size: 34px;
+  }
+}
+
+/* Un téléphone couché : la table se met à côté du titre, le billet suit dessous. */
+@media (max-height: 480px) {
+  @container lobby-table (min-width: 640px) {
+    .lobby-table-in {
+      grid-template:
+        'tools scene' auto
+        'head scene' 1fr
+        'note note' auto
+        'ticket ticket' auto
+        'bot bot' auto / minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 16px;
+      max-width: 720px;
+      padding: 0 14px 16px;
+    }
+
+    .lobby-table-tools {
+      grid-area: tools;
+      align-items: flex-start;
+      padding-top: 12px;
+    }
+
+    .lobby-table-hero {
+      width: 64px;
+      height: 64px;
+      margin: -6px 0 -14px auto;
+    }
+
+    .lobby-table-head {
+      grid-area: head;
+      padding: 8px 0 0 4px;
+    }
+
+    .lobby-table .lobby-table-title {
+      height: 62px;
+      font-size: min(76px, calc(min(330px, 44cqw) / var(--title-em)));
+    }
+
+    .lobby-table-text {
+      margin-top: 8px;
+      font-size: 16px;
+    }
+
+    .lobby-table-scene,
+    .lobby-crowd {
+      grid-area: scene;
+      align-self: center;
+      width: 100%;
+      max-width: 330px;
+      margin: 0;
+    }
+
+    .lobby-crowd {
+      padding: 14px 0 20px;
+    }
+
+    .lobby-crowd > li {
+      width: 58px;
+    }
+
+    .lobby-crowd .table-name {
+      max-width: 84px;
+      font-size: 13px;
+    }
+
+    .lobby-table-note,
+    .lobby-seat-card {
+      grid-area: note;
+      justify-self: center;
+    }
+
+    .lobby-ticket {
+      grid-area: ticket;
+      margin-top: 0;
+    }
+
+    .lobby-table-bot {
+      grid-area: bot;
+      justify-content: center;
+    }
+  }
+
+  .lobby-go,
+  .lobby-ready {
+    min-height: 52px;
+  }
+
+  .lobby-go {
+    font-size: 32px;
+  }
+}

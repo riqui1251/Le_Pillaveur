@@ -346,7 +346,7 @@ function ChartHeading({
   const Heading = level === 3 ? 'h3' : 'h4'
   const titleClass =
     headingClassName ??
-    (caps ? 'text-xs font-semibold uppercase tracking-wide text-cream/80' : 'text-sm font-semibold text-cream/90')
+    (caps ? 'text-xs font-semibold text-ink/90' : 'text-sm font-semibold text-ink')
   return (
     <div className={cn('mb-2.5 min-w-0', className)}>
       <div className="flex min-w-0 items-start gap-1">
@@ -364,7 +364,7 @@ function ChartHeading({
           />
         )}
       </div>
-      {subtitle && <p className="break-words text-xs text-cream/70">{subtitle}</p>}
+      {subtitle && <p className="break-words text-xs text-ink/80">{subtitle}</p>}
       {definition && (
         <InfoPanel id={info.panelId} open={info.open}>
           {definition}
@@ -417,7 +417,7 @@ function GameBarLabel({ gameId, title }: { gameId: string; title: string }) {
   return (
     <>
       <span aria-hidden>
-        <GameIconById id={gameId} surface="feltGold" className="mr-1.5 inline-block h-5 w-5 align-middle" />
+        <GameIconById id={gameId} surface="auto" className="mr-1.5 inline-block h-5 w-5 align-middle" />
       </span>
       {title}
     </>
@@ -794,7 +794,7 @@ function AccountNameLink({ userId, name, className }: { userId: string; name: st
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
       className={cn(
-        'min-w-0 break-words underline decoration-white/25 underline-offset-2 hover:decoration-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50',
+        'min-w-0 break-words underline decoration-current underline-offset-2 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
         className
       )}
     >
@@ -822,7 +822,7 @@ function AccountCodeBadge({ code }: { code: string | null | undefined }) {
   return (
     <Badge
       variant="outline"
-      className="font-mono text-[11px] tracking-wide text-amber-200/90"
+      className="font-mono text-[11px] tracking-wide text-ink"
       title={t('device.accountCodeTitle')}
     >
       {code}
@@ -910,7 +910,7 @@ function DeviceBadge({ device, compact }: { device?: string | null; compact?: bo
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 text-white/60 ${
+      className={`inline-flex items-center gap-1 rounded-md border-[1.5px] border-line bg-paper text-ink/75 ${
         compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-xs'
       }`}
       title={t('device.deviceTitle', { label })}
@@ -966,7 +966,7 @@ function IpNetworkList({
             ? group.countries.map((c) => `${countryFlag(c)} ${countryLabel(c, locale, t('unknownCountry'))}`).join(', ')
             : t('unknownCountry')
         return (
-          <li key={group.key} className="min-w-0 rounded-md border border-white/10 bg-black/30 px-2 py-1.5">
+          <li key={group.key} className="min-w-0 rounded-md border-[1.5px] border-line bg-paper px-2 py-1.5">
             {/* Cibles tactiles : chaque adresse lance une analyse et change
                 d'onglet, « Même réseau » une autre recherche — padding
                 vertical et écart pour ne pas se tromper de bouton au doigt. */}
@@ -975,14 +975,14 @@ function IpNetworkList({
                 <button
                   type="button"
                   onClick={() => onIpClick?.(group.entries[0].ip)}
-                  className="min-w-0 break-all py-1 text-left font-mono text-[11px] text-amber-200/90 hover:underline"
+                  className="min-w-0 break-all py-1 text-left font-mono text-[11px] text-ink hover:underline"
                 >
                   {group.key}
                 </button>
               ) : (
                 <>
-                  <span className="min-w-0 break-all font-mono text-[11px] text-white/75">{group.key}</span>
-                  <span className="text-[10px] text-white/40">
+                  <span className="min-w-0 break-all font-mono text-[11px] text-ink/80">{group.key}</span>
+                  <span className="text-[10px] text-ink/60">
                     {t('ipNetwork.addresses', { count: group.entries.length })}
                   </span>
                 </>
@@ -992,14 +992,14 @@ function IpNetworkList({
                   type="button"
                   onClick={() => onNetworkClick(group.entries[0].ip, group.key)}
                   title={t('ipNetwork.sameNetworkTitle')}
-                  className="ml-auto inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-white/60 hover:bg-white/10 hover:text-white"
+                  className="ml-auto inline-flex items-center gap-1 rounded-md border-[1.5px] border-line bg-paper px-2 py-1 text-[11px] text-ink/75 hover:bg-gold/40 hover:text-ink"
                 >
                   <Network className="h-3 w-3" />
                   {t('ipNetwork.sameNetwork')}
                 </button>
               )}
             </div>
-            <p className="mt-0.5 min-w-0 break-words text-[10px] text-white/40">
+            <p className="mt-0.5 min-w-0 break-words text-[10px] text-ink/60">
               {countries}
               {seen && ` · ${seen}`}
             </p>
@@ -1010,12 +1010,12 @@ function IpNetworkList({
                     <button
                       type="button"
                       onClick={() => onIpClick?.(entry.ip)}
-                      className="min-w-0 break-all py-1 text-left font-mono text-[11px] text-amber-200/80 hover:underline"
+                      className="min-w-0 break-all py-1 text-left font-mono text-[11px] text-ink/90 hover:underline"
                     >
                       {entry.ip}
                     </button>
                     {isValidDate(entry.lastSeenAt) && (
-                      <span className="text-[10px] text-white/35">
+                      <span className="text-[10px] text-ink/60">
                         {format.dateTime(new Date(entry.lastSeenAt), {
                           dateStyle: 'medium',
                           timeStyle: 'short',
@@ -1055,7 +1055,7 @@ function IpAddressDisplay({
 }) {
   const t = useTranslations('supervision')
   if (ips.length === 0) {
-    return <span className="text-white/40">—</span>
+    return <span className="text-ink/60">—</span>
   }
 
   const groups = networkGroupsOf(ips)
@@ -1066,19 +1066,19 @@ function IpAddressDisplay({
       <button
         type="button"
         onClick={() => onIpClick?.(primary.ip)}
-        className="min-w-0 break-all text-left font-mono text-amber-200/90 hover:underline"
+        className="min-w-0 break-all text-left font-mono text-ink hover:underline"
       >
         {primary.ip}
       </button>
       <DeviceBadge device={device} compact={compact} />
       {ips.length > 1 && (
         <details className="min-w-0 max-w-full">
-          <summary className="w-fit cursor-pointer list-none rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] text-amber-200/70 hover:bg-white/10 [&::-webkit-details-marker]:hidden">
+          <summary className="w-fit cursor-pointer list-none rounded-md border-[1.5px] border-line bg-paper px-1.5 py-0.5 text-[10px] text-ink/80 hover:bg-gold/40 [&::-webkit-details-marker]:hidden">
             {t('ipNetwork.summary', { addresses: ips.length, networks: groups.length })}
           </summary>
-          <div className="mt-1 space-y-1.5 rounded-md border border-white/10 bg-black/40 p-2">
+          <div className="mt-1 space-y-1.5 rounded-md border-[1.5px] border-line bg-paper p-2">
             <IpNetworkList groups={groups} onIpClick={onIpClick} onNetworkClick={onNetworkClick} />
-            <p className="text-[10px] leading-snug text-white/35">{t('ipNetwork.help')}</p>
+            <p className="text-[10px] leading-snug text-ink/60">{t('ipNetwork.help')}</p>
           </div>
         </details>
       )}
@@ -1096,15 +1096,15 @@ function IpAddressDisplay({
 function feedbackTypeBadgeClass(type: string): string {
   switch (type) {
     case 'bug':
-      return 'border-red-500/30 bg-red-500/[0.15] text-red-200'
+      return 'border-red-700/60 bg-red-500/20 text-red-200'
     case 'improvement':
-      return 'border-amber-500/30 bg-amber-500/[0.15] text-amber-200'
+      return 'border-line bg-gold text-coal'
     case FIRST_GAME_FEEDBACK_TYPE:
-      return 'border-violet-400/30 bg-violet-500/[0.15] text-violet-200'
+      return 'border-violet-700/60 bg-violet-500/20 text-violet-200'
     case SOIREE_FEEDBACK_TYPE:
-      return 'border-rose-400/30 bg-rose-500/[0.15] text-rose-200'
+      return 'border-rose-700/60 bg-rose-500/20 text-rose-200'
     default:
-      return 'border-chip-blue/50 bg-chip-blue/20 text-sky-200'
+      return 'border-chip-blue bg-chip-blue/25 text-sky-200'
   }
 }
 
@@ -1120,7 +1120,7 @@ function FeedbackListSection({
   const t = useTranslations('supervision')
   const format = useFormatter()
   if (items.length === 0) {
-    return <p className="py-6 text-center text-sm text-white/50">{emptyMessage}</p>
+    return <p className="py-6 text-center text-sm text-ink/70">{emptyMessage}</p>
   }
 
   return (
@@ -1130,14 +1130,14 @@ function FeedbackListSection({
           key={item.id}
           type="button"
           onClick={() => onSelect(item)}
-          className="w-full rounded-xl border border-white/10 bg-black/20 p-4 text-left transition-colors hover:bg-white/[0.04]"
+          className="w-full rounded-xl border-[1.5px] border-line bg-paper p-4 text-left transition-colors hover:bg-gold/40"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge className={feedbackTypeBadgeClass(item.type)}>{item.typeLabel}</Badge>
               <Badge variant="secondary">{item.statusLabel}</Badge>
             </div>
-            <span className="text-xs text-white/40">
+            <span className="text-xs text-ink/60">
               {format.dateTime(new Date(item.createdAt), { dateStyle: 'medium', timeStyle: 'short', timeZone: PARIS_TIME_ZONE })}
             </span>
           </div>
@@ -1153,10 +1153,10 @@ function FeedbackListSection({
               className="mt-2"
             />
           )}
-          <p className="mt-2 text-sm font-medium text-white">{item.authorName}</p>
-          <p className="mt-1 text-sm text-white/60">{item.messagePreview}</p>
+          <p className="mt-2 text-sm font-medium text-ink">{item.authorName}</p>
+          <p className="mt-1 text-sm text-ink/75">{item.messagePreview}</p>
           {item.screenshotCount > 0 && (
-            <p className="mt-1 text-xs text-white/35">
+            <p className="mt-1 text-xs text-ink/60">
               {item.screenshotCount}
               {item.screenshotCount > 1 ? t('feedback.screenshots') : t('feedback.screenshot')}
             </p>
@@ -1190,16 +1190,16 @@ function FeedbackSearchBar({
   return (
     <div className="space-y-2">
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/60" />
         <Input
-          className="bg-black/30 pl-9"
+          className="bg-paper pl-9"
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
       </div>
       {value.trim() && (
-        <p className="text-xs text-white/45">{resultsLabel}</p>
+        <p className="text-xs text-ink/60">{resultsLabel}</p>
       )}
     </div>
   )
@@ -1211,7 +1211,7 @@ function RoleBadge({ role, compact }: { role: string; compact?: boolean }) {
   const iconClass = compact ? 'mr-0.5 h-2.5 w-2.5' : 'mr-1 h-3 w-3'
   if (role === 'fondateur') {
     return (
-      <Badge className={cn('border-yellow-400/50 bg-gradient-to-r from-amber-500/25 to-yellow-400/20 text-yellow-100', badgeClass)}>
+      <Badge className={cn('border-line bg-gold text-coal', badgeClass)}>
         <Crown className={iconClass} />
         {t('roles.fondateur')}
       </Badge>
@@ -1219,7 +1219,7 @@ function RoleBadge({ role, compact }: { role: string; compact?: boolean }) {
   }
   if (role === 'superadmin') {
     return (
-      <Badge className={cn('border-rose-500/40 bg-rose-500/15 text-rose-100', badgeClass)}>
+      <Badge className={cn('border-rose-700/60 bg-rose-500/20 text-rose-100', badgeClass)}>
         <Crown className={iconClass} />
         {t('roles.superadmin')}
       </Badge>
@@ -1227,7 +1227,7 @@ function RoleBadge({ role, compact }: { role: string; compact?: boolean }) {
   }
   if (role === 'admin') {
     return (
-      <Badge className={cn('border-amber-500/30 bg-amber-500/15 text-amber-200', badgeClass)}>
+      <Badge className={cn('border-line bg-gold text-coal', badgeClass)}>
         <Crown className={iconClass} />
         {t('roles.admin')}
       </Badge>
@@ -1235,7 +1235,7 @@ function RoleBadge({ role, compact }: { role: string; compact?: boolean }) {
   }
   if (role === 'moderator') {
     return (
-      <Badge className={cn('border-chip-blue/50 bg-chip-blue/20 text-sky-200', badgeClass)}>
+      <Badge className={cn('border-chip-blue bg-chip-blue/25 text-sky-200', badgeClass)}>
         <ShieldCheck className={iconClass} />
         {t('roles.moderator')}
       </Badge>
@@ -1254,7 +1254,7 @@ function UserActivityLines({
   const t = useTranslations('supervision')
   const format = useFormatter()
   return (
-    <div className={compact ? 'space-y-0.5 text-[11px] text-white/35' : 'space-y-1 text-sm text-white/60'}>
+    <div className={compact ? 'space-y-0.5 text-[11px] text-ink/60' : 'space-y-1 text-sm text-ink/75'}>
       {/* lastLoginAt n'est écrit qu'à une saisie d'identifiants, une connexion
           Google ou une création d'invité — jamais quand une session est réutilisée :
           c'est une AUTHENTIFICATION, pas une visite. */}
@@ -1301,7 +1301,7 @@ function CountryList({
           {countryFlag(row.country)}
         </span>
         {countryLabel(row.country, locale, t('unknownCountry'))}
-        {row.country && row.country !== '??' && <span className="ml-1 text-xs text-cream/70">({row.country})</span>}
+        {row.country && row.country !== '??' && <span className="ml-1 text-xs text-ink/80">({row.country})</span>}
       </>
     ),
     value: row.count,
@@ -1309,10 +1309,10 @@ function CountryList({
   }))
 
   return (
-    <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02] p-3 sm:p-4">
+    <div className="min-w-0 rounded-xl border-[1.5px] border-line bg-sheet p-3 sm:p-4">
       <ChartHeading
         title={title}
-        icon={<Globe className="h-4 w-4 shrink-0 text-amber-400" aria-hidden />}
+        icon={<Globe className="h-4 w-4 shrink-0 text-pop" aria-hidden />}
         subtitle={onCountryClick ? `${description}${t('geo.tapCountry')}` : description}
       />
       {rows.length === 0 ? (
@@ -1337,8 +1337,8 @@ function LocalPlayersSection({ row }: { row: VisitorIpRow }) {
   if (row.localPlayerCount === 0) {
     return (
       <div>
-        <p className="text-xs font-medium text-white/45">{t('geo.localPlayersLabel')}</p>
-        <p className="mt-1 text-sm text-white/40">
+        <p className="text-xs font-medium text-ink/60">{t('geo.localPlayersLabel')}</p>
+        <p className="mt-1 text-sm text-ink/60">
           {/* Compte connecté : sa liste se synchronise avec le compte, « pas
               encore synchronisé » n'a pas de sens — il n'en a simplement pas. */}
           {row.cardType === 'account' ? t('visitorCard.noLocalList') : t('geo.noLocalPlayers')}
@@ -1350,11 +1350,11 @@ function LocalPlayersSection({ row }: { row: VisitorIpRow }) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-xs font-medium text-white/45">
+        <p className="text-xs font-medium text-ink/60">
           {t('geo.localPlayersLabel')} ({row.localPlayerCount})
         </p>
         {row.botSignals.suspicious && (
-          <Badge className="border-orange-500/35 bg-orange-500/15 text-orange-200">
+          <Badge className="border-orange-700/60 bg-orange-500/20 text-orange-200">
             {t('geo.suspicious')}
           </Badge>
         )}
@@ -1367,7 +1367,7 @@ function LocalPlayersSection({ row }: { row: VisitorIpRow }) {
         ))}
       </div>
       {row.botSignals.suspicious && (
-        <ul className="mt-2 space-y-0.5 text-xs text-orange-200/80">
+        <ul className="mt-2 space-y-0.5 text-xs text-orange-200">
           {row.botSignals.reasons.map((reason) => (
             <li key={reason}>· {reason}</li>
           ))}
@@ -1402,11 +1402,11 @@ function VisitorBrowserLine({ row }: { row: VisitorIpRow }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
       {isOnline(row.lastSeenAt) ? (
-        <Badge className="border-green-500/30 bg-green-500/10 text-[10px] text-green-300">
+        <Badge className="border-green-700/60 bg-green-500/[0.15] text-[10px] text-green-300">
           {t('visitorCard.browserActive')}
         </Badge>
       ) : (
-        <span className="min-w-0 text-xs text-white/55">
+        <span className="min-w-0 text-xs text-ink/70">
           {t('visitorCard.browserSeen', {
             date: format.dateTime(new Date(row.lastSeenAt), {
               dateStyle: 'medium',
@@ -1419,7 +1419,7 @@ function VisitorBrowserLine({ row }: { row: VisitorIpRow }) {
       <DeviceBadge device={row.lastDevice} compact />
       {/* Pays du navigateur : `country` d'une carte account peut venir d'un
           autre appareil du compte. */}
-      <span className="flex min-w-0 items-center gap-1 text-xs text-white/50">
+      <span className="flex min-w-0 items-center gap-1 text-xs text-ink/70">
         {countryFlag(row.browserCountry)}
         {countryLabel(row.browserCountry, locale, t('unknownCountry'))}
       </span>
@@ -1451,13 +1451,13 @@ function VisitorAccountLine({ row }: { row: VisitorIpRow }) {
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         {/* Navigateur inactif : la session du dernier passage a pu expirer
             depuis (le type, lui, est calculé maintenant) — libellé au passé. */}
-        <span className="text-xs text-white/45">
+        <span className="text-xs text-ink/60">
           {browserActive ? t('visitorCard.connectedHere') : t('visitorCard.connectedLastVisit')}
         </span>
         {row.userId ? (
-          <AccountNameLink userId={row.userId} name={row.displayName} className="text-sm font-medium text-white" />
+          <AccountNameLink userId={row.userId} name={row.displayName} className="text-sm font-medium text-ink" />
         ) : (
-          <span className="min-w-0 break-words text-sm font-medium text-white">{row.displayName}</span>
+          <span className="min-w-0 break-words text-sm font-medium text-ink">{row.displayName}</span>
         )}
         <AccountCodeBadge code={row.accountCode} />
         {row.accountKind && (
@@ -1465,7 +1465,7 @@ function VisitorAccountLine({ row }: { row: VisitorIpRow }) {
         )}
         {row.role && row.role !== 'user' && <RoleBadge role={row.role} compact />}
         {elsewhere && (
-          <span className="min-w-0 text-xs text-green-300/80">· {t('visitorCard.accountOnlineElsewhere')}</span>
+          <span className="min-w-0 text-xs text-green-300">· {t('visitorCard.accountOnlineElsewhere')}</span>
         )}
       </div>
     )
@@ -1475,17 +1475,17 @@ function VisitorAccountLine({ row }: { row: VisitorIpRow }) {
   if (!last) return null
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-      <span className="text-xs text-white/45">{t('visitorCard.lastAccount')}</span>
-      <AccountNameLink userId={last.userId} name={last.displayName} className="text-sm font-medium text-white/80" />
+      <span className="text-xs text-ink/60">{t('visitorCard.lastAccount')}</span>
+      <AccountNameLink userId={last.userId} name={last.displayName} className="text-sm font-medium text-ink/90" />
       <AccountCodeBadge code={last.accountCode} />
       {/* Sans date de création servie, la dernière activité sert de référence
           (même règle que l'analyse d'IP). */}
       <AccountKindBadge kind={last.accountKind} lastSeenAt={last.lastSeenAt} createdAt={last.lastSeenAt} compact />
       {last.role !== 'user' && <RoleBadge role={last.role} compact />}
       {isOnline(last.lastSeenAt) ? (
-        <span className="min-w-0 text-xs text-green-300/80">· {t('visitorCard.accountOnlineElsewhere')}</span>
+        <span className="min-w-0 text-xs text-green-300">· {t('visitorCard.accountOnlineElsewhere')}</span>
       ) : (
-        <span className="min-w-0 text-xs text-white/45">
+        <span className="min-w-0 text-xs text-ink/60">
           · {last.lastSeenAt ? activityUntil(last.lastSeenAt) : t('visitorCard.accountNoActivity')}
         </span>
       )}
@@ -1512,20 +1512,20 @@ function VisitorIpGroup({
   return (
     <div className="min-w-0">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <p className="text-xs font-medium text-white/60">{title}</p>
+        <p className="text-xs font-medium text-ink/75">{title}</p>
         {ips.length > 0 && (
-          <span className="text-[11px] text-white/40">
+          <span className="text-[11px] text-ink/60">
             {t('ipNetwork.summary', { addresses: ips.length, networks: groups.length })}
           </span>
         )}
       </div>
-      <p className="text-[11px] leading-snug text-white/35">{hint}</p>
+      <p className="text-[11px] leading-snug text-ink/60">{hint}</p>
       {ips.length > 0 ? (
         <div className="mt-1">
           <IpNetworkList groups={groups} onIpClick={onIpClick} onNetworkClick={onNetworkClick} />
         </div>
       ) : (
-        <p className="mt-1 text-white/40">{t('geo.noIp')}</p>
+        <p className="mt-1 text-ink/60">{t('geo.noIp')}</p>
       )}
     </div>
   )
@@ -1552,7 +1552,7 @@ function VisitorDetailPanel({
     row.cardType === 'account' ? row.browserIps : row.lastAccount ? row.ips : visitorCardIps(row)
   const accountId = row.cardType === 'account' ? row.userId : (row.lastAccount?.userId ?? null)
   return (
-    <div className="mt-3 space-y-3 border-t border-white/10 pt-3 text-sm">
+    <div className="mt-3 space-y-3 border-t border-line/20 pt-3 text-sm">
       {row.cardType === 'account' && (
         <VisitorIpGroup
           title={t('visitorCard.accountIps')}
@@ -1577,20 +1577,20 @@ function VisitorDetailPanel({
           onNetworkClick={onNetworkClick}
         />
       )}
-      <p className="text-[11px] leading-snug text-white/35">{t('ipNetwork.help')}</p>
+      <p className="text-[11px] leading-snug text-ink/60">{t('ipNetwork.help')}</p>
       {accountId ? (
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {row.cardType === 'account' && row.email && (
-            <p className="min-w-0 break-all text-xs text-white/45">{row.email}</p>
+            <p className="min-w-0 break-all text-xs text-ink/60">{row.email}</p>
           )}
           {/* Compte connecté ou dernier compte vu : la fiche est la même. */}
           <AccountFileButton userId={accountId} />
         </div>
       ) : (
-        <p className="text-white/45">{t('geo.noLinkedAccount')}</p>
+        <p className="text-ink/60">{t('geo.noLinkedAccount')}</p>
       )}
       <LocalPlayersSection row={row} />
-      <p className="break-all font-mono text-[10px] text-white/30">{t('geo.visitorId', { id: row.visitorId })}</p>
+      <p className="break-all font-mono text-[10px] text-ink/60">{t('geo.visitorId', { id: row.visitorId })}</p>
     </div>
   )
 }
@@ -1625,8 +1625,8 @@ function VisitorCardList({
         return (
           <div
             key={row.subjectKey}
-            className={`min-w-0 rounded-xl border bg-black/20 transition-colors ${
-              expanded ? 'border-amber-500/30 bg-amber-500/5' : 'border-white/10'
+            className={`min-w-0 rounded-xl border bg-paper transition-colors ${
+              expanded ? 'border-line bg-gold/20' : 'border-line/20'
             }`}
           >
             <div
@@ -1639,7 +1639,7 @@ function VisitorCardList({
                   toggleExpand(row.subjectKey)
                 }
               }}
-              className="w-full cursor-pointer p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+              className="w-full cursor-pointer p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1 space-y-1.5">
@@ -1661,18 +1661,18 @@ function VisitorCardList({
                       />
                     </div>
                     {row.localPlayerCount > 0 && (
-                      <Badge variant="outline" className="w-fit text-[10px] text-white/55">
+                      <Badge variant="outline" className="w-fit text-[10px] text-ink/70">
                         {row.localPlayerCount}{row.localPlayerCount > 1 ? t('geo.localPlayers') : t('geo.localPlayer')}
                       </Badge>
                     )}
                     {row.botSignals.suspicious && (
-                      <Badge className="w-fit border-orange-500/35 bg-orange-500/10 text-[10px] text-orange-200">
+                      <Badge className="w-fit border-orange-700/60 bg-orange-500/[0.15] text-[10px] text-orange-200">
                         {t('geo.suspicious')}
                       </Badge>
                     )}
                   </div>
                 </div>
-                <p className="shrink-0 text-[10px] text-amber-300/60 sm:text-right">
+                <p className="shrink-0 text-[10px] text-pop/80 sm:text-right">
                   {expanded ? t('geo.hide') : t('geo.details')}
                 </p>
               </div>
@@ -1729,11 +1729,11 @@ function IpVisitorList({
   // Posée dans le détail replié de la vue Audience, qui porte déjà son titre.
   return (
     <div className="min-w-0 space-y-3">
-        <p className="break-words text-xs leading-relaxed text-white/70">{t('visitorCard.listDesc')}</p>
+        <p className="break-words text-xs leading-relaxed text-ink/80">{t('visitorCard.listDesc')}</p>
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/70" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/80" />
           <Input
-            className="bg-black/30 pl-9"
+            className="bg-paper pl-9"
             placeholder={t('geo.filterPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -1787,7 +1787,7 @@ function RetentionRunLine({ run }: { run: RetentionLastRun | null }) {
 
   if (run === null) {
     return (
-      <p className="flex min-w-0 items-start gap-1.5 text-xs leading-relaxed text-white/70">
+      <p className="flex min-w-0 items-start gap-1.5 text-xs leading-relaxed text-ink/80">
         <Trash2 className="mt-0.5 h-3 w-3 shrink-0" />
         <span className="min-w-0 break-words">{t('never')}</span>
       </p>
@@ -1806,8 +1806,8 @@ function RetentionRunLine({ run }: { run: RetentionLastRun | null }) {
       className={cn(
         'min-w-0 text-xs leading-relaxed',
         status.alert
-          ? 'rounded-lg border border-suit-red/[0.35] bg-suit-red/[0.07] px-3 py-2 text-red-200'
-          : 'text-white/70'
+          ? 'rounded-lg border border-suit-red/60 bg-suit-red/10 px-3 py-2 text-red-200'
+          : 'text-ink/80'
       )}
     >
       <p className="flex min-w-0 items-start gap-1.5">
@@ -1842,8 +1842,8 @@ function RetentionRunLine({ run }: { run: RetentionLastRun | null }) {
         <details className="group min-w-0 pl-[18px]">
           <summary
             className={cn(
-              '-mx-1 inline-flex cursor-pointer list-none items-center gap-1 rounded-md px-1 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50 [&::-webkit-details-marker]:hidden',
-              status.alert ? 'text-red-200/80 hover:text-red-100' : 'text-white/70 hover:text-white'
+              '-mx-1 inline-flex cursor-pointer list-none items-center gap-1 rounded-md px-1 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus [&::-webkit-details-marker]:hidden',
+              status.alert ? 'text-red-200 hover:text-red-100' : 'text-ink/80 hover:text-ink'
             )}
           >
             <ChevronRight className="h-3 w-3 shrink-0 transition-transform group-open:rotate-90" />
@@ -1936,7 +1936,7 @@ function NamedDefinitions({ items }: { items: Array<{ key: string; name: string;
     <dl className="space-y-1.5">
       {items.map((item) => (
         <div key={item.key} className="min-w-0">
-          <dt className="font-semibold text-cream">{item.name}</dt>
+          <dt className="font-semibold text-ink">{item.name}</dt>
           <dd className="break-words">{item.text}</dd>
         </div>
       ))}
@@ -2006,7 +2006,7 @@ function TopAccountsBars({
   const max = Math.max(0, ...accounts.map((acc) => acc.activeSeconds ?? 0))
   return (
     <div className="min-w-0">
-      <p aria-hidden className="mb-1 flex justify-end px-3 text-xs text-cream/70">
+      <p aria-hidden className="mb-1 flex justify-end px-3 text-xs text-ink/80">
         {t('activeAccounts.topActiveHeader')}
       </p>
       <ol className="space-y-1.5">
@@ -2016,19 +2016,19 @@ function TopAccountsBars({
           return (
             <li
               key={acc.userId}
-              className="flex min-w-0 items-start gap-2.5 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2"
+              className="flex min-w-0 items-start gap-2.5 rounded-lg border-[1.5px] border-line bg-paper px-3 py-2"
             >
-              <span className="w-5 shrink-0 pt-0.5 text-right text-xs font-semibold tabular-nums text-gold">
+              <span className="w-5 shrink-0 pt-0.5 text-right text-xs font-semibold tabular-nums text-pop">
                 {index + 1}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                    <AccountNameLink userId={acc.userId} name={acc.displayName} className="text-sm font-medium text-white" />
+                    <AccountNameLink userId={acc.userId} name={acc.displayName} className="text-sm font-medium text-ink" />
                     <AccountCodeBadge code={acc.accountCode} />
                     <AccountKindBadge kind={acc.kind} lastSeenAt={null} createdAt={null} compact />
                   </div>
-                  <span aria-hidden className="shrink-0 pt-0.5 text-sm font-semibold tabular-nums text-cream">
+                  <span aria-hidden className="shrink-0 pt-0.5 text-sm font-semibold tabular-nums text-ink">
                     {tracked ? duration(acc.activeSeconds) : '—'}
                   </span>
                 </div>
@@ -2040,7 +2040,7 @@ function TopAccountsBars({
                     />
                   )}
                 </span>
-                <p className="mt-1 break-words text-xs tabular-nums text-cream/70">
+                <p className="mt-1 break-words text-xs tabular-nums text-ink/80">
                   {tracked ? (
                     <>
                       <span aria-hidden>{t('activeAccounts.topGames', { games: acc.games })}</span>
@@ -2080,7 +2080,7 @@ function VisitDevicesBars({ devices }: { devices: ActiveAccountsStats['visits'][
   const texts = useChartTexts()
   const title = t('activeAccounts.devicesTitle')
   return (
-    <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+    <div className="min-w-0 rounded-xl border-[1.5px] border-line bg-paper p-3">
       {/* h3 : un bloc de la vue, voisin du graphe des visiteurs, pas sous lui. */}
       <ChartHeading title={title} definition={t('activeAccounts.devicesDef')} />
       <BarList
@@ -2094,7 +2094,7 @@ function VisitDevicesBars({ devices }: { devices: ActiveAccountsStats['visits'][
               <>
                 {/* « Inconnu » n'a pas d'icône : une case vide garde les libellés alignés. */}
                 {Icon ? (
-                  <Icon aria-hidden className="mr-1.5 inline-block h-3.5 w-3.5 align-middle text-cream/70" />
+                  <Icon aria-hidden className="mr-1.5 inline-block h-3.5 w-3.5 align-middle text-ink/80" />
                 ) : (
                   <span aria-hidden className="mr-1.5 inline-block w-3.5" />
                 )}
@@ -2166,7 +2166,7 @@ function useSpanLabel() {
 /** Bloc d'une vue des Statistiques : un seul cadre, jamais de cadre dans le cadre. */
 function StatsPanel({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn('min-w-0 rounded-xl border border-white/10 bg-white/[0.02] p-3 sm:p-4', className)}>{children}</div>
+    <div className={cn('min-w-0 rounded-xl border-[1.5px] border-line bg-sheet p-3 sm:p-4', className)}>{children}</div>
   )
 }
 
@@ -2367,7 +2367,7 @@ function PlayersBody({
   return (
     <div className="min-w-0 space-y-4">
       {refreshFailed && (
-        <p role="alert" className="rounded-lg border border-rose-500/25 bg-rose-500/[0.06] px-3 py-2 text-xs text-rose-100">
+        <p role="alert" className="rounded-lg border border-rose-700/60 bg-rose-500/10 px-3 py-2 text-xs text-rose-100">
           {t('activeAccounts.refreshError')}
         </p>
       )}
@@ -2430,7 +2430,7 @@ function PlayersBody({
         <StatsPanel>
           <ChartHeading title={t('activeAccounts.topTitle')} definition={t('activeAccounts.topDef')} />
           {top.length === 0 ? (
-            <p className="text-sm text-cream/70">{t('activeAccounts.topEmpty')}</p>
+            <p className="text-sm text-ink/80">{t('activeAccounts.topEmpty')}</p>
           ) : (
             <>
               <TopAccountsBars accounts={shownTop} duration={duration} />
@@ -2439,7 +2439,7 @@ function PlayersBody({
                   type="button"
                   onClick={() => setTopExpanded((open) => !open)}
                   aria-expanded={topExpanded}
-                  className="mt-2 inline-flex min-h-[32px] items-center gap-1 rounded-md text-xs font-semibold text-amber-200 transition-colors hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+                  className="mt-2 inline-flex min-h-[32px] items-center gap-1 rounded-md text-xs font-semibold text-ink transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', topExpanded && 'rotate-180')} aria-hidden />
                   {topExpanded ? t('charts.collapse') : t('statsTab.players.topShowAll', { count: top.length })}
@@ -2487,7 +2487,7 @@ function PlayersBody({
         </div>
 
         {/* Décomptes à part, jamais additionnés aux comptes actifs. */}
-        <div className="min-w-0 space-y-1 text-xs text-white/70">
+        <div className="min-w-0 space-y-1 text-xs text-ink/80">
           <DefinedLine
             text={t('statsTab.countLine', {
               label: spanLabel(t('method.names.idleGuests'), idleSpan),
@@ -2676,7 +2676,7 @@ function StatsAudienceView({
           <VisitDevicesBars devices={visits.devices7d ?? []} />
         ) : (
           <StatsPanel>
-            <p className="text-xs text-white/70">{visitsPending}</p>
+            <p className="text-xs text-ink/80">{visitsPending}</p>
           </StatsPanel>
         )}
       </div>
@@ -2789,7 +2789,7 @@ function StatsGamesView({
         >
           {journalUserId && (
             <div className="flex justify-end">
-              <Button size="sm" variant="ghost" className="text-white/70" onClick={onShowAllJournal}>
+              <Button size="sm" variant="ghost" className="text-ink/80" onClick={onShowAllJournal}>
                 <X className="mr-1 h-3.5 w-3.5" />
                 {t('journalFilter.showAll')}
               </Button>
@@ -2957,7 +2957,7 @@ function GamesBody({
         <StatsPanel>
           <ChartHeading title={tableTitle} definition={t('statsTab.games.tableDef')} />
           {local?.since && localSpan.since && (
-            <p className="mb-2 text-xs text-cream/70">{t('statsTab.games.localSince', { date: shortDate(local.since) })}</p>
+            <p className="mb-2 text-xs text-ink/80">{t('statsTab.games.localSince', { date: shortDate(local.since) })}</p>
           )}
           {rows.length === 0 ? (
             <EmptyState icon={Gamepad2} title={t('statsTab.games.tableEmpty')} />
@@ -2966,7 +2966,7 @@ function GamesBody({
               <table className="w-full table-fixed text-sm">
                 <caption className="sr-only">{tableTitle}</caption>
                 <thead>
-                  <tr className="text-xs text-white/70">
+                  <tr className="text-xs text-ink/80">
                     <th scope="col" className="py-1.5 pr-2 text-left font-semibold">
                       {t('charts.game')}
                     </th>
@@ -2999,21 +2999,21 @@ function GamesBody({
                         : null,
                     ].filter((detail): detail is string => detail !== null)
                     return (
-                      <tr key={row.gameId} className="border-t border-white/[0.07] align-top">
-                        <th scope="row" className="py-2 pr-2 text-left font-medium text-white">
+                      <tr key={row.gameId} className="border-t border-line/20 align-top">
+                        <th scope="row" className="py-2 pr-2 text-left font-medium text-ink">
                           <span className="flex min-w-0 items-center gap-1.5">
-                            <GameIconById id={row.gameId} surface="feltGold" className="h-5 w-5 shrink-0" />
+                            <GameIconById id={row.gameId} surface="auto" className="h-5 w-5 shrink-0" />
                             <span className="min-w-0 break-words">{row.gameTitle}</span>
                           </span>
                           {details.length > 0 && (
-                            <span className="mt-0.5 block break-words pl-[1.375rem] text-xs font-normal text-white/70">
+                            <span className="mt-0.5 block break-words pl-[1.375rem] text-xs font-normal text-ink/80">
                               {details.join(' · ')}
                             </span>
                           )}
                         </th>
-                        <td className="py-2 pl-1 text-right tabular-nums text-white/80">{countCell(row.online)}</td>
-                        <td className="py-2 pl-1 text-right tabular-nums text-white/80">{countCell(row.local)}</td>
-                        <td className="py-2 pl-1 text-right font-semibold tabular-nums text-white">{countCell(row.total)}</td>
+                        <td className="py-2 pl-1 text-right tabular-nums text-ink/90">{countCell(row.online)}</td>
+                        <td className="py-2 pl-1 text-right tabular-nums text-ink/90">{countCell(row.local)}</td>
+                        <td className="py-2 pl-1 text-right font-semibold tabular-nums text-ink">{countCell(row.total)}</td>
                       </tr>
                     )
                   })}
@@ -3024,7 +3024,7 @@ function GamesBody({
                   type="button"
                   onClick={() => setTableExpanded((open) => !open)}
                   aria-expanded={tableExpanded}
-                  className="mt-2 inline-flex min-h-[32px] items-center gap-1 rounded-md text-xs font-semibold text-amber-200 transition-colors hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+                  className="mt-2 inline-flex min-h-[32px] items-center gap-1 rounded-md text-xs font-semibold text-ink transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', tableExpanded && 'rotate-180')} aria-hidden />
                   {tableExpanded ? t('charts.collapse') : t('charts.showAll', { count: rows.length })}
@@ -3064,7 +3064,7 @@ function GamesBody({
               primaryLabel={t('games.parties')}
             />
           )}
-          <p className="mt-2 break-words text-xs leading-relaxed text-white/70">{t('games.allTimeNote')}</p>
+          <p className="mt-2 break-words text-xs leading-relaxed text-ink/80">{t('games.allTimeNote')}</p>
         </div>
         {/* Pas de part en % : un joueur de deux jeux compte dans les deux. */}
         <div className="min-w-0">
@@ -3240,7 +3240,7 @@ function MethodDialog({
   return (
     <Dialog open={group !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="flex max-h-[85vh] flex-col border-white/10 bg-felt-deep text-white sm:max-w-2xl"
+        className="flex max-h-[85vh] flex-col border-line/20 bg-sheet text-ink sm:max-w-2xl"
         // Le gabarit de base retient le toucher du voile (fenêtres de saisie) :
         // rendre la main à Radix, qui ferme.
         onPointerDownOutside={undefined}
@@ -3254,7 +3254,7 @@ function MethodDialog({
       >
         <DialogHeader className="shrink-0 pr-8">
           <DialogTitle>{t('method.title')}</DialogTitle>
-          <DialogDescription className="text-white/70">{t('method.desc')}</DialogDescription>
+          <DialogDescription className="text-ink/80">{t('method.desc')}</DialogDescription>
         </DialogHeader>
         <div className="-mx-4 min-h-0 flex-1 space-y-6 overflow-y-auto px-4 sm:-mx-6 sm:px-6">
           {groups.map(({ group: key, entries }) => (
@@ -3265,15 +3265,15 @@ function MethodDialog({
                   headingRefs.current[key] = node
                 }}
                 tabIndex={-1}
-                className="mb-2 scroll-mt-2 border-b border-gold/30 pb-1 font-display text-sm font-bold uppercase tracking-wide text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+                className="mb-2 scroll-mt-2 border-b-2 border-dashed border-line/40 pb-1 font-poster text-[22px] leading-none text-pop"
               >
                 {t(`method.groups.${key}`)}
               </h3>
               <dl className="min-w-0 space-y-3">
                 {entries.map((entry) => (
                   <div key={entry.id} className="min-w-0">
-                    <dt className="break-words text-sm font-semibold text-cream">{resolveMessage(entry.term, translate)}</dt>
-                    <dd className="mt-0.5 break-words text-xs leading-relaxed text-white/80">
+                    <dt className="break-words text-sm font-semibold text-ink">{resolveMessage(entry.term, translate)}</dt>
+                    <dd className="mt-0.5 break-words text-xs leading-relaxed text-ink/90">
                       {resolveMessage(entry.definition, translate)}
                     </dd>
                   </div>
@@ -4525,8 +4525,8 @@ function SupervisionDashboard() {
   if (loading || !user || !canAccessSupervision(user.role)) {
     return (
       <SupervisionShell>
-        <div className="h-9 w-56 animate-pulse rounded-lg bg-white/[0.06]" />
-        <div className="h-11 w-full animate-pulse rounded-2xl bg-white/[0.04]" />
+        <div className="h-9 w-56 animate-pulse rounded-lg bg-ink/5" />
+        <div className="h-11 w-full animate-pulse rounded-2xl bg-ink/5" />
         <SkeletonRows rows={5} />
       </SupervisionShell>
     )
@@ -4560,7 +4560,6 @@ function SupervisionDashboard() {
         ariaLabel={dayCharts.ariaFor(t('room.visitorsChartTitle'), sparkPoints.map((p) => p.date))}
         values={sparkPoints.map((p) => p.visitors)}
         labels={sparkPoints.map((p) => dayCharts.fullDay(p.date))}
-        surface="cream"
         tone="gold"
       />
     ) : undefined
@@ -4674,7 +4673,7 @@ function SupervisionDashboard() {
           <Link
             href={accountFileHref(e.targetUserId)}
             title={t('accounts.openFileOf', { name: e.targetName ?? '—' })}
-            className="whitespace-nowrap text-amber-300/80 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+            className="whitespace-nowrap text-pop underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             {t('visitorCard.openFile')}
           </Link>
@@ -4824,14 +4823,14 @@ function SupervisionDashboard() {
               <RetentionRunLine run={overview.retentionLastRun} />
             )}
             {healthExpanded === HEALTH_OK_GROUP && health.ok.length > 0 && (
-              <ul className="min-w-0 space-y-1.5 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 text-xs leading-relaxed text-white/70">
+              <ul className="min-w-0 space-y-1.5 rounded-xl border-[1.5px] border-line bg-paper px-3 py-2.5 text-xs leading-relaxed text-ink/80">
                 {health.ok.map((pill) => (
                   <li key={pill.key} className="min-w-0 break-words">
                     {pill.key === 'retention' && overview?.retentionLastRun !== undefined ? (
                       <RetentionRunLine run={overview.retentionLastRun} />
                     ) : (
                       <>
-                        <span className="font-semibold text-white">{pill.label}</span> · {pill.detail}
+                        <span className="font-semibold text-ink">{pill.label}</span> · {pill.detail}
                       </>
                     )}
                   </li>
@@ -4851,7 +4850,7 @@ function SupervisionDashboard() {
                   <span
                     className={cn(
                       'rounded-full px-2 py-px text-xs font-bold tabular-nums',
-                      (overview?.queue ?? []).length > 0 ? 'bg-suit-red/20 text-red-200' : 'bg-white/10 text-white/70'
+                      (overview?.queue ?? []).length > 0 ? 'bg-suit-red/25 text-red-200' : 'bg-ink/10 text-ink/80'
                     )}
                   >
                     {(overview?.queue ?? []).length}
@@ -4885,7 +4884,7 @@ function SupervisionDashboard() {
             <div
               ref={liveSectionRef}
               tabIndex={-1}
-              className="min-w-0 scroll-mt-4 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+              className="min-w-0 scroll-mt-4 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <SectionCard icon={Radio} title={t('room.liveTablesTitle')} description={t('room.liveTablesDesc')} className="h-full">
                 {liveTables.length === 0 ? (
@@ -4894,7 +4893,7 @@ function SupervisionDashboard() {
                   <div className="min-w-0 space-y-2.5">
                     {/* Effectifs comptés en base, diffusion TV comprise ; la
                         liste, elle, est plafonnée par le serveur. */}
-                    <p className="break-words text-xs font-medium text-white/80">
+                    <p className="break-words text-xs font-medium text-ink/90">
                       {liveSummary}
                       {liveTotal > liveTables.length && ` · ${t('room.liveShown', { shown: liveTables.length })}`}
                     </p>
@@ -4905,7 +4904,7 @@ function SupervisionDashboard() {
                         return (
                           <LiveTableRow
                             key={tbl.id}
-                            icon={tbl.gameId ? <GameIconById id={tbl.gameId} surface="feltGold" className="h-5 w-5 shrink-0" /> : undefined}
+                            icon={tbl.gameId ? <GameIconById id={tbl.gameId} surface="auto" className="h-5 w-5 shrink-0" /> : undefined}
                             gameTitle={tbl.gameTitle}
                             code={tbl.code}
                             status={tbl.status}
@@ -4964,15 +4963,15 @@ function SupervisionDashboard() {
           <section aria-labelledby="salle-week-title" className="min-w-0 space-y-2.5">
             <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1.5">
               <div className="min-w-0">
-                <h2 id="salle-week-title" className="text-base font-semibold text-white">
+                <h2 id="salle-week-title" className="text-base font-semibold text-ink">
                   {t('room.weekTitle')}
                 </h2>
-                <p className="text-xs text-white/70">{t('room.weekDesc')}</p>
+                <p className="text-xs text-ink/80">{t('room.weekDesc')}</p>
               </div>
               <button
                 type="button"
                 onClick={() => selectTab('stats', undefined, { reveal: true })}
-                className="-mx-1 inline-flex min-h-[32px] items-center gap-1 rounded-md px-1 text-xs font-semibold text-amber-200 transition-colors hover:text-amber-100 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+                className="-mx-1 inline-flex min-h-[32px] items-center gap-1 rounded-md px-1 text-xs font-semibold text-ink transition-colors hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 {t('room.allStats')}
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden />
@@ -5021,7 +5020,7 @@ function SupervisionDashboard() {
             {/* Trois plaques sur quatre sortent d'un cache, pas de la boucle
                 en direct : l'heure de l'en-tête ne vaut pas pour elles. */}
             {activeAccounts && (
-              <p className="break-words text-xs text-white/70">
+              <p className="break-words text-xs text-ink/80">
                 {t('room.weekFreshness', {
                   time: format.dateTime(new Date(activeAccounts.computedAt), {
                     timeStyle: 'short',
@@ -5044,7 +5043,7 @@ function SupervisionDashboard() {
                 <button
                   type="button"
                   onClick={() => selectTab('moderation', 'journal', { reveal: true })}
-                  className="-mx-1 inline-flex min-h-[32px] items-center gap-1 rounded-md px-1 text-xs font-semibold text-amber-200 transition-colors hover:text-amber-100 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+                  className="-mx-1 inline-flex min-h-[32px] items-center gap-1 rounded-md px-1 text-xs font-semibold text-ink transition-colors hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   {t('room.journalAll')}
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden />
@@ -5160,9 +5159,9 @@ function SupervisionDashboard() {
         <section aria-labelledby={supervisionNavItemId('accounts')} className="min-w-0 space-y-4">
           <SectionCard title={t('accounts.adminTitle')} description={t('accounts.adminDesc')} bodyClassName="space-y-3">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/60" />
                 <Input
-                  className="bg-black/30 pl-9"
+                  className="bg-paper pl-9"
                   placeholder={t('accounts.searchPlaceholder')}
                   value={accountSearch}
                   onChange={(e) => changeAccountSearch(e.target.value)}
@@ -5171,11 +5170,11 @@ function SupervisionDashboard() {
 
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <div className="flex items-center gap-2">
-                  <Filter className="h-4 w-4 shrink-0 text-white/35" />
-                  <span className="text-xs text-white/45 sm:hidden">{t('accounts.rolePlaceholder')}</span>
+                  <Filter className="h-4 w-4 shrink-0 text-ink/60" />
+                  <span className="text-xs text-ink/60 sm:hidden">{t('accounts.rolePlaceholder')}</span>
                 </div>
                 <Select value={accountFilterRole} onValueChange={setAccountFilterRole}>
-                  <SelectTrigger className="w-full bg-black/30 sm:w-[150px]" aria-label={t('accounts.rolePlaceholder')}>
+                  <SelectTrigger className="w-full bg-paper sm:w-[150px]" aria-label={t('accounts.rolePlaceholder')}>
                     <SelectValue placeholder={t('accounts.rolePlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -5188,7 +5187,7 @@ function SupervisionDashboard() {
                   </SelectContent>
                 </Select>
                 <Select value={accountFilterStatus} onValueChange={setAccountFilterStatus}>
-                  <SelectTrigger className="w-full bg-black/30 sm:w-[150px]" aria-label={t('accounts.statusPlaceholder')}>
+                  <SelectTrigger className="w-full bg-paper sm:w-[150px]" aria-label={t('accounts.statusPlaceholder')}>
                     <SelectValue placeholder={t('accounts.statusPlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -5201,7 +5200,7 @@ function SupervisionDashboard() {
                     type « invités » ne garde que ceux qui ont encore une
                     session valide ; les orphelins ont leur propre entrée. */}
                 <Select value={accountFilterKind} onValueChange={setAccountFilterKind}>
-                  <SelectTrigger className="w-full bg-black/30 sm:w-[190px]" aria-label={t('accounts.kindPlaceholder')}>
+                  <SelectTrigger className="w-full bg-paper sm:w-[190px]" aria-label={t('accounts.kindPlaceholder')}>
                     <SelectValue placeholder={t('accounts.kindPlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -5213,7 +5212,7 @@ function SupervisionDashboard() {
                   </SelectContent>
                 </Select>
                 <Select value={accountFilterActivity} onValueChange={setAccountFilterActivity}>
-                  <SelectTrigger className="w-full bg-black/30 sm:w-[160px]" aria-label={t('accounts.activityPlaceholder')}>
+                  <SelectTrigger className="w-full bg-paper sm:w-[160px]" aria-label={t('accounts.activityPlaceholder')}>
                     <SelectValue placeholder={t('accounts.activityPlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -5228,7 +5227,7 @@ function SupervisionDashboard() {
                   value={accountSort}
                   onValueChange={(value) => setAccountSort(value === 'created' ? 'created' : 'activity')}
                 >
-                  <SelectTrigger className="w-full bg-black/30 sm:w-[200px]" aria-label={t('accounts.sortPlaceholder')}>
+                  <SelectTrigger className="w-full bg-paper sm:w-[200px]" aria-label={t('accounts.sortPlaceholder')}>
                     <SelectValue placeholder={t('accounts.sortPlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -5244,7 +5243,7 @@ function SupervisionDashboard() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="text-white/50"
+                    className="text-ink/70"
                     onClick={() => {
                       changeAccountSearch('')
                       setAccountFilterRole('all')
@@ -5262,7 +5261,7 @@ function SupervisionDashboard() {
               {/* La définition de « en ligne » à découvert, là où mène la
                   pastille de l'en-tête : un title ne se lit pas au toucher. */}
               {accountFilterStatus === 'online' && (
-                <p className="break-words text-xs text-white/70">
+                <p className="break-words text-xs text-ink/80">
                   {t('accounts.onlineFilterDesc', { minutes: ONLINE_WINDOW_MINUTES })}
                 </p>
               )}
@@ -5270,7 +5269,7 @@ function SupervisionDashboard() {
               {/* Décompte NON filtré : il ne bouge pas avec la recherche. */}
               {accountCounts && (
                 <div className="space-y-0.5">
-                  <p className="text-xs leading-relaxed text-white/60">
+                  <p className="text-xs leading-relaxed text-ink/75">
                     {t('accounts.kindSummary', kindSummaryValues(accountCounts.total, accountCounts))}
                   </p>
                   {/* Répartition par rôle (joueurs compris, invités compris),
@@ -5278,7 +5277,7 @@ function SupervisionDashboard() {
                       statistiques : absente pour qui ne les voit pas. Un rôle
                       à 0 reste écrit : « 0 modérateur » est une information. */}
                   {stats && (
-                    <p className="text-xs leading-relaxed text-white/70">
+                    <p className="text-xs leading-relaxed text-ink/80">
                       {t('accounts.byRoleLine', {
                         players: stats.accounts.byRole.user,
                         moderators: stats.accounts.byRole.moderator,
@@ -5288,7 +5287,7 @@ function SupervisionDashboard() {
                       })}
                     </p>
                   )}
-                  <p className="text-[11px] leading-relaxed text-white/35">
+                  <p className="text-[11px] leading-relaxed text-ink/60">
                     {t('accounts.countsNote', { date: honestPresenceSince })}
                   </p>
                 </div>
@@ -5299,7 +5298,7 @@ function SupervisionDashboard() {
                 accountFilterStatus !== 'all' ||
                 accountFilterKind !== 'all' ||
                 accountFilterActivity !== 'all') && (
-                <p className="text-xs text-white/45">
+                <p className="text-xs text-ink/60">
                   {t('accounts.matchCount', {
                     total: usersTotal,
                     plural: usersTotal > 1 ? 's' : '',
@@ -5308,14 +5307,14 @@ function SupervisionDashboard() {
               )}
 
               {ipLookupLoading && (
-                <p className="text-sm text-white/45">{t('accounts.ipAnalyzing')}</p>
+                <p className="text-sm text-ink/60">{t('accounts.ipAnalyzing')}</p>
               )}
 
               {ipLookup && (
-                <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-sm">
+                <div className="rounded-xl border-[1.5px] border-line bg-gold/20 p-3 text-sm">
                   {/* overflow-wrap anywhere : une IPv6 se coupe si elle ne tient
                       pas sur un téléphone, sans hacher le reste de la phrase. */}
-                  <p className="font-medium text-amber-100 [overflow-wrap:anywhere]">
+                  <p className="font-medium text-ink [overflow-wrap:anywhere]">
                     {ipLookup.mode === 'network' && ipLookup.network
                       ? t('ipNetwork.lookupSummary', {
                           network: ipLookup.network.key,
@@ -5333,15 +5332,15 @@ function SupervisionDashboard() {
                   {/* Libellé obligatoire : un réseau rassemble un foyer, un bar,
                       une colocation — jamais la preuve d'une même personne. */}
                   {ipLookup.mode === 'network' && (
-                    <p className="mt-0.5 text-xs text-amber-100/70">{t('ipNetwork.lookupNote')}</p>
+                    <p className="mt-0.5 text-xs text-ink/80">{t('ipNetwork.lookupNote')}</p>
                   )}
                   {ipLookup.accounts.length > 0 && (
-                    <ul className="mt-2 space-y-1 text-white/70">
+                    <ul className="mt-2 space-y-1 text-ink/80">
                       {ipLookup.accounts.map((acc) => (
                         <li key={acc.id} className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                          <AccountNameLink userId={acc.id} name={acc.displayName} className="text-white/85" />
+                          <AccountNameLink userId={acc.id} name={acc.displayName} className="text-ink/90" />
                           {acc.accountCode && (
-                            <span className="font-mono text-amber-200/70">{acc.accountCode}</span>
+                            <span className="font-mono text-ink/80">{acc.accountCode}</span>
                           )}
                           {/* Comptes Google et invités compris (lot 2). Sans date
                               de création, la dernière activité sert de référence. */}
@@ -5363,12 +5362,12 @@ function SupervisionDashboard() {
                   {/* La recherche est vidée en mode réseau : la liste sous le
                       bandeau est celle de tous les comptes, pas le résultat. */}
                   {ipLookup.mode === 'network' && (
-                    <p className="mt-2 text-xs text-white/45">{t('ipNetwork.listNotFiltered')}</p>
+                    <p className="mt-2 text-xs text-ink/60">{t('ipNetwork.listNotFiltered')}</p>
                   )}
                 </div>
               )}
               {users.length === 0 ? (
-                <p className="py-8 text-center text-sm text-white/45">
+                <p className="py-8 text-center text-sm text-ink/60">
                   {usersLoading ? t('loading') : t('accounts.noMatch')}
                 </p>
               ) : (
@@ -5378,7 +5377,7 @@ function SupervisionDashboard() {
                 return (
                 <div
                   key={u.id}
-                  className="rounded-xl border border-white/10 bg-white/[0.02] transition-colors hover:border-white/[0.16]"
+                  className="rounded-xl border-[1.5px] border-line bg-paper transition-colors hover:border-line"
                 >
                   {/* En-tête compact (accordéon) : pastille + pseudo + badges.
                       Le détail et les actions se déplient au clic. */}
@@ -5398,12 +5397,12 @@ function SupervisionDashboard() {
                         <span
                           className={cn(
                             'h-2 w-2 shrink-0 rounded-full',
-                            accountOnline ? 'bg-emerald-400' : 'bg-white/20'
+                            accountOnline ? 'bg-emerald-400' : 'bg-ink/[0.15]'
                           )}
                           title={accountOnline ? t('accounts.online') : undefined}
                           aria-hidden
                         />
-                        <span className="min-w-0 break-words font-medium text-white">{u.displayName}</span>
+                        <span className="min-w-0 break-words font-medium text-ink">{u.displayName}</span>
                         <AccountCodeBadge code={u.accountCode} />
                         <RoleBadge role={u.role} compact />
                         <AccountKindBadge
@@ -5414,7 +5413,7 @@ function SupervisionDashboard() {
                           compact
                         />
                         {u.ban.banned && (
-                          <Badge className="border-red-500/30 bg-red-500/15 text-red-200">
+                          <Badge className="border-red-700/60 bg-red-500/20 text-red-200">
                             <Ban className="mr-1 h-3 w-3" />
                             {t('accounts.banned')}
                           </Badge>
@@ -5432,7 +5431,7 @@ function SupervisionDashboard() {
                         )}
                         <ChevronDown
                           className={cn(
-                            'ml-auto h-4 w-4 shrink-0 text-white/40 transition-transform',
+                            'ml-auto h-4 w-4 shrink-0 text-ink/60 transition-transform',
                             expandedAccounts.has(u.id) && 'rotate-180'
                           )}
                           aria-hidden
@@ -5440,12 +5439,12 @@ function SupervisionDashboard() {
                   </button>
 
                   {expandedAccounts.has(u.id) && (
-                  <div className="flex flex-col gap-3 border-t border-white/10 p-3.5">
+                  <div className="flex flex-col gap-3 border-t border-line/20 p-3.5">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0 flex-1 space-y-1">
                       {canEditAccounts && canModifyTarget(user!.role, u.role) && (
                         <Input
-                          className="w-full max-w-full bg-black/30 sm:max-w-[240px]"
+                          className="w-full max-w-full bg-paper sm:max-w-[240px]"
                           value={editingNames[u.id] ?? u.displayName}
                           onChange={(e) =>
                             setEditingNames((prev) => ({
@@ -5462,8 +5461,8 @@ function SupervisionDashboard() {
                         />
                       )}
                       {/* Un invité n'a pas d'email : pas de ligne vide. */}
-                      {u.email && <p className="truncate text-xs text-white/45">{u.email}</p>}
-                      <div className="flex min-w-0 flex-wrap items-center gap-2 text-[11px] text-white/30">
+                      {u.email && <p className="truncate text-xs text-ink/60">{u.email}</p>}
+                      <div className="flex min-w-0 flex-wrap items-center gap-2 text-[11px] text-ink/60">
                         <span>
                           {t('accounts.registeredOn', {
                             date: format.dateTime(new Date(u.createdAt), { dateStyle: 'medium', timeZone: PARIS_TIME_ZONE }),
@@ -5524,7 +5523,7 @@ function SupervisionDashboard() {
                         <UserActivityLines compact lastLoginAt={u.lastLoginAt} />
                       )}
                       {u.ban.banned && u.ban.banComment && (
-                        <p className="text-xs text-red-300/80">{t('accounts.banReason', { reason: u.ban.banComment })}</p>
+                        <p className="text-xs text-red-300">{t('accounts.banReason', { reason: u.ban.banComment })}</p>
                       )}
                     </div>
 
@@ -5539,14 +5538,14 @@ function SupervisionDashboard() {
                         (u.isGuest ? (
                           // Invité : aucun rôle d'équipe possible (son seul
                           // identifiant est un cookie) ; le serveur répond 409.
-                          <p className="min-w-0 self-center text-[11px] text-white/40">{t('accounts.guestNoRole')}</p>
+                          <p className="min-w-0 self-center text-[11px] text-ink/60">{t('accounts.guestNoRole')}</p>
                         ) : (
                           <Select
                             value={u.role}
                             onValueChange={(role) => updateUser(u.id, { role })}
                             disabled={busy}
                           >
-                            <SelectTrigger className="w-full bg-black/30 sm:w-[180px]">
+                            <SelectTrigger className="w-full bg-paper sm:w-[180px]">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -5565,7 +5564,7 @@ function SupervisionDashboard() {
                     (canTemporaryBanTarget(user.role, u.role) ||
                       canPermanentBanTarget(user.role, u.role) ||
                       canDeleteTarget(user.role, u.role)) && (
-                    <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
+                    <div className="flex flex-wrap gap-2 border-t border-line/20 pt-3">
                       {u.ban.banned ? (
                         canTemporaryBanTarget(user.role, u.role) && (
                           <Button
@@ -5603,7 +5602,7 @@ function SupervisionDashboard() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="border-orange-500/40 text-orange-300"
+                              className="border-orange-700/60 text-orange-300"
                               disabled={busy}
                               // Un ban temporaire efface les sessions : pour un
                               // invité, c'est une perte définitive du compte.
@@ -5645,7 +5644,7 @@ function SupervisionDashboard() {
                   {/* Sanctions ciblées : couper le vocal ou le chat écrit sans
                       bannir le compte (modérateur+ sur un grade inférieur). */}
                   {u.id !== user.id && canBanFeatureTarget(user.role, u.role) && (
-                    <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                    <div className="flex flex-wrap items-center gap-2 border-t border-line/20 pt-3">
                       {(['voice', 'chat'] as const).map((feature) => {
                         const active = (u.featureBans ?? []).find((b) => b.feature === feature)
                         const Icon = feature === 'voice' ? Mic : MessageSquare
@@ -5664,7 +5663,7 @@ function SupervisionDashboard() {
                           >
                             <Icon className="h-3.5 w-3.5" />
                             {t('featureBans.lift', { feature: label })}
-                            <span className="ml-1 text-[10px] text-white/50">
+                            <span className="ml-1 text-[10px] text-ink/70">
                               {active.permanent
                                 ? t('featureBans.permanentShort')
                                 : active.until
@@ -5678,7 +5677,7 @@ function SupervisionDashboard() {
                             size="sm"
                             variant="outline"
                             disabled={busy}
-                            className="gap-1 border-orange-500/40 text-orange-300"
+                            className="gap-1 border-orange-700/60 text-orange-300"
                             onClick={() =>
                               setFeatureBanDialog({
                                 userId: u.id,
@@ -5702,12 +5701,12 @@ function SupervisionDashboard() {
                   {/* Cosmétiques : déblocage manuel par un FONDATEUR sur un
                       autre compte (effets de pseudo / cadres). */}
                   {user.role === 'fondateur' && u.id !== user.id && (
-                    <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                    <div className="flex flex-wrap items-center gap-2 border-t border-line/20 pt-3">
                       <Button
                         size="sm"
                         variant="outline"
                         disabled={busy}
-                        className="gap-1 border-amber-500/40 text-amber-300"
+                        className="gap-1 border-line/40 text-pop"
                         onClick={() =>
                           setCosmeticsDialog({ userId: u.id, displayName: u.displayName })
                         }
@@ -5781,7 +5780,7 @@ function SupervisionDashboard() {
                   de cette boîte : sans ce renvoi, les notes sans commentaire
                   semblent n'exister nulle part. */}
               {showAnalytics && (
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/70">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink/80">
                   <span className="min-w-0">
                     {t('feedback.ratingsElsewhere', {
                       stats: t('tabs.stats'),
@@ -5791,7 +5790,7 @@ function SupervisionDashboard() {
                   <button
                     type="button"
                     onClick={() => selectTab('stats', 'quality', { reveal: true })}
-                    className="-mx-1 inline-flex min-h-[32px] items-center gap-1 rounded-md px-1 text-xs font-semibold text-amber-200 transition-colors hover:text-amber-100 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+                    className="-mx-1 inline-flex min-h-[32px] items-center gap-1 rounded-md px-1 text-xs font-semibold text-ink transition-colors hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                   >
                     {t('feedback.ratingsElsewhereAction')}
                     <ChevronRight className="h-3.5 w-3.5" aria-hidden />
@@ -5857,21 +5856,21 @@ function SupervisionDashboard() {
                 bans.map((b) => (
                   <div
                     key={b.id}
-                    className="rounded-xl border border-red-500/20 bg-red-500/5 p-4"
+                    className="rounded-xl border border-red-700/60 bg-red-500/10 p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="flex flex-wrap items-center gap-2 font-medium text-white">
+                        <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
                           {b.displayName}
                           <AccountCodeBadge code={b.accountCode} />
                         </p>
-                        {b.email && <p className="truncate text-xs text-white/70">{b.email}</p>}
+                        {b.email && <p className="truncate text-xs text-ink/80">{b.email}</p>}
                       </div>
-                      <Badge className="border-red-500/30 bg-red-500/[0.15] text-red-200">
+                      <Badge className="border-red-700/60 bg-red-500/20 text-red-200">
                         {b.banType === 'permanent' ? t('bans.permanent') : t('bans.temporary')}
                       </Badge>
                     </div>
-                    <div className="mt-2 space-y-1 text-sm text-white/70">
+                    <div className="mt-2 space-y-1 text-sm text-ink/80">
                       {b.bannedAt && (
                         <p>{t('bans.bannedOn', { date: format.dateTime(new Date(b.bannedAt), { dateStyle: 'medium', timeStyle: 'short', timeZone: PARIS_TIME_ZONE }) })}</p>
                       )}
@@ -5880,7 +5879,7 @@ function SupervisionDashboard() {
                       )}
                       {b.bannedByName && <p>{t('bans.by', { name: b.bannedByName })}</p>}
                       {b.banComment && (
-                        <p className="text-red-200/80">{t('bans.comment', { comment: b.banComment })}</p>
+                        <p className="text-red-200">{t('bans.comment', { comment: b.banComment })}</p>
                       )}
                     </div>
                     {canTemporaryBanTarget(user.role, b.role) && (
@@ -5906,10 +5905,10 @@ function SupervisionDashboard() {
             <>
               {canManageSiteSettings(user.role) && (
                 <SectionCard icon={Radio} title={t('siteSettings.title')} description={t('siteSettings.desc')}>
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3">
+                  <div className="flex items-center justify-between gap-3 rounded-xl border-[1.5px] border-line bg-paper px-4 py-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white">{t('siteSettings.voiceLabel')}</p>
-                      <p className="text-xs text-white/70">
+                      <p className="text-sm font-semibold text-ink">{t('siteSettings.voiceLabel')}</p>
+                      <p className="text-xs text-ink/80">
                         {voiceEnabled === null
                           ? '…'
                           : voiceEnabled
@@ -5954,11 +5953,11 @@ function SupervisionDashboard() {
       {/* Aide sur les rôles : une référence, pas une information du jour —
           en pied de page sur tous les onglets, juste avant l'empreinte de
           version, plutôt qu'en tête où elle repoussait le travail. */}
-      <section className="min-w-0 border-t border-white/10 pt-4">
+      <section className="min-w-0 border-t border-line/20 pt-4">
         <button
           type="button"
           onClick={() => setRolesHelpOpen((open) => !open)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-xs font-medium text-white/70 transition-colors hover:border-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border-[1.5px] border-line bg-paper px-2.5 text-xs font-medium text-ink/80 transition-colors hover:border-line hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           aria-expanded={rolesHelpOpen}
           aria-controls="supervision-roles-help"
         >
@@ -5969,25 +5968,25 @@ function SupervisionDashboard() {
         {rolesHelpOpen && (
           <div
             id="supervision-roles-help"
-            className="mt-3 space-y-1.5 rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] px-4 py-3 text-sm leading-relaxed text-white/80"
+            className="mt-3 space-y-1.5 rounded-2xl border-[1.5px] border-line bg-gold/20 px-4 py-3 text-sm leading-relaxed text-ink/90"
           >
-            <p><strong className="text-yellow-200">{t('roles.fondateur')}</strong> — {t('roleDescriptions.fondateur')}</p>
+            <p><strong className="text-ink">{t('roles.fondateur')}</strong> — {t('roleDescriptions.fondateur')}</p>
             <p><strong className="text-rose-200">{t('roles.superadmin')}</strong> — {t('roleDescriptions.superadmin')}</p>
-            <p><strong className="text-amber-200">{t('roles.admin')}</strong> — {t('roleDescriptions.admin')}</p>
+            <p><strong className="text-ink">{t('roles.admin')}</strong> — {t('roleDescriptions.admin')}</p>
             <p><strong className="text-teal-200">{t('roles.moderator')}</strong> — {t('roleDescriptions.moderator')}</p>
-            <p><strong className="text-white">{t('roles.user')}</strong> — {t('roleDescriptions.user')}</p>
-            <p className="text-xs text-white/70">{t('rolesHierarchy')}</p>
+            <p><strong className="text-ink">{t('roles.user')}</strong> — {t('roleDescriptions.user')}</p>
+            <p className="text-xs text-ink/80">{t('rolesHierarchy')}</p>
           </div>
         )}
       </section>
 
       <Dialog open={!!closeTableDialog} onOpenChange={(open) => !open && setCloseTableDialog(null)}>
-        <DialogContent className="border-red-500/30 bg-felt-deep text-white">
+        <DialogContent className="border-red-700/60">
           <DialogHeader>
             <DialogTitle>{t('dialogs.closeTableTitle')}</DialogTitle>
-            <DialogDescription className="text-white/50">
+            <DialogDescription>
               {t('dialogs.closeTableLabel')}{' '}
-              <strong className="text-white">
+              <strong className="text-ink">
                 {closeTableDialog?.gameTitle} — {closeTableDialog?.code}
               </strong>
               <br />
@@ -6006,12 +6005,12 @@ function SupervisionDashboard() {
       </Dialog>
 
       <Dialog open={!!deleteDialog} onOpenChange={(open) => !open && setDeleteDialog(null)}>
-        <DialogContent className="border-red-500/30 bg-felt-deep text-white">
+        <DialogContent className="border-red-700/60">
           <DialogHeader>
             <DialogTitle>{t('dialogs.deleteTitle')}</DialogTitle>
-            <DialogDescription className="text-white/50">
+            <DialogDescription>
               {t('dialogs.deleteAccountLabel')}{' '}
-              <strong className="text-white">{deleteDialog?.displayName}</strong>
+              <strong className="text-ink">{deleteDialog?.displayName}</strong>
               <br />
               {t('dialogs.deleteWarning')}
             </DialogDescription>
@@ -6028,12 +6027,12 @@ function SupervisionDashboard() {
       </Dialog>
 
       <Dialog open={!!unbanDialog} onOpenChange={(open) => !open && setUnbanDialog(null)}>
-        <DialogContent className="border-white/10 bg-felt-deep text-white">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('dialogs.unbanTitle')}</DialogTitle>
-            <DialogDescription className="text-white/50">
+            <DialogDescription>
               {t('dialogs.unbanAccountLabel')}{' '}
-              <strong className="text-white">{unbanDialog?.displayName}</strong>
+              <strong className="text-ink">{unbanDialog?.displayName}</strong>
             </DialogDescription>
           </DialogHeader>
           {/* Le ban a effacé les sessions d'un invité : le lever ne lui rend
@@ -6041,17 +6040,17 @@ function SupervisionDashboard() {
               qui l'emporte avec son historique de modération. Un modérateur,
               qui ne peut pas supprimer de compte, doit le savoir. */}
           {unbanDialog?.isGuest && (
-            <p className="flex items-start gap-2 rounded-lg border border-orange-500/30 bg-orange-500/10 p-3 text-sm text-orange-100">
+            <p className="flex items-start gap-2 rounded-lg border border-orange-700/60 bg-orange-500/[0.15] p-3 text-sm text-ink">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-orange-300" />
               <span className="min-w-0">{t('dialogs.guestUnbanWarning')}</span>
             </p>
           )}
           <div>
-            <label className="mb-1 block text-xs text-white/50">
+            <label className="mb-1 block text-xs text-ink/70">
               {t('dialogs.commentOptional')}
             </label>
             <textarea
-              className="min-h-[80px] w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-white/30"
+              className="min-h-[80px] w-full rounded-md border-[1.5px] border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink/60"
               placeholder={t('dialogs.unbanPlaceholder')}
               value={unbanComment}
               onChange={(e) => setUnbanComment(e.target.value)}
@@ -6069,14 +6068,14 @@ function SupervisionDashboard() {
       </Dialog>
 
       <Dialog open={!!banDialog} onOpenChange={(open) => !open && setBanDialog(null)}>
-        <DialogContent className="border-white/10 bg-felt-deep text-white">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
               {banDialog?.type === 'permanent' ? t('dialogs.banPermanentTitle') : t('dialogs.banTemporaryTitle')}
             </DialogTitle>
-            <DialogDescription className="text-white/50">
+            <DialogDescription>
               {t('dialogs.banAccountLabel')}{' '}
-              <strong className="text-white">{banDialog?.displayName}</strong>
+              <strong className="text-ink">{banDialog?.displayName}</strong>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -6084,16 +6083,16 @@ function SupervisionDashboard() {
                 mot de passe, ni Google) ne peut plus jamais se reconnecter,
                 même une fois le ban échu. */}
             {banDialog?.type === 'temporary' && banDialog.isGuest && (
-              <p className="flex items-start gap-2 rounded-lg border border-orange-500/30 bg-orange-500/10 p-3 text-sm text-orange-100">
+              <p className="flex items-start gap-2 rounded-lg border border-orange-700/60 bg-orange-500/[0.15] p-3 text-sm text-ink">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-orange-300" />
                 <span className="min-w-0">{t('dialogs.guestTemporaryBanWarning')}</span>
               </p>
             )}
             {banDialog?.type === 'temporary' && (
               <div>
-                <label className="mb-1 block text-xs text-white/50">{t('dialogs.durationDays')}</label>
+                <label className="mb-1 block text-xs text-ink/70">{t('dialogs.durationDays')}</label>
                 <Select value={banDays} onValueChange={setBanDays}>
-                  <SelectTrigger className="bg-black/30">
+                  <SelectTrigger className="bg-paper">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -6108,11 +6107,11 @@ function SupervisionDashboard() {
               </div>
             )}
             <div>
-              <label className="mb-1 block text-xs text-white/50">
+              <label className="mb-1 block text-xs text-ink/70">
                 {t('dialogs.banCommentLabel')}
               </label>
               <textarea
-                className="min-h-[80px] w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-white/30"
+                className="min-h-[80px] w-full rounded-md border-[1.5px] border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink/60"
                 placeholder={t('dialogs.banCommentPlaceholder')}
                 value={banComment}
                 onChange={(e) => setBanComment(e.target.value)}
@@ -6131,15 +6130,15 @@ function SupervisionDashboard() {
       </Dialog>
 
       <Dialog open={!!featureBanDialog} onOpenChange={(open) => !open && setFeatureBanDialog(null)}>
-        <DialogContent className="border-white/10 bg-felt-deep text-white">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>
               {featureBanDialog?.feature === 'voice'
                 ? t('featureBans.dialogVoiceTitle')
                 : t('featureBans.dialogChatTitle')}
             </DialogTitle>
-            <DialogDescription className="text-white/50">
-              <strong className="text-white">{featureBanDialog?.displayName}</strong>
+            <DialogDescription>
+              <strong className="text-ink">{featureBanDialog?.displayName}</strong>
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -6151,15 +6150,15 @@ function SupervisionDashboard() {
                 checked={featureBanPermanent}
                 onChange={(e) => setFeatureBanPermanent(e.target.checked)}
               />
-              <label htmlFor="feature-ban-permanent" className="text-sm text-white/80">
+              <label htmlFor="feature-ban-permanent" className="text-sm text-ink/90">
                 {t('featureBans.permanent')}
               </label>
             </div>
             {!featureBanPermanent && (
               <div>
-                <label className="mb-1 block text-xs text-white/50">{t('dialogs.durationDays')}</label>
+                <label className="mb-1 block text-xs text-ink/70">{t('dialogs.durationDays')}</label>
                 <Select value={featureBanDays} onValueChange={setFeatureBanDays}>
-                  <SelectTrigger className="bg-black/30">
+                  <SelectTrigger className="bg-paper">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -6173,9 +6172,9 @@ function SupervisionDashboard() {
               </div>
             )}
             <div>
-              <label className="mb-1 block text-xs text-white/50">{t('dialogs.banCommentLabel')}</label>
+              <label className="mb-1 block text-xs text-ink/70">{t('dialogs.banCommentLabel')}</label>
               <textarea
-                className="min-h-[70px] w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-white/30"
+                className="min-h-[70px] w-full rounded-md border-[1.5px] border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink/60"
                 placeholder={t('dialogs.banCommentPlaceholder')}
                 value={featureBanComment}
                 onChange={(e) => setFeatureBanComment(e.target.value)}
@@ -6199,7 +6198,7 @@ function SupervisionDashboard() {
         open={!!selectedFeedback}
         onOpenChange={(open) => !open && setSelectedFeedback(null)}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto border-white/10 bg-felt-deep text-white sm:max-w-lg">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           {selectedFeedback && (
             <>
               <DialogHeader>
@@ -6207,7 +6206,7 @@ function SupervisionDashboard() {
                   <DialogTitle>{selectedFeedback.typeLabel}</DialogTitle>
                   <Badge variant="secondary">{selectedFeedback.statusLabel}</Badge>
                 </div>
-                <DialogDescription className="text-white/50">
+                <DialogDescription>
                   {selectedFeedback.authorName} ·{' '}
                   {format.dateTime(new Date(selectedFeedback.createdAt), { dateStyle: 'medium', timeStyle: 'short', timeZone: PARIS_TIME_ZONE })}
                 </DialogDescription>
@@ -6226,39 +6225,39 @@ function SupervisionDashboard() {
                     laisser un paragraphe vide. */}
                 {(selectedFeedback.message ?? selectedFeedback.messagePreview) ||
                 !isRatedFeedbackType(selectedFeedback.type) ? (
-                  <p className="whitespace-pre-wrap text-sm text-white/80">
+                  <p className="whitespace-pre-wrap text-sm text-ink/90">
                     {selectedFeedback.message ?? selectedFeedback.messagePreview}
                   </p>
                 ) : (
-                  <p className="text-sm italic text-white/50">{t('feedback.noComment')}</p>
+                  <p className="text-sm italic text-ink/70">{t('feedback.noComment')}</p>
                 )}
                 {selectedFeedback.contactEmail && (
-                  <p className="text-sm text-white/50">
+                  <p className="text-sm text-ink/70">
                     {t('feedback.contact')}{' '}
                     <a
                       href={`mailto:${selectedFeedback.contactEmail}`}
-                      className="text-amber-300 hover:underline"
+                      className="text-pop hover:underline"
                     >
                       {selectedFeedback.contactEmail}
                     </a>
                   </p>
                 )}
                 {selectedFeedback.pageUrl && (
-                  <p className="text-xs text-white/40">{t('feedback.page')} {selectedFeedback.pageUrl}</p>
+                  <p className="text-xs text-ink/60">{t('feedback.page')} {selectedFeedback.pageUrl}</p>
                 )}
                 {feedbackDetailLoading && selectedFeedback.screenshotCount > 0 && (
-                  <p className="text-xs text-white/40">{t('feedback.loadingDetail')}</p>
+                  <p className="text-xs text-ink/60">{t('feedback.loadingDetail')}</p>
                 )}
                 {(selectedFeedback.screenshots ?? []).length > 0 && (
                   <div>
-                    <p className="mb-2 text-xs font-semibold text-white/50">{t('feedback.screenshotsTitle')}</p>
+                    <p className="mb-2 text-xs font-semibold text-ink/70">{t('feedback.screenshotsTitle')}</p>
                     <div className="flex flex-wrap gap-2">
                       {(selectedFeedback.screenshots ?? []).map((src, i) => (
                         <button
                           key={i}
                           type="button"
                           onClick={() => setLightboxImage(src)}
-                          className="h-24 w-24 overflow-hidden rounded-lg border border-white/10"
+                          className="h-24 w-24 overflow-hidden rounded-lg border border-line/40"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={src} alt={t('feedback.captureAlt', { index: i + 1 })} className="h-full w-full object-cover" />
@@ -6281,7 +6280,7 @@ function SupervisionDashboard() {
                 {canTriageFeedback && selectedFeedback.status !== 'resolved' && (
                   <Button
                     disabled={busy}
-                    className="bg-emerald-600 text-white hover:bg-emerald-500"
+                    className="bg-emerald-600 text-cream hover:bg-emerald-500"
                     onClick={() => updateFeedbackStatus(selectedFeedback.id, 'resolved')}
                   >
                     {t('feedback.resolved')}
@@ -6302,20 +6301,20 @@ function SupervisionDashboard() {
           }
         }}
       >
-        <DialogContent className="max-h-[85vh] overflow-y-auto border-white/10 bg-felt-deep text-white sm:max-w-lg">
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Globe className="h-5 w-5 text-amber-400" />
+              <Globe className="h-5 w-5 text-pop" />
               {t('geo.countryDialogTitle', { title: countryDialog?.title ?? '' })}
             </DialogTitle>
-            <DialogDescription className="text-white/50">
+            <DialogDescription>
               {t('geo.countryDialogDesc')}
             </DialogDescription>
           </DialogHeader>
           {countryVisitorsLoading ? (
-            <p className="py-8 text-center text-white/50">{t('loading')}</p>
+            <p className="py-8 text-center text-ink/70">{t('loading')}</p>
           ) : countryVisitors.length === 0 ? (
-            <p className="py-8 text-center text-white/50">{t('geo.noVisitorsForCountry')}</p>
+            <p className="py-8 text-center text-ink/70">{t('geo.noVisitorsForCountry')}</p>
           ) : (
             // Mêmes cartes que la liste Visiteurs, dépliables : IP du compte et
             // hors connexion, « Ouvrir la fiche ». Une recherche d'IP s'affiche
@@ -6337,7 +6336,7 @@ function SupervisionDashboard() {
       </Dialog>
 
       <Dialog open={!!lightboxImage} onOpenChange={(open) => !open && setLightboxImage(null)}>
-        <DialogContent className="max-w-4xl border-white/10 bg-black/95 p-2">
+        <DialogContent className="max-w-4xl bg-coal/95 p-2">
           <DialogHeader className="sr-only">
             <DialogTitle>{t('feedback.lightboxTitle')}</DialogTitle>
           </DialogHeader>

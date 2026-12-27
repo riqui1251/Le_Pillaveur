@@ -2,8 +2,8 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { motion, useReducedMotion } from 'framer-motion'
-import { Check, Dices, Flag, Hourglass } from 'lucide-react'
+import { useReducedMotion } from 'framer-motion'
+import { Check } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { GameOnlineLobby } from './GameOnlineLobby'
@@ -11,6 +11,9 @@ import { PhaseCountdown } from './PhaseCountdown'
 import { PhaseHeader } from './PhaseHeader'
 import { OnlineActionBar, onlineActionBarPadding } from './OnlineActionBar'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/Spinner'
+import { Notice } from '@/components/ui/Notice'
+import { EndHeading } from '@/components/game/EndScores'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { cn } from '@/lib/utils'
 import type { Choices1220 } from '@/lib/game-1220'
@@ -161,7 +164,7 @@ export function Game1220Online() {
   if (!view || !user || !room) {
     return (
       <div className="flex flex-1 items-center justify-center p-6">
-        <div className="h-8 w-8 rounded-full border-2 border-gold/30 border-t-gold motion-safe:animate-spin" />
+        <Spinner />
       </div>
     )
   }
@@ -224,19 +227,12 @@ export function Game1220Online() {
         onRematch={voteRematch}
         onLeave={leaveRoom}
         header={
-          <motion.div
-            initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
-            <Dices className="h-14 w-14 text-gold" aria-hidden />
-            <h2 className="font-display text-3xl font-bold text-gold">{t('online.finishedTitle')}</h2>
-            <p className="text-sm text-cream/80">{t('online.totalRolls', { count: view.history.length })}</p>
-          </motion.div>
+          <EndHeading title={t('online.finishedTitle')}>
+            <p>{t('online.totalRolls', { count: view.history.length })}</p>
+          </EndHeading>
         }
         // Aucune progression n'existait sur ce jeu : XP de participation.
-        xp={<XpGainBanner won={false} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
+        xp={<XpGainBanner won={false} playerIds={view.players.map((p) => p.id)} className="w-full max-w-md" />}
       />
     )
   }
@@ -254,23 +250,25 @@ export function Game1220Online() {
     const readyCount = active.filter((p) => view.setupReady.includes(p.id)).length
     // Pas encore prêt : mes paris d'abord. Prêt : l'attente des autres d'abord.
     const readyGrid = (
-      <ul className="grid grid-cols-2 gap-2">
+      <ul className="flex flex-wrap justify-center gap-1.5">
         {view.players.map((p) => {
           const ready = view.setupReady.includes(p.id)
           return (
             <li
               key={p.id}
               className={cn(
-                'flex min-h-[44px] items-center gap-2 rounded-xl border px-2.5 py-2',
-                ready ? 'border-gold/50 bg-gold/10' : 'border-cream/20 bg-black/20'
+                'flex min-w-0 max-w-full items-center gap-1.5 rounded-full border-2 px-3 py-1 text-[15px] font-semibold',
+                ready ? 'border-line bg-sheet' : 'border-dashed border-line/50'
               )}
             >
               <RankCrest role={cosmetics.get(p.id)?.role} />
-              <span className="text-lg leading-none" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
-              <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="min-w-0 flex-1 truncate text-sm font-bold text-cream" />
-              {ready
-                ? <Check className="h-5 w-5 shrink-0 text-gold" aria-hidden />
-                : <Hourglass className="h-4 w-4 shrink-0 text-cream/70" aria-hidden />}
+              <span className="leading-none" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
+              <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="truncate" />
+              {ready && (
+                <span aria-hidden className="-mr-1.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-cream">
+                  <Check className="h-3 w-3" strokeWidth={4} />
+                </span>
+              )}
               <span className="sr-only">{`, ${ready ? t('online.playerReady') : t('online.playerNotReady')}`}</span>
             </li>
           )
@@ -279,8 +277,8 @@ export function Game1220Online() {
     )
     const betsPanel =
       myDraft && (
-        <section className="space-y-4 rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-          <h2 className="font-display text-base font-bold text-gold">{t('online.myBets')}</h2>
+        <section className="space-y-4 rounded-[18px] border-[2.5px] border-line bg-sheet p-4">
+          <h2 className="font-poster text-[28px] leading-none text-pop">{t('online.myBets')}</h2>
           <BetsEditor value={myDraft} onChange={queueDraft} disabled={iAmReady} />
         </section>
       )
@@ -296,7 +294,7 @@ export function Game1220Online() {
           />
           {tutorial.open && <GameTutorialModal gameId="1220" onClose={tutorial.close} />}
 
-          <p className="px-1 text-sm text-cream/80">
+          <p className="text-pretty text-base font-medium leading-snug">
             {t('online.waitingSetup')}
             {phaseEndsAt !== null && <> {t('online.deadlineHint')}</>}
           </p>
@@ -305,7 +303,12 @@ export function Game1220Online() {
         </div>
 
         <OnlineActionBar
-          status={errorStatus ?? (iAmReady ? t('online.readyDone') : null)}
+          status={
+            errorStatus ??
+            (iAmReady ? (
+              <span className="block text-balance font-poster text-[30px] font-normal leading-[0.95]">{t('online.readyDone')}</span>
+            ) : null)
+          }
           maxWidthClass="max-w-lg"
         >
           {myDraft && !iAmReady && (
@@ -316,7 +319,6 @@ export function Game1220Online() {
               disabled={busy || clash || draftPending}
               onClick={() => void sendUnlocked({ action: 'ready' })}
             >
-              <Check aria-hidden className="mr-2 h-5 w-5" />
               {t('online.ready')}
             </Button>
           )}
@@ -347,11 +349,11 @@ export function Game1220Online() {
         {tutorial.open && <GameTutorialModal gameId="1220" onClose={tutorial.close} />}
 
         {leftPlayer?.leftAt && (
-          <div className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
+          <Notice>
             <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
               {({ seconds }) => t('online.waitingReturn', { name: leftPlayer.name, seconds })}
             </PhaseCountdown>
-          </div>
+          </Notice>
         )}
 
         <DiceBoard
@@ -398,13 +400,17 @@ export function Game1220Online() {
 
         {/* La seule fin de ce jeu, pour toute la table : hors de la barre du
             pouce (elle était collée à « Lancer les dés ») et confirmée. */}
-        <Button variant="quiet" size="game" className="w-full" disabled={busy} onClick={() => void askEnd()}>
-          <Flag aria-hidden className="mr-2 h-4 w-4" />
+        <button
+          type="button"
+          className="min-h-[44px] self-center text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line disabled:opacity-50"
+          disabled={busy}
+          onClick={() => void askEnd()}
+        >
           {t('online.endGame')}
-        </Button>
+        </button>
       </div>
 
-      <OnlineActionBar status={errorStatus ?? (rolling ? t('rolling') : null)} maxWidthClass="max-w-lg">
+      <OnlineActionBar status={errorStatus} maxWidthClass="max-w-lg">
         <Button
           variant="primary"
           size="gameLg"
@@ -412,8 +418,7 @@ export function Game1220Online() {
           disabled={busy || rolling}
           onClick={() => void sendLocked({ action: 'roll' })}
         >
-          <Dices aria-hidden className="mr-2 h-5 w-5" />
-          {t('rollDice')}
+          {rolling ? t('rolling') : t('rollDice')}
         </Button>
       </OnlineActionBar>
     </>

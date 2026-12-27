@@ -57,6 +57,16 @@ export function interactionDrinks(inter: LastInteraction): number {
   return inter.drinks
 }
 
+/** Gabarits lus bruts (`t.raw`) : le pluriel ICU s'écrit ici, le nom et le nombre n'arrivent qu'au résultat. */
+function fillDrinks(template: string, count: number, name = ''): string {
+  return template
+    .replace(/\{count, plural, one \{([^}]*)\} other \{([^}]*)\}\}/g, (_, one: string, other: string) =>
+      (count === 1 ? one : other).replace('#', String(count))
+    )
+    .replace('{count}', String(count))
+    .replace('{name}', () => name)
+}
+
 /**
  * `actorFromPosition` : index de l'acteur AVANT l'effet du tirage. À 0, le 6
  * du dé de la honte ne fait pas reculer (règle 14) : jamais de recul annoncé.
@@ -71,10 +81,10 @@ export function outcomeText(
   switch (inter.kind) {
     case 'roue':
     case 'roue-defis':
-      return inter.drinks > 0 ? labels.wheelDrinks.replace('{count}', String(inter.drinks)) : labels.wheelSafe
+      return inter.drinks > 0 ? fillDrinks(labels.wheelDrinks, inter.drinks) : labels.wheelSafe
     case 'pile-face':
       return inter.drinks > 0
-        ? labels.pfLose.replace('{name}', targetName).replace('{count}', String(inter.drinks))
+        ? fillDrinks(labels.pfLose, inter.drinks, targetName)
         : labels.pfWin
     case 'de-honte':
       if (inter.value <= 2) return labels.deHonteSafe
@@ -109,7 +119,7 @@ function SpinningWheel({
         ? '#047857'
         : i % 2 === 0
           ? 'rgb(var(--suit-red-rgb))'
-          : 'rgb(var(--suit-red-rgb) / 0.8)'
+          : '#961f2b'
       return `${color} ${i * segAngle}deg ${(i + 1) * segAngle}deg`
     })
     return `conic-gradient(${stops.join(', ')})`
@@ -118,41 +128,41 @@ function SpinningWheel({
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="relative">
-        <div className="absolute -top-3 left-1/2 z-10 -translate-x-1/2 drop-shadow" aria-hidden>
-          <svg width="28" height="28" viewBox="0 0 28 28">
-            <polygon points="4,4 24,4 14,22" style={{ fill: 'rgb(var(--cream-rgb))' }} />
+        <div className="absolute -top-4 left-1/2 z-10 -translate-x-1/2" aria-hidden>
+          <svg width="34" height="34" viewBox="0 0 28 28">
+            <polygon points="4,4 24,4 14,22" strokeWidth={2.4} strokeLinejoin="round" style={{ fill: 'rgb(var(--gold-rgb))', stroke: 'rgb(var(--coal-rgb))' }} />
           </svg>
         </div>
         <motion.div
           initial={{ rotate: 0 }}
           animate={{ rotate: reduced ? finalRotation % 360 : finalRotation }}
           transition={reduced ? { duration: 0 } : { duration: 4.5, ease: [0.12, 0.68, 0.16, 1] }}
-          className="relative h-40 w-40 rounded-full border-4 border-gold/60 shadow-2xl"
+          className="relative h-60 w-60 rounded-full border-[3px] border-coal"
           style={{ backgroundImage: gradient, backgroundColor: 'rgb(var(--cream-rgb))' }}
         >
           {/* Picto au centre de chaque segment : bouclier sauvé, verre gorgées */}
           {Array.from({ length: WHEEL_SEGMENTS }).map((_, i) => (
             <span
               key={i}
-              className="absolute left-1/2 top-1/2 flex text-sm leading-none text-cream drop-shadow"
+              className="absolute left-1/2 top-1/2 flex text-[20px] leading-none text-cream"
               style={{
-                transform: `translate(-50%, -50%) rotate(${(i + 0.5) * segAngle}deg) translateY(-62px)`,
+                transform: `translate(-50%, -50%) rotate(${(i + 0.5) * segAngle}deg) translateY(-94px)`,
               }}
               aria-hidden
             >
-              {isSafeSegment(i) ? <Shield className="h-3.5 w-3.5" strokeWidth={2.5} /> : drinkGlyph}
+              {isSafeSegment(i) ? <Shield className="h-5 w-5" strokeWidth={2.6} /> : drinkGlyph}
             </span>
           ))}
-          <span className="absolute left-1/2 top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-gold/60 bg-felt-deep" />
+          <span className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-coal bg-gold" />
         </motion.div>
       </div>
       {/* Légende */}
-      <div className="flex items-center gap-4 rounded-full border border-gold/20 bg-felt-deep/90 px-3 py-1 text-xs font-semibold text-cream/80">
+      <div className="flex items-center gap-4 rounded-full border-2 border-coal bg-carton px-4 py-1.5 text-[15px] font-semibold text-coal">
         <span className="flex items-center gap-1.5">
-          <Shield aria-hidden className="h-3.5 w-3.5 text-emerald-300" strokeWidth={2.5} /> {legendSafe}
+          <Shield aria-hidden className="h-4 w-4 text-emerald-700" strokeWidth={2.6} /> {legendSafe}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-suit-red" aria-hidden /> <span aria-hidden>{drinkGlyph}</span> {legendDrink}
+          <span className="h-3 w-3 rounded-full bg-suit-red" aria-hidden /> <span aria-hidden>{drinkGlyph}</span> {legendDrink}
         </span>
       </div>
     </div>
@@ -161,7 +171,8 @@ function SpinningWheel({
 
 function FlippingCoin({ flip, pileLabel, faceLabel, reduced }: { flip: 'pile' | 'face'; pileLabel: string; faceLabel: string; reduced: boolean }) {
   // La pièce tourne puis retombe sur le côté tiré par le serveur.
-  const halfTurns = 7
+  // Nombre PAIR de demi-tours : à sept, elle montrait le côté opposé au résultat annoncé.
+  const halfTurns = 8
   const finalRotation = halfTurns * 180 + (flip === 'face' ? 180 : 0)
   return (
     <div style={{ perspective: 600 }}>
@@ -169,19 +180,21 @@ function FlippingCoin({ flip, pileLabel, faceLabel, reduced }: { flip: 'pile' | 
         initial={{ rotateX: 0 }}
         animate={{ rotateX: reduced ? finalRotation % 360 : finalRotation }}
         transition={reduced ? { duration: 0 } : { duration: 1.8, ease: [0.2, 0.7, 0.3, 1] }}
-        className="relative h-28 w-28"
+        className="relative h-36 w-36"
         style={{ transformStyle: 'preserve-3d' }}
       >
         <div
-          className="absolute inset-0 flex items-center justify-center rounded-full border-4 border-gold-strong bg-gold font-display text-lg font-black text-[#24201A] shadow-2xl"
+          className="absolute inset-0 flex items-center justify-center rounded-full border-[3px] border-coal bg-gold font-poster text-[34px] text-coal"
           style={{ backfaceVisibility: 'hidden' }}
         >
+          <span aria-hidden className="absolute inset-[7%] rounded-full border-2 border-dashed border-coal/60" />
           {pileLabel}
         </div>
         <div
-          className="absolute inset-0 flex items-center justify-center rounded-full border-4 border-gold bg-gold-strong font-display text-lg font-black text-[#24201A] shadow-2xl"
+          className="absolute inset-0 flex items-center justify-center rounded-full border-[3px] border-coal bg-gold-strong font-poster text-[34px] text-coal"
           style={{ backfaceVisibility: 'hidden', transform: 'rotateX(180deg)' }}
         >
+          <span aria-hidden className="absolute inset-[7%] rounded-full border-2 border-dashed border-coal/60" />
           {faceLabel}
         </div>
       </motion.div>
@@ -209,7 +222,7 @@ function ShameDieSpectacle({ value, reduced }: { value: number; reduced: boolean
       animate={settled ? { scale: 1 } : { rotate: [0, -10, 8, 0] }}
       transition={settled ? { type: 'spring', stiffness: 300, damping: 15 } : { duration: 0.5, repeat: Infinity }}
     >
-      <DiceFace value={settled ? value : face} accent={settled} />
+      <DiceFace value={settled ? value : face} size={144} accent={settled} />
     </motion.div>
   )
 }
@@ -275,16 +288,14 @@ export function InteractionSpectacle({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="pointer-events-none fixed inset-0 z-[118] flex items-center justify-center bg-black/70 backdrop-blur-sm"
+          className="pointer-events-none fixed inset-0 z-[118] flex items-center justify-center bg-coal/80"
           role="status"
           aria-live="polite"
         >
-          <div className="flex flex-col items-center gap-4 px-6">
-            <div className="flex items-center gap-2 rounded-full border border-gold/20 bg-felt-deep/90 px-4 py-1.5">
-              <span className="rounded-full border border-gold/40 bg-gold/[0.15] px-2 py-0.5 text-xs font-semibold text-gold">
-                {caseLabel}
-              </span>
-              <span className="max-w-[11rem] truncate text-sm font-semibold text-cream">{actorName}</span>
+          <div className="flex flex-col items-center gap-7 px-6">
+            <div className="flex max-w-full flex-col items-center gap-1 text-center text-cream">
+              <span className="font-poster text-[40px] leading-[0.95]">{caseLabel}</span>
+              <span className="max-w-full truncate text-lg font-semibold">{actorName}</span>
             </div>
 
             {(current.kind === 'roue' || current.kind === 'roue-defis') && (
@@ -316,10 +327,10 @@ export function InteractionSpectacle({
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   transition={{ type: 'spring', stiffness: 340, damping: 18 }}
                   className={cn(
-                    'rounded-2xl border px-5 py-2.5 text-center font-display text-lg font-bold shadow-xl',
+                    'text-balance rounded-2xl border-[3px] border-coal px-5 py-2.5 text-center font-poster text-[32px] leading-[0.95]',
                     interactionDrinks(current) > 0
-                      ? 'border-suit-red/60 bg-suit-red/90 text-cream'
-                      : 'border-emerald-400/40 bg-emerald-700/70 text-emerald-50'
+                      ? 'bg-suit-red text-cream'
+                      : 'bg-emerald-600 text-cream'
                   )}
                 >
                   {outcomeText(current, labels, targetName, currentFrom)}

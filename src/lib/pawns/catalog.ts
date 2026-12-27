@@ -83,6 +83,9 @@ export const PAWN_CATALOG: Readonly<Record<PawnSlot, readonly PawnPiece[]>> = {
   ]),
 }
 
+/** Les trois styles de pion, tous gratuits : là où le site choisit un pion lui-même, il pioche dans les trois. */
+export const PAWN_STYLES: readonly string[] = PAWN_CATALOG.style.map((piece) => piece.id)
+
 export function findPawnPiece(slot: PawnSlot, id: string): PawnPiece | null {
   return PAWN_CATALOG[slot].find((p) => p.id === id) ?? null
 }

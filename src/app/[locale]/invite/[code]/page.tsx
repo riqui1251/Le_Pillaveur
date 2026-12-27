@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { prisma } from '@/lib/prisma'
+import { Spinner } from '@/components/ui/Spinner'
 import { InviteRedirect } from './InviteRedirect'
 
 /**
@@ -99,11 +100,8 @@ export default async function InvitePage({
   const { code: rawCode } = await params
   const code = normalizeCode(rawCode) ?? ''
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <div
-        aria-hidden
-        className="h-8 w-8 animate-spin rounded-full border-2 border-amber-400/30 border-t-amber-400"
-      />
+    <main className="flex min-h-[70vh] items-center justify-center">
+      <Spinner />
       <InviteRedirect code={code} />
     </main>
   )

@@ -126,7 +126,7 @@ export default function ChiffrePiegePage() {
       </PrelobbySection>
 
       <PrelobbyDisclosure label={t('page.rulesTitle')} open={showRules} onToggle={() => setShowRules(v => !v)}>
-        <div className="space-y-1.5 text-sm text-cream/70">
+        <div className="space-y-1.5 text-[15px] text-ink/80">
           {RULE_KEYS.map(key => (
             <p key={key}>{tx(`page.rules.${key}`, ruleValues)}</p>
           ))}

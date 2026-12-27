@@ -33,11 +33,11 @@ function useLiveText() {
   const pinLabel = (type: LivePinHit['type']) => t(`pinLabels.${type}`)
   const categoryLabel = (category: BallColor) => (category === 'red' ? t('game.drinks') : t('game.gives'))
   const hitLabel = (hit: LivePinHit): string => {
-    let label = pinLabel(hit.type)
-    if (hit.type === 'mystery') label += ` → ${hit.resolved ? pinLabel(hit.resolved) : t('game.live.nothing')}`
-    else if (hit.inert) label += ` → ${t('game.live.nothing')}`
-    if (hit.doubled) label += ` (${t('game.live.doubled')})`
-    return label
+    const details: string[] = []
+    if (hit.type === 'mystery') details.push(hit.resolved ? pinLabel(hit.resolved) : t('game.live.nothing'))
+    else if (hit.inert) details.push(t('game.live.nothing'))
+    if (hit.doubled) details.push(t('game.live.doubled'))
+    return details.length > 0 ? `${pinLabel(hit.type)} (${details.join(', ')})` : pinLabel(hit.type)
   }
   const formatModifier = (token: ModifierToken): string => {
     switch (token.kind) {
@@ -53,8 +53,8 @@ function useLiveText() {
 }
 
 const PIN_DOT_SIZE = {
-  sm: 'h-5 w-5 border text-[12px]',
-  md: 'h-6 w-6 border-2 text-[13px]',
+  sm: 'h-5 w-5 border text-sm',
+  md: 'h-6 w-6 border-2 text-sm',
 } as const
 
 /** Pastille d'un pion spécial hors plateau (bande d'effets, bulles, légende, récapitulatif) : couleur de sa famille, glyphe ≥ 12 px. */
@@ -82,15 +82,15 @@ function LivePinChip({ hit, label, reduceMotion, className }: { hit: LivePinHit;
       <PinDot type={hit.type} />
       {(hit.type === 'mystery' || hit.inert) && (
         <>
-          <span aria-hidden className="text-xs font-bold leading-none text-cream/70">→</span>
+          <span aria-hidden className="text-sm font-bold leading-none text-ink/80">→</span>
           {nothing
-            ? <span aria-hidden className="text-xs font-bold leading-none text-cream/70">∅</span>
+            ? <span aria-hidden className="text-sm font-bold leading-none text-ink/80">∅</span>
             : hit.resolved && <PinDot type={hit.resolved} />}
         </>
       )}
       {/* En ligne et non en exposant : la bande de hauteur fixe rognerait un badge débordant. */}
       {hit.doubled && (
-        <span aria-hidden className="rounded-full bg-gold px-0.5 text-xs font-black leading-none text-[#24201A]">×2</span>
+        <span aria-hidden className="rounded-full bg-gold px-1 font-poster text-[16px] leading-none text-coal">×2</span>
       )}
     </motion.span>
   )
@@ -104,17 +104,17 @@ function LiveSegment({ ball, first, isCumulativeMode, reduceMotion }: { ball: Li
   const hiddenWide = start
   const hiddenMobile = Math.max(0, ball.hits.length - MOBILE_CHIPS)
   return (
-    <span className={cn('flex shrink-0 items-center gap-1', !first && 'border-l border-gold/[0.15] pl-1.5')}>
+    <span className={cn('flex shrink-0 items-center gap-1', !first && 'border-l-2 border-dashed border-line/40 pl-1.5')}>
       {!ball.isMain && (
         <span role="img" aria-label={t('game.live.extraBall')} className="flex shrink-0">
-          <CirclePlus aria-hidden className="h-3.5 w-3.5 text-cream/80" />
+          <CirclePlus aria-hidden className="h-3.5 w-3.5 text-ink/90" />
         </span>
       )}
       {hiddenMobile > 0 && (
-        <span className={cn('text-xs font-bold leading-none text-cream/70 sm:hidden')}>+{hiddenMobile}</span>
+        <span className={cn('text-sm font-bold leading-none text-ink/80 sm:hidden')}>+{hiddenMobile}</span>
       )}
       {hiddenWide > 0 && (
-        <span className="hidden text-xs font-bold leading-none text-cream/70 sm:inline">+{hiddenWide}</span>
+        <span className="hidden text-sm font-bold leading-none text-ink/80 sm:inline">+{hiddenWide}</span>
       )}
       {ball.hits.slice(start).map((hit, i) => (
         <LivePinChip
@@ -126,8 +126,8 @@ function LiveSegment({ ball, first, isCumulativeMode, reduceMotion }: { ball: Li
         />
       ))}
       {summary.length > 0 && (
-        <span className={cn('whitespace-nowrap font-display text-xs font-bold tabular-nums leading-none', ball.category === 'red' ? 'text-red-300' : 'text-emerald-300')}>
-          {summary.join(' · ')}
+        <span className={cn('whitespace-nowrap font-poster text-[18px] tabular-nums leading-none', ball.category === 'red' ? 'text-red-300' : 'text-emerald-300')}>
+          {summary.join(', ')}
         </span>
       )}
     </span>
@@ -152,21 +152,21 @@ export const LiveEffectsBar = memo(function LiveEffectsBar({ live, idle, isCumul
       aria-label={t('game.live.effectsLabel')}
       aria-hidden={idle || undefined}
       className={cn(
-        'pointer-events-none absolute inset-x-1 top-1 z-10 grid h-[26px] grid-cols-2 rounded-lg border border-gold/[0.15] bg-felt-deep/80 backdrop-blur-sm transition-opacity duration-300 sm:h-6',
+        'pointer-events-none absolute inset-x-1 top-1 z-10 grid h-[26px] grid-cols-2 rounded-lg border-2 border-line bg-sheet transition-opacity duration-300 sm:h-6',
         idle && 'opacity-0',
       )}
     >
       {(['red', 'green'] as const).map((category) => {
         const segments = ballsInCategory(live, category).filter((b) => !b.isMain || b.hits.length > 0)
         return (
-          <div key={category} className={cn('flex min-w-0 items-center gap-1.5 overflow-hidden px-1.5', category === 'green' && 'border-l border-gold/[0.15]')}>
-            <span className={cn('flex shrink-0 items-center gap-1 font-display text-xs font-bold leading-none', category === 'red' ? 'text-red-300' : 'text-emerald-300')}>
+          <div key={category} className={cn('flex min-w-0 items-center gap-1.5 overflow-hidden px-1.5', category === 'green' && 'border-l-2 border-line')}>
+            <span className={cn('flex shrink-0 items-center gap-1 font-poster text-[18px] leading-none', category === 'red' ? 'text-red-300' : 'text-emerald-300')}>
               <span aria-hidden className={cn('h-2 w-2 rounded-full', category === 'red' ? 'bg-suit-red' : 'bg-emerald-700')} />
               {categoryLabel(category)}
             </span>
             <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-hidden">
               {segments.length === 0
-                ? <span className="truncate text-xs italic text-cream/70">{t('game.live.none')}</span>
+                ? <span className="truncate text-sm font-medium text-ink/75">{t('game.live.none')}</span>
                 : segments.map((ball, i) => (
                   <LiveSegment key={ball.id} ball={ball} first={i === 0} isCumulativeMode={isCumulativeMode} reduceMotion={reduceMotion} />
                 ))}
@@ -213,12 +213,13 @@ export const LiveSlotValues = memo(function LiveSlotValues({ live, slot, base, r
           key={ball.id}
           aria-hidden
           className={cn(
-            'flex h-[17px] w-full max-w-[30px] items-center justify-center rounded-[5px] border px-px font-display text-xs font-bold leading-none tabular-nums tracking-tight text-cream transition-opacity duration-300 sm:h-5 sm:max-w-[44px]',
+            'flex h-5 w-full max-w-[32px] items-center justify-center rounded-md border-2 px-px font-poster text-[19px] leading-none tabular-nums text-cream transition-opacity duration-300 sm:h-6 sm:max-w-[44px] sm:text-[22px]',
             ball.category === 'red' ? 'bg-suit-red' : 'bg-emerald-700',
-            ball.category !== ball.id ? 'border-dashed border-cream/80' : 'border-transparent',
+            // Pointillé : la balle a changé de camp. Filet or : sa valeur diffère de celle de la case.
+            ball.category !== ball.id ? 'border-dashed' : 'border-solid',
+            differs ? 'border-gold' : 'border-coal',
             faded && 'opacity-0',
-            differs && 'ring-1 ring-gold',
-            atLanding && (differs ? 'ring-2 ring-gold' : 'ring-2 ring-cream/80'),
+            atLanding && 'outline outline-2 outline-coal',
           )}
         >
           {value > DISPLAY_CAP ? `${DISPLAY_CAP}+` : value}
@@ -253,8 +254,8 @@ export const PinBubbleLayer = memo(function PinBubbleLayer({ bubbles, reduceMoti
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.18 }}
               className={cn(
-                'flex max-w-full items-center gap-1 overflow-hidden whitespace-nowrap rounded-full border py-0.5 pl-0.5 pr-1.5 font-display text-xs font-bold leading-none text-cream shadow-lg',
-                category === 'red' ? 'border-red-300/60 bg-suit-red' : 'border-emerald-300/60 bg-emerald-700',
+                'flex max-w-full items-center gap-1 overflow-hidden whitespace-nowrap rounded-full border-2 border-coal py-0.5 pl-0.5 pr-2 font-poster text-[18px] leading-none text-cream',
+                category === 'red' ? 'bg-suit-red' : 'bg-emerald-700',
               )}
             >
               <PinDot type={hit.type} />
@@ -265,7 +266,7 @@ export const PinBubbleLayer = memo(function PinBubbleLayer({ bubbles, reduceMoti
                 </>
               )}
               {!repeatsGlyph && <span className="min-w-0 truncate">{short}</span>}
-              {hit.doubled && <span className="shrink-0 rounded-full bg-gold px-1 py-px text-[#24201A]">×2</span>}
+              {hit.doubled && <span className="shrink-0 rounded-full bg-gold px-1 py-px text-coal">×2</span>}
             </motion.div>
           </div>
         )

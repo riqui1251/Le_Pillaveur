@@ -28,12 +28,12 @@ export const Toast: React.FC<ToastProps> = ({
     return () => clearTimeout(timer);
   }, [duration, onClose]);
 
-  const baseClasses = "fixed bottom-4 left-1/2 transform -translate-x-1/2 px-4 py-2 rounded-md shadow-md z-50 flex items-center gap-2 transition-all duration-300";
+  const baseClasses = "fixed bottom-4 left-1/2 transform -translate-x-1/2 px-4 py-2.5 rounded-xl border-2 border-line font-semibold z-50 flex items-center gap-2 transition-all duration-300";
   
   const typeClasses = {
-    success: "bg-green-600 text-white",
-    error: "bg-red-600 text-white",
-    info: "bg-amber-600 text-white",
+    success: "bg-felt text-cream",
+    error: "bg-suit-red text-cream",
+    info: "bg-gold text-coal",
   };
 
   return (

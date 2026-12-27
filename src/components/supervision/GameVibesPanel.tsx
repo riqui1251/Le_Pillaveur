@@ -223,7 +223,7 @@ export function GameVibesPanel({ focusGameId }: { focusGameId?: string } = {}) {
       onClick={() => void load()}
       aria-busy={loading}
       aria-disabled={busyAny}
-      className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 text-xs font-medium text-cream/80 transition-colors hover:bg-white/10 hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:h-8 sm:px-2.5"
+      className="inline-flex h-11 items-center gap-1.5 rounded-lg border-[1.5px] border-line bg-paper px-3 text-xs font-medium text-ink/90 transition-colors hover:bg-gold/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:h-8 sm:px-2.5"
     >
       <RefreshCw className={cn('h-3.5 w-3.5', loading && 'motion-safe:animate-spin')} aria-hidden />
       {t('refresh')}
@@ -244,15 +244,15 @@ export function GameVibesPanel({ focusGameId }: { focusGameId?: string } = {}) {
           <p role="status" className="sr-only">
             {announcement}
           </p>
-          <div className="space-y-2 text-xs text-cream/70">
+          <div className="space-y-2 text-xs text-ink/80">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-semibold text-cream">{t('inSoireeCount', { count: inSoireeCounts.inSoiree })}</span>
+              <span className="font-semibold text-ink">{t('inSoireeCount', { count: inSoireeCounts.inSoiree })}</span>
               {inSoireeCounts.hiddenInSoiree > 0 && <span>{t('hiddenInSoiree', { count: inSoireeCounts.hiddenInSoiree })}</span>}
             </p>
             <p>{t('rule')}</p>
             <ul className="flex flex-wrap gap-1.5">
               {SOIREE_VIBES.map((vibe) => (
-                <li key={vibe} className={cn(PILL, 'border-gold/30 bg-felt-deep/60 text-gold')}>
+                <li key={vibe} className={cn(PILL, 'border-line/40 bg-sheet text-pop')}>
                   {t('count', { vibe: t(`vibes.${vibe}`), count: counts[vibe] })}
                 </li>
               ))}
@@ -261,14 +261,14 @@ export function GameVibesPanel({ focusGameId }: { focusGameId?: string } = {}) {
           </div>
 
           {failure && (
-            <p role="alert" className="rounded-xl border border-rose-500/25 bg-rose-500/[0.06] px-3 py-2 text-sm text-rose-100">
+            <p role="alert" className="rounded-xl border border-rose-700/60 bg-rose-500/10 px-3 py-2 text-sm text-rose-100">
               {t(failure)}
             </p>
           )}
 
           <div
             aria-hidden
-            className={cn('hidden gap-x-3 px-3 text-[11px] font-semibold uppercase tracking-wide text-cream/70 lg:grid', GRID_COLS)}
+            className={cn('hidden gap-x-3 px-3 text-[11px] font-semibold text-ink/80 lg:grid', GRID_COLS)}
           >
             <span>{t('colGame')}</span>
             <span>{t('colSoiree')}</span>
@@ -277,12 +277,12 @@ export function GameVibesPanel({ focusGameId }: { focusGameId?: string } = {}) {
           </div>
 
           {focusGameId !== undefined && !data.games.some((g) => g.id === focusGameId) && (
-            <p className="rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-cream/80 lg:hidden">{t('notCandidate')}</p>
+            <p className="rounded-xl border-[1.5px] border-line bg-paper px-3 py-2 text-sm text-ink/90 lg:hidden">{t('notCandidate')}</p>
           )}
 
           <ul
             className={cn(
-              'lg:space-y-0 lg:divide-y lg:divide-white/5 lg:rounded-xl lg:border lg:border-white/10 lg:bg-black/20',
+              'lg:space-y-0 lg:divide-y lg:divide-line/20 lg:rounded-xl lg:border lg:border-line/20 lg:bg-paper',
               // Les lignes écartées restent dans le DOM : leur marge ne doit pas décaler la ligne affichée.
               focusGameId === undefined && 'space-y-2'
             )}
@@ -298,28 +298,28 @@ export function GameVibesPanel({ focusGameId }: { focusGameId?: string } = {}) {
                   key={row.id}
                   className={cn(
                     offFocus ? 'hidden lg:grid' : 'grid',
-                    'grid-cols-1 items-center gap-x-3 gap-y-2 rounded-xl border border-white/10 bg-black/20 p-3',
+                    'grid-cols-1 items-center gap-x-3 gap-y-2 rounded-xl border-[1.5px] border-line bg-paper p-3',
                     'lg:rounded-none lg:border-0 lg:bg-transparent lg:py-2.5',
                     GRID_COLS
                   )}
                 >
                   <span className="min-w-0 space-y-1">
-                    <span className={cn('flex min-w-0 items-center gap-2 text-sm font-medium text-cream', row.hidden && 'opacity-60')}>
+                    <span className={cn('flex min-w-0 items-center gap-2 text-sm font-medium text-ink', row.hidden && 'opacity-60')}>
                       <span aria-hidden>
-                        <GameIconById id={row.id} surface="feltGold" className="h-6 w-6 shrink-0" />
+                        <GameIconById id={row.id} surface="auto" className="h-6 w-6 shrink-0" />
                       </span>
                       <span className="min-w-0 truncate" title={title}>
                         {title}
                       </span>
                       {row.hidden && (
-                        <span className={cn(PILL, 'shrink-0 border-rose-500/25 bg-rose-500/[0.06] text-rose-100')}>{t('hidden')}</span>
+                        <span className={cn(PILL, 'shrink-0 border-rose-700/60 bg-rose-500/10 text-rose-100')}>{t('hidden')}</span>
                       )}
                     </span>
                     <span
-                      className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold leading-none text-amber-100"
+                      className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold leading-none text-ink"
                       title={tDrink('aria', { level: drinkWord })}
                     >
-                      <span className="font-medium text-cream/70">{t('colDrink')}</span>
+                      <span className="font-medium text-ink/80">{t('colDrink')}</span>
                       <DrinkLevelGauge level={row.drinkLevel} />
                       <span aria-hidden>{drinkWord}</span>
                       <span className="sr-only">{tDrink('aria', { level: drinkWord })}</span>
@@ -336,10 +336,10 @@ export function GameVibesPanel({ focusGameId }: { focusGameId?: string } = {}) {
                         onClick={() => toggleSoiree(row)}
                         className={cn(
                           'inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition-colors lg:h-8',
-                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
                           row.inSoiree
-                            ? 'border-gold/50 bg-gold/[0.15] text-cream'
-                            : 'border-white/20 bg-white/5 text-cream/80 hover:bg-white/10 hover:text-cream'
+                            ? 'border-line bg-gold text-coal'
+                            : 'border-line bg-paper text-ink/90 hover:bg-gold/40 hover:text-ink'
                         )}
                       >
                         {busy ? (
@@ -350,13 +350,13 @@ export function GameVibesPanel({ focusGameId }: { focusGameId?: string } = {}) {
                         <span className="truncate">{t('inSoiree')}</span>
                       </button>
                     ) : (
-                      <span className={cn(PILL, row.inSoiree ? 'border-gold/30 bg-felt-deep/60 text-gold' : 'border-white/10 bg-white/5 text-cream/80')}>
+                      <span className={cn(PILL, row.inSoiree ? 'border-line/40 bg-sheet text-pop' : 'border-line/50 bg-paper text-ink/90')}>
                         {row.inSoiree ? t('inSoiree') : t('outOfSoiree')}
                       </span>
                     )}
                     {change && (
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-snug text-cream/70">
-                        <span className={cn(PILL, 'border-gold/50 bg-gold/[0.15] text-cream')}>{t(change === 'added' ? 'added' : 'removed')}</span>
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-snug text-ink/80">
+                        <span className={cn(PILL, 'border-line bg-gold text-coal')}>{t(change === 'added' ? 'added' : 'removed')}</span>
                         <span>{t(change === 'added' ? 'defaultOut' : 'defaultIn')}</span>
                       </span>
                     )}
@@ -372,7 +372,7 @@ export function GameVibesPanel({ focusGameId }: { focusGameId?: string } = {}) {
                       <span
                         role="group"
                         aria-label={t('group', { game: title })}
-                        className="grid grid-cols-3 gap-0.5 rounded-lg border border-white/[0.15] bg-black/20 p-0.5"
+                        className="grid grid-cols-3 gap-0.5 rounded-lg border-[1.5px] border-line bg-paper p-0.5"
                       >
                         {SOIREE_VIBES.map((vibe) => {
                           const on = row.vibes.includes(vibe)
@@ -391,11 +391,11 @@ export function GameVibesPanel({ focusGameId }: { focusGameId?: string } = {}) {
                               className={cn(
                                 'inline-flex h-11 min-w-0 items-center justify-center gap-1 rounded-md border px-1 text-[11px] font-semibold leading-none transition-colors lg:h-8',
                                 // Hors soirée, c'est déjà le conteneur qui estompe : une seconde atténuation rendrait l'état coché illisible.
-                                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 aria-disabled:cursor-not-allowed',
+                                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-disabled:cursor-not-allowed',
                                 busy && 'opacity-50',
                                 on
-                                  ? 'border-gold/50 bg-gold/[0.15] text-cream'
-                                  : 'border-transparent text-cream/70 hover:bg-white/10 hover:text-cream'
+                                  ? 'border-line bg-gold text-coal'
+                                  : 'border-transparent text-ink/80 hover:bg-gold/40 hover:text-ink'
                               )}
                             >
                               {on && <Check className="h-3 w-3 shrink-0" aria-hidden />}
@@ -413,7 +413,7 @@ export function GameVibesPanel({ focusGameId }: { focusGameId?: string } = {}) {
                       row.vibes.length > 0 && (
                         <ul className="flex flex-wrap gap-1.5">
                           {row.vibes.map((vibe) => (
-                            <li key={vibe} className={cn(PILL, 'border-gold/30 bg-felt-deep/60 text-gold')}>
+                            <li key={vibe} className={cn(PILL, 'border-line/40 bg-sheet text-pop')}>
                               {t(`vibes.${vibe}`)}
                             </li>
                           ))}
@@ -422,13 +422,13 @@ export function GameVibesPanel({ focusGameId }: { focusGameId?: string } = {}) {
                     )}
                   </span>
 
-                  <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-snug text-cream/70 lg:block lg:space-y-1">
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-snug text-ink/80 lg:block lg:space-y-1">
                     {busy && <Loader2 className="h-3.5 w-3.5 shrink-0 motion-safe:animate-spin" aria-hidden />}
                     {!row.inSoiree ? (
                       <span>{t('outNote')}</span>
                     ) : isModifiedVibes(row) ? (
                       <>
-                        <span className={cn(PILL, 'border-gold/50 bg-gold/[0.15] text-cream')}>{t('modified')}</span>
+                        <span className={cn(PILL, 'border-line bg-gold text-coal')}>{t('modified')}</span>
                         <span className="block">
                           {t('defaultWas', {
                             vibes:

@@ -6,17 +6,7 @@
 import '@/styles/online-cosmetics.css'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  ChevronRight,
-  LogOut,
-  Mail,
-  Shield,
-  SlidersHorizontal,
-  Trophy,
-  UserRound,
-  Users,
-  type LucideIcon,
-} from 'lucide-react'
+import { ChevronRight, LogOut, Mail, Shield, Trophy, Users } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { AmbianceModeToggle } from '@/components/auth/AmbianceModeToggle'
 import { GuestUpgradeCard } from '@/components/auth/GuestUpgradeCard'
@@ -25,6 +15,7 @@ import { OnlinePlayerIcon } from '@/components/online/OnlinePlayerTag'
 import { AccountPawnLink } from '@/components/pawns/PawnEntryLink'
 import { FridayReminderSetting } from '@/components/ui/FridayReminderSetting'
 import { PlayingCard } from '@/components/ui/PlayingCard'
+import { fieldLabel } from '@/components/ui/input'
 import { useAuth } from '@/hooks/useAuth'
 import { canAccessSupervision } from '@/lib/roles'
 import { cn } from '@/lib/utils'
@@ -80,7 +71,7 @@ export function AccountSheetContent({ onNavigate }: { onNavigate: () => void }) 
     <>
       <AccountIdentityCard />
 
-      <div className="space-y-3.5">
+      <div className="space-y-4">
         {/* Invité : la sauvegarde du compte passe avant tout le reste, comme
             sur /compte — c'est sa seule protection contre la purge. */}
         {user.isGuest && <GuestExpiryNotice />}
@@ -92,48 +83,50 @@ export function AccountSheetContent({ onNavigate }: { onNavigate: () => void }) 
           <GuestUpgradeCard />
         </div>
 
-        <SheetGroup icon={UserRound} title={t('sheet.profileTitle')}>
+        <SheetGroup title={t('sheet.profileTitle')}>
           <OnlineProfileEditor variant="sheet" onCustomize={() => setCustomizing(true)} />
           <AccountPawnLink onNavigate={onNavigate} />
         </SheetGroup>
 
-        <SheetGroup icon={SlidersHorizontal} title={t('sheet.preferencesTitle')}>
-          <div className="space-y-1.5">
-            <p className="text-[13px] font-bold text-white/75">{tAmbiance('label')}</p>
+        <SheetGroup title={t('sheet.preferencesTitle')}>
+          <div>
+            <p className={fieldLabel}>{tAmbiance('label')}</p>
             <AmbianceModeToggle />
           </div>
-          <div className="space-y-1.5">
-            <p className="text-[13px] font-bold text-white/75">{t('sheet.language')}</p>
-            <LanguageSwitcher className="h-12 w-full rounded-xl border-white/40 bg-white/5 text-base text-white" />
+          <div>
+            <p className={fieldLabel}>{t('sheet.language')}</p>
+            <LanguageSwitcher className="h-[50px] w-full rounded-2xl border-[2.5px] border-line bg-sheet px-4 text-base font-bold text-ink sm:h-[58px] sm:text-lg" />
           </div>
           {/* Un invité n'a nulle part où recevoir le rappel. */}
           {user.email && !user.isGuest && <FridayReminderSetting />}
         </SheetGroup>
 
-        <Link href="/achievements" onClick={onNavigate} className={ACCOUNT_ROW_CLASS}>
-          <Trophy className="h-4 w-4 shrink-0 text-amber-300" />
-          {tNav('pages.achievements.title')}
-          <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-white/40" />
-        </Link>
-        <Link href="/compte" onClick={onNavigate} className={ACCOUNT_ROW_CLASS}>
-          <Users className="h-4 w-4 shrink-0 text-amber-300" />
-          {t('sheet.fullAccount')}
-          <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-white/40" />
-        </Link>
-        {canAccessSupervision(user.role) && (
-          <Link href="/supervision" onClick={onNavigate} className={ACCOUNT_ROW_CLASS}>
-            <Shield className="h-4 w-4 shrink-0 text-amber-300" />
-            {t('supervision')}
-            <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-white/40" />
+        <div className="space-y-2.5 border-t-2 border-dashed border-line/40 pt-4">
+          <Link href="/achievements" onClick={onNavigate} className={ACCOUNT_ROW_CLASS}>
+            <Trophy className="h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden />
+            {tNav('pages.achievements.title')}
+            <ChevronRight className="ml-auto h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden />
           </Link>
-        )}
+          <Link href="/compte" onClick={onNavigate} className={ACCOUNT_ROW_CLASS}>
+            <Users className="h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden />
+            {t('sheet.fullAccount')}
+            <ChevronRight className="ml-auto h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden />
+          </Link>
+          {canAccessSupervision(user.role) && (
+            <Link href="/supervision" onClick={onNavigate} className={ACCOUNT_ROW_CLASS}>
+              <Shield className="h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden />
+              {t('supervision')}
+              <ChevronRight className="ml-auto h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden />
+            </Link>
+          )}
 
-        <AccountLogoutButton className={ACCOUNT_ROW_CLASS} saveTargetRef={upgradeCardRef}>
-          <LogOut className="h-4 w-4 shrink-0 text-amber-300" />
-          {t('logout')}
-        </AccountLogoutButton>
+          <AccountLogoutButton className={ACCOUNT_ROW_CLASS} saveTargetRef={upgradeCardRef}>
+            <LogOut className="h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden />
+            {t('logout')}
+          </AccountLogoutButton>
 
-        <DeleteAccountSection />
+          <DeleteAccountSection />
+        </div>
       </div>
 
       <AccountOnlineCollection open={customizing} onOpenChange={setCustomizing} />
@@ -141,8 +134,8 @@ export function AccountSheetContent({ onNavigate }: { onNavigate: () => void }) 
   )
 }
 
-/** Carte d'identité du compte : une carte à jouer, as de pique, encre sur crème. */
-function AccountIdentityCard() {
+/** Carte d'identité du compte : une carte à jouer, as de pique. */
+export function AccountIdentityCard({ nameAs: Name = 'p' }: { nameAs?: 'p' | 'h1' }) {
   const t = useTranslations('account')
   const { user } = useAuth()
   const { cosmetics, progression } = useOnlineIdentity()
@@ -156,21 +149,21 @@ function AccountIdentityCard() {
 
   return (
     <PlayingCard suit="spade" rank="A">
-      <div className="flex items-center gap-3.5 px-7 py-4">
+      <div className="flex items-center gap-3.5 px-8 py-5">
         <OnlinePlayerIcon
           cosmetics={cosmetics}
           className={cn(
             'h-14 w-14 bg-felt text-3xl',
             // Un cadre équipé porte déjà son anneau (box-shadow) : on ne le recouvre pas.
-            !cosmetics.preferences.iconFrame && 'shadow-md ring-[3px] ring-inset ring-gold'
+            !cosmetics.preferences.iconFrame && 'ring-[2.5px] ring-coal'
           )}
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[10px] font-semibold uppercase tracking-widest text-[#6B6455]">{caption}</p>
-          <p className="mt-0.5 truncate font-display text-2xl font-bold text-[#24201A]" title={user.displayName}>
+          <p className="truncate text-[15px] font-bold text-suit-red">{caption}</p>
+          <Name className="truncate font-poster text-[34px] leading-[1.05] text-coal" title={user.displayName}>
             {user.displayName}
-          </p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-[#6B6455]">
+          </Name>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm font-medium text-coal/80">
             {user.accountCode && (
               <AccountCodeButton
                 code={user.accountCode}
@@ -179,7 +172,7 @@ function AccountIdentityCard() {
             )}
             {user.email ? (
               <span className="flex min-w-0 items-center gap-1.5">
-                <Mail className="h-3 w-3 shrink-0" />
+                <Mail className="h-3.5 w-3.5 shrink-0" />
                 <span className="min-w-0 break-all">{user.email}</span>
               </span>
             ) : (
@@ -192,15 +185,14 @@ function AccountIdentityCard() {
   )
 }
 
-function SheetGroup({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
+function SheetGroup({ title, children }: { title: string; children: ReactNode }) {
   const titleId = useId()
   return (
     <section
       aria-labelledby={titleId}
-      className="space-y-3 rounded-[18px] border border-white/10 bg-white/[0.03] p-3.5"
+      className="space-y-3 border-t-2 border-dashed border-line/40 pt-4"
     >
-      <h3 id={titleId} className="flex items-center gap-2 text-[15px] font-extrabold text-cream">
-        <Icon className="h-4 w-4 shrink-0 text-amber-300" aria-hidden />
+      <h3 id={titleId} className="font-poster text-[30px] leading-none text-pop">
         {title}
       </h3>
       {children}

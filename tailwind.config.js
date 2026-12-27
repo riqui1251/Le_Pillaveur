@@ -1,3 +1,8 @@
+const plugin = require('tailwindcss/plugin')
+const { hues, inkShades, surfaceUtilities } = require('./tailwind.palette.js')
+
+const token = (name) => `rgb(var(--${name}-rgb) / <alpha-value>)`
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
     darkMode: ['class'],
@@ -46,50 +51,31 @@ module.exports = {
   			'2xl': '1536px'
   		},
   		fontFamily: {
-  			// Identité « Cartes sur Table » : Source Sans 3 (texte) + Playfair Display (display).
+  			// Identité « Le bistrot » : Source Sans 3 (texte), la lettre d'affiche (titres). `poster` est la même
+  			// lettre au corps exact des affiches ; `display` est agrandie pour vivre aux tailles de titre du site.
   			sans: ['var(--font-sans)', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-  			display: ['var(--font-display)', 'Georgia', 'Times New Roman', 'serif'],
+  			display: ['var(--font-display)'],
+  			poster: ['var(--font-poster)'],
   		},
   		colors: {
-  			// ── Tokens de marque (suivent le mode Soft via les variables) ──
-  			felt: 'rgb(var(--felt-rgb) / <alpha-value>)',
-  			'felt-deep': 'rgb(var(--felt-deep-rgb) / <alpha-value>)',
-  			gold: {
-  				DEFAULT: 'rgb(var(--gold-rgb) / <alpha-value>)',
-  				strong: 'rgb(var(--gold-strong-rgb) / <alpha-value>)'
-  			},
-  			cream: 'rgb(var(--cream-rgb) / <alpha-value>)',
-  			suit: { red: 'rgb(var(--suit-red-rgb) / <alpha-value>)' },
-  			chip: { blue: 'rgb(var(--chip-blue-rgb) / <alpha-value>)' },
-  			// ── Remap : l'ancien accent ambre devient l'or patiné de la marque.
-  			// Les ~250 classes amber-* existantes basculent sans refactor.
-  			amber: {
-  				50: '#FBF6E9',
-  				100: '#F6ECD2',
-  				200: '#EFDCA9',
-  				300: '#E7C97D',
-  				400: '#E0B65C',
-  				500: '#D9A441',
-  				600: '#B8862F',
-  				700: '#946A24',
-  				800: '#77551F',
-  				900: '#61451C',
-  				950: '#38270E'
-  			},
-  			// L'orange des gradients CTA (from-amber-500 to-orange-600) devient or cuivré.
-  			orange: {
-  				50: '#FBF4E6',
-  				100: '#F6E7C9',
-  				200: '#EDD199',
-  				300: '#E3B96A',
-  				400: '#D89A3D',
-  				500: '#C8862C',
-  				600: '#A96D22',
-  				700: '#8A571C',
-  				800: '#6E4517',
-  				900: '#5A3914',
-  				950: '#33200A'
-  			},
+  			// ── Le support courant : papier par défaut, feutre sous `.on-felt` (globals.css) ──
+  			paper: token('paper'),
+  			sheet: token('sheet'),
+  			ink: token('ink'),
+  			line: token('line'),
+  			pop: token('pop'),
+  			focus: token('focus'),
+  			action: { DEFAULT: token('action'), strong: token('action-strong') },
+  			// ── Les couleurs de la maison, fixes quel que soit le support ──
+  			coal: token('coal'),
+  			carton: token('carton'),
+  			cream: token('cream'),
+  			felt: token('felt'),
+  			'felt-deep': token('felt-deep'),
+  			gold: { DEFAULT: token('gold'), strong: token('gold-strong') },
+  			suit: { red: token('suit-red') },
+  			chip: { blue: token('chip-blue') },
+  			...hues,
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			primary: {
@@ -131,12 +117,17 @@ module.exports = {
   				'5': 'hsl(var(--chart-5))'
   			}
   		},
+  		// `text-emerald-300` et ses sœurs : foncées sur le papier, claires sur le feutre.
+  		textColor: inkShades,
+  		// Le bistrot cerne ses objets à l'encre : pas d'ombre portée, sauf sous ce qui flotte vraiment.
   		boxShadow: {
-  			DEFAULT: '0 1px 3px 0 hsl(var(--shadow))',
-  			md: '0 4px 6px -1px hsl(var(--shadow)), 0 2px 4px -2px hsl(var(--shadow))',
-  			lg: '0 10px 15px -3px hsl(var(--shadow-strong)), 0 4px 6px -4px hsl(var(--shadow))',
-  			xl: '0 20px 25px -5px hsl(var(--shadow-strong)), 0 8px 10px -6px hsl(var(--shadow))',
-  			sm: '0 1px 2px 0 hsl(var(--shadow))'
+  			sm: '0 0 #0000',
+  			DEFAULT: '0 0 #0000',
+  			md: '0 0 #0000',
+  			lg: '0 0 #0000',
+  			xl: '0 14px 34px -18px rgb(var(--coal-rgb) / 0.55)',
+  			'2xl': '0 22px 48px -20px rgb(var(--coal-rgb) / 0.6)',
+  			inner: '0 0 #0000'
   		},
   		borderRadius: {
   			lg: 'var(--radius)',
@@ -145,5 +136,8 @@ module.exports = {
   		}
   	}
   },
-  plugins: [require("tailwindcss-animate")],
-} 
+  plugins: [
+    require('tailwindcss-animate'),
+    plugin(({ addUtilities }) => addUtilities(surfaceUtilities)),
+  ],
+}

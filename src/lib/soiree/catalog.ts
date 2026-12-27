@@ -138,13 +138,6 @@ export function soireeCounting(gameId: string): SoireeCounting {
   return soireeMeta(gameId)?.counting ?? 'manual'
 }
 
-/** Les deux couleurs du jeu (src/lib/games.ts) : chaque manche a sa teinte dans la soirée. */
-export function soireeGameColors(gameId: string): { from: string; to: string } {
-  const game = getGameById(gameId)
-  const from = game?.colorFrom ?? game?.fallbackColor ?? '#D9A441'
-  return { from, to: game?.colorTo ?? from }
-}
-
 /** Joueurs qu'il faut au minimum pour lancer le jeu en local (borne de la page du jeu). */
 export function soireeMinPlayers(gameId: string): number {
   return getGameById(gameId)?.localMinPlayers ?? 2

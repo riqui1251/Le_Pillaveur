@@ -47,7 +47,7 @@ describe('TvDilemmes — écran TV', () => {
   it('montre qui a déjà voté, comme la rangée du téléphone', () => {
     const { html, view } = find('prefere-16', 'vote, 9/16 ont voté')
     expect(view.players.filter((p) => p.hasVoted)).toHaveLength(9)
-    expect((html.match(/bg-emerald-500\/20/g) ?? []).length).toBe(9)
+    expect((html.match(/<li class="[^"]*bg-gold/g) ?? []).length).toBe(9)
     for (const p of view.players) expect(html).toContain(p.name)
   })
 
@@ -60,11 +60,11 @@ describe('TvDilemmes — écran TV', () => {
   })
 
   it('départ et fin de partie', () => {
-    expect(find('depart', 'vote, attente du retour').html).toContain('En attente du retour de')
-    expect(find('fin', 'fin, revanche 3/16').html).toContain('Revanche 3/16')
+    expect(find('depart', 'vote, attente du retour').html).toContain('On attend ')
+    expect(find('fin', 'fin, revanche 3/16').html).toContain('>3/16<')
     const few = find('fin-3', 'fin, revanche 1/2 (bot hors quorum)')
     expect(few.view.players).toHaveLength(3)
-    expect(few.html).toContain('Revanche 1/2')
+    expect(few.html).toContain('>1/2<')
   })
 
   it('noms longs : pseudos des camps en flex-wrap, pastilles hors flux dans « Qui de la table »', () => {

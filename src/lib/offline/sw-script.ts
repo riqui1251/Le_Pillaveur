@@ -52,9 +52,8 @@ export type ServiceWorkerConfig = {
   /**
    * Page des joueurs (protégée) : tentée au préchargement SANS faire échouer
    * l'installation — un visiteur sans mode choisi en recevrait la page compte,
-   * que le marqueur (`pageMarkers`) écarte. Sans elle, un premier soir hors
-   * ligne tournait en rond : jeu → « il manque des joueurs » → /joueurs →
-   * page hors ligne → « Gérer les joueurs » → page hors ligne.
+   * que le marqueur (`pageMarkers`) écarte. « Qui joue ? » vit dans le hub, déjà
+   * en cache : celle-ci ne sert qu'à qui l'ouvre directement sans réseau.
    */
   playersPath: string
   /**
@@ -89,13 +88,13 @@ function html(text: string): string {
 export function buildServiceWorkerScript(config: ServiceWorkerConfig): string {
   const fallbackHtml =
     `<!doctype html><html lang="${html(config.locale)}"><head><meta charset="utf-8">` +
-    `<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark">` +
+    `<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light">` +
     `<title>${html(config.strings.title)}</title>` +
-    `<style>html{height:100%;background:#0a2c22}body{margin:0;min-height:100%;display:flex;align-items:center;justify-content:center;` +
-    `text-align:center;background:radial-gradient(120% 80% at 50% 0%,#0e3b2e,#0a2c22 70%);color:#f3ead3;` +
-    `font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}main{max-width:22rem;padding:32px 24px}` +
-    `h1{font-family:Georgia,'Times New Roman',serif;font-size:1.6rem;margin:0 0 .5rem}p{margin:0 0 1.5rem;opacity:.8}` +
-    `button{font:inherit;font-weight:700;padding:12px 24px;border-radius:999px;border:0;background:#d9a441;color:#1b1407}</style></head>` +
+    `<style>html{height:100%;background:#fdeccb}body{margin:0;min-height:100%;display:flex;align-items:center;justify-content:center;` +
+    `text-align:center;border-top:12px solid #bd2c37;box-sizing:border-box;color:#1a100b;` +
+    `font:500 1.05rem/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}main{max-width:24rem;padding:32px 24px}` +
+    `h1{font-size:2.1rem;font-weight:900;line-height:1;margin:0 0 .75rem}p{margin:0 0 1.75rem}` +
+    `button{font:inherit;font-size:1.35rem;font-weight:900;width:100%;padding:16px 24px;border-radius:16px;border:2.5px solid #1a100b;background:#bd2c37;color:#fdeccb}</style></head>` +
     `<body><main><h1>${html(config.strings.title)}</h1><p>${html(config.strings.lead)}</p>` +
     `<button type="button" onclick="location.reload()">${html(config.strings.retry)}</button></main></body></html>`
 

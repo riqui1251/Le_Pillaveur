@@ -131,7 +131,7 @@ export const ONLINE_ERROR_CODES = [
   'oauth_email_required',
   'oauth_email_unverified',
   'oauth_not_linked',
-  // Porte d'âge : déjà renvoyé tel quel par /api/auth/guest, JoinGate et
+  // Porte d'âge : déjà renvoyé tel quel par /api/auth/guest, FirstName et
   // TryBotsGate le reconnaissent — déclaré ici pour qu'il soit traduit aussi.
   'age_gate_required',
 
@@ -270,7 +270,7 @@ export const ONLINE_ERROR_TEXT_FR: Record<OnlineErrorCode, string> = {
   payload_too_large: 'Requête trop volumineuse',
   // Sans trou {seconds} : n'importe quel écran doit pouvoir l'afficher sans
   // paramètre. Ceux qui veulent le décompte ont déjà leur propre clé, nourrie
-  // par `retryAfterSec` (JoinGate, TryBotsGate).
+  // par `retryAfterSec` (FirstName, TryBotsGate).
   rate_limited: 'Trop de tentatives, réessayez dans un instant',
   service_unavailable: 'Service momentanément indisponible, réessayez',
 

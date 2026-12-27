@@ -3,7 +3,8 @@
 import { useMemo } from 'react'
 import { useLocalPawnUnlocks } from '@/hooks/useLocalPawnUnlocks'
 import type { LocalPawnUnlocks } from '@/lib/pawns/players'
-import { localTablePawns, onlineTablePawns, type TablePawns } from '@/lib/table-pawns'
+import type { PawnLook } from '@/lib/pawns/look'
+import { localTablePawns, onlineTablePawns, waitingTablePawns, type TablePawns } from '@/lib/table-pawns'
 
 /*
  * Clé texte : les joueurs d'une partie changent d'objet à chaque coup
@@ -50,4 +51,21 @@ export function useOnlineTablePawns(
       rows.map(([id, , , pawn]) => ({ userId: id, preferences: { pawn } }))
     )
   }, [key])
+}
+
+/** Pions d'une salle d'attente : ses membres, et ses bots désignés par leur numéro. */
+export function useWaitingTablePawns(
+  roomId: string,
+  members: readonly { userId: string; displayName: string; preferences?: { pawn?: unknown } | null }[],
+  bots: readonly number[]
+): ReadonlyMap<string, PawnLook> {
+  const key = JSON.stringify([members.map((m) => [m.userId, m.displayName, m.preferences?.pawn ?? null]), bots])
+  return useMemo(() => {
+    const [rows, seated] = JSON.parse(key) as [[string, string, unknown][], number[]]
+    return waitingTablePawns(
+      roomId,
+      rows.map(([userId, displayName, pawn]) => ({ userId, displayName, preferences: { pawn } })),
+      seated
+    )
+  }, [roomId, key])
 }

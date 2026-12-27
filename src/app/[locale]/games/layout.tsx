@@ -55,7 +55,7 @@ export default function GamesLayout({
   children: React.ReactNode
 }) {
   const { user, loading } = useAuth()
-  const { selectedIds, isOnline } = useRequireSelectedPlayers("/joueurs", { skipWhenOnline: true })
+  const { selectedIds, isOnline } = useRequireSelectedPlayers()
   // « Vos derniers jeux » (hub) : l'ouverture d'un jeu LOCAL avec une table
   // de joueurs tient lieu de lancement — noté sur l'appareil, rien d'autre.
   const pathname = usePathname()
@@ -64,9 +64,8 @@ export default function GamesLayout({
   // écran de fin, portail) retrouve sa mise en veille. Repris au geste suivant.
   useKeepScreenAwake({ idleReleaseMs: GAME_SCREEN_IDLE_RELEASE_MS })
   const local = !loading && user?.playMode !== "online"
-  // Le fond animé du site (SiteBackdrop) prend la teinte du jeu local, et sa
-  // version renforcée : le feutre du panneau n'en laisse passer que 30 %.
-  useSiteBackdrop(local ? gameIdOf(pathname) ?? undefined : undefined, local)
+  // Le fond animé du site (SiteBackdrop) prend la teinte de l'affiche du jeu.
+  useSiteBackdrop(gameIdOf(pathname) ?? undefined)
 
   // Jeu caché par l'équipe depuis la Supervision : sa page cède la place à un
   // écran « indisponible », sauf pour l'équipe (bandeau), une table en ligne
@@ -97,18 +96,18 @@ export default function GamesLayout({
 
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-[1400px] flex-1 px-2 py-1 sm:px-4">
-      {/* Coquille « Cartes sur Table » : le visiteur séduit par la vitrine
-          (feutre, or, crème) tombait sur un plateau gris anthracite au moment
-          décisif et croyait changer de site. Feutre profond, filet or et
-          titrage Playfair — décor mesuré, lisibilité d'abord : le texte reste
-          crème sur vert sombre, et rien de la mise en page des jeux ne bouge.
+      {/* Le jeu est posé à même le papier du site : ce sont ses tapis, ses
+          cartes et ses panneaux qui portent un cadre, pas la page.
 
           `select-none` + `-webkit-touch-callout: none` : un doigt qui martèle
           « Boire » ou reste posé sur une carte sélectionnait le texte du
           plateau ou ouvrait le menu contextuel iOS/Android en pleine partie.
           Les champs de saisie restent sélectionnables (règle `user-select:
           text` dans globals.css) ; le code de table se copie par son bouton. */}
-      <div className="flex min-h-0 w-full flex-1 flex-col space-y-3 rounded-md border border-gold/20 bg-felt-deep/70 p-2 text-cream shadow-[0_18px_50px_-24px_rgba(0,0,0,0.85)] select-none [-webkit-touch-callout:none] [&_h1]:font-display sm:space-y-6 sm:rounded-xl sm:p-6">
+      {/* L'écart entre les bandeaux et le jeu dépasse la frange du store : le
+          cache au-dessus de l'en-tête d'un jeu (GameShell) mordait sinon leur
+          trait du bas. */}
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-5 p-1.5 text-ink select-none [-webkit-touch-callout:none] sm:gap-8 sm:p-5">
         {/* Coupure réseau dite au joueur — filet de secours de la coquille :
             les jeux en ligne vivent dans un calque fixe hors de ce flux, le
             bandeau à leur place est celui que porte leur cadre (placement

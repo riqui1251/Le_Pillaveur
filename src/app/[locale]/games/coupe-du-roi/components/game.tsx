@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Check, Crown, Layers, RotateCcw, Volume2, VolumeX } from 'lucide-react'
+import { Crown, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import type { AmbianceMode } from '@/lib/ambiance-mode'
 import type { Player } from '@/lib/players'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,9 @@ import { EndActionDock } from '@/components/game/EndActionDock'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
 import { CONFETTI_COLORS, fireConfetti, preloadConfetti } from '@/components/online/EndConfetti'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { PlayingCardBack } from '@/components/ui/PlayingCard'
 import { useDeadline } from '@/hooks/useDeadline'
@@ -75,12 +77,13 @@ interface GameProps {
   ) => void
 }
 
-const CARD_SIZE = 'h-[clamp(9.5rem,48vw,13rem)] w-[clamp(6.75rem,34vw,9.25rem)]'
-const END_CARD_SIZE = 'h-[clamp(8rem,40vw,10.5rem)] w-[clamp(5.75rem,28vw,7.5rem)]'
+// La hauteur commande : la carte prend ce que l'écran laisse, sans repousser sa règle sous la barre.
+const CARD_SIZE = 'aspect-[5/7] h-[min(20rem,34dvh,100vw)]'
+const BACK_SIZE = 'aspect-[5/7] h-[min(24rem,46dvh,110vw)]'
+const END_CARD_SIZE = 'aspect-[5/7] h-[min(14rem,28dvh)]'
 const FLIP_S = 0.35
 /** Barre à deux rangées (consigne + bouton de 56 px) : le padding de GameShell n'en prévoit qu'une. */
-const BAR_PADDING = 'pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))]'
-const HEADER_BUTTON = 'border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold'
+const BAR_PADDING = 'pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))]'
 
 function vibrate(pattern: number | number[]) {
   // Un seul réglage pour tout le retour (convention plinko) : couper le son coupe aussi la vibration.
@@ -334,12 +337,12 @@ export default function Game({ players, cup, overrides, ambiance, onGameEnd, upd
     else if (span === 'own') parts.push(t('game.spanOwn'))
     else if (span === 'game') parts.push(t('game.spanGame'))
     if (drawn.card.rank === 'K') parts.push(t('game.kingOrder', { count: state.kingsDrawn, total: COUPE_KINGS_TO_FINISH }))
-    return parts.join(' · ')
+    return parts.join(', ')
   }
 
-  if (!session.ready) return <div className="p-6 text-center text-cream/70">{tc('loading')}</div>
+  if (!session.ready) return <div className="p-6 text-center text-base font-medium">{tc('loading')}</div>
   if (session.pending) return <ResumeGamePrompt onResume={resumeSavedGame} onDiscard={session.discard} />
-  if (!game) return <div className="p-6 text-center text-cream/70">{tc('loading')}</div>
+  if (!game) return <div className="p-6 text-center text-base font-medium">{tc('loading')}</div>
 
   const last = lastCoupeDraw(game)
 
@@ -357,67 +360,59 @@ export default function Game({ players, cup, overrides, ambiance, onGameEnd, upd
             : t('end.solo', { name: holderName })
 
     return (
-      <GameShell title={t('title')} onBack={onGameEnd} maxWidth={640}>
+      <GameShell title={t('title')} headerSubtitle={t('end.summary')} onBack={onGameEnd} maxWidth={640} contentClassName="gap-5">
         <p role="status" aria-live="polite" className="sr-only">
           {announcement}
         </p>
-        <section className="flex flex-col items-center gap-3 text-center">
-          {last && <CoupeCardFace card={last.card} size="large" label={cardName(last.card)} className={END_CARD_SIZE} />}
-          <h2 ref={endTitleRef} tabIndex={-1} className="font-display text-2xl font-bold text-gold focus:outline-none">
-            {t('end.title', { name: holderName })}
-          </h2>
-          <p className="max-w-md break-words text-base text-cream/80">{finale}</p>
-        </section>
+        {last && (
+          <CoupeCardFace
+            card={last.card}
+            size="large"
+            label={cardName(last.card)}
+            className={cn('mx-auto', END_CARD_SIZE)}
+          />
+        )}
+        <EndHeading ref={endTitleRef} title={t('end.title', { name: holderName })}>
+          <p className="break-words">{finale}</p>
+        </EndHeading>
 
-        <section className="mt-5 w-full max-w-md self-center rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <div className="mb-2 flex items-baseline justify-between gap-3">
-            <h3 className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('end.summary')}</h3>
-            <span className="text-xs text-cream/70">{t('end.cardsDrawn', { count: game.drawn.length })}</span>
-          </div>
-          <ul className="space-y-2">
-            {coupeTally(game).map((row) => {
-              const player = playerById(row.playerId)
-              if (!player) return null
-              return (
-                <li
-                  key={row.playerId}
-                  className={cn(
-                    'flex items-center justify-between gap-3 rounded-xl px-3 py-2',
-                    row.cup ? 'border border-gold/60 bg-gold/[0.15]' : 'bg-black/20'
-                  )}
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <PlayerIcon player={player} size="md" />
-                    <PlayerName player={player} className="min-w-0 truncate font-display text-base text-cream" />
-                    {row.cup && (
-                      <>
-                        <Crown aria-hidden className="h-4 w-4 shrink-0 text-gold" />
-                        <span className="sr-only">{t('end.cupBadge')}</span>
-                      </>
-                    )}
-                  </span>
-                  <span className="shrink-0 text-sm tabular-nums text-cream/80">
-                    {t('end.playerLine', { cards: row.cards, kings: row.kings })}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
+        <EndScores title={t('end.cardsDrawn', { count: game.drawn.length })}>
+          {coupeTally(game).map((row) => {
+            const player = playerById(row.playerId)
+            if (!player) return null
+            return (
+              <RankingRow
+                key={row.playerId}
+                figure={<PlayerCoaster player={player} className="h-10 w-10 text-xl" />}
+                name={<PlayerName player={player} />}
+                mark={
+                  row.cup ? (
+                    <>
+                      <Crown aria-hidden className="h-5 w-5 text-pop" />
+                      <span className="sr-only">{t('end.cupBadge')}</span>
+                    </>
+                  ) : undefined
+                }
+                value={row.cards}
+                note={t('end.playerKings', { count: row.kings })}
+                lead={row.cup}
+              />
+            )
+          })}
+        </EndScores>
 
         <InForceList
           state={game}
           players={players}
           title={t('end.inForce')}
-          className="mt-4 w-full max-w-md self-center"
+          className="w-full max-w-md self-center"
         />
 
         <EndActionDock
           voiceGutter={false}
           feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="coupe-du-roi" />}
         >
-          <Button variant="primary" size="gameLg" className="w-full" disabled={endLocked} onClick={newGame}>
-            <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
+          <Button variant="primary" size="page" className="w-full" disabled={endLocked} onClick={newGame}>
             {tc('replay')}
           </Button>
           <Button variant="quiet" size="game" className="w-full" disabled={endLocked} onClick={onGameEnd}>
@@ -448,7 +443,7 @@ export default function Game({ players, cup, overrides, ambiance, onGameEnd, upd
   if (pending?.kind === 'pair') {
     actionBar = (
       <div key="pair" ref={actionBarRef} className="flex w-full flex-col gap-2">
-        <p className="truncate text-center text-sm font-semibold text-cream/80">
+        <p className="truncate text-center font-poster text-[30px] leading-[1.15]">
           {t('game.pair.waiting', { name: actor?.name ?? '' })}
         </p>
         <Button
@@ -458,7 +453,6 @@ export default function Game({ players, cup, overrides, ambiance, onGameEnd, upd
           disabled={!chosen}
           onClick={confirmPair}
         >
-          <Check aria-hidden className="mr-2 h-5 w-5 shrink-0" />
           {chosen ? t('game.pair.confirm', { name: chosen.name }) : t('game.pair.pick')}
         </Button>
       </div>
@@ -466,7 +460,7 @@ export default function Game({ players, cup, overrides, ambiance, onGameEnd, upd
   } else if (pending?.kind === 'rule') {
     actionBar = (
       <div key="rule" ref={actionBarRef} className="flex w-full flex-col gap-2">
-        <p className="truncate text-center text-sm font-semibold text-cream/80">
+        <p className="truncate text-center font-poster text-[30px] leading-[1.15]">
           {t('game.newRule.waiting', { name: actor?.name ?? '' })}
         </p>
         <div className="flex gap-2">
@@ -485,7 +479,6 @@ export default function Game({ players, cup, overrides, ambiance, onGameEnd, upd
             disabled={!cleanCoupeText(ruleDraft)}
             onClick={(event) => submitRule(event.timeStamp)}
           >
-            <Check aria-hidden className="mr-2 h-5 w-5 shrink-0" />
             {t('game.newRule.add')}
           </Button>
         </div>
@@ -494,14 +487,13 @@ export default function Game({ players, cup, overrides, ambiance, onGameEnd, upd
   } else {
     actionBar = (
       <div key="draw" ref={actionBarRef} className="flex w-full flex-col gap-2">
-        <div className="flex min-w-0 items-center justify-center gap-2">
-          {nextPlayer && <PlayerIcon player={nextPlayer} size="sm" />}
-          <span className="truncate font-display text-base font-bold text-cream">
+        <div className="flex min-w-0 items-center justify-center gap-3">
+          {nextPlayer && <PlayerCoaster player={nextPlayer} className="h-12 w-12 text-2xl" />}
+          <span className="truncate font-poster text-[36px] leading-[1.15]">
             {nextPlayer ? t('game.turnOf', { name: nextPlayer.name }) : null}
           </span>
         </div>
         <Button variant="primary" size="gameLg" className="w-full" onClick={draw}>
-          <Layers aria-hidden className="mr-2 h-5 w-5" />
           {t('game.draw')}
         </Button>
       </div>
@@ -511,20 +503,18 @@ export default function Game({ players, cup, overrides, ambiance, onGameEnd, upd
   const headerRight = (
     <>
       <Button
-        variant="ghost"
+        variant="outline"
         size="gameIcon"
         onClick={toggleMuted}
         aria-label={muted ? t('game.soundOn') : t('game.soundOff')}
-        className={HEADER_BUTTON}
       >
         {muted ? <VolumeX aria-hidden className="h-5 w-5" /> : <Volume2 aria-hidden className="h-5 w-5" />}
       </Button>
       <Button
-        variant="ghost"
+        variant="outline"
         size="gameIcon"
         onClick={() => void askRestart()}
         aria-label={tc('confirmRestart.confirm')}
-        className={HEADER_BUTTON}
       >
         <RotateCcw aria-hidden className="h-5 w-5" />
       </Button>
@@ -563,30 +553,30 @@ export default function Game({ players, cup, overrides, ambiance, onGameEnd, upd
               </motion.div>
               <div className="mt-4 w-full max-w-md">
                 {lastRule.custom && (
-                  <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+                  <p className="text-[15px] font-bold text-pop">
                     {lastRule.title}
                   </p>
                 )}
                 <h2
                   className={cn(
-                    'font-display font-bold',
-                    lastRule.custom ? 'mt-1 break-words text-xl leading-snug text-cream' : 'text-2xl text-gold'
+                    'text-balance font-poster',
+                    lastRule.custom ? 'mt-1 break-words text-[30px] leading-[1.05]' : 'text-[46px] leading-[0.95] text-pop'
                   )}
                 >
                   {lastRule.custom ? lastRule.text : lastRule.title}
                 </h2>
-                {!lastRule.custom && <p className="mt-1 text-base leading-snug text-cream">{lastRule.text}</p>}
-                <p className="mt-2 text-sm text-cream/70">{byline(last, game)}</p>
+                {!lastRule.custom && <p className="mt-1.5 text-pretty text-[17px] font-medium leading-snug">{lastRule.text}</p>}
+                <p className="mt-2 text-pretty text-[15px] font-semibold text-ink/75">{byline(last, game)}</p>
               </div>
             </>
           ) : (
             <button
               type="button"
               onClick={draw}
-              className="flex flex-col items-center gap-3 rounded-2xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="flex flex-col items-center gap-3 rounded-2xl p-1"
             >
-              <PlayingCardBack className={CARD_SIZE} />
-              <span className="text-sm font-semibold text-cream/80">{t('game.tapToDraw')}</span>
+              <PlayingCardBack className={BACK_SIZE} />
+              <span className="text-base font-bold">{t('game.tapToDraw')}</span>
             </button>
           )}
         </section>

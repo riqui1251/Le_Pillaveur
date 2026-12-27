@@ -13,7 +13,7 @@ const PROVIDER_LABEL: Record<OAuthProvider, string> = { discord: 'Discord', face
 const PROVIDER_STYLE: Record<OAuthProvider, string> = {
   discord: 'bg-[#5865F2] hover:bg-[#4752C4]',
   facebook: 'bg-[#1877F2] hover:bg-[#166FE5]',
-  apple: 'border border-white/25 bg-black hover:bg-neutral-900',
+  apple: 'bg-coal hover:bg-coal/80',
 }
 
 function ProviderLogo({ provider }: { provider: OAuthProvider }) {
@@ -133,7 +133,7 @@ export function OAuthButtons({
           type="button"
           onClick={() => void start(provider)}
           disabled={disabled || busy !== null}
-          className={`flex min-h-[44px] w-full max-w-[300px] items-center justify-center gap-2.5 rounded-full px-5 text-sm font-semibold text-white transition-colors disabled:opacity-60 ${PROVIDER_STYLE[provider]}`}
+          className={`flex min-h-[44px] w-full max-w-[300px] items-center justify-center gap-2.5 rounded-full px-5 text-sm font-semibold text-carton transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60 ${PROVIDER_STYLE[provider]}`}
         >
           <ProviderLogo provider={provider} />
           {busy === provider

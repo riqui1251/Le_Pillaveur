@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Check, ShieldCheck } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Input, pageField } from '@/components/ui/input'
+import { Notice } from '@/components/ui/Notice'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { apiErrorMessage } from '@/lib/api-response'
 import { useOnlineProgression } from '@/hooks/useOnlineProgression'
@@ -141,39 +142,31 @@ export function GuestUpgradeCard() {
   // pour les comptes déjà enregistrés.
   if (saved) {
     return (
-      <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
-        <Check className="h-5 w-5 shrink-0 text-emerald-300" />
-        <p>{t('success')}</p>
-      </div>
+      <Notice tone="success" icon={Check} role="status">{t('success')}</Notice>
     )
   }
   if (!user?.isGuest) return null
 
   return (
-    <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.07] p-4">
-      <div className="flex items-start gap-3">
-        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-amber-100">{t('title')}</p>
-          {progression ? (
-            <>
-              <p className="mt-1 text-xs font-bold tabular-nums text-amber-200">
-                {t('capital', {
-                  level: progression.level,
-                  xp: progression.xp,
-                  count: progression.unlockedKeys.length,
-                })}
-              </p>
-              <p className="mt-1 text-xs text-amber-100/70">{t('capitalRule')}</p>
-            </>
-          ) : (
-            <p className="mt-0.5 text-xs text-amber-100/70">{t('intro')}</p>
-          )}
-        </div>
-      </div>
+    <div className="rounded-[18px] border-[2.5px] border-line bg-gold p-4 text-coal sm:p-5">
+      <p className="text-balance font-poster text-[32px] leading-[0.95]">{t('title')}</p>
+      {progression ? (
+        <>
+          <p className="mt-2 text-base font-bold leading-snug tabular-nums">
+            {t('capital', {
+              level: progression.level,
+              xp: progression.xp,
+              count: progression.unlockedKeys.length,
+            })}
+          </p>
+          <p className="mt-1 text-base font-medium leading-snug">{t('capitalRule')}</p>
+        </>
+      ) : (
+        <p className="mt-2 text-base font-medium leading-snug">{t('intro')}</p>
+      )}
 
       {/* Le chemin le plus COURT d'abord : un seul geste, aucun mot de passe
-          à inventer sur un téléphone en soirée. Le formulaire email reste
+          à inventer sur un téléphone. Le formulaire email reste
           juste en dessous pour qui n'a pas de compte Google. */}
       <div className="mt-3 space-y-2">
         {nativeGoogle ? (
@@ -188,9 +181,9 @@ export function GuestUpgradeCard() {
       </div>
 
       <div className="my-3 flex items-center gap-3" aria-hidden>
-        <span className="h-px flex-1 bg-white/10" />
-        <span className="text-xs uppercase tracking-wide text-white/35">{t('orDivider')}</span>
-        <span className="h-px flex-1 bg-white/10" />
+        <span className="flex-1 border-t-2 border-dashed border-coal/50" />
+        <span className="font-poster text-xl leading-none">{t('orDivider')}</span>
+        <span className="flex-1 border-t-2 border-dashed border-coal/50" />
       </div>
 
       <form
@@ -207,7 +200,7 @@ export function GuestUpgradeCard() {
           onChange={(e) => setEmail(e.target.value)}
           placeholder={t('emailPlaceholder')}
           disabled={busy}
-          className="rounded-xl border-white/15 bg-white/5 text-white placeholder:text-white/30"
+          className={pageField}
         />
         <Input
           type="password"
@@ -216,13 +209,15 @@ export function GuestUpgradeCard() {
           onChange={(e) => setPassword(e.target.value)}
           placeholder={t('passwordPlaceholder')}
           disabled={busy}
-          className="rounded-xl border-white/15 bg-white/5 text-white placeholder:text-white/30"
+          className={pageField}
         />
-        {error && <p className="text-xs font-semibold text-red-300">{error}</p>}
+        {error && <Notice tone="error" role="alert" className="border-suit-red bg-sheet">{error}</Notice>}
         <Button
           type="submit"
+          variant="primary"
+          size="gameLg"
           disabled={busy || !email.trim() || !password}
-          className="w-full rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 py-4 text-sm font-bold"
+          className="h-auto min-h-[3.5rem] w-full whitespace-normal py-2"
         >
           {t('submit')}
         </Button>

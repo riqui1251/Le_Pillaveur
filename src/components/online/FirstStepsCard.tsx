@@ -16,6 +16,7 @@ import {
 import { Link } from '@/i18n/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { refreshOnlineProgression, useOnlineProgression } from '@/hooks/useOnlineProgression'
+import { buttonVariants } from '@/components/ui/button'
 import { getSafeStorage } from '@/lib/storage'
 import { PARIS_TIME_ZONE } from '@/lib/paris-time'
 import { PIONEER_FRAME_ID, PIONEER_FRAME_KEY, levelForXp } from '@/lib/online/cosmetics'
@@ -316,10 +317,8 @@ export function FirstStepsCard({
 
   const actionOf = (id: FirstStepId): ReactNode => {
     const className = cn(
-      'flex min-h-[44px] shrink-0 items-center justify-center rounded-xl px-3 text-xs font-bold transition-colors',
-      id === firstTodo
-        ? 'bg-amber-500 text-[#24201A] hover:bg-amber-400'
-        : 'border border-gold/30 text-gold hover:bg-gold/10'
+      buttonVariants({ variant: id === firstTodo ? 'primary' : 'quiet', size: 'game' }),
+      'h-11 shrink-0 rounded-xl px-3 text-xl'
     )
     const label = t(`steps.${id}.action`)
     const ref = (el: HTMLElement | null) => {
@@ -362,7 +361,7 @@ export function FirstStepsCard({
   // niveau, son grade — la récompense se voit portée, pas en catalogue.
   const pioneerLook: MemberCosmetics = {
     preferences: {
-      color: 'bg-amber-500',
+      color: 'bg-gold',
       ...user.onlinePreferences,
       iconFrame: PIONEER_FRAME_ID as PlayerIconFrame,
     },
@@ -384,10 +383,7 @@ export function FirstStepsCard({
         : ''
     return (
       <div
-        className={cn(
-          'mt-3 flex items-center gap-3 rounded-xl border px-3 py-2.5',
-          state === 'promise' ? 'border-gold/20 bg-gold/[0.06]' : 'border-gold/40 bg-gold/10'
-        )}
+        className="mt-4 flex items-center gap-3 rounded-2xl border-[2.5px] border-line bg-gold px-3 py-2.5 text-coal"
       >
         {/* pt : l'étoile du cadre dépasse au-dessus de l'icône. */}
         <span className="flex shrink-0 items-center justify-center px-1 pt-2">
@@ -396,15 +392,15 @@ export function FirstStepsCard({
         <div className="min-w-0 flex-1">
           {state === 'promise' ? (
             <>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-gold">{t('reward.label')}</p>
-              <p className="mt-0.5 text-xs text-cream/80">{t('reward.promise', { month, frame: frameName })}</p>
+              <p className="font-poster text-2xl leading-none">{t('reward.label')}</p>
+              <p className="mt-1 text-[15px] font-medium leading-snug">{t('reward.promise', { month, frame: frameName })}</p>
             </>
           ) : (
             <>
-              <p className="text-sm font-semibold text-cream">
+              <p className="font-poster text-2xl leading-none">
                 {t(state === 'unlocked' ? 'reward.unlockedTitle' : 'reward.equippedTitle', { frame: frameName })}
               </p>
-              <p className="mt-0.5 text-xs text-cream/70">
+              <p className="mt-1 text-[15px] font-medium leading-snug">
                 {t(state === 'unlocked' ? 'reward.unlockedHint' : 'reward.equippedHint')}
               </p>
             </>
@@ -415,12 +411,10 @@ export function FirstStepsCard({
             type="button"
             onClick={onCustomize}
             className={cn(
-              'flex min-h-[44px] shrink-0 items-center justify-center rounded-xl px-3 text-xs font-bold transition-colors',
               // Liste encore à finir (cadre accordé à la main, étape défaite) :
               // le bouton plein reste celui de la prochaine étape.
-              stepsLeft
-                ? 'border border-gold/30 text-gold hover:bg-gold/10'
-                : 'bg-amber-500 text-[#24201A] hover:bg-amber-400'
+              buttonVariants({ variant: stepsLeft ? 'quiet' : 'primary', size: 'game' }),
+              'h-11 shrink-0 rounded-xl px-3 text-xl'
             )}
           >
             {t('reward.equip')}
@@ -435,22 +429,22 @@ export function FirstStepsCard({
       ref={cardRef}
       tabIndex={-1}
       aria-labelledby={titleId}
-      className="scroll-mt-20 rounded-2xl border border-gold/20 bg-felt-deep/60 p-4 outline-none"
+      className="scroll-mt-28 rounded-[18px] border-[2.5px] border-line bg-sheet p-4 outline-none sm:p-5"
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 id={titleId} className="font-display text-lg font-bold text-gold">
+          <h2 id={titleId} className="font-poster text-[34px] leading-none text-pop">
             {t('title')}
           </h2>
-          <p className="mt-1 text-xs text-cream/70">{stepsLeft ? t('intro') : t('reward.allDone')}</p>
+          <p className="mt-2 text-base font-medium leading-snug">{stepsLeft ? t('intro') : t('reward.allDone')}</p>
         </div>
         <button
           type="button"
           onClick={dismiss}
           aria-label={stepsLeft ? t('dismissLabel') : t('reward.dismissLabel')}
-          className="-mr-2 -mt-2 flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl px-3 text-xs font-semibold text-cream/70 transition-colors hover:bg-gold/10 hover:text-cream"
+          className="-mr-2 -mt-2 flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl px-3 text-[15px] font-bold transition-colors hover:bg-ink/10 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-focus"
         >
-          <X className="h-3.5 w-3.5" aria-hidden />
+          <X className="h-4 w-4" strokeWidth={2.6} aria-hidden />
           {t('dismiss')}
         </button>
       </div>
@@ -469,46 +463,41 @@ export function FirstStepsCard({
               aria-valuemax={data.total}
               aria-valuenow={data.completed}
               aria-valuetext={t('progressLabel', { completed: data.completed, total: data.total })}
-              className="h-2 flex-1 overflow-hidden rounded-full bg-white/10"
+              className="h-4 flex-1 overflow-hidden rounded-full border-2 border-line bg-paper"
             >
               <div
-                className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all"
+                className={cn('h-full bg-gold transition-all', percent > 0 && 'border-r-2 border-line')}
                 style={{ width: `${percent}%` }}
               />
             </div>
-            <span aria-hidden className="shrink-0 text-xs font-bold tabular-nums text-gold">
+            <span aria-hidden className="shrink-0 font-poster text-2xl leading-none tabular-nums">
               {data.completed}/{data.total}
             </span>
           </div>
 
-          <ol className="mt-3 space-y-2">
+          <ol className="mt-2">
             {data.steps.map((step) => {
               const Icon = STEP_ICONS[step.id]
               const hint = step.done ? null : hintOf(step.id)
               return (
                 <li
                   key={step.id}
-                  className={cn(
-                    'flex items-center gap-3 rounded-xl border px-3 py-2.5',
-                    step.done ? 'border-gold/10 bg-white/[0.02]' : 'border-gold/20 bg-white/[0.04]'
-                  )}
+                  className="flex items-center gap-3 border-t-2 border-dashed border-line/40 py-3 first:border-t-0"
                 >
                   <span
                     aria-hidden
                     className={cn(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border',
-                      step.done
-                        ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-300'
-                        : 'border-gold/30 bg-gold/10 text-gold'
+                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-[2.5px] border-line',
+                      step.done ? 'bg-felt text-cream' : 'bg-gold text-coal'
                     )}
                   >
-                    {step.done ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
+                    {step.done ? <Check className="h-5 w-5" strokeWidth={3} /> : <Icon className="h-5 w-5" strokeWidth={2.3} />}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p
                       className={cn(
-                        'text-sm font-semibold',
-                        step.done ? 'text-cream/60 line-through decoration-cream/40' : 'text-cream'
+                        'text-[17px] font-bold leading-tight',
+                        step.done && 'text-ink/75 line-through decoration-2'
                       )}
                     >
                       {t(`steps.${step.id}.title`)}
@@ -516,7 +505,7 @@ export function FirstStepsCard({
                         {' '}({step.done ? t('done') : t('todo')})
                       </span>
                     </p>
-                    {hint && <p className="mt-0.5 text-xs text-cream/70">{hint}</p>}
+                    {hint && <p className="mt-0.5 text-[15px] font-medium leading-snug text-ink/80">{hint}</p>}
                   </div>
                   {!step.done && actionOf(step.id)}
                 </li>

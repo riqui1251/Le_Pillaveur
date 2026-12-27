@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { Check, Crown, Gavel, Loader2, Trophy, WifiOff } from 'lucide-react'
+import { Check, Crown, Gavel, Loader2, WifiOff } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { GameOnlineLobby } from './GameOnlineLobby'
@@ -14,6 +14,10 @@ import { PhaseCountdownLaunch } from './PhaseCountdownLaunch'
 import { PhaseHeader } from './PhaseHeader'
 import { TurnBanner } from '@/components/game/TurnBanner'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
+import { typeset } from '@/i18n/typography'
 import { cn } from '@/lib/utils'
 import { SF_JUDGE_MS, SF_SUBMIT_MS, type SFClientView } from '@/lib/sans-filtre/engine'
 import { botAvatarFromName, botTickDelayMs } from '@/lib/online/bot-personas'
@@ -48,28 +52,17 @@ function parseView(json: string | null | undefined): SFClientView | null {
   }
 }
 
-/** Index de coin d'une carte : ornement calé dans la marge gauche, pas du texte à lire. */
-function CardCorner({ rank, suit, className }: { rank: string; suit: string; className?: string }) {
-  return (
-    <span aria-hidden className={cn('absolute left-2 top-1.5 font-display text-[11px] font-black leading-tight', className)}>
-      {rank}
-      <br />
-      {suit}
-    </span>
-  )
-}
-
+/** Une carte blanche : ce qui est écrit dessus se lit à voix haute. */
 const CARD_BASE =
-  'relative w-full rounded-xl border bg-cream py-3 pl-7 pr-3 text-left text-sm font-bold leading-snug text-[#24201A]'
+  'relative w-full rounded-2xl border-[2.5px] border-coal bg-carton px-4 py-3.5 text-left font-poster text-[26px] leading-[1] text-coal'
 
 /**
  * Carte réponse qu'on peut SOULEVER (main du joueur, réponses pour le juge).
- * Signe de l'état doublé : anneau + pastille (coche ou couronne) quand elle
- * est choisie, roue quand elle part, 60 % pour les autres pendant l'envoi.
+ * Signe de l'état doublé : carte jaune + pastille (coche ou couronne) quand
+ * elle est choisie, roue quand elle part, 60 % pour les autres pendant l'envoi.
  */
 function PickableCard({
   text,
-  corner,
   selected,
   pending,
   disabled,
@@ -78,7 +71,6 @@ function PickableCard({
   onToggle,
 }: {
   text: string
-  corner: ReactNode
   selected: boolean
   pending: boolean
   disabled: boolean
@@ -95,24 +87,22 @@ function PickableCard({
       aria-busy={pending || undefined}
       className={cn(
         CARD_BASE,
-        'flex min-h-[52px] items-center gap-2 shadow-[0_6px_14px_-8px_rgba(0,0,0,0.6)] motion-safe:transition-all',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep',
+        'flex min-h-[58px] items-center gap-3 motion-safe:transition-all',
         // Survol réservé aux pointeurs qui survolent : au doigt, :hover reste
         // collé après le toucher, et la carte qu'on vient de reposer resterait
         // soulevée comme si elle était encore choisie.
         selected
-          ? '-translate-y-0.5 border-gold ring-[3px] ring-gold'
-          : 'border-[#D8CCAE] motion-safe:[@media(hover:hover)]:hover:-translate-y-0.5 motion-safe:active:scale-[0.98]',
+          ? '-translate-y-0.5 border-[3px] bg-gold'
+          : 'motion-safe:[@media(hover:hover)]:hover:-translate-y-0.5 motion-safe:active:scale-[0.98]',
         disabled && !selected && !pending && 'opacity-60'
       )}
     >
-      {corner}
-      <span className="min-w-0 flex-1 break-words">{text}</span>
+      <span className="min-w-0 flex-1 text-pretty break-words">{text}</span>
       {pending ? (
-        <Loader2 className="h-5 w-5 shrink-0 text-[#6B6455] motion-safe:animate-spin" aria-hidden />
+        <Loader2 className="h-6 w-6 shrink-0 text-coal/80 motion-safe:animate-spin" aria-hidden />
       ) : selected ? (
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-[#24201A]" aria-hidden>
-          {markIcon === 'crown' ? <Crown className="h-3.5 w-3.5" strokeWidth={2.5} /> : <Check className="h-4 w-4" strokeWidth={3} />}
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-coal text-cream" aria-hidden>
+          {markIcon === 'crown' ? <Crown className="h-4 w-4" strokeWidth={2.5} /> : <Check className="h-5 w-5" strokeWidth={3} />}
         </span>
       ) : null}
       {pending && <span className="sr-only">{` (${sendingLabel})`}</span>}
@@ -183,8 +173,8 @@ export function SansFiltreOnline() {
 
   if (!view || !user || !room) {
     return (
-      <div role="status" className="flex flex-1 items-center justify-center p-6 text-cream/70">
-        <div aria-hidden className="h-8 w-8 rounded-full border-2 border-amber-400/30 border-t-amber-400 motion-safe:animate-spin" />
+      <div role="status" className="flex flex-1 items-center justify-center p-6 text-ink/80">
+        <div aria-hidden className="h-8 w-8 rounded-full border-[3px] border-ink/20 border-t-pop motion-safe:animate-spin" />
         <span className="sr-only">{tCommon('loading')}</span>
       </div>
     )
@@ -217,46 +207,35 @@ export function SansFiltreOnline() {
         onRematch={voteRematch}
         onLeave={leaveRoom}
         header={
-          <motion.div
-            initial={reduceMotion ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={reduceMotion ? { duration: 0.2 } : { type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
-            <Trophy className="h-14 w-14 text-gold" aria-hidden />
-            <h2 className="font-display text-3xl font-bold text-gold">
-              {view.winnerId ? t('victory.winnerIs', { name: nameOf(view.winnerId) }) : t('victory.tie')}
-            </h2>
-          </motion.div>
+          <EndHeading
+            title={view.winnerId ? t('victory.winnerIs', { name: nameOf(view.winnerId) }) : t('victory.tie')}
+            className="soiree-pop"
+          />
         }
         ranking={
-          <div className="w-full max-w-sm space-y-2">
-            <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-              {t('victory.finalScore')}
-            </p>
-            {sorted.map((p, i) => (
-              <div
+          <EndScores title={t('victory.finalScore')}>
+            {sorted.map((p) => (
+              <RankingRow
                 key={p.id}
-                className={cn(
-                  'flex items-center gap-3 rounded-2xl border px-4 py-2.5',
-                  p.id === view.winnerId
-                    ? 'border-gold/60 bg-gold/10'
-                    : 'border-gold/20 bg-felt-deep/70'
-                )}
-              >
-                <span className="w-5 shrink-0 text-center text-sm font-black tabular-nums text-cream/70">{i + 1}</span>
-                <span className="text-xl" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
-                <span className="min-w-0 flex-1 truncate text-sm font-bold text-cream">
-                  <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
-                </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-sm font-black tabular-nums text-amber-200">
-                  <Crown className="h-4 w-4" aria-hidden />
-                  <span aria-hidden>{p.crowns}</span>
-                  <span className="sr-only">{t('crownsCount', { count: p.crowns })}</span>
-                </span>
-              </div>
+                position={sorted.findIndex((q) => q.crowns === p.crowns) + 1}
+                figure={
+                  <span className="shrink-0 text-[28px] leading-none" aria-hidden>
+                    <PlayerAvatarGlyph value={iconOf(p)} />
+                  </span>
+                }
+                name={<OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />}
+                mark={p.id === user.id ? t('you') : undefined}
+                value={
+                  <>
+                    <span aria-hidden>{p.crowns}</span>
+                    <span className="sr-only">{t('crownsCount', { count: p.crowns })}</span>
+                  </>
+                }
+                mine={p.id === user.id}
+                lead={p.id === view.winnerId}
+              />
             ))}
-          </div>
+          </EndScores>
         }
         xp={<XpGainBanner won={won} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
       />
@@ -266,10 +245,10 @@ export function SansFiltreOnline() {
   // ── Compte à rebours de lancement ────────────────────────────────────────
   if (view.phase === 'countdown') {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-cream">
-        <p className="font-display text-xl font-bold text-gold">{t('countdown.title')}</p>
-        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="text-8xl font-black tabular-nums text-amber-200" />
-        <p className="text-sm font-semibold text-cream/70">{t('countdown.hint')}</p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center text-ink">
+        <p className="text-balance font-poster text-[30px] leading-[0.95]">{t('countdown.title')}</p>
+        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="font-poster text-[140px] leading-[0.8] tabular-nums text-pop" />
+        <p className="text-balance text-base font-medium">{t('countdown.hint')}</p>
       </div>
     )
   }
@@ -344,7 +323,7 @@ export function SansFiltreOnline() {
     <>
     <div
       className={cn(
-        'flex flex-1 flex-col gap-3 p-3 text-cream sm:mx-auto sm:w-full sm:max-w-lg',
+        'flex flex-1 flex-col gap-3 p-3 text-ink sm:mx-auto sm:w-full sm:max-w-lg',
         onlineActionBarPadding('tall')
       )}
     >
@@ -356,9 +335,10 @@ export function SansFiltreOnline() {
         dangerMs={10_000}
         right={<TutorialReopenButton onClick={tutorial.reopen} className="h-11 w-11" />}
         status={
-          judge ? (
+          // Au jugement, le bandeau « À toi » le dit déjà au juge.
+          judge && !(iAmJudge && view.phase === 'judging') ? (
             <span className="flex items-start gap-1.5">
-              <Gavel className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden />
+              <Gavel className="mt-0.5 h-4 w-4 shrink-0 text-pop" aria-hidden />
               <span>{iAmJudge ? t('youAreJudge') : t('judgeIs', { name: judge.name })}</span>
             </span>
           ) : undefined
@@ -379,18 +359,18 @@ export function SansFiltreOnline() {
 
       {/* Bannière retour */}
       {leftPlayer?.leftAt && (
-        <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-2 text-center text-sm font-semibold text-amber-100">
+        <Notice className="text-center font-semibold">
           <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
             {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
           </PhaseCountdown>
-        </div>
+        </Notice>
       )}
 
       {/* Carte noire : couleur de CONTENU du jeu, pas une surface. */}
       {view.black && (
-        <div className="rounded-2xl border border-gold/40 bg-[#1d1a14] px-4 py-4 text-center shadow-[0_10px_24px_-12px_rgba(0,0,0,0.8)]">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">{t('blackLabel')}</p>
-          <p className="mt-1.5 font-display text-xl font-bold leading-snug text-cream">{view.black}</p>
+        <div className="rounded-[22px] border-[3px] border-coal bg-coal px-5 pb-5 pt-3 text-cream">
+          <p className="text-[15px] font-bold text-gold">{t('blackLabel')}</p>
+          <p className="mt-1.5 text-pretty break-words font-poster text-[30px] leading-[1] sm:text-[40px]">{typeset(view.black)}</p>
         </div>
       )}
 
@@ -401,23 +381,20 @@ export function SansFiltreOnline() {
             initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            className="space-y-3 rounded-2xl border border-gold/40 bg-felt-deep/80 p-4"
+            className="space-y-3 pt-1 text-center"
           >
             {view.crowned ? (
-              <div className="space-y-2 text-center">
-                <p className="flex items-center justify-center gap-1.5 font-display text-lg font-bold text-gold">
-                  <Crown className="h-5 w-5" aria-hidden /> {t('crowned.title')}
-                </p>
-                <div className={cn(CARD_BASE, 'mx-auto max-w-xs border-[#D8CCAE] shadow-[0_8px_18px_-10px_rgba(0,0,0,0.65)]')}>
-                  <CardCorner rank="J" suit="♣" className="text-[#24201A]" />
-                  {view.crowned.text}
+              <>
+                <p className="font-poster text-[34px] leading-none text-pop">{t('crowned.title')}</p>
+                <div className={cn(CARD_BASE, 'bg-gold py-6 text-center text-[36px] leading-[1]')}>
+                  <span className="block text-balance break-words">{typeset(view.crowned.text)}</span>
                 </div>
-                <p className="text-sm font-semibold text-amber-200">
+                <p className="text-balance font-poster text-[28px] leading-[1.05]">
                   {t('crowned.by', { name: view.crowned.playerName })}
                 </p>
-              </div>
+              </>
             ) : (
-              <p className="text-center text-sm font-semibold text-cream/80">{t('crowned.nobody')}</p>
+              <p className="text-balance font-poster text-[30px] leading-[0.95]">{t('crowned.nobody')}</p>
             )}
           </motion.div>
         )}
@@ -425,17 +402,16 @@ export function SansFiltreOnline() {
 
       {/* Jugement : réponses anonymes */}
       {view.phase === 'judging' && view.submissions && (
-        <section aria-labelledby="sf-answers-title" className="space-y-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <h3 id="sf-answers-title" className="text-center font-display text-base font-bold text-gold">
+        <section aria-labelledby="sf-answers-title" className="space-y-2.5">
+          <h3 id="sf-answers-title" className="text-center font-poster text-[28px] leading-none text-pop">
             {t('answersTitle', { count: view.submissions.length })}
           </h3>
           {iAmJudge ? (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {view.submissions.map((s) => (
                 <PickableCard
                   key={s.card}
-                  text={s.text}
-                  corner={<CardCorner rank="?" suit="♣" className="text-[#24201A]/70" />}
+                  text={typeset(s.text)}
                   selected={pickedCard === s.card}
                   pending={sendingCard === s.card}
                   disabled={busy || s.card === ownCard}
@@ -448,34 +424,32 @@ export function SansFiltreOnline() {
           ) : (
             // Pour les autres, des cartes POSÉES (ni ombre ni survol) : elles
             // se lisent pendant que le juge les dit, sans passer pour des boutons.
-            <ul className="space-y-2">
+            <ul className="space-y-2.5">
               {view.submissions.map((s) => (
-                <li key={s.card} className={cn(CARD_BASE, 'border-[#D8CCAE] bg-cream/90')}>
-                  <CardCorner rank="?" suit="♣" className="text-[#24201A]/70" />
-                  {s.text}
+                <li key={s.card} className={cn(CARD_BASE, 'text-pretty break-words')}>
+                  {typeset(s.text)}
                 </li>
               ))}
             </ul>
           )}
-          {iAmJudge && <p className="text-center text-sm text-cream/70">{t('judgeReadAloud')}</p>}
+          {iAmJudge && <p className="text-balance text-center text-[15px] font-medium">{t('judgeReadAloud')}</p>}
           {iAmJudge && ownCard !== null && (
-            <p className="text-center text-sm font-semibold text-cream/80">{t('judgeOwnCard')}</p>
+            <p className="text-balance text-center text-[15px] font-bold">{t('judgeOwnCard')}</p>
           )}
         </section>
       )}
 
       {/* Abattage : ma main */}
       {canPlay && (
-        <section aria-labelledby="sf-hand-title" className="space-y-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <h3 id="sf-hand-title" className="text-center font-display text-base font-bold text-gold">
+        <section aria-labelledby="sf-hand-title" className="space-y-2.5">
+          <h3 id="sf-hand-title" className="text-center font-poster text-[28px] leading-none text-pop">
             {t('handTitle')}
           </h3>
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {view.myHand.map((c) => (
               <PickableCard
                 key={c.card}
-                text={c.text}
-                corner={<CardCorner rank="J" suit="♥" className="text-suit-red" />}
+                text={typeset(c.text)}
                 selected={pickedCard === c.card}
                 pending={sendingCard === c.card}
                 disabled={busy}
@@ -497,12 +471,8 @@ export function SansFiltreOnline() {
             <li
               key={p.id}
               className={cn(
-                'inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold',
-                p.isJudge
-                  ? 'border-gold/60 bg-gold/[0.15] text-cream'
-                  : played
-                    ? 'border-emerald-400/50 bg-emerald-500/10 text-cream'
-                    : 'border-gold/20 bg-felt-deep/70 text-cream/90',
+                'inline-flex max-w-full items-center gap-1.5 rounded-full border-2 px-3 py-1 text-[15px] font-semibold',
+                p.isJudge ? 'border-coal bg-gold text-coal' : 'border-line bg-sheet text-ink',
                 away && 'opacity-40'
               )}
             >
@@ -512,24 +482,26 @@ export function SansFiltreOnline() {
               <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="min-w-0 truncate" />
               {p.isJudge && (
                 <>
-                  <Gavel className="h-4 w-4 shrink-0 text-gold" aria-hidden />
+                  <Gavel className="h-4 w-4 shrink-0" aria-hidden />
                   <span className="sr-only">{` (${t('judgeTag')})`}</span>
                 </>
               )}
               {played && (
                 <>
-                  <Check className="h-4 w-4 shrink-0 text-emerald-300" strokeWidth={3} aria-hidden />
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-cream" aria-hidden>
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                  </span>
                   <span className="sr-only">{` (${t('playedTag')})`}</span>
                 </>
               )}
               {away && (
                 <>
-                  <WifiOff className="h-4 w-4 shrink-0 text-cream/80" aria-hidden />
+                  <WifiOff className="h-4 w-4 shrink-0" aria-hidden />
                   <span className="sr-only">{` (${t('awayTag')})`}</span>
                 </>
               )}
               {p.crowns > 0 && (
-                <span className="inline-flex shrink-0 items-center gap-0.5 font-bold tabular-nums text-amber-300">
+                <span className="inline-flex shrink-0 items-center gap-0.5 font-bold tabular-nums">
                   <Crown className="h-3.5 w-3.5" aria-hidden />
                   <span aria-hidden>{p.crowns}</span>
                   <span className="sr-only">{` (${t('crownsCount', { count: p.crowns })})`}</span>
@@ -554,7 +526,7 @@ export function SansFiltreOnline() {
           <Button
             variant="quiet"
             size="gameLg"
-            className="shrink-0"
+            className="shrink-0 px-4"
             disabled={pickedCard === null || busy}
             onClick={() => setPick(null)}
           >
@@ -563,14 +535,12 @@ export function SansFiltreOnline() {
           <Button
             variant="primary"
             size="gameLg"
-            className="min-w-0 flex-1 whitespace-normal text-center leading-tight"
+            className="min-w-0 flex-1 whitespace-normal px-2 leading-[0.95]"
             disabled={pickedCard === null || busy}
             onClick={() => void sendPick(canPlay ? 'play-card' : 'judge-pick')}
           >
             {sendingCard !== null ? (
               <Loader2 className="mr-2 h-5 w-5 shrink-0 motion-safe:animate-spin" aria-hidden />
-            ) : canCrown && pickedCard !== null ? (
-              <Crown className="mr-2 h-5 w-5 shrink-0" aria-hidden />
             ) : null}
             {canPlay
               ? pickedCard !== null ? t('playCard') : t('pickCard')

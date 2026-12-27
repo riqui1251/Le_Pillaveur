@@ -20,7 +20,7 @@ export type ApiErrorParams = Record<string, string | number | boolean | null>
 /**
  * Corps d'erreur standard : `error` PORTE le code (les écrans historiques
  * lisent ce champ), `code` le répète pour les clients qui le lisent déjà
- * (JoinGate, TryBotsGate, la suppression de compte). Les deux disent la même
+ * (FirstName, TryBotsGate, la suppression de compte). Les deux disent la même
  * chose : aucun client n'a à choisir.
  */
 export function apiError(

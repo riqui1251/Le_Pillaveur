@@ -25,14 +25,14 @@ export function AccountCodeButton({ code, className }: { code: string; className
       type="button"
       onClick={copy}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-lg border border-[#24201A]/[0.15] bg-[#24201A]/5 px-2.5 py-1 font-mono text-xs text-[#4A443A] transition-colors hover:bg-[#24201A]/10',
+        'inline-flex items-center gap-1.5 rounded-lg border-2 border-coal/30 px-2.5 py-1 font-mono text-sm font-semibold text-coal transition-colors hover:bg-coal/10 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus',
         className
       )}
       title={t('copyAccountCode')}
     >
-      <Hash className="h-3 w-3" />
+      <Hash className="h-3.5 w-3.5" />
       {code}
-      {copied ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3 opacity-60" />}
+      {copied ? <Check className="h-3.5 w-3.5 text-emerald-700" strokeWidth={3} /> : <Copy className="h-3.5 w-3.5 opacity-70" />}
     </button>
   )
 }

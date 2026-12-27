@@ -1,18 +1,20 @@
 "use client"
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useFormatter, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, Ban, Bomb, Flame, RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react'
+import { RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import type { Player } from '@/lib/players'
 import type { AmbianceMode } from '@/components/providers/AmbianceAttribute'
 import { Button } from '@/components/ui/button'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { PlayingCard } from '@/components/ui/PlayingCard'
 import { GameShell } from '@/components/game/GameShell'
 import { ResumeGamePrompt } from '@/components/game/ResumeGamePrompt'
 import { EndActionDock } from '@/components/game/EndActionDock'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
 import { useGameSounds } from '@/hooks/useGameSounds'
@@ -63,8 +65,6 @@ interface GameProps {
     stats: { gamesPlayed: number; totalDrinks?: number; wins?: number }
   ) => void
 }
-
-const HEADER_BUTTON = 'border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold'
 const BOOM_VIBRATION_MS = [220, 90, 420]
 /** Un double toucher ne doit ni sauter un joueur, ni rejeter deux fois (deux rejets = une pénalité). */
 const ACTION_COOLDOWN_MS = 400
@@ -75,15 +75,14 @@ const EXPLOSION_MARGIN_MS = 10
 
 // leading-* APRÈS la taille : dans cn(), tailwind-merge efface un interlignage posé avant un text-<taille>.
 const CHALLENGE_VALUE_CLASS: Record<PcChallenge['kind'], string> = {
-  theme: 'text-2xl leading-tight sm:text-3xl',
-  letter: 'text-7xl leading-none',
-  syllable: 'text-6xl leading-none tracking-wide',
+  theme: 'text-balance text-[40px] leading-[0.95] sm:text-[56px]',
+  letter: 'text-[108px] leading-[0.9] sm:text-[140px]',
+  syllable: 'text-[88px] leading-[0.95] sm:text-[120px]',
 }
 
 export default function Game({ players, settings, ambiance, bank, onGameEnd, updatePlayerStats }: GameProps) {
   const t = useTranslations('games.patate-chaude')
   const tc = useTranslations('common')
-  const format = useFormatter()
   const reduceMotion = useReducedMotion()
   const [confirmDialog, confirm] = useConfirmAction()
   const { muted, toggleMuted } = useGameSounds()
@@ -430,9 +429,9 @@ export default function Game({ players, settings, ambiance, bank, onGameEnd, upd
     target?.focus({ preventScroll: true })
   }, [phase, boomLocked])
 
-  if (!sessionReady) return <div className="p-6 text-center text-cream/70">{tc('loading')}</div>
+  if (!sessionReady) return <div className="p-6 text-center text-base font-medium">{tc('loading')}</div>
   if (sessionPending) return <ResumeGamePrompt onResume={resumeSavedGame} onDiscard={session.discard} />
-  if (!game) return <div className="p-6 text-center text-cream/70">{tc('loading')}</div>
+  if (!game) return <div className="p-6 text-center text-base font-medium">{tc('loading')}</div>
 
   const unlimited = game.settings.rounds === PC_UNLIMITED_ROUNDS
 
@@ -443,58 +442,37 @@ export default function Game({ players, settings, ambiance, bank, onGameEnd, upd
     const winners = rows.filter((row) => row.won).map((row) => nameOf(row.playerId))
     return (
       <GameShell title={t('title')} onBack={onGameEnd} maxWidth={640}>
-        <section className="flex flex-col items-center gap-2 text-center">
-          <Trophy aria-hidden className="h-10 w-10 text-gold" />
-          <h2 ref={endTitleRef} tabIndex={-1} className="font-display text-2xl font-bold text-gold focus:outline-none">
-            {t('end.title')}
-          </h2>
-          <p className="text-base text-cream/80">{t('end.winners', { count: winners.length, names: winners.join(', ') })}</p>
-        </section>
+        <EndHeading ref={endTitleRef} title={t('end.title')}>
+          <p>{t('end.winners', { count: winners.length, names: winners.join(', ') })}</p>
+        </EndHeading>
 
-        <section className="mt-5 w-full max-w-md self-center rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-            {t('end.ranking')}
-          </h3>
-          <ol className="space-y-2">
-            {rows.map((row) => {
-              const player = playerById(row.playerId)
-              if (!player) return null
-              return (
-                <li
-                  key={row.playerId}
-                  className={cn(
-                    'flex items-center gap-3 rounded-xl px-3 py-2',
-                    row.won ? 'border border-gold/60 bg-gold/[0.15]' : 'bg-black/20'
-                  )}
-                >
-                  <span className="w-6 shrink-0 text-center font-display text-lg font-bold tabular-nums lining-nums text-gold">
-                    {format.number(row.rank)}
-                  </span>
-                  <PlayerIcon player={player} size="md" />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <PlayerName player={player} className="truncate font-display text-base text-cream" />
-                    <span className="flex flex-wrap gap-x-2 text-xs text-cream/70">
-                      <span>{t('game.explosions', { count: row.explosions })}</span>
-                      {row.penalties > 0 && <span>{t('end.penalties', { count: row.penalties })}</span>}
-                    </span>
-                  </span>
-                  <span className="shrink-0 font-display text-base font-semibold tabular-nums lining-nums text-gold">
-                    {soft
-                      ? t('soft.points', { count: pcTally(row, 'soft') })
-                      : tc('sipsCount', { count: pcTally(row, 'alcool') })}
-                  </span>
-                </li>
-              )
-            })}
-          </ol>
-        </section>
+        <EndScores title={t('end.ranking')} className="mt-6">
+          {rows.map((row) => {
+            const player = playerById(row.playerId)
+            if (!player) return null
+            return (
+              <RankingRow
+                key={row.playerId}
+                position={row.rank}
+                figure={<PlayerCoaster player={player} className="h-11 w-11 text-xl" />}
+                name={<PlayerName player={player} />}
+                value={soft ? t('soft.points', { count: pcTally(row, 'soft') }) : tc('sipsCount', { count: pcTally(row, 'alcool') })}
+                note={[
+                  t('game.explosions', { count: row.explosions }),
+                  row.penalties > 0 ? t('end.penalties', { count: row.penalties }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+              />
+            )
+          })}
+        </EndScores>
 
         <EndActionDock
           voiceGutter={false}
           feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="patate-chaude" />}
         >
-          <Button variant="primary" size="gameLg" className="w-full" onClick={newGame}>
-            <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
+          <Button variant="primary" size="page" className="w-full" onClick={newGame}>
             {tc('replay')}
           </Button>
           <Button variant="quiet" size="game" className="w-full" onClick={onGameEnd}>
@@ -547,20 +525,18 @@ export default function Game({ players, settings, ambiance, bank, onGameEnd, upd
   const headerRight = (
     <>
       <Button
-        variant="ghost"
+        variant="outline"
         size="gameIcon"
         onClick={toggleMuted}
         aria-label={muted ? t('game.soundOn') : t('game.soundOff')}
-        className={HEADER_BUTTON}
       >
         {muted ? <VolumeX aria-hidden className="h-5 w-5" /> : <Volume2 aria-hidden className="h-5 w-5" />}
       </Button>
       <Button
-        variant="ghost"
+        variant="outline"
         size="gameIcon"
         onClick={() => void askRestart()}
         aria-label={tc('confirmRestart.confirm')}
-        className={HEADER_BUTTON}
       >
         <RotateCcw aria-hidden className="h-5 w-5" />
       </Button>
@@ -571,8 +547,7 @@ export default function Game({ players, settings, ambiance, bank, onGameEnd, upd
   if (game.phase === 'ready') {
     actionBar = (
       <div key="ready" ref={actionBarRef} className="flex w-full">
-        <Button data-autofocus variant="primary" size="gameLg" className="w-full" onClick={light}>
-          <Flame aria-hidden className="mr-2 h-5 w-5" />
+        <Button data-autofocus variant="primary" size="page" className="w-full" onClick={light}>
           {t('game.light')}
         </Button>
       </div>
@@ -580,24 +555,11 @@ export default function Game({ players, settings, ambiance, bank, onGameEnd, upd
   } else {
     actionBar = (
       <div key="burning" ref={actionBarRef} className="flex w-full gap-2">
-        <Button
-          variant="quiet"
-          size="gameLg"
-          className="w-[7.5rem] shrink-0 whitespace-normal px-3 leading-tight"
-          onClick={rejectWord}
-        >
-          <Ban aria-hidden className="mr-1.5 h-5 w-5 shrink-0" />
+        <Button variant="quiet" size="page" className="shrink-0 whitespace-normal px-3" onClick={rejectWord}>
           {t('game.rejected')}
         </Button>
-        <Button
-          data-autofocus
-          variant="primary"
-          size="gameLg"
-          className="min-w-0 flex-1 whitespace-normal px-3 leading-tight"
-          onClick={passBomb}
-        >
+        <Button data-autofocus variant="primary" size="page" className="min-w-0 flex-1 whitespace-normal px-3" onClick={passBomb}>
           <span className="line-clamp-2">{t('game.passTo', { name: nextPlayer?.name ?? '' })}</span>
-          <ArrowRight aria-hidden className="ml-2 h-5 w-5 shrink-0" />
         </Button>
       </div>
     )
@@ -616,29 +578,33 @@ export default function Game({ players, settings, ambiance, bank, onGameEnd, upd
         maxWidth={640}
         center={game.phase === 'ready' && game.roundIndex === 0}
       >
-        <div className="flex flex-col items-center gap-4">
+        <div className="flex flex-col items-center gap-3 sm:gap-4">
           {challenge && (
-            <PlayingCard corners={false} className="w-full max-w-sm px-5 py-4 text-center">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#24201A]/70">
+            <PlayingCard corners={false} className="w-full max-w-sm rounded-[22px] border-[3px] px-4 pb-4 pt-3 text-center">
+              <p className="text-base font-bold text-suit-red">
                 {t(`game.kinds.${challenge.kind}`)}
               </p>
-              <p className={cn('mt-1 break-words font-display font-extrabold', CHALLENGE_VALUE_CLASS[challenge.kind])}>
+              <p className={cn('mt-1 break-words font-poster', CHALLENGE_VALUE_CLASS[challenge.kind])}>
                 {challengeText(challenge)}
               </p>
             </PlayingCard>
           )}
 
           <div className="flex flex-col items-center gap-1">
-            <BombArt ref={bombRef} lit={game.phase === 'burning'} className="h-32 w-32 sm:h-40 sm:w-40" />
+            <BombArt
+              ref={bombRef}
+              lit={game.phase === 'burning'}
+              className={game.phase === 'burning' ? 'h-28 w-28 sm:h-44 sm:w-44 [@media(max-height:850px)]:sm:h-32 [@media(max-height:850px)]:sm:w-32' : 'h-48 w-48 sm:h-56 sm:w-56'}
+            />
             {game.phase === 'burning' && (
-              <p aria-hidden className="font-display text-sm italic tracking-[0.06em] text-cream/70">
+              <p aria-hidden className="font-poster text-[28px] leading-none text-pop">
                 {t('game.tickTock')}
               </p>
             )}
           </div>
 
           <div className="flex w-full flex-col items-center gap-1 text-center">
-            <span className="text-sm font-medium text-cream/80">{t('game.holderLead')}</span>
+            <span className="text-base font-bold text-pop">{t('game.holderLead')}</span>
             {holder && (
               <motion.div
                 key={holder.id}
@@ -647,30 +613,32 @@ export default function Game({ players, settings, ambiance, bank, onGameEnd, upd
                 transition={{ duration: 0.2, ease: 'easeOut' }}
                 className="flex min-w-0 max-w-full items-center gap-3"
               >
-                <PlayerIcon player={holder} size="lg" />
-                <PlayerName player={holder} className="min-w-0 truncate font-display text-3xl font-bold text-cream" />
+                <PlayerCoaster player={holder} className="h-16 w-16 text-3xl" />
+                <PlayerName player={holder} className="min-w-0 truncate font-poster text-[52px] leading-[1.1]" />
               </motion.div>
             )}
           </div>
 
           {game.phase === 'burning' ? (
             <div className="flex flex-col items-center gap-2">
-              <span className="rounded-full border border-gold/30 bg-black/20 px-3 py-1 text-xs font-semibold tabular-nums text-cream/80">
-                {t('game.passes', { count: game.passes })}
-              </span>
+              {!penaltyFor && (
+                <span className="rounded-full border-2 border-line bg-sheet px-3 py-1 text-[15px] font-semibold tabular-nums">
+                  {t('game.passes', { count: game.passes })}
+                </span>
+              )}
               {penaltyFor ? (
-                <p className="rounded-xl bg-suit-red px-3 py-2 text-center text-sm font-semibold text-cream">
+                <p className="rounded-2xl border-2 border-coal bg-suit-red px-4 py-2 text-balance text-center font-poster text-[26px] leading-[0.95] text-cream">
                   {t(soft ? 'soft.rejectPenalty' : 'game.rejectPenalty', { name: nameOf(penaltyFor) })}
                 </p>
               ) : game.rejectsInARow > 0 ? (
-                <p className="text-center text-sm font-semibold text-red-300">
+                <p className="text-balance text-center text-base font-bold text-red-300">
                   {t(soft ? 'soft.rejectedOnce' : 'game.rejectedOnce', { name: holder?.name ?? '' })}
                 </p>
               ) : null}
             </div>
           ) : (
             <>
-              <p className="max-w-sm text-center text-sm text-cream/80">{t('game.readyHint')}</p>
+              <p className="max-w-sm text-pretty text-center text-base font-medium leading-snug">{t('game.readyHint')}</p>
               {game.roundIndex > 0 && <Standings state={game} players={players} soft={soft} />}
             </>
           )}
@@ -684,34 +652,21 @@ export default function Game({ players, settings, ambiance, bank, onGameEnd, upd
 function Standings({ state, players, soft }: { state: PcState; players: Player[]; soft: boolean }) {
   const t = useTranslations('games.patate-chaude')
   const tc = useTranslations('common')
-  const format = useFormatter()
   return (
-    <section className="w-full max-w-md self-center rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-      <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-        {t('game.standings')}
-      </h3>
-      <ul className="space-y-1.5">
-        {ranking(state).map((row) => {
-          const player = players.find((p) => p.id === row.playerId)
-          if (!player) return null
-          return (
-            <li key={row.playerId} className="flex items-center gap-3 rounded-xl bg-black/20 px-3 py-2">
-              <PlayerIcon player={player} size="md" />
-              <PlayerName player={player} className="min-w-0 flex-1 truncate text-sm font-semibold text-cream" />
-              <span className="flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums text-cream/80">
-                <Bomb aria-hidden className="h-4 w-4 text-gold" />
-                <span aria-hidden>{format.number(row.explosions)}</span>
-                <span className="sr-only">{t('game.explosions', { count: row.explosions })}</span>
-              </span>
-              <span className="w-[5.5rem] shrink-0 text-right font-display text-sm font-bold tabular-nums lining-nums text-gold">
-                {soft
-                  ? t('soft.points', { count: pcTally(row, 'soft') })
-                  : tc('sipsCount', { count: pcTally(row, 'alcool') })}
-              </span>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
+    <EndScores title={t('game.standings')} className="mt-2">
+      {ranking(state).map((row) => {
+        const player = players.find((p) => p.id === row.playerId)
+        if (!player) return null
+        return (
+          <RankingRow
+            key={row.playerId}
+            figure={<PlayerCoaster player={player} className="h-11 w-11 text-xl" />}
+            name={<PlayerName player={player} />}
+            value={soft ? t('soft.points', { count: pcTally(row, 'soft') }) : tc('sipsCount', { count: pcTally(row, 'alcool') })}
+            note={t('game.explosions', { count: row.explosions })}
+          />
+        )
+      })}
+    </EndScores>
   )
 }

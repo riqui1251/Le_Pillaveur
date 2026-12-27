@@ -1,21 +1,37 @@
 "use client"
 
 import { useTranslations } from 'next-intl'
+import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { SOIREE_LENGTHS, SOIREE_LENGTH_ROUNDS, SOIREE_VIBES, type SoireeLength, type SoireeVibe } from '@/lib/soiree/program'
-import { SoireeCta, StepHeader } from './soiree-ui'
+import { SoireeCta, SoireeHeading, StepHeader } from './soiree-ui'
 
 export type AmbianceChoice = { vibe: SoireeVibe; soft: boolean; length: SoireeLength | 'carte' }
 
-/** Chaque ambiance a sa teinte : bande en tête de carte et halo quand elle est choisie. */
-const VIBE_CARD: Record<SoireeVibe, { rank: string; suit: string; red: boolean; from: string; to: string }> = {
-  apero: { rank: '7', suit: '♣', red: false, from: '#14B8A6', to: '#2E7D5B' },
-  monte: { rank: 'Q', suit: '♥', red: true, from: '#D9A441', to: '#B3382E' },
-  grosse: { rank: 'A', suit: '♠', red: false, from: '#B3382E', to: '#6B3FA0' },
+/** Chaque ambiance a sa couleur d'affiche et ses verres, du plus calme au plus arrosé. */
+const VIBES: Record<SoireeVibe, { surface: string; glasses: number }> = {
+  apero: { surface: 'bg-felt text-cream', glasses: 1 },
+  monte: { surface: 'bg-gold text-coal', glasses: 2 },
+  grosse: { surface: 'bg-suit-red text-cream', glasses: 3 },
 }
 
 const LENGTH_OPTIONS = [...SOIREE_LENGTHS, 'carte'] as const
+
+/** Trois chopes : autant de pleines que l'ambiance fait trinquer. Cachées en Sans alcool. */
+function Glasses({ count }: { count: number }) {
+  return (
+    <svg viewBox="0 0 84 34" aria-hidden className="drink-level h-9 w-[5.5rem] shrink-0">
+      {[0, 1, 2].map((i) => (
+        <g key={i} transform={`translate(${i * 28} 0)`} stroke="#1a100b" strokeWidth={2.4} strokeLinejoin="round">
+          <path d="M17.5 13.5h4.2a3.3 3.3 0 0 1 3.3 3.3v5.4a3.3 3.3 0 0 1-3.3 3.3h-4.9" fill="none" />
+          <path d="M3 9h15.5l-1.4 22.5H4.4z" fill={i < count ? '#fcbb28' : '#fffaf0'} fillOpacity={i < count ? 1 : 0.45} />
+          {i < count && <path d="M2 11.5a4 4 0 0 1 3.2-6.4 6 6 0 0 1 10.8.2 3.7 3.7 0 0 1 3.3 6.2z" fill="#fffaf0" />}
+        </g>
+      ))}
+    </svg>
+  )
+}
 
 /** L'ambiance choisit les jeux et leur ordre ; Sans alcool bascule aussi le site (useAmbianceMode). */
 export function AmbianceStep({
@@ -33,9 +49,8 @@ export function AmbianceStep({
     <>
       <StepHeader eyebrow={t('eyebrow')} title={t('title')} lead={t('lead')} />
 
-      <div className="grid grid-cols-3 gap-2.5" role="group" aria-label={t('vibeLabel')}>
+      <div className="space-y-2.5" role="group" aria-label={t('vibeLabel')}>
         {SOIREE_VIBES.map((vibe) => {
-          const card = VIBE_CARD[vibe]
           const active = value.vibe === vibe
           return (
             <button
@@ -44,22 +59,25 @@ export function AmbianceStep({
               aria-pressed={active}
               onClick={() => onChange({ ...value, vibe })}
               className={cn(
-                'relative flex aspect-[5/7] flex-col items-center justify-center gap-1.5 overflow-hidden rounded-xl border border-[#D8CCAE] bg-cream px-1.5 pb-2 pt-6 text-center text-[#24201A] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.6)] transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep',
-                active && '-translate-y-2 -rotate-1'
+                'relative flex min-h-[5.5rem] w-full items-center gap-3 rounded-[18px] border-[2.5px] border-line px-4 py-3 text-left transition-colors',
+                'focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus',
+                active ? VIBES[vibe].surface : 'bg-sheet text-ink hover:bg-gold/40'
               )}
-              style={active ? { boxShadow: `0 0 0 3px ${card.from}, 0 18px 34px -10px ${card.to}` } : undefined}
             >
-              <span aria-hidden className={cn('absolute inset-x-0 top-0 transition-all duration-300', active ? 'h-2' : 'h-1')} style={{ background: `linear-gradient(90deg, ${card.from}, ${card.to})` }} />
-              <span aria-hidden className={cn('absolute left-1.5 top-3 text-center font-display text-sm font-bold leading-none', card.red ? 'text-suit-red' : 'text-[#24201A]')}>
-                {card.rank}
-                <br />
-                {card.suit}
+              <span className="min-w-0 flex-1">
+                <span className="block font-poster text-[32px] leading-[0.95]">{t(`vibes.${vibe}.name`)}</span>
+                <span className="mt-1 block text-pretty text-[15px] font-semibold leading-snug">{t(`vibes.${vibe}.pitch`)}</span>
               </span>
-              <span aria-hidden className={cn('font-display text-3xl leading-none', card.red ? 'text-suit-red' : 'text-[#24201A]')}>
-                {card.suit}
+              <Glasses count={VIBES[vibe].glasses} />
+              <span
+                aria-hidden
+                className={cn(
+                  'absolute -right-2 -top-2.5 grid h-8 w-8 place-items-center rounded-full bg-coal text-cream transition-transform duration-200',
+                  active ? 'scale-100' : 'scale-0'
+                )}
+              >
+                <Check className="h-5 w-5" strokeWidth={4} />
               </span>
-              <span className="font-display text-sm font-bold leading-tight">{t(`vibes.${vibe}.name`)}</span>
-              <span className="text-[11px] leading-snug text-[#5E5444]">{t(`vibes.${vibe}.pitch`)}</span>
             </button>
           )
         })}
@@ -67,22 +85,31 @@ export function AmbianceStep({
 
       <button
         type="button"
-        aria-pressed={value.soft}
+        role="switch"
+        aria-checked={value.soft}
         onClick={() => onChange({ ...value, soft: !value.soft })}
-        className="flex w-full items-center gap-3 rounded-2xl border border-gold/20 bg-felt-deep/50 p-4 text-left transition hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="flex w-full items-center gap-4 rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-3 text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <span className="min-w-0 flex-1">
-          <span className="block font-bold text-cream">{t('soft.title')}</span>
-          <span className="block text-sm text-cream/70">{t('soft.text')}</span>
+          <span className="block font-poster text-[27px] leading-none">{t('soft.title')}</span>
+          <span className="mt-1 block text-[15px] font-medium leading-snug">{t('soft.text')}</span>
         </span>
-        <span aria-hidden className={cn('relative h-7 w-12 shrink-0 rounded-full transition', value.soft ? 'bg-amber-500' : 'bg-cream/20')}>
-          <span className={cn('absolute top-1 h-5 w-5 rounded-full bg-cream transition', value.soft ? 'left-6' : 'left-1')} />
+        <span
+          aria-hidden
+          className={cn('relative h-8 w-14 shrink-0 rounded-full border-[2.5px] border-line transition-colors', value.soft ? 'bg-chip-blue' : 'bg-paper')}
+        >
+          <span
+            className={cn(
+              'absolute left-0.5 top-0.5 h-[23px] w-[23px] rounded-full border-2 border-coal bg-carton transition-transform duration-200',
+              value.soft && 'translate-x-6'
+            )}
+          />
         </span>
       </button>
 
-      <div className="space-y-2">
-        <h2 className="font-display text-xl font-bold text-cream">{t('lengthTitle')}</h2>
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-gold/20 bg-felt-deep/50 p-1.5 sm:grid-cols-4" role="group" aria-label={t('lengthTitle')}>
+      <div className="space-y-3">
+        <SoireeHeading>{t('lengthTitle')}</SoireeHeading>
+        <div className="grid grid-cols-2 overflow-hidden rounded-[18px] border-[2.5px] border-line bg-line gap-[2.5px]" role="group" aria-label={t('lengthTitle')}>
           {LENGTH_OPTIONS.map((length) => {
             const active = value.length === length
             return (
@@ -92,12 +119,12 @@ export function AmbianceStep({
                 aria-pressed={active}
                 onClick={() => onChange({ ...value, length })}
                 className={cn(
-                  'rounded-xl px-2 py-2.5 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold',
-                  active ? 'bg-cream text-[#24201A]' : 'text-cream hover:bg-gold/10'
+                  'px-2 py-3 text-center transition-colors focus-visible:relative focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-focus',
+                  active ? 'bg-gold text-coal' : 'bg-sheet text-ink hover:bg-[#ffeec2]'
                 )}
               >
-                <span className="block text-sm font-bold">{t(`lengths.${length}`)}</span>
-                <span className={cn('block text-xs', active ? 'text-[#5E5444]' : 'text-cream/60')}>
+                <span className="block font-poster text-[25px] leading-none">{t(`lengths.${length}`)}</span>
+                <span className="mt-1 block text-sm font-semibold">
                   {length === 'carte' ? t('carteHint') : t('rounds', { count: SOIREE_LENGTH_ROUNDS[length] })}
                 </span>
               </button>
@@ -107,7 +134,7 @@ export function AmbianceStep({
       </div>
 
       <SoireeCta>
-        <Button variant="primary" size="gameLg" className="w-full" onClick={onDone}>
+        <Button variant="primary" size="page" className="w-full" onClick={onDone}>
           {value.length === 'carte' ? t('pick') : t('compose')}
         </Button>
       </SoireeCta>

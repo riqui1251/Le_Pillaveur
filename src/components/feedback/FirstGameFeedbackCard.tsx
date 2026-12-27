@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { Check, Loader2, Send, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnlineProgression } from '@/hooks/useOnlineProgression'
 import {
@@ -16,6 +16,8 @@ import {
 } from '@/lib/first-game-device'
 import { reportLocalGame } from '@/lib/local-game-beacon'
 import { Button } from '@/components/ui/button'
+import { fieldLabel, pageField } from '@/components/ui/input'
+import { Notice } from '@/components/ui/Notice'
 import { cn } from '@/lib/utils'
 
 /**
@@ -341,11 +343,11 @@ function FirstGameFeedbackPrompt({
   const portaled = !banner && late && Boolean(lateSlot)
   const panel = banner
     ? cn(
-        'w-full rounded-2xl border border-gold/40 bg-gold/10 px-3 py-2 text-cream motion-safe:animate-in motion-safe:fade-in',
+        'w-full rounded-2xl border-[2.5px] border-line bg-gold px-3.5 py-2.5 text-coal motion-safe:animate-in motion-safe:fade-in',
         className
       )
     : cn(
-        'w-full rounded-2xl border border-gold/30 bg-felt-deep/90 p-3 text-center text-cream shadow-[0_10px_30px_-18px_rgba(0,0,0,0.9)] motion-safe:animate-in motion-safe:fade-in',
+        'w-full rounded-[18px] border-[2.5px] border-line bg-sheet p-4 text-center text-ink motion-safe:animate-in motion-safe:fade-in',
         !portaled && className
       )
   const place = (node: ReactElement) => (portaled && lateSlot ? createPortal(node, lateSlot) : node)
@@ -358,11 +360,11 @@ function FirstGameFeedbackPrompt({
           tabIndex={-1}
           role="status"
           className={cn(
-            'flex items-center justify-center gap-2 text-sm font-semibold text-cream outline-none',
+            'flex items-center justify-center gap-2 text-base font-bold outline-none',
             banner && 'min-h-[2rem]'
           )}
         >
-          {status !== 'dismissed' && <Check aria-hidden className="h-4 w-4 shrink-0 text-gold" />}
+          {status !== 'dismissed' && <Check aria-hidden className="h-5 w-5 shrink-0" strokeWidth={3} />}
           {status === 'sent' ? t('thanks') : status === 'already' ? t('already') : t('dismissed')}
         </p>
       </div>
@@ -375,7 +377,7 @@ function FirstGameFeedbackPrompt({
     <div
       role="radiogroup"
       aria-labelledby={titleId}
-      className={cn('flex justify-center gap-1.5', banner ? 'mt-1' : 'mt-2.5')}
+      className={cn('flex justify-center gap-1.5', banner ? 'mt-1.5' : 'mt-3')}
     >
       {RATING_FACES.map((face, index) => {
         const value = index + 1
@@ -396,10 +398,8 @@ function FirstGameFeedbackPrompt({
             onClick={() => setRating(value)}
             onKeyDown={(event) => onRadioKeyDown(event, index)}
             className={cn(
-              'flex h-11 w-11 items-center justify-center rounded-xl border text-2xl leading-none transition [touch-action:manipulation] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 motion-reduce:transition-none',
-              checked
-                ? 'border-gold/60 bg-gold/20 motion-safe:scale-110'
-                : cn('border-cream/20 bg-felt-deep/60 hover:bg-cream/10', rating !== null && 'opacity-60')
+              'flex h-12 w-12 items-center justify-center rounded-xl border-2 border-coal text-[27px] leading-none [touch-action:manipulation]',
+              checked ? 'bg-coal' : 'bg-carton hover:bg-paper'
             )}
           >
             <span aria-hidden>{face}</span>
@@ -410,21 +410,12 @@ function FirstGameFeedbackPrompt({
   )
 
   const errorLine = error ? (
-    <p role="alert" className="mt-2 rounded-xl bg-suit-red/20 px-3 py-1.5 text-xs text-red-100">
+    <Notice tone="error" role="alert" className="mt-3 bg-carton">
       {error === 'tooMany' ? t('tooMany') : t('error')}
-    </p>
+    </Notice>
   ) : null
 
-  const sendLabel = (
-    <>
-      {sending ? (
-        <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" />
-      ) : (
-        <Send aria-hidden className="h-4 w-4 shrink-0" />
-      )}
-      {sending ? t('sending') : t('send')}
-    </>
-  )
+  const sendLabel = sending ? t('sending') : t('send')
 
   if (banner) {
     // Bandeau du dock : une ligne de titre et sa croix, les visages, puis —
@@ -435,7 +426,7 @@ function FirstGameFeedbackPrompt({
         <div className="flex items-center gap-2">
           <h3
             id={titleId}
-            className="min-w-0 flex-1 font-display text-sm font-bold leading-tight text-gold"
+            className="min-w-0 flex-1 font-poster text-2xl leading-none"
           >
             {/* Titre court : le titre de la carte passait sur deux lignes à
                 375 px (italien, français), au-dessus de « Rejouer ». */}
@@ -447,9 +438,9 @@ function FirstGameFeedbackPrompt({
             disabled={sending}
             aria-label={t('dismiss')}
             // Marges négatives : la cible garde ses 44 px sans grossir la ligne.
-            className="-my-1.5 -mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-cream/70 transition-colors [touch-action:manipulation] hover:bg-cream/10 hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 disabled:opacity-40"
+            className="-my-1.5 -mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors [touch-action:manipulation] hover:bg-gold-strong disabled:opacity-40"
           >
-            <X aria-hidden className="h-5 w-5" />
+            <X aria-hidden className="h-5 w-5" strokeWidth={2.4} />
           </button>
         </div>
         <p id={subtitleId} className="sr-only">
@@ -473,7 +464,7 @@ function FirstGameFeedbackPrompt({
               disabled={sending}
               // Une ligne, deux au plus (le champ suit son texte là où le
               // navigateur le sait). 16 px : iOS zoome sur tout champ plus petit.
-              className="min-h-[44px] max-h-[4.75rem] min-w-0 flex-1 resize-none rounded-xl border border-cream/20 bg-felt-deep/70 px-3 py-2.5 text-base leading-snug text-cream [field-sizing:content] placeholder:text-cream/60 focus:border-gold/60 focus:outline-none focus:ring-2 focus:ring-gold/60"
+              className="max-h-[4.75rem] min-h-[48px] min-w-0 flex-1 resize-none rounded-2xl border-[2.5px] border-line bg-sheet px-3 py-2.5 text-base font-semibold leading-snug text-ink [field-sizing:content] placeholder:font-medium placeholder:text-ink/75"
             />
             <Button
               type="button"
@@ -482,7 +473,7 @@ function FirstGameFeedbackPrompt({
               onClick={() => void send()}
               disabled={sending}
               aria-busy={sending || undefined}
-              className="shrink-0 gap-1.5 [touch-action:manipulation]"
+              className="shrink-0 [touch-action:manipulation]"
             >
               {sendLabel}
             </Button>
@@ -496,16 +487,16 @@ function FirstGameFeedbackPrompt({
 
   return place(
     <section aria-labelledby={titleId} className={panel}>
-      <h3 id={titleId} className="font-display text-base font-bold leading-tight text-gold">
+      <h3 id={titleId} className="text-balance font-poster text-[28px] leading-none text-pop">
         {t('title')}
       </h3>
-      <p className="mt-0.5 text-xs leading-snug text-cream/70">{t('subtitle')}</p>
+      <p className="mt-1.5 text-balance text-[15px] font-medium leading-snug">{t('subtitle')}</p>
 
       {faces}
 
       {rating !== null && (
-        <div className="mt-2.5 text-left">
-          <label htmlFor={commentId} className="mb-1 block text-xs font-medium text-cream/80">
+        <div className="mt-3 text-left">
+          <label htmlFor={commentId} className={fieldLabel}>
             {t('commentLabel')}
           </label>
           <textarea
@@ -516,31 +507,32 @@ function FirstGameFeedbackPrompt({
             maxLength={MAX_COMMENT}
             rows={2}
             disabled={sending}
-            // 16 px sous sm : iOS zoome sur tout champ plus petit au focus.
-            className="w-full resize-none rounded-xl border border-cream/20 bg-felt-deep/70 px-3 py-2 text-base text-cream placeholder:text-cream/60 focus:outline-none focus:ring-1 focus:ring-gold/50 sm:text-sm"
+            className={cn(pageField, 'h-auto w-full resize-none border-line bg-sheet py-3 leading-snug text-ink placeholder:text-ink/75')}
           />
         </div>
       )}
 
       {errorLine}
 
-      <div className="mt-2 flex items-center justify-center gap-2">
+      <div className="mt-3 flex items-center justify-center gap-4">
         {rating !== null && (
-          <button
+          <Button
             type="button"
+            variant="primary"
+            size="game"
             onClick={() => void send()}
             disabled={sending}
             aria-busy={sending || undefined}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-gold/90 px-5 text-sm font-bold text-primary-foreground transition-colors [touch-action:manipulation] hover:bg-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream/60 disabled:opacity-60"
+            className="[touch-action:manipulation]"
           >
             {sendLabel}
-          </button>
+          </Button>
         )}
         <button
           type="button"
           onClick={dismiss}
           disabled={sending}
-          className="min-h-[44px] rounded-xl px-3 text-xs font-medium text-cream/70 underline-offset-2 transition-colors [touch-action:manipulation] hover:text-cream hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 disabled:opacity-60"
+          className="min-h-[44px] text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 [touch-action:manipulation] hover:decoration-line disabled:opacity-60"
         >
           {t('dismiss')}
         </button>

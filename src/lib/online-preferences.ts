@@ -18,7 +18,7 @@ export type OnlinePreferences = Pick<
 >
 
 export const DEFAULT_ONLINE_PREFERENCES: OnlinePreferences = {
-  color: 'bg-amber-500',
+  color: 'bg-gold',
   icon: DEFAULT_ONLINE_ICON,
   specialEffect: null,
   iconFrame: null,

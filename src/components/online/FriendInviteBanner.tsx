@@ -1,7 +1,8 @@
 "use client"
 
 import { useTranslations } from 'next-intl'
-import { Mail, X } from 'lucide-react'
+import { GameBadge } from '@/components/game/GameBadge'
+import { X } from 'lucide-react'
 import { useFriendInvites } from '@/hooks/useFriendInvites'
 import { GAMES } from '@/lib/games'
 import { Button } from '@/components/ui/button'
@@ -25,13 +26,11 @@ export function FriendInviteBanner({ onJoin, joining }: FriendInviteBannerProps)
         return (
           <div
             key={invite.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/30 bg-gold/10 px-4 py-3"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border-[2.5px] border-line bg-gold p-3.5 text-coal"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-500/20">
-                <Mail className="h-4 w-4 text-amber-300" />
-              </span>
-              <p className="min-w-0 text-sm text-cream">
+              <GameBadge gameId={invite.gameId ?? ''} size="sm" />
+              <p className="min-w-0 text-pretty text-base font-semibold leading-snug">
                 {t('invitedYou', { name: invite.hostDisplayName, game: game?.title ?? invite.gameId ?? '' })}
               </p>
             </div>
@@ -41,17 +40,16 @@ export function FriendInviteBanner({ onJoin, joining }: FriendInviteBannerProps)
                 size="game"
                 disabled={joining}
                 onClick={() => onJoin(invite.roomId)}
-                className="rounded-xl"
               >
                 {t('join')}
               </Button>
               <button
                 type="button"
                 onClick={() => declineInvite(invite.id)}
-                className="flex h-11 w-11 items-center justify-center rounded-xl text-cream/70 transition-colors hover:bg-gold/10 hover:text-cream"
+                className="flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-gold-strong"
                 aria-label={t('decline')}
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" strokeWidth={2.6} />
               </button>
             </div>
           </div>

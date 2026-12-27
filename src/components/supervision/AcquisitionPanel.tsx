@@ -75,10 +75,10 @@ function parseResponse(body: unknown): AcquisitionResponse | null {
 function SubList({ title, rows, category }: { title: string; rows: BarListRow[]; category: string }) {
   const t = useTranslations('supervision')
   return (
-    <div className="min-w-0 rounded-xl border border-white/[0.07] bg-white/[0.015] p-3">
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-cream/80">{title}</h4>
+    <div className="min-w-0 rounded-xl border-[1.5px] border-line bg-paper p-3">
+      <h4 className="mb-2 text-xs font-semibold text-ink/90">{title}</h4>
       {rows.length === 0 ? (
-        <p className="text-xs text-white/60">{t('acquisition.emptyList')}</p>
+        <p className="text-xs text-ink/75">{t('acquisition.emptyList')}</p>
       ) : (
         <BarList
           ariaLabel={title}
@@ -157,7 +157,7 @@ export function AcquisitionPanel({ period }: { period: StatsPeriod }) {
     label: t(`acquisition.channels.${row.channel}`),
     value: row.visits,
   }))
-  const overflowLabel = <span className="italic text-cream/80">{t('acquisition.overflow')}</span>
+  const overflowLabel = <span className="italic text-ink/90">{t('acquisition.overflow')}</span>
   const landingRows: BarListRow[] = (data?.landings ?? []).map((row) => ({
     key: row.path,
     label:
@@ -179,13 +179,13 @@ export function AcquisitionPanel({ period }: { period: StatsPeriod }) {
   }))
 
   return (
-    <section className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02] p-3 sm:p-4" aria-busy={loading}>
+    <section className="min-w-0 rounded-xl border-[1.5px] border-line bg-paper p-3 sm:p-4" aria-busy={loading}>
       <div className="mb-3 min-w-0">
-        <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-cream/80">
-          <Compass className="h-4 w-4 shrink-0 text-amber-400" aria-hidden />
+        <h3 className="flex items-center gap-2 text-xs font-semibold text-ink/90">
+          <Compass className="h-4 w-4 shrink-0 text-pop" aria-hidden />
           {title}
         </h3>
-        <p className="mt-1 text-xs leading-relaxed text-white/70">{t('acquisition.description')}</p>
+        <p className="mt-1 text-xs leading-relaxed text-ink/80">{t('acquisition.description')}</p>
       </div>
 
       {error ? (
@@ -196,7 +196,7 @@ export function AcquisitionPanel({ period }: { period: StatsPeriod }) {
         <EmptyState icon={Inbox} title={t('acquisition.empty')} />
       ) : (
         <div className="space-y-3">
-          <p className="text-sm text-cream/90">{t('acquisition.total', { count: data.total })}</p>
+          <p className="text-sm text-ink">{t('acquisition.total', { count: data.total })}</p>
           <BarList
             ariaLabel={t('acquisition.channelsTitle')}
             rows={channelRows}
@@ -216,11 +216,11 @@ export function AcquisitionPanel({ period }: { period: StatsPeriod }) {
             <SubList title={t('acquisition.hostsTitle')} rows={hostRows} category={t('acquisition.site')} />
           </div>
           {data.overflow > 0 && (
-            <p className="text-[11px] leading-relaxed text-amber-200/90">
+            <p className="text-[11px] leading-relaxed text-ink">
               {t('acquisition.overflowNote', { count: data.overflow, cap: ACQUISITION_DAILY_ROW_CAP })}
             </p>
           )}
-          <p className="text-[11px] leading-relaxed text-white/60">{t('acquisition.directNote')}</p>
+          <p className="text-[11px] leading-relaxed text-ink/75">{t('acquisition.directNote')}</p>
         </div>
       )}
     </section>

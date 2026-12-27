@@ -1,10 +1,10 @@
 "use client"
 
 import { useTranslations } from 'next-intl'
+import { GameBadge } from '@/components/game/GameBadge'
 import { Lock } from 'lucide-react'
 import type { RecentLaunchItem } from '@/lib/online/game-sessions'
 import { useLocalizedGames } from '@/lib/games-i18n'
-import { GameIconById } from '@/components/hub/GameIconById'
 
 /**
  * « Dernières parties lancées » : les 10 derniers lancements du site, la plus
@@ -36,7 +36,7 @@ export function RecentLaunchesPanel({ items }: { items: RecentLaunchItem[] }) {
 
   return (
     <section className="min-w-0">
-      <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-widest text-cream/70">
+      <p className="mb-2 font-poster text-[28px] leading-none text-pop">
         {t('title')}
       </p>
       {/* Rangée défilante : `tabIndex` la rend atteignable au clavier — sans
@@ -54,23 +54,21 @@ export function RecentLaunchesPanel({ items }: { items: RecentLaunchItem[] }) {
           return (
             <li
               key={item.id}
-              className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-gold/20 bg-felt-deep/70 py-1.5 pl-2 pr-3"
+              className="flex min-h-[56px] shrink-0 items-center gap-2.5 rounded-2xl border-[2.5px] border-line bg-sheet py-1.5 pl-1.5 pr-4 text-left"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-felt">
-                <GameIconById id={item.gameId} surface="felt" className="h-5 w-5" />
-              </span>
+              <GameBadge gameId={item.gameId} size="sm" />
               <span className="min-w-0">
-                <span className="flex max-w-[9rem] items-center gap-1 truncate text-xs font-semibold text-cream">
+                <span className="flex max-w-[9rem] items-center gap-1.5 truncate font-poster text-[22px] leading-[1.05]">
                   <span className="truncate">{label}</span>
                   {/* Cadenas : table privée ou sur invitation. Le jeu est dit,
                       l'effectif et les pseudos ne le sont pas. */}
                   {item.isPrivate && (
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-cream/60" aria-label={t('privateTable')} />
+                    <Lock className="h-4 w-4 shrink-0" strokeWidth={2.6} aria-label={t('privateTable')} />
                   )}
                 </span>
-                <span className="block text-xs text-cream/70">
-                  {ago(item.startedAgoMinutes)}
-                  {item.playerCount !== null && ` · ${t('players', { count: item.playerCount })}`}
+                <span className="flex gap-2.5 text-[15px] font-medium leading-tight">
+                  <span>{ago(item.startedAgoMinutes)}</span>
+                  {item.playerCount !== null && <span>{t('players', { count: item.playerCount })}</span>}
                 </span>
               </span>
             </li>

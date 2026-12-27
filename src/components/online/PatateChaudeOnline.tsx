@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Bomb, Flag, Gavel, Hand, Loader2, Moon, Send, Trophy, Volume2, VolumeX, WifiOff } from 'lucide-react'
+import { Loader2, Moon, Volume2, VolumeX, WifiOff } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
@@ -12,7 +12,12 @@ import { useGameAction } from '@/hooks/useGameAction'
 import { useGameSounds } from '@/hooks/useGameSounds'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { TurnBanner } from '@/components/game/TurnBanner'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
+import { CoasterDisc } from '@/components/pawns/PawnCoaster'
 import { Button } from '@/components/ui/button'
+import { Input, pageField } from '@/components/ui/input'
+import { Notice } from '@/components/ui/Notice'
 import { PlayingCard } from '@/components/ui/PlayingCard'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import { botAvatarFromName } from '@/lib/online/bot-personas'
@@ -78,15 +83,29 @@ function parseView(json: string | null | undefined): PcClientView | null {
     return null
   }
 }
-
-const HEADER_BUTTON = 'border border-gold/20 bg-felt-deep/60 text-cream/80 hover:bg-gold/10 hover:text-gold'
 const BOOM_VIBRATION_MS = [220, 90, 420]
 
 // leading-* APRÈS la taille : dans cn(), tailwind-merge efface un interlignage posé avant un text-<taille>.
+// Les corps du jeu local, à la même lettre d'affiche.
 const CHALLENGE_VALUE_CLASS: Record<PcChallenge['kind'], string> = {
-  theme: 'text-2xl leading-tight sm:text-3xl',
-  letter: 'text-7xl leading-none',
-  syllable: 'text-6xl leading-none tracking-wide',
+  theme: 'text-balance text-[40px] leading-[0.95] sm:text-[52px] [@media(max-height:700px)]:text-[30px]',
+  letter: 'text-[96px] leading-[0.9] sm:text-[120px] [@media(max-height:700px)]:text-[64px]',
+  syllable: 'text-[80px] leading-[0.95] sm:text-[104px] [@media(max-height:700px)]:text-[56px]',
+}
+
+const CHIP = 'rounded-full border-2 border-coal bg-carton px-3 py-1 text-coal'
+const PILL = 'rounded-full border-2 border-line bg-sheet px-3 py-1 text-[15px] font-semibold tabular-nums'
+
+/** Le joueur sur son sous-verre ; la taille du texte est celle de son icône. */
+function Coaster({ icon, className }: { icon: string; className?: string }) {
+  return (
+    <span aria-hidden className={cn('relative grid shrink-0 select-none place-items-center leading-none', className)}>
+      <CoasterDisc color="#fcbb28" className="absolute inset-0 h-full w-full" />
+      <span className="relative">
+        <PlayerAvatarGlyph value={icon} />
+      </span>
+    </span>
+  )
 }
 
 type Ambiance = { soft: boolean }
@@ -215,7 +234,7 @@ export function PatateChaudeOnline() {
   if (!view || !user || !room) {
     return (
       <div role="status" className="flex flex-1 items-center justify-center p-6">
-        <Loader2 aria-hidden className="h-8 w-8 text-gold motion-safe:animate-spin" />
+        <Loader2 aria-hidden className="h-8 w-8 text-pop motion-safe:animate-spin" />
         <span className="sr-only">{tc('loading')}</span>
       </div>
     )
@@ -257,29 +276,24 @@ export function PatateChaudeOnline() {
             initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
           >
-            <Trophy aria-hidden className="h-14 w-14 text-gold" />
-            <h2 className="font-display text-3xl font-bold text-gold">{t('end.title')}</h2>
-            {winners.length > 0 && (
-              <p className="text-base text-cream/80">{t('end.winners', { count: winners.length, names: winners.join(', ') })}</p>
-            )}
+            <EndHeading title={t('end.title')}>
+              {winners.length > 0 && <p>{t('end.winners', { count: winners.length, names: winners.join(', ') })}</p>}
+            </EndHeading>
           </motion.div>
         }
         ranking={
-          <div className="w-full max-w-sm">
-            <Standings
-              title={t('end.ranking')}
-              rows={rows}
-              players={view.players}
-              userId={user.id}
-              iconOf={iconOf}
-              asideOf={asideOf}
-              cosmetics={cosmetics}
-              ambiance={ambiance}
-              showRank
-            />
-          </div>
+          <Standings
+            title={t('end.ranking')}
+            rows={rows}
+            players={view.players}
+            userId={user.id}
+            iconOf={iconOf}
+            asideOf={asideOf}
+            cosmetics={cosmetics}
+            ambiance={ambiance}
+            showRank
+          />
         }
         // Participation seule : « le moins d'explosions » désigne souvent la moitié de la table.
         xp={<XpGainBanner won={false} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
@@ -363,11 +377,10 @@ export function PatateChaudeOnline() {
   const headerRight = (
     <>
       <Button
-        variant="ghost"
+        variant="outline"
         size="gameIcon"
         onClick={toggleMuted}
         aria-label={muted ? t('game.soundOn') : t('game.soundOff')}
-        className={HEADER_BUTTON}
       >
         {muted ? <VolumeX aria-hidden className="h-5 w-5" /> : <Volume2 aria-hidden className="h-5 w-5" />}
       </Button>
@@ -395,42 +408,41 @@ export function PatateChaudeOnline() {
           round={roundLabel}
           phase={phaseTitle}
           right={headerRight}
-          status={burning ? `${t('game.passes', { count: game.passes })} · ${fuseInfo}` : fuseInfo}
+          status={
+            <span className="flex flex-wrap gap-2">
+              {burning && <span className={PILL}>{t('game.passes', { count: game.passes })}</span>}
+              <span className={PILL}>{fuseInfo}</span>
+            </span>
+          }
         />
         {tutorial.open && <GameTutorialModal gameId="patate-chaude" onClose={tutorial.close} />}
 
         {amAside && (
-          <section className="flex flex-col items-center gap-3 rounded-2xl border border-gold/40 bg-gold/10 p-4 text-center">
-            <p className="flex items-center gap-2 text-base font-semibold text-cream">
-              <Moon aria-hidden className="h-5 w-5 shrink-0 text-gold" />
-              {t('online.asideMine')}
-            </p>
-            <Button variant="primary" size="game" disabled={busy} onClick={resume} className="w-full sm:w-auto">
-              <Hand aria-hidden className="mr-2 h-5 w-5" />
+          <Notice icon={Moon}>
+            <p className="text-base font-semibold">{t('online.asideMine')}</p>
+            <Button variant="primary" size="gameLg" disabled={busy} onClick={resume} className="mt-3 w-full">
               {t('online.resume')}
             </Button>
-          </section>
+          </Notice>
         )}
 
         {view.phase === 'ready' &&
           (closing ? (
-            <section className="flex flex-col items-center gap-3 py-6 text-center">
-              <BombArt lit={false} className="h-24 w-24" />
-              <p className="max-w-sm font-display text-2xl font-bold text-cream">{t('online.notEnough')}</p>
+            <section className="flex flex-col items-center gap-4 py-6 text-center">
+              <BombArt lit={false} className="h-32 w-32" />
+              <p className="max-w-sm text-balance font-poster text-[34px] leading-[0.95]">{t('online.notEnough')}</p>
             </section>
           ) : (
-            <section className="flex flex-col items-center gap-3 py-2 text-center">
+            <section className="flex flex-col items-center gap-4 py-2 text-center">
               <PhaseCountdownLaunch
                 endsAt={view.phaseEndsAt}
-                className="font-display text-8xl font-bold tabular-nums text-cream"
+                className="font-poster text-[140px] leading-[0.8] tabular-nums text-pop"
               />
-              <BombArt lit={false} className="h-24 w-24" />
+              <BombArt lit={false} className="h-32 w-32" />
               {holder && (
-                <div className="flex min-w-0 max-w-full items-center gap-3">
-                  <span aria-hidden className="shrink-0 text-3xl leading-none">
-                    <PlayerAvatarGlyph value={iconOf(holder)} />
-                  </span>
-                  <p className="min-w-0 break-words font-display text-2xl font-bold text-cream">
+                <div className="flex min-w-0 max-w-full flex-col items-center gap-2">
+                  <Coaster icon={iconOf(holder)} className="h-20 w-20 text-4xl" />
+                  <p className="max-w-full text-balance break-words font-poster text-[36px] leading-[0.95]">
                     {holder.id === user.id
                       ? t('online.startsMine')
                       : game.roundIndex === 0
@@ -439,26 +451,24 @@ export function PatateChaudeOnline() {
                   </p>
                 </div>
               )}
-              <p className="max-w-sm text-sm text-cream/80">{t('online.readyHint')}</p>
+              <p className="max-w-sm text-pretty text-base font-medium leading-snug">{t('online.readyHint')}</p>
             </section>
           ))}
 
         {burning && (
           <>
             {challenge && (
-              <PlayingCard corners={false} className="w-full px-5 py-4 text-center">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#24201A]/70">
-                  {t(`game.kinds.${challenge.kind}`)}
-                </p>
-                <p className={cn('mt-1 break-words font-display font-extrabold', CHALLENGE_VALUE_CLASS[challenge.kind])}>
+              <PlayingCard corners={false} className="w-full rounded-[22px] border-[3px] px-4 pb-4 pt-3 text-center">
+                <p className="text-base font-bold text-suit-red">{t(`game.kinds.${challenge.kind}`)}</p>
+                <p className={cn('mt-1 break-words font-poster', CHALLENGE_VALUE_CLASS[challenge.kind])}>
                   {challenge.value}
                 </p>
               </PlayingCard>
             )}
 
             <div className="flex items-center justify-center gap-4">
-              <BombArt ref={bombRef} lit className="h-24 w-24 shrink-0" />
-              <p aria-hidden className="font-display text-sm italic tracking-[0.06em] text-cream/70">
+              <BombArt ref={bombRef} lit className="h-28 w-28 shrink-0 [@media(max-height:700px)]:h-16 [@media(max-height:700px)]:w-16" />
+              <p aria-hidden className="font-poster text-[34px] leading-none text-pop">
                 {t('game.tickTock')}
               </p>
             </div>
@@ -474,7 +484,7 @@ export function PatateChaudeOnline() {
             )}
 
             {struckNotice && (
-              <p className="rounded-xl bg-suit-red px-3 py-2 text-center text-sm font-semibold text-cream">
+              <p className="text-balance rounded-2xl border-2 border-coal bg-suit-red px-4 py-2 text-center font-poster text-[24px] leading-none text-cream">
                 {t(soft ? 'soft.struck' : 'online.struck', {
                   word: struckNotice.word,
                   name: nameOf(struckNotice.player),
@@ -483,12 +493,12 @@ export function PatateChaudeOnline() {
               </p>
             )}
 
-            <section aria-labelledby="pc-said" className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-              <h3 id="pc-said" className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+            <section aria-labelledby="pc-said" className="rounded-[18px] border-[2.5px] border-line bg-sheet p-4">
+              <h3 id="pc-said" className="mb-3 font-poster text-[28px] leading-none text-pop">
                 {t('online.said')}
               </h3>
               {game.words.length === 0 ? (
-                <p className="text-sm text-cream/70">{t('online.saidEmpty', { name: holder?.name ?? '' })}</p>
+                <p className="text-base font-medium leading-snug">{t('online.saidEmpty', { name: holder?.name ?? '' })}</p>
               ) : (
                 <ul className="flex flex-wrap gap-1.5">
                   {game.words.map((said, index) => {
@@ -498,18 +508,18 @@ export function PatateChaudeOnline() {
                       <li
                         key={`${index}-${said.word}`}
                         className={cn(
-                          'inline-flex min-h-[2rem] max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold',
+                          'inline-flex min-h-[2.25rem] max-w-full items-center gap-1.5 rounded-full border-2 px-3 py-1 text-base font-bold',
                           said.struck
-                            ? 'border-red-300/40 text-red-300'
+                            ? 'border-red-700 text-red-300'
                             : open
-                              ? 'border-gold bg-gold/10 text-cream'
-                              : 'border-cream/20 bg-black/20 text-cream/90'
+                              ? 'border-coal bg-gold text-coal'
+                              : 'border-line bg-sheet text-ink'
                         )}
                       >
                         <span className={cn('min-w-0 break-words', said.struck && 'line-through')}>{said.word}</span>
                         {/* Le nom en clair : tous les comptes démarrent avec la même icône. */}
                         {author && (
-                          <span aria-hidden className="flex min-w-0 items-center gap-1 text-xs font-normal opacity-80">
+                          <span aria-hidden className="flex min-w-0 items-center gap-1 text-sm font-medium">
                             <span className="shrink-0 leading-none">
                               <PlayerAvatarGlyph value={iconOf(author)} />
                             </span>
@@ -526,8 +536,8 @@ export function PatateChaudeOnline() {
                 </ul>
               )}
               {contestable && openWord && view.contestThreshold !== null && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gold/10 pt-3">
-                  <p className="min-w-0 flex-1 text-sm text-cream/80">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-line/40 pt-3">
+                  <p className="min-w-0 flex-1 text-[15px] font-medium leading-snug">
                     {game.contests.length > 0
                       ? t('online.contestCount', { count: game.contests.length, total: view.contestThreshold })
                       : // L'appel à contester, seulement à qui a le bouton : ni l'auteur, ni le porteur, ni un absent.
@@ -536,7 +546,7 @@ export function PatateChaudeOnline() {
                         })}
                   </p>
                   {iContested && (
-                    <span className="shrink-0 rounded-full border border-gold/40 px-3 py-1 text-xs font-bold text-gold">
+                    <span className="shrink-0 rounded-full border-2 border-coal bg-gold px-3 py-1 text-[15px] font-bold text-coal">
                       {t('online.contested')}
                     </span>
                   )}
@@ -551,35 +561,35 @@ export function PatateChaudeOnline() {
             initial={reduceMotion ? false : { scale: 0.9, opacity: 0 }}
             animate={reduceMotion ? undefined : { scale: 1, opacity: 1, x: [0, -10, 9, -6, 4, 0] }}
             transition={{ duration: 0.45, ease: 'easeOut' }}
-            className="relative flex min-h-[min(40vh,20rem)] flex-col items-center justify-center gap-3 overflow-hidden rounded-3xl bg-suit-red px-4 py-8 text-center text-cream shadow-[0_18px_40px_-18px_rgba(0,0,0,0.9)]"
+            className="relative flex flex-col items-center gap-4 overflow-hidden rounded-[22px] border-[3px] border-coal bg-suit-red px-4 py-6 text-center text-cream [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:py-3"
           >
             <BoomBurst />
-            <p className="relative font-display text-6xl font-extrabold leading-none tracking-tight [text-shadow:0_4px_0_rgb(0_0_0/0.25)]">
+            <p className="relative whitespace-nowrap font-poster text-[clamp(6rem,30vw,10rem)] leading-[0.85]">
               {t('boom.title')}
             </p>
             {loser && (
-              <div className="relative flex max-w-full items-center gap-2 text-base font-semibold">
-                <span aria-hidden className="shrink-0 text-2xl leading-none">
-                  <PlayerAvatarGlyph value={iconOf(loser)} />
-                </span>
-                <span className="min-w-0 truncate">{t('boom.holder', { name: loser.name })}</span>
+              <div className="relative flex max-w-full flex-col items-center gap-2">
+                <Coaster icon={iconOf(loser)} className="h-20 w-20 text-4xl [@media(max-height:700px)]:hidden" />
+                <p className="max-w-full text-balance break-words font-poster text-[34px] leading-none">
+                  {t('boom.holder', { name: loser.name })}
+                </p>
               </div>
             )}
-            <p className="relative rounded-2xl bg-black/25 px-4 py-2 font-display text-xl font-bold leading-tight lining-nums">
+            <p className="relative w-full text-balance rounded-[22px] border-[3px] border-coal bg-carton px-3 py-3 font-poster text-[40px] leading-[0.95] text-coal">
               {soft
                 ? t('soft.verdict', { name: nameOf(boom.playerId), count: PC_EXPLOSION_POINTS })
                 : t('boom.verdict', { name: nameOf(boom.playerId), count: PC_EXPLOSION_SIPS })}
             </p>
-            <div className="relative flex flex-wrap justify-center gap-2 text-xs">
-              <span className="rounded-full bg-black/20 px-3 py-1">
+            <div className="relative flex flex-wrap justify-center gap-2 text-[15px] font-semibold">
+              <span className={CHIP}>
                 {t('boom.fuse')}{' '}
                 <b className="tabular-nums">{t('boom.fuseValue', { seconds: Math.round(boom.fuseMs / 1000) })}</b>
               </span>
-              <span className="rounded-full bg-black/20 px-3 py-1">
+              <span className={CHIP}>
                 {t('boom.passes')} <b className="tabular-nums">{format.number(boom.passes)}</b>
               </span>
             </div>
-            <p className="relative text-sm font-semibold text-cream/90">
+            <p className="relative font-poster text-[26px] leading-none">
               <PhaseCountdown endsAt={view.phaseEndsAt}>
                 {({ seconds }) =>
                   lastRound
@@ -606,16 +616,15 @@ export function PatateChaudeOnline() {
         )}
 
         {!hasBar && errorLine && (
-          <p role="alert" className="text-center text-sm">
+          <Notice tone="error" role="alert">
             {errorLine}
-          </p>
+          </Notice>
         )}
 
         {/* Tout joueur actif peut arrêter la partie (le serveur l'accepte de chacun) : un hôte au
             téléphone verrouillé ne retient plus une partie illimitée. Confirmation d'abord. */}
         {amActive && !closing && (
           <Button variant="quiet" size="game" className="w-full" disabled={busy} onClick={() => void askEnd()}>
-            <Flag aria-hidden className="mr-2 h-4 w-4" />
             {t('online.endGame')}
           </Button>
         )}
@@ -627,7 +636,7 @@ export function PatateChaudeOnline() {
             <form className="flex gap-2" onSubmit={(event) => void sendWord(event)}>
               {/* Jamais désactivé pendant l'envoi : un champ désactivé perd le focus et le
                   clavier du téléphone se refermerait à chaque mot. */}
-              <input
+              <Input
                 value={word}
                 onChange={(event) => setWord(event.target.value)}
                 maxLength={PC_WORD_MAX_LENGTH}
@@ -639,30 +648,24 @@ export function PatateChaudeOnline() {
                 spellCheck={false}
                 enterKeyHint="send"
                 autoFocus
-                // text-base : sous 16 px, iOS zoome sur le champ au toucher.
-                className="h-12 min-w-0 flex-1 rounded-xl border border-cream/[0.25] bg-black/30 px-4 text-base font-semibold text-cream placeholder:text-cream/60 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40"
+                className={cn(pageField, 'min-w-0 flex-1')}
               />
               {/* mousedown sans effet : toucher « Envoyer » garde le focus, le clavier reste ouvert. */}
               <Button
                 type="submit"
                 variant="primary"
-                size="game"
+                size="gameLg"
                 disabled={busy || !word.trim()}
                 onMouseDown={(event) => event.preventDefault()}
-                className="shrink-0 gap-1.5"
+                className="h-[58px] shrink-0 gap-1.5"
               >
-                {busy ? (
-                  <Loader2 aria-hidden className="h-5 w-5 motion-safe:animate-spin" />
-                ) : (
-                  <Send aria-hidden className="h-5 w-5" />
-                )}
+                {busy && <Loader2 aria-hidden className="h-5 w-5 motion-safe:animate-spin" />}
                 {tc('send')}
               </Button>
             </form>
           ) : (
             <Button variant="danger" size="gameLg" className="w-full" disabled={busy} onClick={contestOpenWord}>
-              <Gavel aria-hidden className="mr-2 h-5 w-5 shrink-0" />
-              <span className="min-w-0 truncate">{contestLabel}</span>
+              <span className="line-clamp-2 min-w-0 whitespace-normal break-words leading-none">{contestLabel}</span>
             </Button>
           )}
         </OnlineActionBar>
@@ -699,46 +702,40 @@ function Standings({
 }) {
   const t = useTranslations('games.patate-chaude')
   const tc = useTranslations('common')
-  const format = useFormatter()
   return (
-    <section className="w-full rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-      <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{title}</h3>
-      <ol className={compact ? 'space-y-1' : 'space-y-1.5'}>
-        {rows.map((row) => {
-          const player = players.find((p) => p.id === row.playerId)
-          if (!player) return null
-          const aside = asideOf(player)
-          const left = Boolean(player.leftAt)
-          const mine = player.id === userId
-          const penalties = !compact && row.penalties > 0
-          return (
-            <li
-              key={row.playerId}
-              className={cn(
-                'flex items-center gap-2 rounded-xl px-3',
-                compact ? 'py-1.5' : 'py-2',
-                showRank && row.won ? 'border border-gold/60 bg-gold/[0.15]' : 'bg-black/20',
-                (left || aside) && 'opacity-60'
-              )}
-            >
-              {showRank && (
-                <span className="w-6 shrink-0 text-center font-display text-lg font-bold tabular-nums lining-nums text-gold">
-                  {'left' in row && row.left ? '' : format.number(row.rank)}
-                </span>
-              )}
-              <span aria-hidden className="shrink-0 text-xl leading-none">
-                <PlayerAvatarGlyph value={iconOf(player)} />
-              </span>
-              {/* Le nom a sa ligne, deux au besoin ; « toi », l'état et les pénalités passent dessous.
-                  Sur la même ligne qu'eux, à 375 px, il tombait à deux lettres. */}
-              <span className="flex min-w-0 flex-1 flex-col">
+    <EndScores title={title}>
+      {rows.map((row) => {
+        const player = players.find((p) => p.id === row.playerId)
+        if (!player) return null
+        const aside = asideOf(player)
+        const left = Boolean(player.leftAt)
+        const mine = player.id === userId
+        const penalties = !compact && row.penalties > 0
+        const ranked = showRank && !('left' in row && row.left)
+        return (
+          <RankingRow
+            key={row.playerId}
+            position={ranked ? row.rank : undefined}
+            lead={showRank && Boolean('won' in row && row.won)}
+            mine={mine}
+            className={left || aside ? 'opacity-60' : undefined}
+            figure={
+              <>
+                {/* Sans rang (parti), la colonne reste pour que les figures s'alignent. */}
+                {showRank && !ranked && <span aria-hidden className="w-8 shrink-0" />}
+                <Coaster icon={iconOf(player)} className="h-11 w-11 text-xl" />
+              </>
+            }
+            // Le nom a sa ligne, deux au besoin ; « toi » et l'état passent dessous.
+            name={
+              <span className="flex min-w-0 flex-col whitespace-normal">
                 <OnlinePlayerName
                   name={player.name}
                   cosmetics={cosmetics.get(player.id)}
-                  className="line-clamp-2 break-words text-sm font-semibold leading-tight text-cream"
+                  className="line-clamp-2 break-words leading-none [@media(max-width:380px)]:text-[23px]"
                 />
-                {(mine || left || aside || penalties) && (
-                  <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-cream/70">
+                {(mine || left || aside) && (
+                  <span className="flex flex-wrap items-center gap-x-1.5 font-sans text-sm font-bold leading-snug text-ink/75">
                     {mine && <span>{t('online.you')}</span>}
                     {left && (
                       <>
@@ -752,24 +749,24 @@ function Standings({
                         <span className="sr-only">{t('online.asideTag')}</span>
                       </>
                     )}
-                    {penalties && <span>{t('end.penalties', { count: row.penalties })}</span>}
                   </span>
                 )}
               </span>
-              <span className="flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums text-cream/80">
-                <Bomb aria-hidden className="h-4 w-4 text-gold" />
-                <span aria-hidden>{format.number(row.explosions)}</span>
-                <span className="sr-only">{t('game.explosions', { count: row.explosions })}</span>
-              </span>
-              <span className="w-[5.5rem] shrink-0 text-right font-display text-sm font-bold tabular-nums lining-nums text-gold">
-                {ambiance.soft
-                  ? t('soft.points', { count: pcTally(row, 'soft') })
-                  : tc('sipsCount', { count: pcTally(row, 'alcool') })}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
-    </section>
+            }
+            value={
+              ambiance.soft
+                ? t('soft.points', { count: pcTally(row, 'soft') })
+                : tc('sipsCount', { count: pcTally(row, 'alcool') })
+            }
+            note={[
+              t('game.explosions', { count: row.explosions }),
+              penalties ? t('end.penalties', { count: row.penalties }) : null,
+            ]
+              .filter(Boolean)
+              .join(', ')}
+          />
+        )
+      })}
+    </EndScores>
   )
 }

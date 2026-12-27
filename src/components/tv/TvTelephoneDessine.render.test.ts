@@ -67,7 +67,7 @@ describe('TvTelephoneDessine — écran TV du Téléphone dessiné', () => {
     for (const step of steps) {
       const { html, view } = render(step)
       if (view.phase !== 'reveal' || !view.revealChain) continue
-      expect(html).toContain(`La chaîne de ${view.revealChain.ownerName}`)
+      expect(html).toContain(`Chaîne lancée par ${view.revealChain.ownerName}`)
       view.revealChain.links.forEach((link, i) => {
         expect(html).toContain(`Maillon ${i + 1}`)
         if (link.type === 'text' && link.text.trim()) {
@@ -80,7 +80,7 @@ describe('TvTelephoneDessine — écran TV du Téléphone dessiné', () => {
   it('signale le joueur parti, comme le bandeau des téléphones', () => {
     const left = steps.map(render).find((r) => r.view.phase === 'contributing' && r.view.players.some((p) => p.leftAt))!
     const name = left.view.players.find((p) => p.leftAt)!.name
-    expect(left.html).toContain(`En attente du retour de ${name}`)
+    expect(left.html).toContain(`On attend ${name}`)
   })
 
   it("n'emploie aucune taille illisible ni opacité inexistante en Tailwind 3.3", () => {

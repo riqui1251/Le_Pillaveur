@@ -3,6 +3,7 @@
 import { useLocale } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import { RotateCcw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 /**
  * « Réessayer » de la page hors ligne : recharge la page que le joueur
@@ -21,13 +22,9 @@ export function OfflineRetryButton({ label }: { label: string }) {
   const target = from.startsWith('/') && !from.startsWith('//') ? `/${locale}${from}` : `/${locale}/jeux`
 
   return (
-    <button
-      type="button"
-      onClick={() => window.location.assign(target)}
-      className="mt-6 inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 px-6 text-base font-bold text-white shadow-lg shadow-amber-500/25 transition-all hover:from-amber-400 hover:to-orange-500 active:scale-[0.98]"
-    >
-      <RotateCcw className="h-5 w-5" aria-hidden />
+    <Button type="button" variant="primary" size="page" onClick={() => window.location.assign(target)} className="w-full gap-3">
+      <RotateCcw aria-hidden className="h-7 w-7" strokeWidth={2.6} />
       {label}
-    </button>
+    </Button>
   )
 }

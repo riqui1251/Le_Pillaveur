@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
-import { RotateCcw, SkipForward, Trophy } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import type { Player } from '@/lib/players'
 import type { AmbianceMode } from '@/lib/ambiance-mode'
 import { Button } from '@/components/ui/button'
@@ -12,7 +12,9 @@ import { PassPhoneOverlay } from '@/components/game/PassPhoneOverlay'
 import { EndActionDock } from '@/components/game/EndActionDock'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
-import { MedalDot } from '@/components/online/MedalDot'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
 import { PlayerIcon } from '@/components/ui/PlayerIcon'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { isSameLocalTable, useResumableLocalGame } from '@/lib/game-session'
@@ -24,7 +26,6 @@ import {
   CHIFFRE_PIEGE_JOKER_PENALTY,
   CHIFFRE_PIEGE_SAVE_ID,
   CHIFFRE_PIEGE_SAVE_VERSION,
-  chiffrePiegeAttempts,
   chiffrePiegeNextStarterId,
   chiffrePiegeRanking,
   chiffrePiegeReadingLeftMs,
@@ -55,10 +56,10 @@ interface GameProps {
   updatePlayerStats: (playerId: string, gameId: string, stats: { gamesPlayed: number; totalDrinks?: number; wins?: number }) => void
 }
 
-// Barre du tour : consigne + champ et « Tenter » (56 px) + joker (48 px), ou
+// Barre du tour : consigne + champ et « Tenter » (64 px) + joker (48 px), ou
 // la consigne du dernier nombre sur deux lignes : plus haute qu'une rangée.
-const PLAY_PADDING = 'pb-[calc(11rem+env(safe-area-inset-bottom,0px))]'
-const FORCED_PADDING = 'pb-[calc(14rem+env(safe-area-inset-bottom,0px))]'
+const PLAY_PADDING = 'pb-[calc(12.5rem+env(safe-area-inset-bottom,0px))]'
+const FORCED_PADDING = 'pb-[calc(15.5rem+env(safe-area-inset-bottom,0px))]'
 
 const BOOM_VIBRATION = [120, 60, 220]
 
@@ -265,9 +266,9 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
     if (ok) replay()
   }
 
-  if (!session.ready) return <div className="p-6 text-center text-cream/70">{tc('loading')}</div>
+  if (!session.ready) return <div className="p-6 text-center text-base font-semibold">{tc('loading')}</div>
   if (session.pending) return <ResumeGamePrompt onResume={resumeSavedGame} onDiscard={discardSession} />
-  if (!game) return <div className="p-6 text-center text-cream/70">{tc('loading')}</div>
+  if (!game) return <div className="p-6 text-center text-base font-semibold">{tc('loading')}</div>
 
   // L'écran ne lit que la vue publique : le piège en cours n'y est pas.
   const view = toChiffrePiegePublicView(game)
@@ -305,58 +306,33 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
     // ─── Écran de fin ────────────────────────────────────────────────────────
     screen = (
       <GameShell title={t('title')} onBack={onGameEnd} maxWidth={640}>
-        <section className="flex flex-col items-center gap-2 text-center">
-          <Trophy aria-hidden className="h-10 w-10 text-gold" />
-          <h2 ref={endTitleRef} tabIndex={-1} className="font-display text-2xl font-bold text-gold focus:outline-none">
-            {t('end.title')}
-          </h2>
-          <p className="text-base text-cream/80">
-            {leaders.length === 1 ? t('end.winner', { name: nameOf(leaders[0].playerId) }) : t('end.tie', { count: leaders.length })}
-          </p>
-        </section>
+        <EndHeading
+          ref={endTitleRef}
+          title={leaders.length === 1 ? t('end.winner', { name: nameOf(leaders[0].playerId) }) : t('end.tie', { count: leaders.length })}
+        />
 
-        <section className="mt-5 w-full max-w-md self-center rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('end.results')}</h3>
-          <ol className="space-y-2">
-            {ranking.map(row => {
-              const player = playerById(row.playerId)
-              if (!player) return null
-              return (
-                <li
-                  key={row.playerId}
-                  className={cn(
-                    'flex items-center gap-3 rounded-xl border px-3 py-2',
-                    row.rank === 1 ? 'border-gold/60 bg-gold/10' : 'border-gold/20 bg-black/20'
-                  )}
-                >
-                  <span className="flex w-6 shrink-0 items-center justify-center text-sm font-bold tabular-nums text-cream/80">
-                    {row.rank <= 3 ? <MedalDot position={row.rank} /> : `${row.rank}.`}
-                  </span>
-                  <PlayerIcon player={player} size="md" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-base text-cream">
-                      <PlayerName player={player} />
-                    </p>
-                    {/* Replié et non tronqué : à 375 px, « joker grillé » disparaissait sous l'ellipse. */}
-                    <p className="break-words text-xs text-cream/70">
-                      {t('end.details', { booms: row.booms, joker: row.jokerUsed ? 'used' : 'kept' })}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-display text-base font-semibold lining-nums tabular-nums text-gold">
-                    {tx('end.penalty', { count: row.penalty })}
-                  </span>
-                </li>
-              )
-            })}
-          </ol>
-        </section>
+        <EndScores title={t('end.title')} className="mt-6">
+          {ranking.map(row => {
+            const player = playerById(row.playerId)
+            if (!player) return null
+            return (
+              <RankingRow
+                key={row.playerId}
+                position={row.rank}
+                figure={<PlayerCoaster player={player} className="h-11 w-11 text-xl" />}
+                name={<PlayerName player={player} />}
+                value={tx('end.penalty', { count: row.penalty })}
+                note={t('end.details', { booms: row.booms, joker: row.jokerUsed ? 'used' : 'kept' })}
+              />
+            )
+          })}
+        </EndScores>
 
         <EndActionDock
           voiceGutter={false}
           feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="chiffre-piege" />}
         >
-          <Button variant="primary" size="gameLg" className="w-full" disabled={!actionsArmed} onClick={replay}>
-            <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
+          <Button variant="primary" size="page" className="w-full" disabled={!actionsArmed} onClick={replay}>
             {tc('replay')}
           </Button>
           <Button variant="quiet" size="game" className="w-full" disabled={!actionsArmed} onClick={onGameEnd}>
@@ -389,28 +365,27 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
         type="button"
         variant="quiet"
         size="game"
-        className="w-full whitespace-normal leading-tight"
+        className="w-full whitespace-normal leading-[0.95]"
         disabled={!actionsArmed}
         onClick={playJoker}
       >
-        <SkipForward aria-hidden className="mr-2 h-4 w-4 shrink-0" />
         {tx('game.jokerButton', { count: CHIFFRE_PIEGE_JOKER_PENALTY })}
       </Button>
     )
 
     const actionBar = forced ? (
       <div ref={forcedBarRef} className="flex w-full flex-col gap-2">
-        <p className="text-center font-display text-lg font-bold leading-snug lining-nums text-red-300">
+        <p className="text-balance text-center font-poster text-[32px] leading-[0.95] text-red-300">
           {t('game.forcedTitle', { value: view.low })}
         </p>
-        <p className="text-center text-sm text-cream/80">
+        <p className="text-center text-[15px] font-medium leading-snug">
           {jokerAvailable ? t('game.forcedWithJoker') : t('game.forcedNoJoker')}
         </p>
         {/* Armé un instant après la main : il prend la place de « Tenter », sous le doigt du joueur d'avant. */}
         <Button
           variant="danger"
           size="gameLg"
-          className="w-full whitespace-normal leading-tight"
+          className="w-full whitespace-normal leading-[0.95]"
           disabled={!actionsArmed}
           onClick={() => submitGuess(view.low)}
         >
@@ -430,8 +405,8 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
         <p
           id={hintId}
           className={cn(
-            'text-sm font-semibold leading-snug',
-            input.status === 'out-of-range' ? 'text-red-300' : 'text-cream/80'
+            'text-balance font-poster text-[28px] leading-[0.95]',
+            input.status === 'out-of-range' && 'text-red-300'
           )}
         >
           {input.status === 'out-of-range'
@@ -439,6 +414,7 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
             : t('game.inputHint', { low: view.low, high: view.high })}
         </p>
         <div className="flex gap-2">
+          {/* `:not(#x)` : la règle anti-zoom de globals.css impose 16 px aux champs sous 640 px, le nombre saisi doit rester géant. */}
           <input
             ref={inputRef}
             value={entry}
@@ -453,13 +429,13 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
             aria-describedby={hintId}
             aria-invalid={input.status === 'out-of-range'}
             placeholder={t('game.inputPlaceholder', { low: view.low, high: view.high })}
-            className="h-14 w-0 min-w-0 flex-1 rounded-xl border border-cream/50 bg-black/30 px-4 text-center text-base font-semibold tabular-nums text-cream placeholder:text-cream/60 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40"
+            className="h-16 w-0 min-w-0 flex-1 rounded-2xl border-[2.5px] border-line bg-sheet px-3 text-center font-poster leading-none tabular-nums text-ink [&:not(#x)]:!text-[40px] placeholder:text-[28px] placeholder:text-ink/75"
           />
           <Button
             type="submit"
             variant="primary"
-            size="gameLg"
-            className="shrink-0 px-5"
+            size="page"
+            className="shrink-0 px-6 disabled:bg-paper disabled:text-ink disabled:opacity-100"
             disabled={input.status !== 'ok'}
           >
             {input.status === 'ok' ? t('game.tryValue', { value: input.value }) : t('game.try')}
@@ -475,16 +451,14 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
         headerSubtitle={t('game.progress', {
           round: view.roundIndex + 1,
           total: view.roundsTotal,
-          attempt: chiffrePiegeAttempts(view) + 1,
         })}
         onBack={onGameEnd}
         headerRight={
           <Button
-            variant="ghost"
+            variant="outline"
             size="gameIcon"
             onClick={() => void askRestart()}
             aria-label={tc('confirmRestart.confirm')}
-            className="border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold"
           >
             <RotateCcw aria-hidden className="h-5 w-5" />
           </Button>
@@ -496,10 +470,10 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
         <div className="flex flex-col gap-4">
           {current && (
             <div className="flex min-w-0 items-center justify-center gap-3">
-              <PlayerIcon player={current} size="lg" />
+              <PlayerCoaster player={current} className="h-16 w-16 text-3xl" />
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.yourTurn')}</p>
-                <p className="truncate font-display text-2xl font-bold leading-tight text-cream">
+                <p className="text-[15px] font-bold text-pop">{t('game.yourTurn')}</p>
+                <p className="truncate font-poster text-[44px] leading-[1.1]">
                   <PlayerName player={current} />
                 </p>
               </div>

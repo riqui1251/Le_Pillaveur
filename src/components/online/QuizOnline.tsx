@@ -2,8 +2,8 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { Beer, Check, ChevronRight, Flame, Loader2, TimerOff, Trophy, X } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Check, ChevronRight, Flame, Loader2, TimerOff, X } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { GameOnlineLobby } from './GameOnlineLobby'
@@ -11,6 +11,8 @@ import { OnlineEndScreen } from './OnlineEndScreen'
 import { PhaseHeader } from './PhaseHeader'
 import { PhaseCountdownLaunch } from './PhaseCountdownLaunch'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/Spinner'
+import { typeset } from '@/i18n/typography'
 import { cn } from '@/lib/utils'
 import {
   QUIZ_QUESTION_MS,
@@ -26,7 +28,8 @@ import { GameTutorialModal, TutorialReopenButton, useGameTutorial } from './Game
 import { OnlinePlayerName, RankCrest, useMemberCosmetics } from './OnlinePlayerTag'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import { XpGainBanner } from './XpGainBanner'
-import { MedalDot } from './MedalDot'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 
 /**
  * LE GRAND PILLAVEUR en ligne — le téléphone devient un BUZZER : 4 gros
@@ -46,30 +49,45 @@ function parseView(json: string | null | undefined): QuizClientView | null {
 }
 
 /**
- * Style Kahoot : couleur + forme par choix (0-3). Paliers foncés sous la
- * crème, encre sur l'or : le blanc tombait à 1,85:1 sur l'or et 2,9:1 sur le
- * vert, là où se lit la réponse (≥ 4,5:1 partout désormais).
+ * Style Kahoot : couleur + forme par choix (0-3), en aplats cernés. Le vert est
+ * fixe : `felt` passe au bleu en « Sans alcool » et doublerait la case ■.
  */
 const CHOICE_STYLE = [
-  { shape: '▲', bg: 'from-red-700 to-red-800', ink: 'text-cream' },
-  { shape: '■', bg: 'from-blue-700 to-blue-800', ink: 'text-cream' },
-  { shape: '●', bg: 'from-amber-400 to-amber-500', ink: 'text-[#24201A]' },
-  { shape: '◆', bg: 'from-emerald-700 to-emerald-800', ink: 'text-cream' },
+  { shape: '▲', tone: 'bg-suit-red text-cream' },
+  { shape: '■', tone: 'bg-chip-blue text-cream' },
+  { shape: '●', tone: 'bg-gold text-coal' },
+  { shape: '◆', tone: 'bg-emerald-700 text-cream' },
 ] as const
 
 /**
- * Opacités GÉNÉRÉES par Tailwind 3.3 (l'ancien opacity-35 ne produisait aucun
- * CSS : les mauvaises réponses restaient pleines au reveal). L'état se lit
- * aussi sans la couleur : anneau, pastille « Ton choix » / « Bonne réponse ».
+ * Au reveal, les cases changent de fond : la juste en vert, mon erreur en
+ * rouge, le reste redevient du papier. L'état se lit aussi sans la couleur :
+ * pastille « Ton choix » / « Bonne réponse » avec sa coche ou sa croix.
  */
 const BUZZER_STATE_CLASS: Record<QuizBuzzerState, string> = {
   open: '',
-  sending: 'ring-4 ring-cream',
-  chosen: 'ring-4 ring-cream',
+  sending: 'outline outline-[4px] outline-offset-2 outline-line',
+  chosen: 'outline outline-[4px] outline-offset-2 outline-line',
   locked: 'opacity-50',
-  correct: 'scale-[1.02] ring-4 ring-cream',
-  wrongMine: 'opacity-60 ring-4 ring-red-300',
-  wrong: 'opacity-30 saturate-50',
+  correct: 'bg-emerald-600 text-cream outline outline-[4px] outline-offset-2 outline-line',
+  wrongMine: 'bg-suit-red text-cream',
+  wrong: 'border-dashed border-line/50 bg-sheet text-ink/75',
+}
+
+/** La lettre d'affiche s'emploie grande, tant que la question tient. */
+function questionSize(text: string): string {
+  if (text.length <= 50) return 'text-[40px] [@media(max-height:700px)]:text-[34px]'
+  if (text.length <= 90) return 'text-[34px] [@media(max-height:700px)]:text-[28px]'
+  if (text.length <= 130) return 'text-[29px] [@media(max-height:700px)]:text-[25px]'
+  return 'text-[25px] [@media(max-height:700px)]:text-[22px]'
+}
+
+/** Une case fait à peine la moitié de l'écran : un long mot la ferait déborder. */
+function choiceSize(text: string): string {
+  const longest = Math.max(...text.split(/\s+/).map((word) => word.length))
+  if (text.length <= 14 && longest <= 9) return 'text-[32px]'
+  if (text.length <= 28 && longest <= 12) return 'text-[27px]'
+  return 'text-[22px]'
 }
 
 export function QuizOnline() {
@@ -78,8 +96,8 @@ export function QuizOnline() {
   const { room, voteRematch, leaveRoom } = useOnlineRoom()
   const t = useTranslations('games.quiz.game')
   const tc = useTranslations('common')
+  const tr = useTranslations('ranking.online')
   const { busy, actionError, sendAction: postAction } = useGameAction(room?.id)
-  const reduceMotion = useReducedMotion()
   // Buzzer touché, en attente du serveur : roue sur la case, les autres
   // s'éteignent. Lié à la phase : il s'efface de lui-même à la suivante.
   const [pending, setPending] = useState<{ phaseKey: string; choice: number } | null>(null)
@@ -127,9 +145,8 @@ export function QuizOnline() {
 
   if (!view || !user || !room) {
     return (
-      <div role="status" className="flex flex-1 items-center justify-center p-6 text-cream/70">
-        <div aria-hidden className="h-8 w-8 rounded-full border-2 border-cyan-400/30 border-t-cyan-400 motion-safe:animate-spin" />
-        <span className="sr-only">{tc('loading')}</span>
+      <div role="status" className="flex flex-1 items-center justify-center p-6 text-ink/80">
+        <Spinner label={tc('loading')} />
       </div>
     )
   }
@@ -164,48 +181,31 @@ export function QuizOnline() {
         onRematch={voteRematch}
         onLeave={leaveRoom}
         header={
-          <motion.div
-            initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
-            <Trophy aria-hidden className="h-14 w-14 text-gold" />
-            <h2 className="font-display text-3xl font-bold text-gold">{t('victoryTitle', { name: ranking[0]?.name ?? '—' })}</h2>
-            {!isSoft && last && <p className="text-base text-amber-200">{t('lastDrinks', { name: last.name })}</p>}
-          </motion.div>
+          <EndHeading title={t('victoryTitle', { name: ranking[0]?.name ?? '—' })} className="soiree-pop">
+            {!isSoft && last && <p>{t('lastDrinks', { name: last.name })}</p>}
+          </EndHeading>
         }
         ranking={
-          <ol className="w-full max-w-sm space-y-2">
+          <EndScores title={t('liveRanking')}>
             {ranking.map((p, idx) => (
-              <li
+              <RankingRow
                 key={p.id}
-                className={cn(
-                  'flex items-center gap-3 rounded-2xl border px-4 py-2.5',
-                  idx === 0 ? 'border-gold/40 bg-gold/10' : 'border-gold/20 bg-felt-deep/70'
-                )}
-              >
-                <span className="flex w-7 items-center justify-center">
-                  {idx < 3 ? (
-                    <MedalDot position={idx + 1} />
-                  ) : (
-                    <span className="text-sm font-black tabular-nums text-cream/70">{idx + 1}</span>
-                  )}
-                </span>
-                <RankCrest role={cosmetics.get(p.id)?.role} />
-                <span className="text-xl" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
-                <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="min-w-0 flex-1 truncate font-bold text-cream" />
-                <span className="text-base font-black tabular-nums text-cyan-200">{p.score}</span>
-                {!isSoft && (
-                  <span className="flex items-center gap-1 text-sm tabular-nums text-cream/70">
-                    <Beer aria-hidden className="h-4 w-4 text-amber-300" />
-                    <span aria-hidden>{p.sips}</span>
-                    <span className="sr-only">{tc('sipsCount', { count: p.sips })}</span>
-                  </span>
-                )}
-              </li>
+                position={idx + 1}
+                figure={
+                  <>
+                    <RankCrest role={cosmetics.get(p.id)?.role} />
+                    <span className="text-3xl" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
+                  </>
+                }
+                name={<OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />}
+                mark={p.id === user.id ? tr('you') : undefined}
+                value={p.score}
+                note={isSoft ? undefined : tc('sipsCount', { count: p.sips })}
+                mine={p.id === user.id}
+                lead={p.score === ranking[0].score}
+              />
             ))}
-          </ol>
+          </EndScores>
         }
         xp={<XpGainBanner won={won} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
       />
@@ -215,12 +215,10 @@ export function QuizOnline() {
   // ── Compte à rebours de lancement ────────────────────────────────────────
   if (view.phase === 'countdown') {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center text-cream">
-        <p className="font-display text-2xl font-bold text-gold">
-          {t('countdown.title')}
-        </p>
-        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="text-8xl font-black tabular-nums text-cyan-200" />
-        <p className="text-sm font-semibold text-cream/70">{t('countdown.hint')}</p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center text-ink">
+        <p className="text-balance font-poster text-[30px] leading-[0.95]">{t('countdown.title')}</p>
+        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="font-poster text-[140px] leading-[0.8] text-pop" />
+        <p className="text-pretty text-base font-medium leading-snug">{t('countdown.hint')}</p>
       </div>
     )
   }
@@ -251,25 +249,25 @@ export function QuizOnline() {
   // résultat au reveal. Région live : le lecteur d'écran entend le verdict.
   let statusLine: ReactNode = null
   if (actionError) {
-    statusLine = <span className="font-semibold text-red-300">{actionError}</span>
+    statusLine = <span className="font-bold text-red-300">{actionError}</span>
   } else if (isQuestion) {
     statusLine = answered ? (
-      <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-300">
-        <Check aria-hidden className="h-4 w-4 shrink-0" />
+      <span className="flex items-center gap-2 font-poster text-[24px] leading-[0.95]">
+        <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 border-coal bg-emerald-600 text-cream">
+          <Check className="h-4 w-4" strokeWidth={4} />
+        </span>
         {t('answerSent')}
       </span>
     ) : (
-      <span className="text-cream/80">{t('answerPrompt')}</span>
+      <span className="font-semibold">{t('answerPrompt')}</span>
     )
   } else if (isReveal && myResult) {
     statusLine = myResult.correct ? (
-      <span className="inline-flex items-center gap-1.5 text-base font-bold text-emerald-300">
-        <Check aria-hidden className="h-5 w-5 shrink-0" />
+      <span className="inline-block rounded-2xl border-2 border-coal bg-emerald-600 px-3 py-1.5 font-poster text-[26px] leading-[0.95] text-cream">
         {t('correct', { points: myResult.points })}
       </span>
     ) : (
-      <span className="inline-flex items-center gap-1.5 text-base font-bold text-red-300">
-        <X aria-hidden className="h-5 w-5 shrink-0" />
+      <span className="block text-balance font-poster text-[30px] leading-[0.95] text-red-300 [@media(max-height:700px)]:text-[26px]">
         {t(isSoft ? 'wrongSoft' : 'wrong', { sips: myResult.sips })}
       </span>
     )
@@ -290,13 +288,13 @@ export function QuizOnline() {
             <span>{t('progress', { n: view.qIdx + 1, total: view.questionCount })}</span>
             <span className="flex items-center gap-2">
               {me && me.streak >= 3 && (
-                <span className="inline-flex items-center gap-0.5 font-bold text-orange-300">
+                <span className="inline-flex items-center gap-0.5">
                   <Flame aria-hidden className="h-4 w-4" />
                   <span aria-hidden className="tabular-nums">{me.streak}</span>
                   <span className="sr-only">{t('streak', { count: me.streak })}</span>
                 </span>
               )}
-              <span className="font-bold tabular-nums text-cyan-200">{t('scorePoints', { count: me?.score ?? 0 })}</span>
+              <span className="font-poster text-[24px] leading-none tabular-nums text-ink">{t('scorePoints', { count: me?.score ?? 0 })}</span>
             </span>
           </div>
         }
@@ -306,14 +304,12 @@ export function QuizOnline() {
         // Le reveal dure 6 s : un seuil de 5 s le passerait au rouge presque
         // tout du long, alors que rien n'y presse.
         dangerMs={isQuestion ? 5000 : 0}
-        timerColorClassName="bg-cyan-400"
         right={<TutorialReopenButton onClick={tutorial.reopen} className="h-11 w-11" />}
       />
 
-      {/* Question : carte crème, encre pure */}
       {question && (
-        <div className="shrink-0 rounded-2xl bg-cream px-4 py-4 text-center text-[#24201A] shadow-[0_12px_28px_-18px_rgba(0,0,0,0.9)]">
-          <p className="text-lg font-black leading-snug">{question.q}</p>
+        <div className="shrink-0 rounded-[22px] border-[3px] border-line bg-sheet px-4 py-4 text-center">
+          <p className={cn('text-balance break-words font-poster', questionSize(question.q), isReveal && '[@media(max-height:700px)]:!text-[22px]', 'leading-[0.98]')}>{typeset(question.q)}</p>
         </div>
       )}
 
@@ -324,29 +320,30 @@ export function QuizOnline() {
           au lieu de s'écraser à zéro. */}
       <div
         className={cn(
-          'flex-1 overflow-y-auto sm:flex-none sm:overflow-visible',
+          'flex flex-1 flex-col overflow-y-auto sm:flex-none sm:overflow-visible',
           isReveal ? 'min-h-[4rem]' : 'min-h-0'
         )}
       >
         {/* Qui a buzzé */}
         {isQuestion && (
-          <div>
+          // Écran court : des pastilles à moitié coupées, le compte « Réponses » suffit.
+          <div className="[@media(max-height:700px)]:hidden">
             <ul className="flex flex-wrap justify-center gap-1.5">
               {present.map((p) => (
                 <li
                   key={p.id}
                   className={cn(
-                    'flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold',
-                    p.hasAnswered
-                      ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-100'
-                      : 'border-cream/20 bg-black/20 text-cream/70'
+                    'flex min-w-0 max-w-full items-center gap-1.5 rounded-full border-2 px-3 py-1 text-[15px] font-semibold',
+                    p.hasAnswered ? 'border-line bg-sheet' : 'border-dashed border-line/50'
                   )}
                 >
                   <span aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
-                  <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
+                  <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="truncate" />
                   {p.hasAnswered && (
                     <>
-                      <Check aria-hidden className="h-4 w-4 shrink-0 text-emerald-300" />
+                      <span aria-hidden className="-mr-1.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-cream">
+                        <Check className="h-3 w-3" strokeWidth={4} />
+                      </span>
                       <span className="sr-only">{t('hasAnswered')}</span>
                     </>
                   )}
@@ -361,32 +358,33 @@ export function QuizOnline() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3"
+            // Ordinateur peu haut : le classement défile, sinon la bonne réponse passe sous l'écran.
+            className="min-h-0 overflow-y-auto rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-3 sm:overflow-visible sm:[@media(max-height:900px)]:max-h-[9rem] sm:[@media(max-height:900px)]:overflow-y-auto"
           >
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('liveRanking')}</p>
-            <ol className="space-y-1.5">
+            <p className="mb-1 font-poster text-[28px] leading-none text-pop">{t('liveRanking')}</p>
+            <ol>
               {ranking.map((p) => {
                 const r = result.perPlayer[p.id]
                 return (
-                  <li key={p.id} className="flex items-center gap-2 text-sm">
+                  <li key={p.id} className="flex items-center gap-2 border-t-2 border-dashed border-line/40 py-1 text-base first:border-t-0">
                     <span aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
-                    <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="min-w-0 flex-1 truncate font-semibold text-cream" />
+                    <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="min-w-0 flex-1 truncate font-semibold" />
                     {r && (
                       r.correct ? (
-                        <span className="font-bold tabular-nums text-emerald-300">+{r.points}</span>
+                        <span className="font-poster text-[22px] leading-none tabular-nums text-emerald-300">+{r.points}</span>
                       ) : r.choice === null ? (
-                        <span className="flex items-center text-cream/60">
+                        <span className="flex items-center text-ink/75">
                           <TimerOff aria-hidden className="h-4 w-4" />
                           <span className="sr-only">{t('noAnswer')}</span>
                         </span>
                       ) : (
                         <span className="flex items-center text-red-300">
-                          <X aria-hidden className="h-4 w-4" />
+                          <X aria-hidden className="h-5 w-5" strokeWidth={3} />
                           <span className="sr-only">{t('missed')}</span>
                         </span>
                       )
                     )}
-                    <span className="w-14 text-right font-black tabular-nums text-cyan-200">{p.score}</span>
+                    <span className="w-16 text-right font-poster text-[28px] leading-none tabular-nums">{p.score}</span>
                   </li>
                 )
               })}
@@ -403,13 +401,13 @@ export function QuizOnline() {
               role="status"
               aria-live="polite"
               aria-atomic="true"
-              className="min-w-0 flex-1 text-sm leading-snug"
+              className="min-w-0 flex-1 text-[15px] leading-snug"
             >
               {statusLine}
             </p>
             {/* Hors de la région live : le compte bouge à chaque réponse. */}
             {isQuestion && (
-              <span className="shrink-0 whitespace-nowrap rounded-full border border-cream/20 bg-black/20 px-3 py-1.5 text-sm font-semibold tabular-nums text-cream/80">
+              <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-line bg-sheet px-3 py-1 text-[15px] font-semibold tabular-nums">
                 {t('answersCount', { count: answeredCount, total: present.length })}
               </span>
             )}
@@ -444,35 +442,34 @@ export function QuizOnline() {
                   onClick={() => void answer(idx)}
                   disabled={locked}
                   className={cn(
-                    'relative flex min-h-[5.5rem] items-center justify-center rounded-2xl border border-cream/20 bg-gradient-to-br px-3 pb-4 pt-8 text-center shadow-lg outline-none transition-[transform,opacity,box-shadow] duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cream',
-                    style.bg,
-                    style.ink,
+                    'relative flex min-h-[5.5rem] min-w-0 items-center justify-center rounded-2xl border-[2.5px] border-coal px-2 pb-2.5 pt-7 text-center transition-[transform,opacity] duration-200 [@media(max-height:700px)]:min-h-[4.75rem] [@media(min-height:760px)]:min-h-[6.25rem]',
+                    style.tone,
                     !locked && 'active:scale-95',
                     BUZZER_STATE_CLASS[state]
                   )}
                 >
                   <span aria-hidden className="absolute left-2.5 top-2 text-xl leading-none">{style.shape}</span>
                   {state === 'sending' ? (
-                    <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-cream text-[#24201A]">
+                    <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-coal bg-carton text-coal">
                       <Loader2 aria-hidden className="h-4 w-4 motion-safe:animate-spin" />
                       <span className="sr-only">{tc('sending')}</span>
                     </span>
                   ) : state === 'correct' ? (
-                    <span className="absolute right-1.5 top-1.5 flex items-center gap-1 whitespace-nowrap rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-[#24201A]">
-                      <Check aria-hidden className="h-3.5 w-3.5 text-emerald-700" />
+                    <span className="absolute right-1.5 top-1.5 flex items-center gap-1 whitespace-nowrap rounded-full border-2 border-coal bg-carton px-2 text-sm font-bold text-coal">
+                      <Check aria-hidden className="h-3.5 w-3.5 text-emerald-700" strokeWidth={4} />
                       {t('rightAnswer')}
                     </span>
                   ) : state === 'chosen' || state === 'wrongMine' ? (
-                    <span className="absolute right-1.5 top-1.5 flex items-center gap-1 whitespace-nowrap rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-[#24201A]">
+                    <span className="absolute right-1.5 top-1.5 flex items-center gap-1 whitespace-nowrap rounded-full border-2 border-coal bg-carton px-2 text-sm font-bold text-coal">
                       {state === 'wrongMine' ? (
-                        <X aria-hidden className="h-3.5 w-3.5 text-suit-red" />
+                        <X aria-hidden className="h-3.5 w-3.5 text-suit-red" strokeWidth={4} />
                       ) : (
-                        <Check aria-hidden className="h-3.5 w-3.5" />
+                        <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={4} />
                       )}
                       {t('yourChoice')}
                     </span>
                   ) : null}
-                  <span className="text-base font-bold leading-tight">{choice}</span>
+                  <span className={cn('hyphens-auto break-words font-poster', choiceSize(choice), 'leading-[0.98]')}>{typeset(choice)}</span>
                 </button>
               )
             })}

@@ -3,8 +3,8 @@
  *
  * Deux temps (choix validés le 20/11/2026) :
  * - « sur un téléphone » : le tuto GUIDE sur les vrais écrans. Chaque étape
- *   vise un élément réel par son attribut `data-tour` ; le joueur ajoute ses
- *   vrais prénoms et lance sa vraie partie ;
+ *   vise un élément réel par son attribut `data-tour` ; le joueur choisit son
+ *   vrai jeu, dit qui joue et lance sa vraie partie ;
  * - « en ligne » : une DÉMONSTRATION sur des écrans d'exemple
  *   (src/components/tour/TourDemo.tsx), sans vraie table ni vraie invitation.
  *
@@ -12,22 +12,35 @@
  * sans navigateur (steps.test.ts).
  */
 
-export const TOUR_CHAPTERS = ['players', 'games', 'table', 'online', 'friends', 'voice', 'ingame'] as const
+export const TOUR_CHAPTERS = ['games', 'players', 'table', 'online', 'friends', 'voice', 'ingame'] as const
 export type TourChapter = (typeof TOUR_CHAPTERS)[number]
 
 /** Les écrans réels que traverse la partie « sur un téléphone ». */
-export type TourScreen = 'players' | 'hub' | 'game'
+export type TourScreen = 'hub' | 'game'
+
+/**
+ * Ce que le joueur ouvre sur la page des jeux, du dessous vers le dessus : une
+ * envie, l'affiche d'un jeu, « Qui joue ? ». `shown` : le repère présent tant
+ * que l'écran l'est ; `closedBy` : celui du bouton qui le referme.
+ */
+export const HUB_LAYERS = [
+  { id: 'mood', shown: 'hub-mood-games', closedBy: 'hub-mood-close' },
+  { id: 'poster', shown: 'hub-play', closedBy: 'hub-poster-close' },
+  { id: 'who', shown: 'who-go', closedBy: 'hub-poster-close' },
+] as const
+
+export type HubLayer = (typeof HUB_LAYERS)[number]['id']
 
 export type LocalStep = {
   /** Clé des textes : `tour.local.<id>`. */
   id: string
-  chapter: Extract<TourChapter, 'players' | 'games' | 'table'>
+  chapter: Extract<TourChapter, 'games' | 'players' | 'table'>
   screen: TourScreen
   /** Valeur de l'attribut `data-tour` de l'élément visé. */
   anchor: string
   /** Le joueur agit lui-même sur l'élément (le voile laisse passer le doigt). */
   interactive: boolean
-  /** Élément absent de certains écrans (volet de règles) : l'étape est alors sautée. */
+  /** Élément absent de certains écrans (volet de règles, champ de prénom refermé) : l'étape est alors sautée. */
   optional?: boolean
   /** Sans son élément, l'étape s'affiche quand même, bulle seule. */
   floating?: boolean
@@ -35,17 +48,20 @@ export type LocalStep = {
   frOnly?: boolean
   /** « Suivant » touche l'élément à la place du joueur, au lieu de passer à l'étape suivante. */
   nextClicks?: boolean
+  /** L'élément vit dans un écran que l'étape d'avant fait ouvrir : c'est lui qui commande l'étape (`followOpened`). */
+  layer?: HubLayer
   /** Message de « Suivant » quand l'étape ne peut pas encore avancer (`tour.nudge.<clé>`). */
-  nudge?: 'needPlayers' | 'needTwo' | 'pickGame' | 'notReady'
+  nudge?: 'needPlayers' | 'pickMood' | 'pickGame' | 'notReady'
 }
 
 export const LOCAL_STEPS: readonly LocalStep[] = [
-  { id: 'addRow', chapter: 'players', screen: 'players', anchor: 'players-add', interactive: true, nudge: 'needPlayers' },
-  { id: 'cards', chapter: 'players', screen: 'players', anchor: 'players-grid', interactive: true },
-  { id: 'start', chapter: 'players', screen: 'players', anchor: 'players-start', interactive: true, nextClicks: true, nudge: 'needTwo' },
-  { id: 'partyBar', chapter: 'games', screen: 'hub', anchor: 'party-bar', interactive: false },
-  { id: 'localSection', chapter: 'games', screen: 'hub', anchor: 'hub-local-head', interactive: false, optional: true },
-  { id: 'pickGame', chapter: 'games', screen: 'hub', anchor: 'hub-local-grid', interactive: true, nudge: 'pickGame' },
+  { id: 'pickMood', chapter: 'games', screen: 'hub', anchor: 'hub-moods', interactive: true, nudge: 'pickMood' },
+  { id: 'pickGame', chapter: 'games', screen: 'hub', anchor: 'hub-mood-games', interactive: true, layer: 'mood', nudge: 'pickGame' },
+  { id: 'play', chapter: 'games', screen: 'hub', anchor: 'hub-play', interactive: true, layer: 'poster', nextClicks: true },
+  // Le champ de prénom et le rang des joueurs déjà connus se remplacent : une seule de ces deux étapes a son élément.
+  { id: 'names', chapter: 'players', screen: 'hub', anchor: 'who-name', interactive: true, layer: 'who', optional: true, nudge: 'needPlayers' },
+  { id: 'bench', chapter: 'players', screen: 'hub', anchor: 'who-bench', interactive: true, layer: 'who', optional: true, nudge: 'needPlayers' },
+  { id: 'go', chapter: 'players', screen: 'hub', anchor: 'who-go', interactive: true, layer: 'who', nextClicks: true, nudge: 'needPlayers' },
   { id: 'rules', chapter: 'table', screen: 'game', anchor: 'prelobby-rules', interactive: true, optional: true },
   { id: 'launch', chapter: 'table', screen: 'game', anchor: 'prelobby-start', interactive: true, optional: true, nextClicks: true, nudge: 'notReady' },
   { id: 'table', chapter: 'table', screen: 'game', anchor: 'game-action', interactive: false, floating: true },
@@ -55,11 +71,8 @@ export const LOCAL_STEPS: readonly LocalStep[] = [
 
 /** Étapes de la démonstration en ligne, dans l'ordre. Clé des textes : `tour.demo.<id>`. */
 export const DEMO_STEPS = [
-  { id: 'mode', chapter: 'online' },
-  { id: 'goOnline', chapter: 'online' },
   { id: 'pickOnline', chapter: 'online' },
   { id: 'openTable', chapter: 'online' },
-  { id: 'privacy', chapter: 'online' },
   { id: 'code', chapter: 'online' },
   { id: 'friendsMenu', chapter: 'friends' },
   { id: 'menuFriends', chapter: 'friends' },
@@ -98,7 +111,6 @@ export type TourEnv = {
  */
 export function screenOfPath(pathname: string): TourScreen | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
-  if (path === '/joueurs') return 'players'
   if (path === '/jeux') return 'hub'
   if (/^\/games\/[^/]+$/.test(path)) return 'game'
   return null
@@ -140,6 +152,26 @@ export function resolveForward(
   return null
 }
 
+/**
+ * L'étape suit ce que le joueur ouvre et referme sur la page des jeux : une
+ * envie ouverte, c'est choisir un jeu ; une affiche, c'est « Jouer » ; « Qui
+ * joue ? », ce sont les prénoms ; plus rien d'ouvert, retour à l'étape qui les
+ * ouvre. Dans un même écran, elle ne change que si son élément a disparu.
+ * Ailleurs, l'étape ne bouge pas.
+ */
+export function followOpened(index: number, env: TourEnv, steps: readonly LocalStep[] = LOCAL_STEPS): number {
+  if (env.screen !== 'hub') return index
+  const opened = HUB_LAYERS.filter((layer) => env.has(layer.shown)).at(-1)?.id
+  if (!opened) {
+    let k = index
+    while (k > 0 && steps[k].layer) k--
+    return k
+  }
+  if (steps[index].layer === opened && env.has(steps[index].anchor)) return index
+  const first = steps.findIndex((step) => step.layer === opened && env.has(step.anchor))
+  return first === -1 ? index : first
+}
+
 /** Reste-t-il, après `from`, une étape sur un AUTRE écran que l'écran courant ? */
 export function hasLaterScreen(from: number, env: TourEnv, steps: readonly LocalStep[] = LOCAL_STEPS): boolean {
   return steps.slice(Math.max(0, from)).some((step) => step.screen !== env.screen && eligible(step, env))
@@ -147,7 +179,7 @@ export function hasLaterScreen(from: number, env: TourEnv, steps: readonly Local
 
 /**
  * Étape précédente affichable sur le même écran, ou null. Le retour d'un écran
- * au précédent (hub → joueurs) est une navigation : il se décide dans le
+ * au précédent (jeu → page des jeux) est une navigation : il se décide dans le
  * composant, pas ici.
  */
 export function resolveBackward(

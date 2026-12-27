@@ -1,12 +1,11 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { GameBadge } from '@/components/game/GameBadge'
 import { useTranslations } from 'next-intl'
-import { Play } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { usePagePresence } from '@/hooks/usePagePresence'
 import { Button } from '@/components/ui/button'
-import { GameIconById } from '@/components/hub/GameIconById'
 import { PhaseCountdown } from './PhaseCountdown'
 
 /**
@@ -39,10 +38,9 @@ interface RejoinBannerProps {
 export function RejoinBanner({ onJoin, joining }: RejoinBannerProps) {
   const { user } = useAuth()
   const t = useTranslations('onlineLobby.rejoin')
-  // Le sondage ne dépend que de l'identité et du mode de jeu : l'objet `user`
-  // change de référence à chaque rafraîchissement de session, pas ces deux-là.
+  // Le sondage ne dépend que de l'identité : l'objet `user` change de
+  // référence à chaque rafraîchissement de session, pas elle.
   const userId = user?.id
-  const playMode = user?.playMode
   const visible = usePagePresence()
   const [rejoinable, setRejoinable] = useState<Rejoinable | null>(null)
   const inFlightRef = useRef(false)
@@ -73,7 +71,7 @@ export function RejoinBanner({ onJoin, joining }: RejoinBannerProps) {
   }, [])
 
   useEffect(() => {
-    if (!userId || playMode !== 'online') {
+    if (!userId) {
       setRejoinable(null)
       return
     }
@@ -84,22 +82,20 @@ export function RejoinBanner({ onJoin, joining }: RejoinBannerProps) {
     void fetchRejoinable()
     const timer = setInterval(fetchRejoinable, POLL_MS)
     return () => clearInterval(timer)
-  }, [userId, playMode, visible, fetchRejoinable])
+  }, [userId, visible, fetchRejoinable])
 
   if (!rejoinable) return null
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border-[2.5px] border-line bg-gold p-3.5 text-coal">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 motion-safe:animate-pulse">
-          <GameIconById id={rejoinable.gameId} surface="felt" className="h-5 w-5" />
-        </span>
+        <GameBadge gameId={rejoinable.gameId} size="sm" />
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-emerald-100">{t('title')}</p>
+          <p className="text-balance font-poster text-[26px] leading-[0.95]">{t('title')}</p>
           {/* Rebours local : la feuille se réveille seule au changement de
               seconde et s'arrête à l'échéance — c'est le serveur qui remplace,
               à son rythme, et le prochain sondage retirera la bannière. */}
-          <p className="text-xs text-emerald-200/80">
+          <p className="mt-1 text-[15px] font-semibold">
             <PhaseCountdown endsAt={rejoinable.deadlineAt}>
               {({ seconds }) => t('botCountdown', { seconds })}
             </PhaseCountdown>
@@ -111,9 +107,8 @@ export function RejoinBanner({ onJoin, joining }: RejoinBannerProps) {
         size="game"
         disabled={joining}
         onClick={() => onJoin(rejoinable.roomId)}
-        className="shrink-0 gap-1.5 rounded-xl"
+        className="shrink-0"
       >
-        <Play className="h-4 w-4" />
         {t('cta')}
       </Button>
     </div>

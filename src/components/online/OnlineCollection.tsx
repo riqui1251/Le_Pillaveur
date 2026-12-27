@@ -24,7 +24,9 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog'
+import { SectionTitle } from '@/components/layout/PageTitle'
 import { Button } from '@/components/ui/button'
+import { tileClass } from '@/components/ui/chip'
 import { cn } from '@/lib/utils'
 
 /**
@@ -112,236 +114,176 @@ export function OnlineCollection({
     onOpenChange(false)
   }
 
-  const frameSwatch = (id: PlayerIconFrame) => (
+  const swatch = (id: PlayerIconFrame) => (
     <OnlinePlayerIcon
       icon={icon}
       cosmetics={{ preferences: { ...preferences, icon, iconFrame: id }, level: progression?.level ?? 1, role }}
-      className="h-9 w-9 text-lg"
+      className="h-10 w-10 text-lg"
     />
+  )
+  const frameTile = (id: PlayerIconFrame, label: string, lockedAt?: number) => (
+    <button
+      key={id ?? 'none'}
+      type="button"
+      aria-pressed={frame === id}
+      disabled={lockedAt !== undefined}
+      onClick={() => setFrame(id)}
+      className={tileClass(frame === id, 'flex flex-col items-center gap-2 px-1.5 pb-2 pt-3.5')}
+    >
+      <span className={cn(lockedAt !== undefined && 'opacity-50')}>{swatch(id)}</span>
+      <span className="flex items-center gap-1 text-center text-sm font-semibold leading-tight">
+        {lockedAt !== undefined && <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.6} aria-hidden />}
+        {lockedAt !== undefined ? t('unlockAt', { level: lockedAt }) : label}
+      </span>
+    </button>
   )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         overlayClassName={overlayClassName}
-        className={cn(
-          'max-h-[90vh] overflow-y-auto border-white/10 bg-[#0f0e14] text-white sm:max-w-lg',
-          contentClassName
-        )}
+        className={cn('max-h-[90vh] overflow-y-auto sm:max-w-lg', contentClassName)}
       >
         <DialogHeader>
-          <DialogTitle className="text-white">{t('title', { name: displayName })}</DialogTitle>
+          <DialogTitle className="pr-12">{t('title', { name: displayName })}</DialogTitle>
         </DialogHeader>
 
-        <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+        <div className="mt-1 flex items-center gap-4 rounded-[18px] border-[2.5px] border-line bg-paper p-4">
           <RankCrest role={role} size="lg" />
-          <OnlinePlayerIcon icon={icon} cosmetics={previewCosmetics} className="h-12 w-12 text-2xl" />
+          <OnlinePlayerIcon icon={icon} cosmetics={previewCosmetics} className="h-14 w-14 text-2xl" />
           <div className="min-w-0">
-            <p className="text-xs text-white/50">{t('preview')}</p>
-            <p className="text-lg">
+            <p className="text-sm font-semibold">{t('preview')}</p>
+            <p className="truncate text-xl leading-tight">
               <OnlinePlayerName name={displayName} cosmetics={previewCosmetics} />
             </p>
           </div>
         </div>
 
-        {/* Icônes par séries */}
-        <div>
-          <p className="mb-2 text-sm font-medium text-white/70">{t('icons')}</p>
-          <div className="space-y-3">
-            {ICON_SERIES.map((series) => {
-              const seriesUnlocked = series.icons.some((i) => isUnlocked('icon', i))
-              return (
-                <div key={series.id}>
-                  <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/40">
-                    {t(`seriesNames.${series.id}`)}
-                    {!seriesUnlocked && (
-                      <span className="flex items-center gap-0.5 normal-case text-white/30">
-                        <Lock className="h-2.5 w-2.5" />
-                        {series.unlockLevel >= 900 ? t('grantOnly') : t('unlockAt', { level: series.unlockLevel })}
-                      </span>
-                    )}
-                  </p>
-                  <div className="grid grid-cols-8 gap-1 sm:grid-cols-10">
-                    {series.icons.map((i) => {
-                      const locked = !isUnlocked('icon', i)
-                      return (
-                        <button
-                          key={i}
-                          type="button"
-                          disabled={locked}
-                          onClick={() => setIcon(i)}
-                          title={playerIconLabel(i)}
-                          aria-label={playerIconLabel(i)}
-                          className={cn(
-                            'flex h-9 w-9 items-center justify-center rounded-lg p-1.5 transition-colors hover:bg-white/10',
-                            icon === i && 'bg-amber-500/25 ring-2 ring-amber-400/70',
-                            locked && 'opacity-30 grayscale hover:bg-transparent'
-                          )}
-                        >
-                          <PlayerIconById id={i} className="h-full w-full" />
-                        </button>
-                      )
-                    })}
-                  </div>
+        <section className="mt-3 space-y-4">
+          <SectionTitle>{t('icons')}</SectionTitle>
+          {ICON_SERIES.map((series) => {
+            const seriesUnlocked = series.icons.some((i) => isUnlocked('icon', i))
+            return (
+              <div key={series.id}>
+                <p className="mb-1.5 flex items-baseline justify-between gap-2 text-[15px] font-bold leading-tight">
+                  {t(`seriesNames.${series.id}`)}
+                  {!seriesUnlocked && (
+                    <span className="flex items-center gap-1 self-center text-sm font-semibold">
+                      <Lock className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden />
+                      {series.unlockLevel >= 900 ? t('grantOnly') : t('unlockAt', { level: series.unlockLevel })}
+                    </span>
+                  )}
+                </p>
+                <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
+                  {series.icons.map((i) => {
+                    const locked = !isUnlocked('icon', i)
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        aria-pressed={icon === i}
+                        disabled={locked}
+                        onClick={() => setIcon(i)}
+                        title={playerIconLabel(i)}
+                        aria-label={playerIconLabel(i)}
+                        className={tileClass(icon === i, 'grid aspect-square place-items-center p-2')}
+                      >
+                        <PlayerIconById id={i} className={cn('h-full w-full', locked && 'opacity-30 grayscale')} />
+                      </button>
+                    )
+                  })}
                 </div>
-              )
-            })}
-          </div>
-        </div>
+              </div>
+            )
+          })}
+        </section>
 
-        {/* Effets par rareté */}
-        <div>
-          <p className="mb-2 text-sm font-medium text-white/70">{t('effects')}</p>
-          <div className="space-y-3">
-            <button
-              type="button"
-              onClick={() => setEffect(null)}
-              className={cn(
-                'w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-left text-sm text-white/70 transition-colors hover:bg-white/[0.06]',
-                effect === null && 'border-amber-400/50 bg-amber-500/10 ring-1 ring-amber-400/50'
-              )}
-            >
-              {tEffects('classic')}
-            </button>
-            {RARITIES.map((rarity) => {
-              const items = effectsByRarity.get(rarity) ?? []
-              if (items.length === 0) return null
-              return (
-                <div key={rarity}>
-                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-white/40">
-                    {t(`rarity.${rarity}`)}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {items.map((c) => {
-                      const locked = !isUnlocked('effect', c.id)
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          disabled={locked}
-                          onClick={() => setEffect(c.id as PlayerSpecialEffect)}
-                          className={cn(
-                            'rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-left transition-colors hover:bg-white/[0.06]',
-                            effect === c.id && 'border-amber-400/50 bg-amber-500/10 ring-1 ring-amber-400/50',
-                            locked && 'opacity-40 hover:bg-white/[0.03]'
-                          )}
-                        >
-                          <span className="flex items-center justify-between gap-1 text-sm">
-                            <span className={cn('on-fx', `on-fx-${c.id}`)}>{tEffects(c.id)}</span>
-                            {locked && (
-                              <span className="flex shrink-0 items-center gap-0.5 text-xs text-white/40">
-                                <Lock className="h-3 w-3" />
-                                {t('unlockAt', { level: c.unlockLevel })}
-                              </span>
-                            )}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Cadres (niveau) */}
-        <div>
-          <p className="mb-2 text-sm font-medium text-white/70">{t('frames')}</p>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            <button
-              type="button"
-              onClick={() => setFrame(null)}
-              className={cn(
-                'flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2.5 transition-colors hover:bg-white/[0.06]',
-                frame === null && 'border-amber-400/50 bg-amber-500/10 ring-1 ring-amber-400/50'
-              )}
-            >
-              {frameSwatch(null)}
-              <span className="text-center text-xs leading-tight text-white/60">{tFrames('none')}</span>
-            </button>
-            {LEVEL_FRAMES.map((c) => {
-              const locked = !isUnlocked('frame', c.id)
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  disabled={locked}
-                  onClick={() => setFrame(c.id as PlayerIconFrame)}
-                  className={cn(
-                    'flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2.5 transition-colors hover:bg-white/[0.06]',
-                    frame === c.id && 'border-amber-400/50 bg-amber-500/10 ring-1 ring-amber-400/50',
-                    locked && 'opacity-40 hover:bg-white/[0.03]'
-                  )}
-                >
-                  {frameSwatch(c.id as PlayerIconFrame)}
-                  <span className="flex items-center gap-0.5 text-center text-xs leading-tight text-white/60">
-                    {locked && <Lock className="h-3 w-3 text-white/40" />}
-                    {locked ? t('unlockAt', { level: c.unlockLevel }) : tFrames(c.id)}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Cadres de rôle — visibles seulement si débloqués par le grade */}
-        {visibleRoleFrames.length > 0 && (
-          <div>
-            <p className="mb-1 text-sm font-medium text-white/70">{t('roleFrames')}</p>
-            <p className="mb-2 text-xs text-emerald-300/70">{t('roleFramesHint')}</p>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {visibleRoleFrames.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setFrame(id as PlayerIconFrame)}
-                  className={cn(
-                    'flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2.5 transition-colors hover:bg-white/[0.06]',
-                    frame === id && 'border-amber-400/50 bg-amber-500/10 ring-1 ring-amber-400/50'
-                  )}
-                >
-                  {frameSwatch(id as PlayerIconFrame)}
-                  <span className="text-center text-xs leading-tight text-white/60">{tFrames(id)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Cadres VIP — grant-only (Fondateur), visibles seulement une fois accordés */}
-        {visibleVipFrames.length > 0 && (
-          <div>
-            <p className="mb-1 text-sm font-medium text-white/70">{t('vipFrames')}</p>
-            <p className="mb-2 text-xs text-amber-300/70">{t('vipFramesHint')}</p>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {visibleVipFrames.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setFrame(id as PlayerIconFrame)}
-                  className={cn(
-                    'flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2.5 transition-colors hover:bg-white/[0.06]',
-                    frame === id && 'border-amber-400/50 bg-amber-500/10 ring-1 ring-amber-400/50'
-                  )}
-                >
-                  {frameSwatch(id as PlayerIconFrame)}
-                  <span className="text-center text-xs leading-tight text-white/60">{tFrames(id)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button
-            variant="ghost"
-            onClick={() => onOpenChange(false)}
-            className="text-white/70 hover:bg-white/10 hover:text-white"
+        <section className="mt-3 space-y-4">
+          <SectionTitle>{t('effects')}</SectionTitle>
+          <button
+            type="button"
+            aria-pressed={effect === null}
+            onClick={() => setEffect(null)}
+            className={tileClass(effect === null, 'w-full px-3.5 py-3 text-left text-base font-semibold')}
           >
+            {tEffects('classic')}
+          </button>
+          {RARITIES.map((rarity) => {
+            const items = effectsByRarity.get(rarity) ?? []
+            if (items.length === 0) return null
+            return (
+              <div key={rarity}>
+                <p className="mb-1.5 text-[15px] font-bold leading-tight">{t(`rarity.${rarity}`)}</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {items.map((c) => {
+                    const locked = !isUnlocked('effect', c.id)
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        aria-pressed={effect === c.id}
+                        disabled={locked}
+                        onClick={() => setEffect(c.id as PlayerSpecialEffect)}
+                        className={tileClass(
+                          effect === c.id,
+                          'flex min-h-[3rem] items-center justify-between gap-2 px-3 py-2 text-left text-base leading-tight'
+                        )}
+                      >
+                        <span className={cn('on-fx', `on-fx-${c.id}`)}>{tEffects(c.id)}</span>
+                        {locked && (
+                          <span className="flex shrink-0 items-center gap-1 text-sm font-semibold">
+                            <Lock className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden />
+                            {t('unlockAt', { level: c.unlockLevel })}
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
+        </section>
+
+        <section className="mt-3 space-y-3">
+          <SectionTitle>{t('frames')}</SectionTitle>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {frameTile(null, tFrames('none'))}
+            {LEVEL_FRAMES.map((c) =>
+              frameTile(c.id as PlayerIconFrame, tFrames(c.id), isUnlocked('frame', c.id) ? undefined : c.unlockLevel)
+            )}
+          </div>
+        </section>
+
+        {/* Cadres de grade et cadres VIP : montrés à ceux qui les ont, jamais promis aux autres. */}
+        {visibleRoleFrames.length > 0 && (
+          <section className="mt-3 space-y-3">
+            <div>
+              <SectionTitle>{t('roleFrames')}</SectionTitle>
+              <p className="mt-1 text-[15px] font-medium leading-snug">{t('roleFramesHint')}</p>
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {visibleRoleFrames.map((id) => frameTile(id as PlayerIconFrame, tFrames(id)))}
+            </div>
+          </section>
+        )}
+        {visibleVipFrames.length > 0 && (
+          <section className="mt-3 space-y-3">
+            <div>
+              <SectionTitle>{t('vipFrames')}</SectionTitle>
+              <p className="mt-1 text-[15px] font-medium leading-snug">{t('vipFramesHint')}</p>
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {visibleVipFrames.map((id) => frameTile(id as PlayerIconFrame, tFrames(id)))}
+            </div>
+          </section>
+        )}
+
+        <DialogFooter className="mt-3">
+          <Button variant="quiet" size="gameLg" onClick={() => onOpenChange(false)}>
             {tCommon('cancel')}
           </Button>
-          <Button onClick={handleSave} className="bg-amber-500 text-black hover:bg-amber-400">
+          <Button variant="primary" size="gameLg" onClick={handleSave}>
             {tCommon('save')}
           </Button>
         </DialogFooter>

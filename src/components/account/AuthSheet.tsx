@@ -3,16 +3,17 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { Globe } from 'lucide-react'
 import { usePathname } from '@/i18n/navigation'
 import { AuthForm, type AuthFormMode } from '@/components/auth/AuthForm'
 import { requestAgeVerification } from '@/components/legal/AgeGate'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Input, pageField } from '@/components/ui/input'
+import { Notice } from '@/components/ui/Notice'
 import { useAuth } from '@/hooks/useAuth'
 import { apiErrorMessage } from '@/lib/api-response'
 import { safeAuthRedirect } from '@/lib/auth-redirect'
 import { createGuestSession, rejectGuestName } from '@/lib/guest-session-client'
+import { cn } from '@/lib/utils'
 import { BottomSheet } from './BottomSheet'
 import type { AuthSheetProps } from './AccountSheets'
 
@@ -121,20 +122,17 @@ export function AuthSheet({ open, onOpenChange, options }: AuthSheetProps) {
       description={mode === 'register' ? t('register.subtitle') : t('login.subtitle')}
     >
       {online && (
-        <div className="flex gap-2.5 rounded-2xl border border-gold/[0.35] bg-gold/10 px-3.5 py-3 text-sm leading-snug text-amber-200">
-          <Globe className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          <div className="min-w-0">
-            <p className="font-bold">{tPlayMode('onlineNeedsAccount')}</p>
-            <p className="mt-0.5">{t('sheet.onlineWhy')}</p>
-            <button
-              type="button"
-              onClick={scrollToGuest}
-              className="-mb-2 inline-flex min-h-[44px] items-center rounded text-left font-bold underline underline-offset-4 transition-colors hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-            >
-              {t('sheet.toGuest')}
-            </button>
-          </div>
-        </div>
+        <Notice className="font-medium">
+          <p className="font-poster text-2xl leading-none">{tPlayMode('onlineNeedsAccount')}</p>
+          <p className="mt-1.5">{t('sheet.onlineWhy')}</p>
+          <button
+            type="button"
+            onClick={scrollToGuest}
+            className="-mb-2 inline-flex min-h-[44px] items-center text-left font-bold underline decoration-2 underline-offset-4 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-coal"
+          >
+            {t('sheet.toGuest')}
+          </button>
+        </Notice>
       )}
 
       <AuthForm
@@ -148,9 +146,9 @@ export function AuthSheet({ open, onOpenChange, options }: AuthSheetProps) {
       {online && (
         <section
           aria-labelledby={`${guestId}-title`}
-          className="flex flex-col gap-2.5 rounded-2xl border border-dashed border-gold/40 bg-black/[0.14] p-3.5"
+          className="flex flex-col gap-3 rounded-[18px] border-[2.5px] border-line bg-sheet p-4"
         >
-          <h3 id={`${guestId}-title`} className="font-display text-lg font-bold text-cream">
+          <h3 id={`${guestId}-title`} className="text-balance font-poster text-[28px] leading-[0.95]">
             {t('sheet.guestTitle')}
           </h3>
           <form onSubmit={handleGuest} noValidate className="flex flex-wrap gap-2">
@@ -167,30 +165,28 @@ export function AuthSheet({ open, onOpenChange, options }: AuthSheetProps) {
               autoComplete="nickname"
               aria-invalid={guestError ? true : undefined}
               aria-describedby={guestError ? `${guestErrorId} ${guestNoteId}` : guestNoteId}
-              className="h-12 min-w-0 flex-[1_1_12rem] rounded-2xl border-gold/50 bg-black/25 px-3.5 font-semibold text-cream placeholder:font-normal placeholder:text-cream/60 focus-visible:ring-gold focus-visible:ring-offset-felt-deep"
+              className={cn(pageField, 'min-w-0 flex-[1_1_12rem]')}
             />
             <Button
               type="submit"
               variant="quiet"
-              size="game"
+              size="gameLg"
               disabled={guestLoading || guestName.trim().length === 0}
-              className="flex-[1_0_auto]"
+              className="h-[58px] flex-[1_0_auto]"
             >
               {guestLoading ? tCommon('loading') : tJoin('guestCta')}
             </Button>
           </form>
           {guestError && (
-            <p id={guestErrorId} role="alert" className="rounded-lg bg-red-500/[0.15] px-3 py-2 text-sm text-red-300">
-              {guestError}
-            </p>
+            <Notice tone="error" id={guestErrorId} role="alert">{guestError}</Notice>
           )}
-          <p id={guestNoteId} className="text-xs leading-snug text-cream/70">
+          <p id={guestNoteId} className="text-[15px] font-medium leading-snug text-ink/80">
             {tJoin('guestHintDevice')}
           </p>
         </section>
       )}
 
-      <p className="text-center text-xs text-cream/60">{t('localPlay.hint')}</p>
+      <p className="text-pretty text-center text-[15px] font-medium leading-snug text-ink/80">{t('localPlay.hint')}</p>
     </BottomSheet>
   )
 }

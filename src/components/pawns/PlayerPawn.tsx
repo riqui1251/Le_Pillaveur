@@ -30,7 +30,7 @@ export function PlayerPawn({
   height: number
   /** Couleur du siège : anneau sous le socle. Absent = pas d'anneau. */
   ringColor?: string
-  /** Joueur au tour : halo or autour de l'anneau. */
+  /** Joueur au tour : second anneau, jaune, autour du premier. */
   active?: boolean
   /** Initiale affichée quand un autre joueur a le même pion. */
   initial?: string
@@ -59,8 +59,8 @@ export function PlayerPawn({
           style={{
             border: `${ring}px solid ${ringColor}`,
             boxShadow: active
-              ? `0 0 0 ${ring}px rgb(var(--felt-deep-rgb)), 0 0 0 ${ring + 2}px rgb(var(--gold-rgb)), 0 0 10px -2px ${ringColor}`
-              : `0 0 8px -2px ${ringColor}`,
+              ? '0 0 0 1px var(--coal), 0 0 0 3.5px var(--gold), 0 0 0 4.5px var(--coal)'
+              : '0 0 0 1px var(--coal)',
           }}
         />
       )}
@@ -74,7 +74,7 @@ export function PlayerPawn({
       {initial && (
         <span
           aria-hidden
-          className="absolute -right-1 top-0 flex items-center justify-center rounded-full font-bold leading-none text-[#24201A] shadow"
+          className="absolute -right-1 top-0 flex items-center justify-center rounded-full border-[1.5px] border-coal font-bold leading-none text-coal"
           style={{
             width: Math.max(12, Math.round(height * 0.26)),
             height: Math.max(12, Math.round(height * 0.26)),

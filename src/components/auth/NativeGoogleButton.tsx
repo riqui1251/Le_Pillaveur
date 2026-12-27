@@ -65,15 +65,15 @@ export function NativeGoogleButton({
         type="button"
         onClick={handleClick}
         disabled={disabled || busy}
-        className="flex h-11 w-full max-w-[300px] items-center justify-center gap-3 rounded-full border border-black/10 bg-white px-6 text-sm font-medium text-[#3c4043] shadow-sm transition hover:bg-[#f8f9fa] disabled:opacity-60"
+        className="flex h-11 w-full max-w-[300px] items-center justify-center gap-3 rounded-full border-2 border-coal bg-carton px-6 text-sm font-medium text-[#3c4043] transition-colors hover:bg-[#f8f9fa] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
       >
         <GoogleG />
         {t('button')}
       </button>
       {failure && (
         <div className="max-w-[300px] text-center">
-          <p className="text-xs font-semibold text-red-300">{t('error')}</p>
-          <p className="mt-0.5 break-words font-mono text-[10px] text-red-300/70">{failure}</p>
+          <p className="text-[15px] font-bold text-red-300">{t('error')}</p>
+          <p className="mt-0.5 break-words font-mono text-sm text-red-300">{failure}</p>
         </div>
       )}
     </div>

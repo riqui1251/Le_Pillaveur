@@ -2,7 +2,9 @@
 
 import { useEffect } from 'react'
 import { useTranslations } from 'next-intl'
-import { Home, LayoutGrid, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
+import { PageTitle } from '@/components/layout/PageTitle'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Link } from '@/i18n/navigation'
 import { reportClientError } from '@/lib/client-error-report'
 import { isStaleBundleError } from '@/lib/stale-bundle'
@@ -49,56 +51,33 @@ export default function Error({
     window.location.reload()
   }, [error])
 
-  // Écran rendu sous le layout de langue : feutre, or et Playfair comme
-  // partout ailleurs (l'ancienne version était en styles en ligne gris/indigo,
-  // hors identité, et n'offrait aucune sortie vers le hub des jeux).
   return (
-    <main className="relative flex min-h-[70vh] flex-1 flex-col items-center justify-center px-4 py-16 text-center">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/2 top-1/4 h-72 w-72 -translate-x-1/2 rounded-full bg-suit-red/10 blur-[110px]" />
-      </div>
+    <main className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-1 flex-col justify-center px-4 py-12 text-ink">
+      <PageTitle size="long" title={t('title')} lead={t('description')} />
 
-      <div className="relative w-full max-w-md">
-        <h1 className="font-display text-2xl font-bold text-cream sm:text-3xl">{t('title')}</h1>
-        <p className="mt-3 text-sm leading-relaxed text-cream/60">{t('description')}</p>
-
-        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={reset}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gold px-6 text-base font-bold text-felt-deep transition-colors hover:bg-gold-strong sm:w-auto"
-          >
-            <RotateCcw className="h-4 w-4" />
-            {t('retry')}
-          </button>
-          <Link
-            href="/"
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-gold/30 px-6 text-base font-semibold text-cream transition-colors hover:border-gold/60 hover:text-gold sm:w-auto"
-          >
-            <Home className="h-4 w-4" />
+      <div className="mt-7 space-y-2.5">
+        <Button type="button" variant="primary" size="page" onClick={reset} className="w-full gap-3">
+          <RotateCcw aria-hidden className="h-7 w-7" strokeWidth={2.6} />
+          {t('retry')}
+        </Button>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Link href="/" className={buttonVariants({ variant: 'quiet', size: 'game' })}>
             {t('home')}
           </Link>
-          <Link
-            href="/jeux"
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-gold/30 px-6 text-base font-semibold text-cream transition-colors hover:border-gold/60 hover:text-gold sm:w-auto"
-          >
-            <LayoutGrid className="h-4 w-4" />
+          <Link href="/jeux" className={buttonVariants({ variant: 'quiet', size: 'game' })}>
             {t('games')}
           </Link>
         </div>
+      </div>
 
-        <div className="mt-10 rounded-2xl border border-gold/10 bg-felt-deep/60 p-5 text-left text-xs text-cream/50">
-          <p className="font-semibold uppercase tracking-wide text-gold/70">{t('tipsTitle')}</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 leading-relaxed">
-            <li>{t('tipRefresh')}</li>
-            <li>{t('tipCache')}</li>
-            <li>{t('tipConnection')}</li>
-          </ul>
-        </div>
-
-        {error?.digest ? (
-          <p className="mt-4 text-[11px] text-cream/30">{t('digest', { digest: error.digest })}</p>
-        ) : null}
+      <div className="mt-8 border-t-2 border-dashed border-line/40 pt-5">
+        <h2 className="font-poster text-[26px] leading-none">{t('tipsTitle')}</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-6 text-base font-medium marker:text-pop">
+          <li>{t('tipRefresh')}</li>
+          <li>{t('tipCache')}</li>
+          <li>{t('tipConnection')}</li>
+        </ul>
+        {error?.digest ? <p className="mt-4 text-sm font-medium text-ink/75">{t('digest', { digest: error.digest })}</p> : null}
       </div>
     </main>
   )

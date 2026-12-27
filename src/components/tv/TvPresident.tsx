@@ -1,12 +1,11 @@
 "use client"
 
-import { Crown } from 'lucide-react'
+import { ChevronDown, ChevronsDown, Crown, Medal, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { TvRoomDto } from '@/lib/online-room'
 import { botAvatarFromName, type SpeechGenre } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import { genreOf, genreOfId } from '@/components/online/bot-speech/bot-speech-feed'
-import { rematchCounter } from '@/components/online/end-screen'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import {
   preIsJoker,
@@ -22,7 +21,9 @@ import {
 import { cn } from '@/lib/utils'
 import { PhaseCountdown } from '@/components/online/PhaseCountdown'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
-import { TvBigCountdown, TvTimeBar } from './tv-shared'
+import { JokerFace } from '@/components/president/JokerFace'
+import { TvPodium } from './TvPodium'
+import { TvClock, TvCountdown, TvNotice, tvFit } from './tv-shared'
 
 /**
  * PRÉSIDENT sur grand écran. Vue SPECTATEUR : les mains (et les cartes
@@ -31,11 +32,11 @@ import { TvBigCountdown, TvTimeBar } from './tv-shared'
  * table en colonne à droite, les plis précédents en bandeau.
  */
 
-const ROLE_BADGES: Record<string, string> = {
-  president: '👑',
-  vicePresident: '🎖️',
-  viceTrou: '🪠',
-  trou: '🕳️',
+const ROLE_ICONS: Record<string, LucideIcon> = {
+  president: Crown,
+  vicePresident: Medal,
+  viceTrou: ChevronDown,
+  trou: ChevronsDown,
 }
 
 /** Plis précédents affichés : un bandeau d'une ligne, le reste est sur les téléphones. */
@@ -47,24 +48,26 @@ function isRed(card: number): boolean {
   return suit === '♥' || suit === '♦'
 }
 
+function RoleIcon({ role, label, className }: { role: string; label?: string; className?: string }) {
+  const Icon = ROLE_ICONS[role]
+  if (!Icon) return null
+  return <Icon className={cn('shrink-0', className)} strokeWidth={2.4} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} />
+}
+
+/** Les cartes du dernier combo : jusqu'à quatre, à la taille d'une vraie table vue du canapé. */
 function BigCard({ card }: { card: number }) {
   const joker = preIsJoker(card)
-  const ink = isRed(card) ? 'text-suit-red' : 'text-[#24201A]'
+  const ink = isRed(card) ? 'text-suit-red' : 'text-coal'
   return (
     <div
-      className={cn(
-        'flex h-40 w-28 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-[#D8CCAE] bg-cream shadow-[0_0.875rem_1.875rem_-0.875rem_rgba(0,0,0,0.8)]',
-        joker && 'border-violet-400/70 bg-gradient-to-b from-cream to-violet-100'
-      )}
+      className="flex h-[13rem] w-[8.75rem] shrink-0 flex-col items-center justify-center rounded-[1.25rem] border-[0.1875rem] border-coal bg-carton"
     >
       {joker ? (
-        <span className="text-7xl leading-none" aria-label="Joker">
-          🃏
-        </span>
+        <JokerFace className="h-[7.5rem] w-[7.5rem]" />
       ) : (
         <>
-          <span className={cn('font-display text-6xl font-black leading-none', ink)}>{PRE_RANKS[preRankOf(card)]}</span>
-          <span className={cn('mt-1 text-5xl leading-none', ink)} aria-hidden>
+          <span className={cn('font-poster text-[6.5rem] leading-[0.9]', ink)}>{PRE_RANKS[preRankOf(card)]}</span>
+          <span className={cn('text-[4rem] leading-none', ink)} aria-hidden>
             {PRE_SUITS[preSuitOf(card)]}
           </span>
         </>
@@ -73,16 +76,16 @@ function BigCard({ card }: { card: number }) {
   )
 }
 
-/** Carte en ligne (historique) : petite plaque crème, lisible à distance. */
+/** Carte en ligne (historique) : petite plaque de carton, lisible à distance. */
 function MiniCard({ card }: { card: number }) {
   return (
     <span
       className={cn(
-        'inline-flex min-w-[2.25rem] items-center justify-center rounded-md border border-[#D8CCAE] bg-cream px-1.5 py-0.5 text-xl font-black leading-tight',
-        isRed(card) ? 'text-suit-red' : 'text-[#24201A]'
+        'inline-flex h-10 min-w-[2.75rem] items-center justify-center rounded-lg border-[0.125rem] border-coal bg-carton px-1.5 font-poster text-[1.75rem] leading-none',
+        isRed(card) ? 'text-suit-red' : 'text-coal'
       )}
     >
-      {preIsJoker(card) ? '🃏' : `${PRE_RANKS[preRankOf(card)]}${PRE_SUITS[preSuitOf(card)]}`}
+      {preIsJoker(card) ? <JokerFace className="h-8 w-8" /> : `${PRE_RANKS[preRankOf(card)]}${PRE_SUITS[preSuitOf(card)]}`}
     </span>
   )
 }
@@ -104,15 +107,7 @@ export function TvPresident({ room, state }: { room: TvRoomDto; state: PreClient
           : t('roles.viceTrou')
 
   if (state.phase === 'countdown') {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-10 py-6">
-        <p className="text-4xl font-black uppercase tracking-widest text-emerald-300/90">{t('countdown.title')}</p>
-        <PhaseCountdown endsAt={state.phaseEndsAt}>
-          {({ seconds }) => <TvBigCountdown seconds={Math.max(1, seconds)} colorClass="text-emerald-200" />}
-        </PhaseCountdown>
-        <p className="text-3xl font-bold text-white/80">{t('countdown.hint')}</p>
-      </div>
-    )
+    return <TvCountdown title={t('countdown.title')} hint={t('countdown.hint')} endsAt={state.phaseEndsAt} />
   }
 
   if (state.phase === 'interlude' || state.phase === 'finished') {
@@ -126,35 +121,35 @@ export function TvPresident({ room, state }: { room: TvRoomDto; state: PreClient
   const leftPlayer = state.players.find((p) => !p.isBot && p.leftAt)
   const history = state.trickHistory ?? []
   const shownHistory = history.slice(-HISTORY_SHOWN).reverse()
+  const current = state.players.find((p) => p.id === state.currentTurnId)
+  const turn = t('turnOf', { name: nameOf(state.currentTurnId) })
   const many = state.players.length > 5
+  const nameRem = tvFit(state.players.map((p) => p.name), 13.5, many ? 2.25 : 2.75)
 
   return (
-    <div className="flex min-h-0 flex-1 gap-6 px-8 py-5">
+    <div className="flex min-h-0 flex-1 gap-6 px-6 pb-5 pt-3">
       <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-6">
-          <p className="shrink-0 text-2xl font-bold text-white/80">
+        <div className="flex shrink-0 items-center gap-6">
+          <p className="shrink-0 font-poster text-[3rem] leading-none tabular-nums">
             {t('manche', { n: state.manche + 1, total: state.totalManches })}
           </p>
-          <p className="min-w-0 truncate text-4xl font-black text-gold">{t('turnOf', { name: nameOf(state.currentTurnId) })}</p>
+          <TvClock endsAt={state.phaseEndsAt} totalMs={PRE_TURN_MS} dangerMs={8_000} />
         </div>
 
-        {state.phaseEndsAt !== null && (
-          <div className="flex">
-            <PhaseCountdown endsAt={state.phaseEndsAt} tickMs={400}>
-              {({ leftMs }) => <TvTimeBar timeLeftMs={leftMs} totalMs={PRE_TURN_MS} dangerMs={8_000} />}
-            </PhaseCountdown>
-          </div>
-        )}
-
         {leftPlayer?.leftAt && (
-          <div className="truncate rounded-2xl border-2 border-amber-400/40 bg-amber-500/10 px-5 py-2 text-center text-xl font-bold text-amber-100">
+          <TvNotice className="self-center">
             <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
               {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
             </PhaseCountdown>
-          </div>
+          </TvNotice>
         )}
 
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 rounded-3xl border-2 border-white/10 bg-black/20 px-6 py-4">
+        <p className="flex min-w-0 shrink-0 items-center justify-center gap-4 font-poster leading-none" style={{ fontSize: `${tvFit(turn, 40, 4, 2)}rem` }}>
+          {current && <span className="shrink-0" aria-hidden><PlayerAvatarGlyph value={iconOf(current)} /></span>}
+          <span className="min-w-0 truncate py-[0.08em]">{turn}</span>
+        </p>
+
+        <div className="on-felt flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-hidden rounded-[1.75rem] border-[0.1875rem] border-coal bg-felt px-6 py-4 text-cream">
           {lastPlay ? (
             <>
               <div className="flex gap-4">
@@ -162,35 +157,31 @@ export function TvPresident({ room, state }: { room: TvRoomDto; state: PreClient
                   <BigCard key={card} card={card} />
                 ))}
               </div>
-              <p className="max-w-full truncate text-3xl font-bold text-white/80">
-                {t('lastPlayBy', { name: nameOf(lastPlay.playerId) })}
-              </p>
-              {lockedRank !== null && (
-                <p className="rounded-full border-2 border-amber-400/60 bg-amber-500/[0.15] px-6 py-1 text-3xl font-black text-amber-200">
-                  {t('ouRien', { rank: PRE_RANKS[lockedRank] })}
-                </p>
-              )}
+              <div className="flex max-w-full items-center gap-5">
+                <p className="min-w-0 truncate text-3xl font-bold">{t('lastPlayBy', { name: nameOf(lastPlay.playerId) })}</p>
+                {lockedRank !== null && (
+                  <p className="shrink-0 rounded-full border-[0.1875rem] border-coal bg-gold px-6 pb-1.5 pt-1 font-poster text-[2.75rem] leading-none text-coal">
+                    {t('ouRien', { rank: PRE_RANKS[lockedRank] })}
+                  </p>
+                )}
+              </div>
             </>
           ) : (
-            <p className="text-center text-5xl font-black text-white/80">{t('freeTrick')}</p>
+            <p className="text-balance text-center font-poster text-[6rem] leading-[0.9]">{t('freeTrick')}</p>
           )}
         </div>
 
         {shownHistory.length > 0 && (
-          <div className="flex min-w-0 flex-col gap-2">
-            <p className="text-base font-bold uppercase tracking-widest text-white/70">
-              {t('history.title', { count: history.length })}
-            </p>
-            <div className="flex min-w-0 gap-3 overflow-hidden">
-              {shownHistory.map((entry, i) => (
-                <TrickChip key={history.length - i} entry={entry} players={state.players} iconOf={iconOf} />
-              ))}
-            </div>
+          <div className="flex min-w-0 shrink-0 items-center gap-4 overflow-hidden">
+            <p className="shrink-0 text-xl font-bold">{t('history.title', { count: history.length })}</p>
+            {shownHistory.map((entry, i) => (
+              <TrickChip key={history.length - i} entry={entry} players={state.players} iconOf={iconOf} />
+            ))}
           </div>
         )}
       </div>
 
-      <ul className="flex w-[26rem] shrink-0 flex-col justify-center gap-2">
+      <ul className="mt-3 flex w-[27rem] shrink-0 flex-col self-center overflow-hidden rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet">
         {state.players.map((p) => {
           const outIdx = state.outOrder.indexOf(p.id)
           const active = state.currentTurnId === p.id
@@ -198,33 +189,24 @@ export function TvPresident({ room, state }: { room: TvRoomDto; state: PreClient
             <li
               key={p.id}
               className={cn(
-                'flex min-w-0 items-center gap-3 rounded-2xl border-2 px-4',
-                many ? 'py-2.5' : 'py-3.5',
-                active
-                  ? 'border-gold/70 bg-gold/[0.15] text-gold'
-                  : outIdx !== -1
-                    ? 'border-emerald-400/50 bg-emerald-500/[0.15] text-emerald-100'
-                    : 'border-white/20 bg-white/5 text-white',
-                p.leftAt && 'opacity-75'
+                'flex min-w-0 items-center gap-3 border-t-[0.125rem] border-dashed border-line/40 px-5 font-poster leading-none first:border-t-0',
+                many ? 'h-16' : 'h-[5.5rem]',
+                p.leftAt ? 'text-ink/60' : active && 'bg-gold text-coal'
               )}
             >
-              <span className="shrink-0 text-3xl leading-none" aria-hidden>
+              <span className="w-9 shrink-0 text-center text-3xl" aria-hidden>
                 <PlayerAvatarGlyph value={iconOf(p)} />
               </span>
-              <span className={cn('min-w-0 flex-1 truncate font-bold', many ? 'text-xl' : 'text-2xl')}>{p.name}</span>
-              {p.role && (
-                <span className="shrink-0 text-3xl leading-none" aria-label={roleLabel(p.role, genreOf(p))}>
-                  {ROLE_BADGES[p.role]}
+              <span className="min-w-0 flex-1 truncate py-[0.08em]" style={{ fontSize: `${nameRem}rem` }}>{p.name}</span>
+              {p.role && <RoleIcon role={p.role} label={roleLabel(p.role, genreOf(p))} className="h-8 w-8" />}
+              {outIdx !== -1 ? (
+                <span className="w-[4.25rem] shrink-0 text-right text-[2.25rem] tabular-nums text-emerald-600">#{outIdx + 1}</span>
+              ) : (
+                <span className="flex w-[4.25rem] shrink-0 items-center justify-end gap-2 text-[2.25rem] tabular-nums">
+                  {p.handCount}
+                  <span aria-hidden className="h-8 w-[1.4rem] rounded-[0.3rem] border-[0.125rem] border-coal bg-suit-red" />
                 </span>
               )}
-              <span
-                className={cn(
-                  'shrink-0 text-2xl font-black tabular-nums',
-                  outIdx !== -1 ? 'text-emerald-200' : active ? 'text-gold' : 'text-white/80'
-                )}
-              >
-                {outIdx !== -1 ? `#${outIdx + 1}` : `🂠 ${p.handCount}`}
-              </span>
             </li>
           )
         })}
@@ -247,9 +229,9 @@ function TrickChip({
     [...entry.plays].reverse().find((pl) => pl.playerId === entry.winnerId) ?? entry.plays[entry.plays.length - 1]
   const winner = players.find((p) => p.id === (entry.winnerId ?? winningPlay?.playerId))
   return (
-    <div className="flex min-w-0 shrink-0 items-center gap-2 rounded-2xl border-2 border-white/10 bg-white/5 px-3 py-1.5">
+    <div className="flex min-w-0 shrink-0 items-center gap-1.5">
       {winner && (
-        <span className="text-3xl leading-none" aria-label={winner.name}>
+        <span className="text-[2rem] leading-none" role="img" aria-label={winner.name}>
           <PlayerAvatarGlyph value={iconOf(winner)} />
         </span>
       )}
@@ -287,77 +269,46 @@ function Ranking({
     if (len >= 4 && i === len - 2) return 'viceTrou'
     return null
   }
-  const twoCols = len > 5
-  const rows = Math.ceil(len / 2)
-  const rematch = finished ? rematchCounter(room.members, state.rematchVotes ?? [], null) : null
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-10 py-5">
-      <div className="flex min-w-0 max-w-full items-center gap-4">
-        <Crown className="h-14 w-14 shrink-0 text-gold" aria-hidden />
-        <p className="truncate font-display text-6xl font-black text-gold">
-          {finished ? t('finished.title') : t('mancheEnd', { n: state.manche + 1 })}
-        </p>
-      </div>
-      {finished && ranking[0] && (
-        <p className="max-w-full truncate text-3xl font-bold text-white/90">
-          {t('finished.subtitle', { name: nameOf(ranking[0]), genre: genreOfId(state.players, ranking[0]) })}
-        </p>
-      )}
-
-      <div
-        className={cn('grid w-full gap-x-6 gap-y-3', twoCols ? 'grid-flow-col grid-cols-2' : 'max-w-[48rem] grid-cols-1')}
-        style={twoCols ? { gridTemplateRows: `repeat(${rows}, minmax(0, auto))` } : undefined}
-      >
-        {ranking.map((id, i) => {
-          const p = state.players.find((x) => x.id === id)!
-          const role = roleAt(i)
-          const tone =
-            i === 0
-              ? 'border-gold/60 bg-gold/[0.15] text-gold'
-              : i === len - 1
-                ? 'border-red-300/50 bg-suit-red/20 text-white'
-                : 'border-white/20 bg-white/5 text-white'
-          return (
-            <div key={id} className={cn('flex min-w-0 items-center gap-4 rounded-2xl border-2 px-5 py-2', tone)}>
-              <span className="w-10 shrink-0 text-center font-display text-3xl font-black tabular-nums">{i + 1}</span>
-              <span className="shrink-0 text-3xl leading-none" aria-hidden>
-                <PlayerAvatarGlyph value={iconOf(p)} />
-              </span>
-              <span className="min-w-0 flex-1 truncate text-2xl font-black">{p.name}</span>
-              {role &&
-                (twoCols ? (
-                  // Sur 2 colonnes, le libellé mangerait le nom : l'emoji seul garde la ligne lisible.
-                  <span className="shrink-0 text-3xl leading-none" aria-label={roleLabel(role, genreOf(p))}>
-                    {ROLE_BADGES[role]}
-                  </span>
-                ) : (
-                  <span className="shrink-0 text-lg font-bold uppercase tracking-wide opacity-90">
-                    <span aria-hidden>{ROLE_BADGES[role]} </span>
-                    {roleLabel(role, genreOf(p))}
-                  </span>
-                ))}
-            </div>
-          )
-        })}
-      </div>
-
-      {!finished && <p className="max-w-[64rem] text-center text-xl font-semibold text-white/80">{t('exchangeInfo')}</p>}
-
-      <div className="flex items-center gap-8">
-        {!soft && len > 1 && <p className="text-3xl font-black text-amber-200">{t('trouDrinks')}</p>}
+    <TvPodium
+      room={room}
+      votes={finished ? state.rematchVotes : null}
+      title={finished ? t('finished.title') : t('mancheEnd', { n: state.manche + 1 })}
+      subtitle={
+        finished && ranking[0]
+          ? t('finished.subtitle', { name: nameOf(ranking[0]), genre: genreOfId(state.players, ranking[0]) })
+          : undefined
+      }
+      rows={ranking.map((id, i) => {
+        const p = state.players.find((x) => x.id === id)!
+        const role = roleAt(i)
+        return {
+          id,
+          position: i + 1,
+          icon: <PlayerAvatarGlyph value={iconOf(p)} />,
+          name: p.name,
+          value: role && (
+            <>
+              <span className="text-[1.75rem]">{roleLabel(role, genreOf(p))}</span>
+              <RoleIcon role={role} className="h-8 w-8" />
+            </>
+          ),
+        }
+      })}
+    >
+      <div className="flex shrink-0 items-baseline justify-center gap-12">
+        {!soft && len > 1 && <p className="font-poster text-[3rem] leading-none">{t('trouDrinks')}</p>}
         {!finished && state.phaseEndsAt !== null && (
-          <p className="text-3xl font-bold text-white/80">
+          <p className="font-poster text-[3rem] leading-none">
             {t('nextManche')}
-            <PhaseCountdown endsAt={state.phaseEndsAt}>{({ seconds }) => ` (${seconds}s)`}</PhaseCountdown>
-          </p>
-        )}
-        {rematch && rematch.total > 1 && rematch.count > 0 && (
-          <p className="text-2xl font-bold text-white/80">
-            {t('finished.rematchWaiting', { count: rematch.count, total: rematch.total })}
+            <PhaseCountdown endsAt={state.phaseEndsAt}>
+              {({ seconds }) => <span className="ml-3 tabular-nums text-pop">{seconds}</span>}
+            </PhaseCountdown>
           </p>
         )}
       </div>
-    </div>
+      {!finished && <p className="max-w-[66rem] text-balance text-center text-xl font-semibold leading-snug">{t('exchangeInfo')}</p>}
+    </TvPodium>
   )
 }

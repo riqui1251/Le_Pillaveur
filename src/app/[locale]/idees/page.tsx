@@ -1,14 +1,14 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { ArrowLeft, ArrowRight, Gamepad2 } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
-import { PlayingCard } from '@/components/ui/PlayingCard'
-import { GameIconById } from '@/components/hub/GameIconById'
-import { getGameById } from '@/lib/games'
+import { GameBadge } from '@/components/game/GameBadge'
+import { BackLink } from '@/components/layout/BackLink'
+import { PageTitle } from '@/components/layout/PageTitle'
+import { buttonVariants } from '@/components/ui/button'
 import { IDEAS_META, IDEAS_SLUGS } from '@/lib/ideas/ideas-content'
 import { OG_LOCALES, SITE_NAME, siteOgImage } from '@/lib/seo/alternates'
 import { SITE_URL } from '@/lib/site'
-import { cn } from '@/lib/utils'
 
 /**
  * Index des listes de questions — /idees. Une carte par liste (docs/ideas/fr/),
@@ -80,84 +80,40 @@ export default async function IdeasIndexPage({
   }
 
   return (
-    <main lang={CONTENT_LOCALE} className="relative min-h-screen overflow-x-clip text-white">
+    <main lang={CONTENT_LOCALE} className="container mx-auto min-h-screen max-w-5xl px-4 pb-16 pt-3 text-ink sm:px-6 sm:pt-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify([collection, breadcrumbs]) }}
       />
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-24 top-0 h-72 w-72 rounded-full bg-gold/10 blur-[100px]" />
-        <div className="absolute right-0 top-32 h-80 w-80 rounded-full bg-gold/[0.07] blur-[110px]" />
-      </div>
+      <BackLink href="/">{t('breadcrumb.home')}</BackLink>
+      <PageTitle title={t('title')} className="mt-2" />
+      <p className="mt-4 max-w-2xl text-pretty text-[17px] font-medium leading-[1.42]">{t('intro')}</p>
 
-      <div className="container relative mx-auto max-w-5xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm text-white/50 transition-colors hover:text-white/80"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
-          {t('breadcrumb.home')}
-        </Link>
+      <ul className="mt-7 grid gap-3 md:grid-cols-3">
+        {IDEAS_SLUGS.map((slug) => (
+          <li key={slug}>
+            <Link
+              href={`/idees/${slug}`}
+              prefetch={false}
+              className="group flex h-full flex-col rounded-[18px] border-[2.5px] border-line bg-sheet p-4 transition-colors hover:bg-gold/40 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus"
+            >
+              <span className="flex items-center gap-3">
+                <GameBadge gameId={IDEAS_META[slug].gameId} />
+                <h2 className="text-balance font-poster text-[32px] leading-[0.92]">{t(`lists.${slug}.name`)}</h2>
+              </span>
+              <p className="mt-3 text-pretty text-base font-medium leading-snug">{t(`lists.${slug}.blurb`)}</p>
+              <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-[15px] font-bold text-pop">
+                {t('readList')}
+                <ArrowRight aria-hidden className="h-5 w-5 transition-transform group-hover:translate-x-1" strokeWidth={2.6} />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
 
-        <header className="mt-4 max-w-3xl">
-          <p className="font-display text-xs font-semibold uppercase tracking-[0.3em] text-gold/80">
-            {t('kicker')}
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            <span className="bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 bg-clip-text text-transparent">
-              {t('title')}
-            </span>
-          </h1>
-          <p className="mt-3 text-pretty text-sm leading-relaxed text-white/70 sm:text-base">{t('intro')}</p>
-        </header>
-
-        <section aria-label={t('title')} className="mt-6">
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {IDEAS_SLUGS.map((slug) => {
-              const game = getGameById(IDEAS_META[slug].gameId)
-              return (
-                <li key={slug}>
-                  <Link href={`/idees/${slug}`} prefetch={false} className="group block h-full touch-manipulation">
-                    <PlayingCard
-                      suit={game?.suit ?? 'heart'}
-                      rank={game?.rank ?? 'A'}
-                      className={cn(
-                        'h-full transition-all duration-200',
-                        'group-hover:-translate-y-0.5 group-hover:shadow-[0_16px_30px_-12px_rgba(0,0,0,0.7)]',
-                        'group-active:scale-[0.98]'
-                      )}
-                    >
-                      <article className="flex h-full flex-col px-5 pb-4 pt-5">
-                        <div className="flex items-center gap-3">
-                          {game && <GameIconById id={game.id} surface="card" className="h-8 w-8 shrink-0" />}
-                          <h2 className="font-display text-lg font-bold leading-tight text-[#24201A]">
-                            {t(`lists.${slug}.name`)}
-                          </h2>
-                        </div>
-                        <p className="mt-2 text-sm leading-snug text-[#4A443A]">{t(`lists.${slug}.blurb`)}</p>
-                        <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-[#24201A] transition-colors group-hover:text-suit-red">
-                          {t('readList')}
-                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
-                        </span>
-                      </article>
-                    </PlayingCard>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-
-        <div className="mt-10 text-center">
-          <Link
-            href="/jeux"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 px-8 text-base font-bold text-white shadow-lg shadow-amber-500/25 transition-all hover:from-amber-400 hover:to-orange-500"
-          >
-            <Gamepad2 className="h-4 w-4" aria-hidden />
-            {t('allGames')}
-          </Link>
-        </div>
-      </div>
+      <Link href="/jeux" className={buttonVariants({ variant: 'primary', size: 'page', className: 'mx-auto mt-10 flex w-full max-w-md' })}>
+        {t('allGames')}
+      </Link>
     </main>
   )
 }

@@ -1,16 +1,9 @@
-/* Styles CSS pour les noms de joueurs */
+/* Pseudos des joueurs locaux, et leurs effets.
+   `--clair` vaut 0 sur le papier et 1 sur le feutre (globals.css) : chaque
+   effet garde sa teinte, foncée sur l'un, claire sur l'autre. */
 
 .player-name-default {
-  color: #ffffff;
   font-weight: 600;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-}
-
-@media (prefers-color-scheme: light) {
-  .player-name-default {
-    color: #1f2937;
-    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
-  }
 }
 
 /* Mise en page inline — évite les taches quand le pseudo est dans du texte ou du flex */
@@ -45,227 +38,75 @@
 
 @keyframes lightning {
   0%, 90%, 100% { opacity: 1; }
-  5%, 85% { opacity: 0.3; }
+  5%, 85% { opacity: 0.45; }
 }
 
-@keyframes matrix {
-  0% { text-shadow: 0 0 5px #00ff00, 0 0 10px #00ff00, 0 0 15px #00ff00; }
-  50% { text-shadow: 0 0 10px #00ff00, 0 0 20px #00ff00, 0 0 30px #00ff00; }
-  100% { text-shadow: 0 0 5px #00ff00, 0 0 10px #00ff00, 0 0 15px #00ff00; }
+[class*='special-player-name-'] {
+  background: linear-gradient(90deg, var(--fx)) 0 50% / 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: gradientFlow 3s linear infinite;
+  font-weight: 800;
 }
 
 .special-player-name-fire {
-  background: linear-gradient(90deg, #ff4500, #ff8c00, #ff4500);
-  background-size: 200% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientFlow 2s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 8px rgba(255, 69, 0, 0.7);
+  --fx: hsl(22 95% calc(31% + 33% * var(--clair))), hsl(22 95% calc(45% + 45% * var(--clair))), hsl(22 95% calc(31% + 33% * var(--clair)));
 }
-
 .special-player-name-ice {
-  background: linear-gradient(90deg, #00ffff, #87ceeb, #00ffff);
-  background-size: 200% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientFlow 4s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+  --fx: hsl(203 90% calc(30% + 32% * var(--clair))), hsl(203 90% calc(44% + 45% * var(--clair))), hsl(203 90% calc(30% + 32% * var(--clair)));
+}
+.special-player-name-lightning {
+  --fx: hsl(50 95% calc(21% + 19% * var(--clair))), hsl(50 95% calc(31% + 41% * var(--clair))), hsl(50 95% calc(21% + 19% * var(--clair)));
+}
+.special-player-name-rainbow {
+  --fx: hsl(0 85% calc(38% + 38% * var(--clair))), hsl(22 95% calc(31% + 33% * var(--clair))), hsl(43 95% calc(23% + 21% * var(--clair))), hsl(135 75% calc(23% + 21% * var(--clair))), hsl(203 90% calc(30% + 32% * var(--clair))), hsl(245 80% calc(57% + 22% * var(--clair))), hsl(285 75% calc(41% + 34% * var(--clair))), hsl(0 85% calc(38% + 38% * var(--clair)));
+}
+.special-player-name-neon {
+  --fx: hsl(305 80% calc(35% + 37% * var(--clair))), hsl(305 80% calc(50% + 42% * var(--clair))), hsl(305 80% calc(35% + 37% * var(--clair)));
+}
+.special-player-name-galaxy {
+  --fx: hsl(271 80% calc(47% + 30% * var(--clair))), hsl(271 80% calc(65% + 28% * var(--clair))), hsl(245 80% calc(57% + 22% * var(--clair))), hsl(271 80% calc(47% + 30% * var(--clair)));
+}
+.special-player-name-matrix {
+  --fx: hsl(135 75% calc(23% + 21% * var(--clair))), hsl(135 75% calc(33% + 50% * var(--clair))), hsl(135 75% calc(23% + 21% * var(--clair)));
+}
+.special-player-name-sunset {
+  --fx: hsl(22 95% calc(31% + 33% * var(--clair))), hsl(330 85% calc(43% + 40% * var(--clair))), hsl(43 95% calc(28% + 25% * var(--clair))), hsl(22 95% calc(31% + 33% * var(--clair)));
+}
+.special-player-name-ocean {
+  --fx: hsl(203 90% calc(30% + 32% * var(--clair))), hsl(188 95% calc(27% + 23% * var(--clair))), hsl(203 90% calc(44% + 45% * var(--clair))), hsl(203 90% calc(30% + 32% * var(--clair)));
+}
+.special-player-name-red {
+  --fx: hsl(0 85% calc(38% + 38% * var(--clair))), hsl(0 85% calc(59% + 34% * var(--clair))), hsl(0 85% calc(38% + 38% * var(--clair)));
+}
+.special-player-name-blue {
+  --fx: hsl(217 90% calc(40% + 33% * var(--clair))), hsl(203 90% calc(44% + 45% * var(--clair))), hsl(217 90% calc(40% + 33% * var(--clair)));
+}
+.special-player-name-gold {
+  --fx: hsl(43 95% calc(23% + 21% * var(--clair))), hsl(43 95% calc(34% + 47% * var(--clair))), hsl(43 95% calc(23% + 21% * var(--clair)));
+}
+.special-player-name-emerald {
+  --fx: hsl(158 85% calc(22% + 19% * var(--clair))), hsl(158 85% calc(31% + 48% * var(--clair))), hsl(158 85% calc(22% + 19% * var(--clair)));
+}
+.special-player-name-purple {
+  --fx: hsl(285 75% calc(41% + 34% * var(--clair))), hsl(271 80% calc(65% + 28% * var(--clair))), hsl(285 75% calc(41% + 34% * var(--clair)));
+}
+.special-player-name-cyber {
+  --fx: hsl(188 95% calc(23% + 20% * var(--clair))), hsl(305 80% calc(41% + 41% * var(--clair))), hsl(188 95% calc(23% + 20% * var(--clair)));
 }
 
 .special-player-name-lightning {
-  background: linear-gradient(90deg, #ffff00, #ffd700, #ffff00);
-  background-size: 200% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
   animation: lightning 1s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 15px rgba(255, 255, 0, 0.9);
 }
-
 .special-player-name-rainbow {
-  background: linear-gradient(90deg, #ff0000, #ffa500, #ffff00, #00ff00, #0000ff, #4b0082, #ee82ee, #ff0000);
   background-size: 400% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientFlow 6s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
+  animation-duration: 6s;
 }
 
-.special-player-name-neon {
-  background: linear-gradient(90deg, #ff00ff, #ff69b4, #ff00ff);
-  background-size: 200% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientFlow 3s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 10px rgba(255, 0, 255, 0.8);
-}
-
-.special-player-name-galaxy {
-  background: linear-gradient(90deg, #4b0082, #8a2be2, #9370db, #4b0082);
-  background-size: 300% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientFlow 5s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 12px rgba(75, 0, 130, 0.8);
-}
-
-.special-player-name-matrix {
-  display: inline;
-  color: #00ff00;
-  -webkit-text-fill-color: #00ff00;
-  animation: matrix 2s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 5px #00ff00;
-}
-
-.special-player-name-sunset {
-  background: linear-gradient(90deg, #ff6b35, #f7931e, #ffd23f, #ff6b35);
-  background-size: 200% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientFlow 4s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 8px rgba(255, 107, 53, 0.6);
-}
-
-.special-player-name-ocean {
-  background: linear-gradient(90deg, #006994, #0099cc, #00bfff, #006994);
-  background-size: 200% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientFlow 3s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 10px rgba(0, 105, 148, 0.7);
-}
-
-.special-player-name-red {
-  background: linear-gradient(90deg, #ff0000, #ff6b6b, #ff0000);
-  background-size: 200% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientFlow 3s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 5px rgba(255, 0, 0, 0.3);
-}
-
-.special-player-name-blue {
-  background: linear-gradient(90deg, #0066ff, #00ccff, #0066ff);
-  background-size: 200% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientFlow 3s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 5px rgba(0, 102, 255, 0.3);
-}
-
-.special-player-name-gold {
-  background: linear-gradient(90deg, #ffd700, #ffcc00, #ffdb58, #ffd700);
-  background-size: 200% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientFlow 3s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 5px rgba(255, 215, 0, 0.5);
-}
-
-.special-player-name-emerald {
-  background: linear-gradient(90deg, #50c878, #00a86b, #2e8b57, #50c878);
-  background-size: 200% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientFlow 3s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 5px rgba(80, 200, 120, 0.3);
-}
-
-.special-player-name-purple {
-  background: linear-gradient(90deg, #800080, #9370db, #ba55d3, #800080);
-  background-size: 200% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientFlow 3s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 5px rgba(128, 0, 128, 0.3);
-}
-
-.special-player-name-cyber {
-  background: linear-gradient(90deg, #00ffff, #ff00ff, #00ffff);
-  background-size: 200% auto;
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: gradientFlow 3s linear infinite;
-  font-weight: bold;
-  text-shadow: 0 0 5px rgba(0, 255, 255, 0.3);
-}
-
-@supports not (background-clip: text) {
-  .special-player-name-red {
-    color: #ff6666;
-    text-shadow: 0 0 10px rgba(255, 102, 102, 0.8);
-  }
-  .special-player-name-blue {
-    color: #66aaff;
-    text-shadow: 0 0 10px rgba(102, 170, 255, 0.8);
-  }
-  .special-player-name-rainbow {
-    color: #ff66ff;
-    text-shadow: 0 0 10px rgba(255, 102, 255, 0.8);
-  }
-  .special-player-name-gold {
-    color: #ffdd44;
-    text-shadow: 0 0 10px rgba(255, 221, 68, 0.8);
-  }
-  .special-player-name-fire {
-    color: #ff7744;
-    text-shadow: 0 0 10px rgba(255, 119, 68, 0.8);
-  }
-  .special-player-name-neon {
-    color: #44ff44;
-    text-shadow: 0 0 10px rgba(68, 255, 68, 0.8);
-  }
-  .special-player-name-emerald {
-    color: #66dd88;
-    text-shadow: 0 0 10px rgba(102, 221, 136, 0.8);
-  }
-  .special-player-name-purple {
-    color: #bb66bb;
-    text-shadow: 0 0 10px rgba(187, 102, 187, 0.8);
-  }
-  .special-player-name-cyber {
-    color: #44ffff;
-    text-shadow: 0 0 10px rgba(68, 255, 255, 0.8);
+@media (prefers-reduced-motion: reduce) {
+  [class*='special-player-name-'] {
+    animation: none;
   }
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, 
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import {
+  ArrowRight,
   Ban,
   Beer,
   Bird,
@@ -29,8 +30,6 @@ import {
   Sparkles,
   Sun,
   Target,
-  Trophy,
-  Vote,
   Wheat,
   X,
 } from 'lucide-react'
@@ -42,13 +41,18 @@ import { GameOnlineLobby } from './GameOnlineLobby'
 import { OnlineEndScreen } from './OnlineEndScreen'
 import { OnlineActionBar, onlineActionBarPadding } from './OnlineActionBar'
 import { PhaseHeader } from './PhaseHeader'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
 import { PlayingCard, PlayingCardBack } from '@/components/ui/PlayingCard'
+import { Spinner } from '@/components/ui/Spinner'
 import { WolfIcon } from '@/components/icons/GameIcons'
 import { GameIconById } from '@/components/hub/GameIconById'
 import { cn } from '@/lib/utils'
 import {
   lgTeamOf,
+  LG_SIPS_DEATH,
   LG_SPEECH_CAP,
   type LGClientView,
   type LGPlayerView,
@@ -64,7 +68,7 @@ import { OnlinePlayerName, RankCrest, useMemberCosmetics } from './OnlinePlayerT
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import { XpGainBanner } from './XpGainBanner'
 import { DebateFeed } from './loup-garou/DebateFeed'
-import { TargetGrid } from './TargetGrid'
+import { TargetGrid, type TargetGridProps } from './TargetGrid'
 import { lgPlayerIcon } from './loup-garou/debate-feed'
 import { genreOf, genreOfId } from './bot-speech/bot-speech-feed'
 
@@ -75,10 +79,10 @@ import { genreOf, genreOfId } from './bot-speech/bot-speech-feed'
  * voient tous exactement le même écran « le village dort » (anti-leak).
  *
  * Anti-fuite à l'ŒIL aussi : la nuit, tous les téléphones montrent la même
- * silhouette — même cadre bleu nuit, une grille de cartes du village (à
+ * silhouette — même îlot bleu nuit, une grille de cartes du village (à
  * toucher pour l'acteur, posée pour le dormeur), la même ligne d'état dans la
- * barre du bas. Une grille crème vive face à un panneau sombre désignait
- * l'acteur au voisin de canapé.
+ * barre du bas, au-dessus d'une même rangée bleu nuit. Une grille crème vive
+ * face à un panneau sombre désignait l'acteur au voisin de canapé.
  *
  * Gestes irréversibles (le moteur refuse tout second vote, toute seconde
  * potion, tout second tir) : on CHOISIT dans la grille, on VALIDE dans la
@@ -97,9 +101,9 @@ function parseView(json: string | null | undefined): LGClientView | null {
 }
 
 /**
- * Icône SVG + couleurs de chaque rôle : `color` sur feutre (fond sombre),
- * `ink` sur carte crème (encre foncée) — les cosmétiques clairs des pseudos
- * ne s'affichent QUE sur feutre, jamais sur crème (contraste).
+ * Icône SVG + couleurs de chaque rôle : `color` suit son support (foncée sur
+ * le papier, claire sur l'îlot de nuit), `ink` reste foncée, pour le carton
+ * d'une carte.
  */
 const ROLE_META: Record<
   LGRole,
@@ -108,9 +112,9 @@ const ROLE_META: Record<
   loup: { Icon: WolfIcon, color: 'text-red-300', ink: 'text-suit-red' },
   voyante: { Icon: Sparkles, color: 'text-purple-300', ink: 'text-purple-800' },
   sorciere: { Icon: FlaskConical, color: 'text-emerald-300', ink: 'text-emerald-800' },
-  chasseur: { Icon: Target, color: 'text-amber-300', ink: 'text-amber-700' },
+  chasseur: { Icon: Target, color: 'text-amber-300', ink: 'text-amber-900' },
   salvateur: { Icon: Shield, color: 'text-cyan-300', ink: 'text-cyan-800' },
-  corbeau: { Icon: Bird, color: 'text-slate-300', ink: 'text-slate-600' },
+  corbeau: { Icon: Bird, color: 'text-ink', ink: 'text-coal' },
   ancien: { Icon: Hourglass, color: 'text-orange-300', ink: 'text-orange-800' },
   villageois: { Icon: Wheat, color: 'text-sky-300', ink: 'text-sky-800' },
 }
@@ -155,8 +159,20 @@ const ACCUSING_KINDS = new Set(['suspect', 'rally'])
 /** Cadence conservée : une relève en delta ne coûte presque rien au repos. */
 const GAME_CHAT_POLL_MS = 3000
 
-/** Cadre de toutes les feuilles de nuit, acteurs comme dormeurs (anti-fuite). */
-const NIGHT_PANEL = 'space-y-3 rounded-2xl border border-chip-blue/50 bg-felt-deep/80 p-4'
+/**
+ * L'îlot de nuit, le même pour les acteurs et les dormeurs (anti-fuite) : le
+ * bleu de l'affiche du jeu (src/lib/moods), en aplat (`.on-night`, globals.css).
+ */
+const NIGHT_PANEL = 'on-felt on-night space-y-3 rounded-[22px] border-[3px] border-coal bg-paper p-3.5 text-cream'
+
+/** La rangée de la barre, la nuit : du même bleu que l'îlot, bouton chez l'acteur ou inerte chez le dormeur. */
+const NIGHT_ROW = 'on-felt on-night border-coal bg-paper text-cream'
+
+/** Un bouton qui attend une cible : l'emplacement en pointillé, l'invite en pleine encre. */
+const EMPTY_SLOT = 'disabled:border-dashed disabled:bg-transparent disabled:opacity-100'
+
+/** La consigne du moment. */
+const PROMPT = 'text-balance text-center font-poster text-[30px] leading-[0.95]'
 
 type WitchChoice = 'save' | 'kill' | 'none'
 
@@ -302,18 +318,18 @@ function GameChatPanel({
         >
           <div
             className={cn(
-              'space-y-2 rounded-2xl bg-felt-deep/90 p-3',
-              red ? 'border border-suit-red/40' : 'border border-gold/30'
+              'space-y-2.5 rounded-[18px] border-[2.5px] bg-sheet p-3.5',
+              red ? 'border-suit-red' : 'border-line'
             )}
           >
             <p
               className={cn(
-                'flex items-center justify-center gap-1.5 text-center text-xs font-bold uppercase tracking-wide',
-                red ? 'text-red-200' : 'text-gold'
+                'flex items-center gap-2 font-poster text-[24px] leading-none',
+                red ? 'text-red-300' : 'text-pop'
               )}
             >
               {red ? (
-                <GameIconById id="loup-garou" surface="felt" className="h-5 w-5 shrink-0" />
+                <GameIconById id="loup-garou" surface="auto" className="h-5 w-5 shrink-0" />
               ) : (
                 <MessageCircle aria-hidden className="h-5 w-5 shrink-0" />
               )}
@@ -321,26 +337,23 @@ function GameChatPanel({
             </p>
             <div ref={listRef} className="max-h-40 min-h-[3rem] space-y-1.5 overflow-y-auto overscroll-contain">
               {messages.length === 0 ? (
-                <p className="py-3 text-center text-sm text-cream/70">{tChat('empty')}</p>
+                <p className="py-3 text-center text-[15px] font-medium">{tChat('empty')}</p>
               ) : (
                 messages.map((m) => (
                   <div key={m.id} className={cn('flex', m.self ? 'justify-end' : 'justify-start')}>
                     <div
                       className={cn(
-                        'max-w-[80%] rounded-xl px-2.5 py-1.5',
+                        'max-w-[80%] rounded-2xl border-2 px-3 py-1.5',
                         m.self
                           ? red
-                            ? 'rounded-br-sm bg-suit-red/30 text-cream'
-                            : 'rounded-br-sm bg-gold/20 text-cream'
-                          : 'rounded-bl-sm bg-black/25 text-cream/90'
+                            ? 'rounded-br-sm border-coal bg-suit-red text-cream'
+                            : 'rounded-br-sm border-coal bg-gold text-coal'
+                          : 'rounded-bl-sm border-line bg-paper text-ink'
                       )}
                     >
                       {!m.self && (
                         <p
-                          className={cn(
-                            'mb-0.5 flex items-center gap-1 text-sm font-semibold leading-tight',
-                            red ? 'text-red-300' : 'text-gold'
-                          )}
+                          className="mb-0.5 flex items-center gap-1 text-[15px] font-bold leading-tight"
                         >
                           {m.senderIcon && (
                             <span aria-hidden>
@@ -350,7 +363,7 @@ function GameChatPanel({
                           {m.senderName}
                         </p>
                       )}
-                      <p className="whitespace-pre-wrap break-words text-sm leading-snug">{m.body}</p>
+                      <p className="whitespace-pre-wrap break-words text-base font-medium leading-snug">{m.body}</p>
                     </div>
                   </div>
                 ))
@@ -371,10 +384,7 @@ function GameChatPanel({
                   maxLength={500}
                   placeholder={tChat('placeholder')}
                   aria-label={tChat('placeholder')}
-                  className={cn(
-                    'h-11 min-w-0 flex-1 rounded-xl border border-cream/[0.25] bg-black/30 px-3 text-base text-cream placeholder:text-cream/60 focus:outline-none focus:ring-2',
-                    red ? 'focus:border-red-300 focus:ring-red-300/40' : 'focus:border-gold focus:ring-gold/40'
-                  )}
+                  className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-line bg-paper px-3.5 text-base font-medium text-ink placeholder:text-ink/75"
                 />
                 <button
                   type="button"
@@ -384,8 +394,8 @@ function GameChatPanel({
                   disabled={!draft.trim() || sending}
                   aria-label={tChat('send')}
                   className={cn(
-                    'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep disabled:opacity-40',
-                    red ? 'bg-suit-red text-cream hover:bg-[#9E2F26]' : 'bg-amber-500 text-[#24201A] hover:bg-amber-400'
+                    'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-line transition-colors disabled:opacity-40',
+                    red ? 'bg-suit-red text-cream hover:bg-red-700' : 'bg-gold text-coal hover:bg-gold-strong'
                   )}
                 >
                   <Send aria-hidden className="h-5 w-5" />
@@ -423,23 +433,43 @@ function HeaderToggle({
       aria-label={label}
       aria-expanded={active}
       className={cn(
-        'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold',
+        'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-line transition-colors',
         active
           ? tone === 'red'
-            ? 'border-red-300/60 bg-suit-red/30 text-red-200'
-            : 'border-gold/60 bg-gold/20 text-gold'
-          : 'border-gold/20 bg-felt-deep/60 text-gold hover:bg-gold/10'
+            ? 'bg-suit-red text-cream'
+            : 'bg-gold text-coal'
+          : 'bg-sheet text-ink hover:bg-gold/40'
       )}
     >
       {children}
       {dot && (
         <span
           aria-hidden
-          className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-gold ring-2 ring-felt-deep"
+          className="absolute -right-1.5 -top-1.5 h-4 w-4 rounded-full border-2 border-coal bg-suit-red"
         />
       )}
     </button>
+  )
+}
+
+/**
+ * La grille de cibles aux couleurs de la table : la carte choisie passe au
+ * jaune, une carte interdite garde son texte plein sous un trait en pointillé.
+ * Une fois le vote parti, ou pour un spectateur, elle se lit encore en entier ;
+ * `fades` l'estompe quand il n'y a plus rien à y faire (paroles épuisées).
+ */
+function Targets({ fades = false, ...props }: TargetGridProps & { fades?: boolean }) {
+  return (
+    <div
+      className={cn(
+        '[&_button]:gap-1.5 [&_button]:px-2.5',
+        '[&_button[aria-pressed=true]]:translate-y-0 [&_button[aria-pressed=true]]:border-coal [&_button[aria-pressed=true]]:bg-gold [&_button[aria-pressed=true]]:ring-0',
+        '[&_button[aria-disabled=true]]:border-dashed [&_button[aria-disabled=true]]:bg-cream [&_button[aria-disabled=true]]:opacity-100',
+        !fades && '[&_button:disabled]:opacity-100'
+      )}
+    >
+      <TargetGrid {...props} />
+    </div>
   )
 }
 
@@ -542,8 +572,8 @@ export function LoupGarouOnline() {
 
   if (!view || !user || !room) {
     return (
-      <div className="flex flex-1 items-center justify-center p-6 text-cream/70">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-gold/30 border-t-gold" />
+      <div className="flex flex-1 items-center justify-center p-6">
+        <Spinner />
       </div>
     )
   }
@@ -636,6 +666,8 @@ export function LoupGarouOnline() {
       }
     }
   }
+  /** La grille de cibles du débat : ouverte par « Accuser » ou « Faire équipe », ou par une question qu'on m'a posée. */
+  const speaking = !me?.alive ? null : speakMode ?? (askedById !== null ? ('answer' as const) : null)
   const speechLeft = Math.max(0, LG_SPEECH_CAP - mySpeechCount)
   const canSpeak = Boolean(me?.alive) && !busy && speechLeft > 0
   const speak = (kind: LGSpeakKind, targetId: string) =>
@@ -666,192 +698,154 @@ export function LoupGarouOnline() {
         onRematch={voteRematch}
         onLeave={leaveRoom}
         header={
-          <motion.div
-            initial={reducedMotion ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={reducedMotion ? { duration: 0.2 } : { type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
-            {villageWon ? (
-              <Trophy aria-hidden className="h-14 w-14 text-gold" />
-            ) : (
-              <GameIconById id="loup-garou" surface="feltGold" className="h-14 w-14" />
-            )}
-            <h2 className="font-display text-3xl font-bold text-gold">
-              {villageWon ? t('victory.village') : t('victory.loups')}
-            </h2>
-            {!isSoft && (
-              <p className="text-sm text-cream/80">
-                {villageWon ? t('victory.villageDrinks') : t('victory.loupsDrinks')}
-              </p>
-            )}
-          </motion.div>
+          <EndHeading title={villageWon ? t('victory.village') : t('victory.loups')} className="soiree-pop">
+            {!isSoft && <p>{villageWon ? t('victory.villageDrinks') : t('victory.loupsDrinks')}</p>}
+          </EndHeading>
         }
         ranking={
-          <div className="w-full max-w-sm space-y-2">
-            <p className="text-center text-xs font-semibold uppercase tracking-wide text-gold">
-              {t('victory.fullReveal')}
-            </p>
+          <EndScores title={t('victory.fullReveal')}>
             {view.players.map((p) => {
               const RoleIcon = p.role ? ROLE_META[p.role].Icon : null
+              const note = [!isSoft && tc('sipsCount', { count: p.sips }), !p.alive && tTargets('dead')].filter(Boolean).join(', ')
               return (
-                <div
+                <RankingRow
                   key={p.id}
-                  className={cn(
-                    'flex items-center gap-3 rounded-2xl border px-4 py-2.5',
-                    p.role === 'loup' ? 'border-suit-red/40 bg-suit-red/10' : 'border-gold/20 bg-felt-deep/60'
-                  )}
-                >
-                  <RankCrest role={cosmetics.get(p.id)?.role} />
-                  {/* Mort : seul l'avatar s'estompe — la ligne entière à 60 %
-                      passait le rôle révélé sous 4,5:1 ; le crâne, le nom barré
-                      et le « hors jeu » lu portent l'état. */}
-                  <span className={cn('text-xl', !p.alive && 'opacity-50')} aria-hidden>
-                    <PlayerAvatarGlyph value={iconOf(p)} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1 truncate text-sm font-bold">
+                  figure={
+                    <>
+                      <RankCrest role={cosmetics.get(p.id)?.role} />
+                      {/* Mort : seul l'avatar s'estompe ; le crâne, le nom barré et le « hors jeu » portent l'état. */}
+                      <span className={cn('flex w-8 shrink-0 justify-center text-[28px] leading-none', !p.alive && 'opacity-50')} aria-hidden>
+                        <PlayerAvatarGlyph value={iconOf(p)} />
+                      </span>
+                    </>
+                  }
+                  name={
+                    <>
                       <OnlinePlayerName
                         name={p.name}
                         cosmetics={cosmetics.get(p.id)}
-                        className={cn(!p.alive && 'line-through')}
+                        className={cn(!p.alive && 'line-through decoration-2')}
                       />
-                      {!p.alive && (
-                        <>
-                          <Skull aria-hidden className="h-4 w-4 shrink-0 text-cream/70" />
-                          <span className="sr-only">{` (${tTargets('dead')})`}</span>
-                        </>
-                      )}
-                    </p>
-                    {p.role && RoleIcon && (
-                      <p className={cn('flex items-center gap-1.5 text-sm font-semibold', ROLE_META[p.role].color)}>
-                        <RoleIcon className="h-5 w-5 shrink-0" />
+                      {!p.alive && <Skull aria-hidden className="ml-1 inline-block h-5 w-5 align-[-2px]" />}
+                    </>
+                  }
+                  mark={p.id === user.id ? t('victory.you') : undefined}
+                  value={
+                    p.role && RoleIcon ? (
+                      <span className={cn(p.role === 'loup' && 'text-red-300')}>
+                        <RoleIcon aria-hidden className={cn('mr-1.5 inline-block h-6 w-6 align-[-3px] max-[379px]:hidden', ROLE_META[p.role].color)} />
                         {roleName(p.role)}
-                      </p>
-                    )}
-                  </div>
-                  {!isSoft && (
-                    <span className="flex items-center gap-1 text-sm text-cream/80">
-                      <Beer aria-hidden className="h-4 w-4 text-amber-300" /> {p.sips}
-                    </span>
-                  )}
-                </div>
+                      </span>
+                    ) : null
+                  }
+                  note={note || undefined}
+                  mine={p.id === user.id}
+                  lead={false}
+                />
               )
             })}
-          </div>
+          </EndScores>
         }
-        xp={<XpGainBanner won={won} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
+        xp={<XpGainBanner won={won} playerIds={view.players.map((p) => p.id)} className="w-full max-w-md" />}
       />
     )
   }
 
   // ── Cartes du village ────────────────────────────────────────────────────
   /**
-   * Une carte du village. `grid` est la carte de TargetGrid, trait pour
-   * trait : la nuit, le dormeur voit la même grille que l'acteur, posée au
-   * lieu d'être à toucher — sans les rôles qu'il connaît (complices d'un
-   * loup, vue du fantôme), ni écharpe ni gorgées, que les cartes à toucher
-   * n'ont pas. `dense` sert au panneau « Le village » des phases sans grille.
+   * Un vivant de la grille posée : la carte de TargetGrid, trait pour trait.
+   * La nuit, le dormeur voit la même grille que l'acteur, posée au lieu
+   * d'être à toucher — sans les rôles qu'il connaît (complices d'un loup, vue
+   * du fantôme), ni écharpe ni gorgées, que les cartes à toucher n'ont pas.
    */
-  const villageCard = (p: LGPlayerView, size: 'grid' | 'dense') => {
+  const restingCard = (p: LGPlayerView) => (
+    <div
+      key={p.id}
+      className="flex min-h-[52px] items-center gap-1.5 rounded-xl border-2 border-coal bg-carton px-2.5 py-2 text-coal"
+    >
+      <span className="shrink-0 text-lg" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
+      <span className="line-clamp-2 min-w-0 flex-1 break-words text-[15px] font-bold leading-tight">
+        {p.name}
+        {p.id === user.id && <span className="font-semibold text-coal/80"> {t('you')}</span>}
+      </span>
+    </div>
+  )
+
+  /** Une ligne du panneau « Le village », pour les phases sans grille. */
+  const villageRow = (p: LGPlayerView) => {
     const RoleIcon = p.role ? ROLE_META[p.role].Icon : null
-    const isMe = p.id === user.id
-    const dense = size === 'dense'
-    const mayor = dense && view.mayorId === p.id
-    const showSips = dense && !isSoft && p.sips > 0
-    // Rôle masqué : rien du rôle à l'écran, pas plus sur ma carte que sur
-    // celles de mes complices (un loup est le seul à voir des loups). Les
-    // rôles des morts sont publics.
-    const roleMark =
-      p.role && RoleIcon && dense && (!hideRole || !p.alive) ? (
-        <>
-          <RoleIcon className={cn('h-5 w-5 shrink-0', p.alive ? ROLE_META[p.role].ink : ROLE_META[p.role].color)} />
-          <span className="sr-only">{roleName(p.role)}</span>
-        </>
-      ) : null
-    const mayorMark = mayor ? (
-      <>
-        <Medal aria-hidden className={cn('h-4 w-4 shrink-0', p.alive ? 'text-amber-700' : 'text-gold')} />
-        <span className="sr-only">{t('mayorBadge', { genre: genreOf(p) })}</span>
-      </>
-    ) : null
-    if (p.alive) {
-      return (
-        <div
-          key={p.id}
-          className={cn(
-            'flex items-center gap-2 rounded-xl border border-[#D8CCAE] bg-cream text-[#24201A] shadow-[0_6px_14px_-8px_rgba(0,0,0,0.55)]',
-            size === 'grid' ? 'min-h-[52px] px-3 py-2' : 'min-h-[44px] px-2.5 py-1.5'
-          )}
-        >
-          <span className="shrink-0 text-lg" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
-          <span
-            className={cn(
-              'min-w-0 flex-1 text-sm font-bold leading-tight',
-              size === 'grid' ? 'line-clamp-2 break-words' : 'truncate'
-            )}
-          >
-            {p.name}
-            {isMe && <span className="font-semibold text-[#6B6455]"> {t('you')}</span>}
-          </span>
-          {mayorMark}
-          {roleMark}
-          {showSips && (
-            <span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-amber-800">
-              <Beer aria-hidden className="h-3.5 w-3.5" />
-              {p.sips}
-            </span>
-          )}
-        </div>
-      )
-    }
     return (
-      <div
+      <li
         key={p.id}
-        className="flex min-h-[44px] items-center gap-2 rounded-xl border border-gold/25 bg-felt-deep px-2.5 py-1.5 opacity-80"
+        className="flex min-h-[44px] min-w-0 items-center gap-2 border-t-2 border-dashed border-line/40 py-1 [&:nth-child(-n+2)]:border-t-0"
       >
-        <Skull aria-hidden className="h-4 w-4 shrink-0 text-cream/70" />
-        <span className="min-w-0 flex-1 truncate text-sm font-bold text-cream/70 line-through decoration-cream/40">
+        {p.alive ? (
+          <span className="shrink-0 text-xl leading-none" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
+        ) : (
+          <Skull aria-hidden className="h-5 w-5 shrink-0" />
+        )}
+        <span className={cn('min-w-0 flex-1 truncate text-[15px] font-bold', !p.alive && 'text-ink/75 line-through')}>
           {p.name}
-          {isMe && <span className="font-semibold"> {t('you')}</span>}
+          {p.id === user.id && <span className="font-semibold"> {t('you')}</span>}
         </span>
-        {mayorMark}
-        {roleMark}
-        {showSips && (
-          <span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-amber-200">
-            <Beer aria-hidden className="h-3.5 w-3.5" />
+        {view.mayorId === p.id && (
+          <>
+            <Medal aria-hidden className="h-5 w-5 shrink-0 text-amber-300" />
+            <span className="sr-only">{t('mayorBadge', { genre: genreOf(p) })}</span>
+          </>
+        )}
+        {/* Mon rôle est déjà en haut de l'écran. Masqué, rien n'en paraît chez
+            mes complices non plus (un loup est le seul à voir des loups). Les
+            rôles des morts sont publics. */}
+        {p.role && RoleIcon && p.id !== user.id && (!hideRole || !p.alive) && (
+          <>
+            <RoleIcon className={cn('h-5 w-5 shrink-0', ROLE_META[p.role].color)} />
+            <span className="sr-only">{roleName(p.role)}</span>
+          </>
+        )}
+        {!isSoft && p.sips > 0 && (
+          <span className="flex shrink-0 items-center gap-0.5 text-[15px] font-bold">
+            <Beer aria-hidden className="h-4 w-4 text-amber-300" />
             {p.sips}
           </span>
         )}
-      </div>
+      </li>
     )
   }
 
   /** Les vivants en cartes posées : la grille du dormeur, ou de l'acteur qui a déjà joué. */
   const restingVillage = (
-    <div className="grid grid-cols-2 gap-2.5">{alive.map((p) => villageCard(p, 'grid'))}</div>
+    <div className="grid grid-cols-2 gap-2.5">{alive.map(restingCard)}</div>
   )
 
   /** Les morts, en une ligne, sous une grille qui ne montre que les vivants. */
   const deadLine =
     dead.length > 0 ? (
-      <p className="flex items-start gap-1.5 text-sm text-cream/70">
-        <Skull aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+      <p className="flex items-start gap-2 text-[15px] font-semibold leading-snug">
+        <Skull aria-hidden className="mt-px h-[18px] w-[18px] shrink-0" />
         {t('deadList', { names: dead.map((p) => p.name).join(', ') })}
       </p>
     ) : null
 
+  /** Deux lignes réservées : une consigne courte ou longue pose la grille à la même hauteur. */
   const nightTitle = (icon: ReactNode, text: ReactNode) => (
-    <p className="flex items-center justify-center gap-2 text-center text-sm font-bold text-cream">
+    <p className="flex min-h-[60px] items-center justify-center gap-2.5 font-poster text-[30px] leading-[0.95] [@media(max-height:700px)]:min-h-0">
       {icon}
-      <span>{text}</span>
+      <span className="min-w-0 text-balance">{text}</span>
     </p>
   )
 
   const roleIcon = (role: LGRole) => {
     const RoleIcon = ROLE_META[role].Icon
-    return <RoleIcon className={cn('h-5 w-5 shrink-0', ROLE_META[role].color)} />
+    return <RoleIcon className={cn('h-8 w-8 shrink-0', ROLE_META[role].color)} />
   }
+
+  /** La marque du Corbeau, dite à toute la table. */
+  const ravenNotice = (text: ReactNode) => (
+    <Notice icon={Bird} className="font-semibold">
+      {text}
+    </Notice>
+  )
 
   // Les cartes candidates SONT le village : le panneau du bas ne double pas
   // la grille au moment d'agir.
@@ -860,27 +854,26 @@ export function LoupGarouOnline() {
     isNight ||
     isVotePhase ||
     iAmHunter ||
-    (isDebate && Boolean(me?.alive) && (speakMode !== null || askedById !== null))
+    (isDebate && speaking !== null)
 
   // ── Barre du bas : l'action du moment, sous le pouce ─────────────────────
-  /** Annuler + valider, la cible nommée sur le bouton. */
+  /** Valider, la cible nommée sur le bouton ; annuler n'apparaît qu'avec une cible. */
   const pickBar = (variant: 'primary' | 'danger' | 'night', label: string, onConfirm: () => Promise<void>) => (
     <div className="flex gap-2">
+      {pick && (
+        <Button variant="quiet" size="gameLg" className="shrink-0 px-4" disabled={busy} onClick={() => setPick(null)}>
+          {tc('cancel')}
+        </Button>
+      )}
       <Button
-        variant="quiet"
+        // La nuit, pas de rouge ni de jaune : un bouton qui s'allume
+        // désignerait l'acteur aux voisins. Le bleu de la rangée du dormeur.
+        variant={variant === 'night' || !pick ? 'quiet' : variant}
         size="gameLg"
-        className="shrink-0 px-4"
-        disabled={!pick || busy}
-        onClick={() => setPick(null)}
-      >
-        {tc('cancel')}
-      </Button>
-      <Button
-        // La nuit, pas d'or plein : un bouton qui s'allume désignerait
-        // l'acteur aux voisins. Même cadre que le reste, filet et texte or.
-        variant={variant === 'night' ? 'quiet' : variant}
-        size="gameLg"
-        className={cn('min-w-0 flex-1', variant === 'night' && 'border-gold font-bold text-gold')}
+        className={cn(
+          'min-w-0 flex-1',
+          variant === 'night' ? cn(NIGHT_ROW, 'hover:bg-sheet disabled:opacity-100') : !pick && EMPTY_SLOT
+        )}
         disabled={!pick || busy}
         onClick={() => void onConfirm()}
       >
@@ -941,7 +934,7 @@ export function LoupGarouOnline() {
         <Button
           variant="quiet"
           size="gameLg"
-          className="w-full border-gold font-bold text-gold"
+          className={cn('w-full hover:bg-sheet disabled:opacity-100', NIGHT_ROW)}
           disabled={!ready || busy}
           onClick={() => void confirmWitch()}
         >
@@ -957,9 +950,9 @@ export function LoupGarouOnline() {
       barActions = (
         <div
           aria-hidden
-          className="flex h-14 w-full items-center justify-center rounded-2xl border border-gold/[0.35] bg-felt-deep/60"
+          className={cn('flex h-14 w-full items-center justify-center rounded-2xl border-2', NIGHT_ROW)}
         >
-          <Moon className="h-5 w-5 text-sky-300" />
+          <Moon className="h-6 w-6" />
         </div>
       )
     }
@@ -970,21 +963,42 @@ export function LoupGarouOnline() {
   } else if (isDebate) {
     const skipped = view.debateSkips.includes(user.id)
     const counts = { n: view.debateSkips.length, total: alive.length }
+    // La parole et le passage au vote, sous le même pouce ; la grille de
+    // cibles ouverte, il ne reste qu'à choisir ou à renoncer.
+    const speakRow = !me?.alive ? null : speakMode ? (
+      <Button variant="quiet" size="game" className="w-full" onClick={() => setSpeakMode(null)}>
+        {t('speakCancel')}
+      </Button>
+    ) : (
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="quiet" size="game" className="min-w-0 px-2" onClick={() => setSpeakMode('suspect')} disabled={!canSpeak}>
+          <Megaphone aria-hidden className="mr-2 h-5 w-5 shrink-0" />
+          <span className="truncate">{t('speakAccuse')}</span>
+        </Button>
+        <Button variant="quiet" size="game" className="min-w-0 px-2" onClick={() => setSpeakMode('ally')} disabled={!canSpeak}>
+          <Handshake aria-hidden className="mr-2 h-5 w-5 shrink-0" />
+          <span className="truncate">{t('speakAlly')}</span>
+        </Button>
+      </div>
+    )
     if (me?.alive && !skipped) {
       barActions = (
-        <Button
-          variant="primary"
-          size="gameLg"
-          className="w-full"
-          disabled={busy}
-          onClick={() => void sendAction({ action: 'debate-skip' })}
-        >
-          <Vote aria-hidden className="mr-2 h-5 w-5 shrink-0" />
-          {t('skipToVote', counts)}
-        </Button>
+        <div className="space-y-2">
+          {speakRow}
+          <Button
+            variant="primary"
+            size="gameLg"
+            className="w-full"
+            disabled={busy}
+            onClick={() => void sendAction({ action: 'debate-skip' })}
+          >
+            {t('skipToVote', counts)}
+          </Button>
+        </div>
       )
     } else {
       barStatus = t('skipWaiting', counts)
+      barActions = speakRow
     }
   } else if (isVotePhase) {
     const n = alive.filter((p) => view.hasVoted[p.id]).length
@@ -1012,7 +1026,7 @@ export function LoupGarouOnline() {
         {isNight ? (
           <Moon aria-hidden className="h-4 w-4 shrink-0 text-sky-300" />
         ) : (
-          <Sun aria-hidden className="h-4 w-4 shrink-0 text-gold" />
+          <Sun aria-hidden className="h-4 w-4 shrink-0 text-amber-300" />
         )}
         {isNight ? t('roundNight', { n: view.round }) : t('roundDay', { n: view.round })}
       </span>
@@ -1021,7 +1035,7 @@ export function LoupGarouOnline() {
   /** « a voté » sur une carte, coche comprise : l'état ne tient pas qu'au texte gris. */
   const votedMark = (
     <span className="inline-flex items-center gap-1">
-      <Check aria-hidden className="h-3 w-3 shrink-0" />
+      <Check aria-hidden className="h-3.5 w-3.5 shrink-0" />
       {t('hasVotedMeta')}
     </span>
   )
@@ -1032,16 +1046,15 @@ export function LoupGarouOnline() {
     const accused = accusations.get(p.id) ?? 0
     if (accused > 0) {
       parts.push(
-        <span key="accused" className="inline-flex items-center gap-1">
-          <Megaphone aria-hidden className="h-3 w-3 shrink-0" />
+        <span key="accused" className="whitespace-nowrap">
           {t('accusedTimes', { count: accused })}
         </span>
       )
     }
     if (view.ravenTargetId === p.id && view.phase === 'day-vote') {
       parts.push(
-        <span key="raven" className="inline-flex items-center gap-0.5 font-black">
-          <Bird aria-hidden className="h-3 w-3 shrink-0" />
+        <span key="raven" className="inline-flex items-center gap-0.5 font-bold text-red-300">
+          <Bird aria-hidden className="h-3.5 w-3.5 shrink-0" />
           <span aria-hidden>+2</span>
           <span className="sr-only">{t('ravenMarkBadge', { genre: genreOf(p) })}</span>
         </span>
@@ -1055,14 +1068,28 @@ export function LoupGarouOnline() {
 
   const voteCandidates = alive.filter((p) => !view.revoteCandidates || view.revoteCandidates.includes(p.id))
 
+  // Le verdict du dernier vote : en tête la nuit qui le suit, en rappel ensuite.
+  const lastVote = view.lastVoteResult && !isVotePhase ? view.lastVoteResult : null
+  const lastVoteTitle = !lastVote
+    ? null
+    : lastVote.eliminatedId
+      ? t('lynchTitle', { name: nameOf(lastVote.eliminatedId), genre: genreOfPlayer(lastVote.eliminatedId) })
+      : t('voteTieBanner')
+  const lastVoteRole = lastVote?.role ? t('roleWas', { role: roleName(lastVote.role) }) : null
+  const mayorLine =
+    view.mayorId && view.phase !== 'mayor-election'
+      ? view.mayorId === user.id
+        ? t('youAreMayor')
+        : t('mayorBanner', { name: nameOf(view.mayorId), genre: genreOfPlayer(view.mayorId) })
+      : null
+
   // ── Partie en cours ──────────────────────────────────────────────────────
   return (
     <>
     <div
       className={cn(
-        'flex flex-1 flex-col gap-3 p-3 text-cream sm:mx-auto sm:w-full sm:max-w-lg',
-        barShown ? onlineActionBarPadding(barActions && barStatus ? 'tall' : 'default') : 'pb-6',
-        isNight && 'bg-gradient-to-b from-chip-blue/25 to-transparent'
+        'flex flex-1 flex-col gap-3 p-3 text-ink sm:mx-auto sm:w-full sm:max-w-lg',
+        barShown ? onlineActionBarPadding(barActions && (barStatus || isDebate) ? 'tall' : 'default') : 'pb-6'
       )}
     >
       <PhaseHeader
@@ -1071,7 +1098,6 @@ export function LoupGarouOnline() {
         endsAt={phaseDisplay.countdown ? view.phaseEndsAt : null}
         total={totalPhaseMs}
         dangerMs={10_000}
-        className={cn(isNight && 'border-chip-blue/50')}
         right={
           <>
             {myRole === 'loup' && (
@@ -1082,7 +1108,7 @@ export function LoupGarouOnline() {
                 dot={wolfUnread && !showWolfChat}
                 onClick={() => setShowWolfChat((v) => !v)}
               >
-                <GameIconById id="loup-garou" surface="felt" className="h-5 w-5" />
+                <WolfIcon className="h-6 w-6" />
               </HeaderToggle>
             )}
             {isDayChatPhase && (
@@ -1100,9 +1126,9 @@ export function LoupGarouOnline() {
       {/* Coup refusé (mauvaise phase, pas ton rôle, expulsion…) — 3 s ; dans
           la barre du bas quand elle est montée. */}
       {actionError && !barShown && (
-        <div className="rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-2 text-center text-sm font-semibold text-red-200">
+        <Notice tone="error" role="alert">
           {actionError}
-        </div>
+        </Notice>
       )}
 
       {/* Légende des rôles (repliable), avec le tutoriel : un bouton d'aide
@@ -1115,37 +1141,33 @@ export function LoupGarouOnline() {
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="space-y-2 rounded-2xl border border-gold/20 bg-felt-deep/80 p-3">
+            <div className="rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 font-display text-sm font-bold uppercase tracking-wide text-gold">
-                  <BookOpen aria-hidden className="h-4 w-4" /> {t('legend.title')}
-                </p>
+                <p className="font-poster text-[28px] leading-none text-pop">{t('legend.title')}</p>
                 <span className="flex items-center gap-1.5">
                   <TutorialReopenButton onClick={tutorial.reopen} className="h-11 w-11" />
                   <button
                     type="button"
                     onClick={() => setShowLegend(false)}
-                    className="flex h-11 w-11 items-center justify-center rounded-xl text-cream/70 transition-colors hover:bg-gold/10 hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-gold/40"
                     aria-label={t('legend.close')}
                   >
-                    <X aria-hidden className="h-5 w-5" />
+                    <X aria-hidden className="h-6 w-6" />
                   </button>
                 </span>
               </div>
-              <ul className="space-y-1.5">
+              <ul className="mt-1">
                 {LEGEND_ROLES.map((role) => {
                   const RoleIcon = ROLE_META[role].Icon
                   return (
                     <li
                       key={role}
-                      className="flex items-start gap-2 rounded-xl border border-cream/10 bg-black/20 px-3 py-2"
+                      className="flex items-start gap-3 border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0"
                     >
-                      <RoleIcon aria-hidden className={cn('h-5 w-5 shrink-0', ROLE_META[role].color)} />
+                      <RoleIcon aria-hidden className={cn('h-8 w-8 shrink-0', ROLE_META[role].color)} />
                       <span className="min-w-0">
-                        <span className={cn('block text-sm font-bold', ROLE_META[role].color)}>
-                          {roleName(role)}
-                        </span>
-                        <span className="block text-xs leading-snug text-cream/80">
+                        <span className="block font-poster text-[24px] leading-none">{roleName(role)}</span>
+                        <span className="mt-1 block text-pretty text-[15px] font-medium leading-snug">
                           {t(`roles.${role}.desc`)}
                         </span>
                       </span>
@@ -1153,7 +1175,9 @@ export function LoupGarouOnline() {
                   )
                 })}
               </ul>
-              <p className="text-xs text-cream/70">{t('legend.hint')}</p>
+              <p className="border-t-2 border-dashed border-line/40 pt-2.5 text-pretty text-[15px] font-medium leading-snug">
+                {t('legend.hint')}
+              </p>
             </div>
           </motion.div>
         )}
@@ -1186,22 +1210,9 @@ export function LoupGarouOnline() {
 
       {/* Fantôme */}
       {view.ghost && (
-        <div className="flex items-center gap-2 rounded-2xl border border-cream/25 bg-cream/10 px-4 py-2 text-sm font-bold text-cream">
-          <Ghost aria-hidden className="h-5 w-5 shrink-0" />
-          <span>{t('ghostBanner')}</span>
-        </div>
-      )}
-
-      {/* Le maire (une fois élu, visible de tous en permanence) */}
-      {view.mayorId && view.phase !== 'mayor-election' && (
-        <div className="flex items-center gap-2 rounded-2xl border border-gold/30 bg-gold/10 px-3 py-2 text-xs font-semibold text-cream">
-          <Medal aria-hidden className="h-4 w-4 shrink-0 text-gold" />
-          <span>
-            {view.mayorId === user.id
-              ? t('youAreMayor')
-              : t('mayorBanner', { name: nameOf(view.mayorId), genre: genreOfPlayer(view.mayorId) })}
-          </span>
-        </div>
+        <Notice tone="plain" icon={Ghost} className="font-semibold">
+          {t('ghostBanner')}
+        </Notice>
       )}
 
       {/* Mon rôle, hors révélation : une bande de 60 px (mini-carte, nom,
@@ -1209,8 +1220,8 @@ export function LoupGarouOnline() {
           c'est elle qui repoussait les actions sous la zone du pouce. Masquée :
           le dos de carte, rien du rôle dans le DOM. */}
       {myRole && view.phase !== 'reveal-role' && (
-        <div className={cn('rounded-2xl border border-gold/20 bg-felt-deep/70 p-2', !me?.alive && 'opacity-70')}>
-          <div className="flex items-center gap-3">
+        <div className="rounded-[18px] border-[2.5px] border-line bg-sheet p-2">
+          <div className="flex items-center gap-2.5">
             {hideRole ? (
               <PlayingCardBack className="h-11 w-8 shrink-0" />
             ) : (
@@ -1226,15 +1237,10 @@ export function LoupGarouOnline() {
               </PlayingCard>
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-cream/70">{t('yourRole')}</p>
-              {/* Crème pour tous les rôles : un nom rouge vif se repère de
+              <p className="truncate text-sm font-semibold leading-tight">{t('yourRole')}</p>
+              {/* À l'encre pour tous les rôles : un nom rouge vif se repère de
                   loin sur le téléphone d'un loup. */}
-              <p
-                className={cn(
-                  'truncate font-display text-base font-bold leading-tight',
-                  hideRole ? 'text-cream/70' : 'text-cream'
-                )}
-              >
+              <p className="truncate font-poster text-[24px] leading-[1.05]">
                 {hideRole ? t('roleHidden') : roleName(myRole)}
               </p>
             </div>
@@ -1244,11 +1250,11 @@ export function LoupGarouOnline() {
                 onClick={() => setShowRoleDetails((v) => !v)}
                 aria-expanded={showRoleDetails}
                 aria-label={t('roleDetails')}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-cream/80 transition-colors hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-gold/40"
               >
                 <ChevronDown
                   aria-hidden
-                  className={cn('h-5 w-5 transition-transform', showRoleDetails && 'rotate-180')}
+                  className={cn('h-6 w-6 transition-transform', showRoleDetails && 'rotate-180')}
                 />
               </button>
             )}
@@ -1256,36 +1262,29 @@ export function LoupGarouOnline() {
               type="button"
               onClick={() => setHideRole((v) => !v)}
               aria-label={hideRole ? t('showRole') : t('hideRole')}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gold/30 bg-gold/10 text-gold transition-colors hover:bg-gold/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-line bg-sheet px-2.5 font-poster text-[20px] leading-none transition-colors hover:bg-gold/40"
             >
               {hideRole ? <Eye aria-hidden className="h-5 w-5" /> : <EyeOff aria-hidden className="h-5 w-5" />}
+              {hideRole ? t('showRoleShort') : t('hideRoleShort')}
             </button>
           </div>
           {!hideRole && showRoleDetails && (
-            <div className="space-y-1 px-1 pb-1 pt-2 text-sm leading-snug text-cream/80">
+            <div className="mt-2 space-y-1 border-t-2 border-dashed border-line/40 px-1 pb-1 pt-2 text-[15px] font-medium leading-snug">
               <p>{t(`roles.${myRole}.desc`)}</p>
               {myRole === 'loup' && accompliceNames && (
-                <p className="font-semibold text-cream">{t('accomplices', { names: accompliceNames })}</p>
+                <p className="font-bold">{t('accomplices', { names: accompliceNames })}</p>
               )}
             </div>
           )}
         </div>
       )}
 
-      {/* Bannière du dernier lynchage (persiste pendant la nuit) */}
-      {view.lastVoteResult && !isVotePhase && (
-        <div className="flex items-center gap-2 rounded-2xl border border-gold/20 bg-felt-deep/60 px-3 py-2 text-xs font-semibold text-cream/80">
-          <Scale aria-hidden className="h-4 w-4 shrink-0 text-gold" />
-          <span>
-            {view.lastVoteResult.eliminatedId
-              ? t('voteBanner', {
-                  name: nameOf(view.lastVoteResult.eliminatedId),
-                  genre: genreOfPlayer(view.lastVoteResult.eliminatedId),
-                  role: view.lastVoteResult.role ? roleName(view.lastVoteResult.role) : '—',
-                })
-              : t('voteTieBanner')}
-          </span>
-        </div>
+      {/* Le verdict du vote, seul à s'annoncer ici : la nuit tombe juste après. */}
+      {isNight && lastVoteTitle && (
+        <p className="flex flex-wrap items-baseline justify-center gap-x-2.5 gap-y-1 text-center">
+          <span className="text-balance break-words font-poster text-[30px] leading-[0.95] text-red-300">{lastVoteTitle}</span>
+          {lastVoteRole && <span className="text-base font-bold">{lastVoteRole}</span>}
+        </p>
       )}
 
       {/* ── Centre par phase ─────────────────────────────────────────────── */}
@@ -1299,80 +1298,61 @@ export function LoupGarouOnline() {
         >
           {view.phase === 'reveal-role' && (
             <>
-              <div className="rounded-2xl border border-gold/25 bg-felt-deep/80 p-4 text-center">
-                <p className="font-display text-lg font-bold text-gold">{t('revealPrompt')}</p>
-                <p className="mt-1 text-sm text-cream/70">{t('revealHint')}</p>
+              <div className="text-center">
+                <p className={PROMPT}>{t('revealPrompt')}</p>
+                <p className="mt-1.5 text-base font-medium">{t('revealHint')}</p>
               </div>
               {/* La carte entière, le temps de la mémoriser — masquable comme la
                   bande : hideRole survit à la revanche, et un rôle masqué ne
                   doit pas réapparaître en grand sous les yeux du voisin. */}
-              {myRole &&
-                (hideRole ? (
-                  <div className="relative">
-                    <PlayingCardBack className="min-h-[7rem]" />
-                    <button
-                      type="button"
-                      onClick={() => setHideRole(false)}
-                      aria-label={t('showRole')}
-                      className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-xl border border-gold/30 bg-gold/10 text-gold transition-colors hover:bg-gold/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                    >
-                      <Eye aria-hidden className="h-5 w-5" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="relative">
+              {myRole && (
+                <div className="mx-auto w-full max-w-[21rem] space-y-3">
+                  {hideRole ? (
+                    <PlayingCardBack className="min-h-[19rem] rounded-[22px] border-[3px]" />
+                  ) : (
                     <PlayingCard
                       suit={lgTeamOf(myRole) === 'loups' ? 'spade' : 'heart'}
                       rank="A"
-                      className="min-h-[7rem]"
+                      className="flex min-h-[19rem] flex-col items-center justify-center rounded-[22px] border-[3px] px-7 py-6 text-center"
                     >
-                      <div className="flex items-center gap-3 py-4 pl-8 pr-14">
-                        {(() => {
-                          const RoleIcon = ROLE_META[myRole].Icon
-                          return (
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#24201A]/20 bg-[#24201A]/5">
-                              <RoleIcon aria-hidden className={cn('h-7 w-7', ROLE_META[myRole].ink)} />
-                            </div>
-                          )
-                        })()}
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-[#6B6455]">
-                            {t('yourRole')}
-                          </p>
-                          <p className={cn('font-display text-2xl font-bold leading-tight', ROLE_META[myRole].ink)}>
-                            {roleName(myRole)}
-                          </p>
-                          <p className="mt-1 text-sm leading-snug text-[#6B6455]">{t(`roles.${myRole}.desc`)}</p>
-                          {myRole === 'loup' && accompliceNames && (
-                            <p className="mt-1 text-sm font-semibold text-suit-red">
-                              {t('accomplices', { names: accompliceNames })}
-                            </p>
-                          )}
-                        </div>
-                      </div>
+                      {(() => {
+                        const RoleIcon = ROLE_META[myRole].Icon
+                        return <RoleIcon aria-hidden className={cn('h-24 w-24', ROLE_META[myRole].ink)} />
+                      })()}
+                      <p className="mt-3 text-[15px] font-bold">{t('yourRole')}</p>
+                      <p className={cn('text-balance font-poster text-[56px] leading-[0.95]', ROLE_META[myRole].ink)}>
+                        {roleName(myRole)}
+                      </p>
+                      <p className="mt-2 text-balance text-[17px] font-medium leading-snug">{t(`roles.${myRole}.desc`)}</p>
+                      {myRole === 'loup' && accompliceNames && (
+                        <p className="mt-2 text-balance text-[17px] font-bold leading-snug text-suit-red">
+                          {t('accomplices', { names: accompliceNames })}
+                        </p>
+                      )}
                     </PlayingCard>
-                    <button
-                      type="button"
-                      onClick={() => setHideRole(true)}
-                      aria-label={t('hideRole')}
-                      className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-xl border border-[#24201A]/[0.15] bg-[#24201A]/5 text-[#24201A] transition-colors hover:bg-[#24201A]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#24201A]"
-                    >
-                      <EyeOff aria-hidden className="h-5 w-5" />
-                    </button>
-                  </div>
-                ))}
+                  )}
+                  <Button variant="quiet" size="game" className="w-full" onClick={() => setHideRole((v) => !v)}>
+                    {hideRole ? (
+                      <Eye aria-hidden className="mr-2 h-5 w-5" />
+                    ) : (
+                      <EyeOff aria-hidden className="mr-2 h-5 w-5" />
+                    )}
+                    {hideRole ? t('showRole') : t('hideRole')}
+                  </Button>
+                </div>
+              )}
             </>
           )}
 
           {view.phase === 'mayor-election' && (
-            <div className="space-y-3 rounded-2xl border border-gold/30 bg-felt-deep/80 p-4">
-              <p className="flex items-center justify-center gap-2 text-center text-sm font-bold text-cream">
-                <Medal aria-hidden className="h-5 w-5 shrink-0 text-gold" />
-                <span>
-                  {!me?.alive ? t('spectatorVote') : view.myMayorVote ? t('mayorVoted') : t('mayorPrompt')}
-                </span>
+            <div className="space-y-3">
+              <p className={PROMPT}>
+                {!me?.alive ? t('spectatorVote') : view.myMayorVote ? t('mayorVoted') : t('mayorTitle')}
               </p>
-              <TargetGrid
+              {me?.alive && !view.myMayorVote && (
+                <p className="text-center text-base font-medium leading-snug">{t('mayorNote')}</p>
+              )}
+              <Targets
                 mode="select"
                 players={alive}
                 iconOf={iconOf}
@@ -1402,7 +1382,7 @@ export function LoupGarouOnline() {
                   restingVillage
                 ) : (
                   <>
-                    <TargetGrid
+                    <Targets
                       mode="select"
                       players={alive}
                       iconOf={iconOf}
@@ -1415,8 +1395,8 @@ export function LoupGarouOnline() {
                       selfId={user.id}
                     />
                     {view.guardLastProtectedId && (
-                      <p className="flex items-center justify-center gap-1.5 text-center text-xs text-cream/80">
-                        <Ban aria-hidden className="h-3.5 w-3.5 shrink-0" />
+                      <p className="flex items-start gap-2 text-[15px] font-semibold leading-snug">
+                        <Ban aria-hidden className="mt-px h-[18px] w-[18px] shrink-0" />
                         {t('guardForbidden', {
                           name: nameOf(view.guardLastProtectedId),
                           genre: genreOfPlayer(view.guardLastProtectedId),
@@ -1436,7 +1416,7 @@ export function LoupGarouOnline() {
                 {view.ravenTargetId ? (
                   restingVillage
                 ) : (
-                  <TargetGrid
+                  <Targets
                     mode="select"
                     players={alive.filter((p) => p.id !== user.id)}
                     iconOf={iconOf}
@@ -1456,7 +1436,7 @@ export function LoupGarouOnline() {
                 {myPeek ? (
                   <>
                     {/* Encadré neutre : un violet vif désignait la voyante aux voisins. */}
-                    <p className="rounded-xl border border-gold/30 bg-black/25 px-3 py-2 text-center text-sm font-black text-cream">
+                    <p className="text-balance rounded-2xl border-2 border-coal bg-carton px-3 py-2.5 text-center font-poster text-[26px] leading-[0.95] text-coal">
                       {t('seerResult', {
                         name: nameOf(myPeek.targetId),
                         team: myPeek.team === 'loups' ? t('teamLoups') : t('teamVillage'),
@@ -1465,7 +1445,7 @@ export function LoupGarouOnline() {
                     {restingVillage}
                   </>
                 ) : (
-                  <TargetGrid
+                  <Targets
                     mode="select"
                     players={alive.filter((p) => p.id !== user.id)}
                     iconOf={iconOf}
@@ -1482,13 +1462,12 @@ export function LoupGarouOnline() {
             ) : iAmActingWolf ? (
               <div className={NIGHT_PANEL}>
                 {nightTitle(roleIcon('loup'), t('wolfPrompt'))}
-                {accompliceNames && (
-                  <p className="text-center text-xs font-semibold text-cream/80">
-                    {t('accomplices', { names: accompliceNames })}
-                  </p>
-                )}
+                <div className="text-center text-[15px] font-semibold leading-snug">
+                  {accompliceNames && <p>{t('accomplices', { names: accompliceNames })}</p>}
+                  <p>{t('wolfHint')}</p>
+                </div>
                 {/* Modifiable jusqu'à la fin de la phase : un toucher suffit. */}
-                <TargetGrid
+                <Targets
                   players={alive.filter((p) => p.role !== 'loup')}
                   iconOf={iconOf}
                   onPick={(id) => void sendOnCard({ action: 'wolf-vote' }, id)}
@@ -1499,13 +1478,21 @@ export function LoupGarouOnline() {
                   selfId={user.id}
                 />
                 {view.wolfVotes && Object.keys(view.wolfVotes).length > 0 && (
-                  <p className="text-center text-xs text-cream/80">
-                    {t('wolfPack', {
-                      votes: Object.entries(view.wolfVotes)
-                        .map(([w, target]) => `${nameOf(w)} → ${nameOf(target)}`)
-                        .join(' · '),
-                    })}
-                  </p>
+                  <div className="space-y-1.5">
+                    <p className="text-[15px] font-bold">{t('wolfPack')}</p>
+                    <ul className="flex flex-wrap gap-1.5">
+                      {Object.entries(view.wolfVotes).map(([wolf, target]) => (
+                        <li
+                          key={wolf}
+                          className="flex max-w-full items-center gap-1.5 rounded-full border-2 border-coal bg-carton px-3 py-1 text-[15px] font-semibold text-coal"
+                        >
+                          <span className="min-w-0 truncate">{nameOf(wolf)}</span>
+                          <ArrowRight aria-hidden className="h-4 w-4 shrink-0" strokeWidth={2.6} />
+                          <span className="min-w-0 truncate">{nameOf(target)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
                 {deadLine}
               </div>
@@ -1519,32 +1506,32 @@ export function LoupGarouOnline() {
                 )}
                 {view.witchActed ? (
                   <>
-                    <p className="text-center text-sm text-cream/80">{t('witchDone')}</p>
+                    <p className="text-center text-base font-semibold leading-snug">{t('witchDone')}</p>
                     {restingVillage}
                   </>
                 ) : (
                   <>
                     {/* Choisir sa potion ici, la boire dans la barre du bas. */}
-                    <div role="group" aria-label={t('witchChoicesAria')} className="grid gap-2">
+                    <div role="group" aria-label={t('witchChoicesAria')} className="grid grid-cols-2 gap-2">
                       {(
                         [
                           view.witchPotions?.save && view.nightVictimId
                             ? {
                                 id: 'save' as const,
-                                icon: <Heart aria-hidden className="h-5 w-5 shrink-0 text-emerald-300" />,
+                                icon: <Heart aria-hidden className="h-5 w-5 shrink-0 text-emerald-700" />,
                                 label: t('witchSave', { name: nameOf(view.nightVictimId) }),
                               }
                             : null,
                           view.witchPotions?.kill
                             ? {
                                 id: 'kill' as const,
-                                icon: <Skull aria-hidden className="h-5 w-5 shrink-0 text-red-300" />,
+                                icon: <Skull aria-hidden className="h-5 w-5 shrink-0 text-suit-red" />,
                                 label: t('witchKill'),
                               }
                             : null,
                           {
                             id: 'none' as const,
-                            icon: <Moon aria-hidden className="h-5 w-5 shrink-0 text-sky-300" />,
+                            icon: <Moon aria-hidden className="h-5 w-5 shrink-0 text-chip-blue" />,
                             label: t('witchNone'),
                           },
                         ].filter((o) => o !== null) as { id: WitchChoice; icon: ReactNode; label: string }[]
@@ -1561,25 +1548,22 @@ export function LoupGarouOnline() {
                               setPick(null)
                             }}
                             className={cn(
-                              'flex min-h-[48px] w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm font-semibold transition-colors',
-                              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-60',
-                              selected
-                                ? 'border-gold bg-gold/20 text-cream ring-2 ring-gold'
-                                : 'border-cream/20 bg-black/20 text-cream/90 hover:bg-black/30'
+                              'flex min-h-[52px] w-full items-center gap-2 rounded-xl border-2 border-coal px-2.5 py-2 text-left text-base font-bold leading-tight text-coal transition-colors',
+                              selected ? 'bg-gold' : 'bg-carton hover:bg-cream',
+                              (option.id === 'save' || !view.witchPotions?.kill) && 'col-span-2'
                             )}
                           >
-                            {option.icon}
+                            {selected ? <Check aria-hidden className="h-5 w-5 shrink-0" strokeWidth={3.5} /> : option.icon}
                             <span className="min-w-0 flex-1">{option.label}</span>
-                            {selected && <Check aria-hidden className="h-5 w-5 shrink-0 text-gold" />}
                           </button>
                         )
                       })}
                     </div>
                     {witchChoice === 'kill' ? (
                       <>
-                        <p className="text-center text-sm font-semibold text-cream/80">{t('witchKillPrompt')}</p>
-                        {/* Anneau or, comme toute cible de nuit : un rouge désignerait la sorcière. */}
-                        <TargetGrid
+                        <p className="text-center font-poster text-[26px] leading-[0.95]">{t('witchKillPrompt')}</p>
+                        {/* Carte jaune, comme toute cible de nuit : un rouge désignerait la sorcière. */}
+                        <Targets
                           mode="select"
                           players={alive.filter((p) => p.id !== user.id)}
                           iconOf={iconOf}
@@ -1593,7 +1577,7 @@ export function LoupGarouOnline() {
                       </>
                     ) : (
                       // Le village posé, comme chez le dormeur : sans lui, des
-                      // potions sombres face à une grille crème désignaient
+                      // potions seules face à une grille de cartes désignaient
                       // la sorcière.
                       restingVillage
                     )}
@@ -1605,7 +1589,7 @@ export function LoupGarouOnline() {
               /* Écran de sommeil — IDENTIQUE pour tous les non-acteurs. */
               <div className={NIGHT_PANEL}>
                 {nightTitle(
-                  <Moon aria-hidden className="h-5 w-5 shrink-0 text-sky-300 motion-safe:animate-pulse" />,
+                  <Moon aria-hidden className="h-8 w-8 shrink-0" />,
                   t('sleep')
                 )}
                 {restingVillage}
@@ -1614,83 +1598,76 @@ export function LoupGarouOnline() {
             ))}
 
           {view.phase === 'dawn' && (
-            <div className="rounded-2xl border border-gold/25 bg-felt-deep/80 p-4 text-center">
-              <Sun aria-hidden className="mx-auto h-8 w-8 text-gold" />
+            <>
               {view.lastNightDeaths.length === 0 ? (
-                <p className="mt-2 font-display text-base font-bold text-emerald-200">{t('dawnNobody')}</p>
+                <p className="text-balance rounded-[22px] border-[3px] border-coal bg-emerald-600 px-4 py-7 text-center font-poster text-[48px] leading-[0.92] text-cream">
+                  {t('dawnNobody')}
+                </p>
               ) : (
-                <div className="mt-2 space-y-1.5">
-                  {view.lastNightDeaths.map((d) => (
-                    <p key={d.playerId} className="text-sm font-bold text-red-200">
-                      {t(isSoft ? 'dawnDeathSoft' : 'dawnDeath', {
-                        name: nameOf(d.playerId),
-                        genre: genreOfPlayer(d.playerId),
-                        role: roleName(d.role),
-                      })}
-                    </p>
-                  ))}
-                </div>
+                <ul className="rounded-[22px] border-[3px] border-coal bg-coal px-4 text-center text-cream">
+                  {view.lastNightDeaths.map((d) => {
+                    const RoleIcon = ROLE_META[d.role].Icon
+                    return (
+                      <li key={d.playerId} className="border-t-2 border-dashed border-cream/40 py-6 first:border-t-0">
+                        <p
+                          className={cn(
+                            'text-balance break-words font-poster',
+                            view.lastNightDeaths.length > 1 ? 'text-[42px]' : 'text-[56px]',
+                            'leading-[0.92]'
+                          )}
+                        >
+                          {t('deathTitle', { name: nameOf(d.playerId), genre: genreOfPlayer(d.playerId) })}
+                        </p>
+                        <p className="mt-3 flex items-center justify-center gap-2 font-poster text-[28px] leading-none text-gold">
+                          <RoleIcon aria-hidden className="h-7 w-7 shrink-0" />
+                          {t('roleWas', { role: roleName(d.role) })}
+                        </p>
+                        {!isSoft && (
+                          <p className="mt-2 text-[17px] font-semibold">{`+${tc('sipsCount', { count: LG_SIPS_DEATH })}`}</p>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
               )}
-              {view.ravenTargetId && (
-                <p className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-slate-500/20 px-3 py-1.5 text-xs font-bold text-slate-100">
-                  <Bird aria-hidden className="h-4 w-4 shrink-0" />
-                  <span>{t('ravenMarkBanner', { name: nameOf(view.ravenTargetId), genre: genreOfPlayer(view.ravenTargetId) })}</span>
-                </p>
-              )}
+              {view.ravenTargetId &&
+                ravenNotice(
+                  t('ravenMarkBanner', { name: nameOf(view.ravenTargetId), genre: genreOfPlayer(view.ravenTargetId) })
+                )}
               {view.elderAttackedRound === view.round && (
-                <p className="mt-2 flex items-center justify-center gap-1.5 rounded-xl border border-orange-400/25 bg-orange-500/10 px-3 py-1.5 text-xs font-bold text-orange-200">
-                  <Hourglass aria-hidden className="h-4 w-4 shrink-0" />
-                  <span>{t('elderAttackedBanner')}</span>
-                </p>
+                <Notice tone="plain" icon={Hourglass} className="font-semibold">
+                  {t('elderAttackedBanner')}
+                </Notice>
               )}
-            </div>
+            </>
           )}
 
-          {/* LE moment dramatique de la partie : cadre rouge qui pulse,
-              cible animée, sting sonore + vibration (effet plus haut). */}
+          {/* LE moment dramatique de la partie : l'écran entier en rouge, la
+              cible qui bat, sting sonore + vibration (effet plus haut). */}
           {view.phase === 'hunter-shot' && (
             <motion.div
               initial={reducedMotion ? false : { scale: 0.94, opacity: 0 }}
-              animate={
-                reducedMotion
-                  ? { opacity: 1 }
-                  : {
-                      scale: 1,
-                      opacity: 1,
-                      boxShadow: [
-                        '0 0 22px -8px rgba(179,56,46,0.45)',
-                        '0 0 38px -6px rgba(179,56,46,0.8)',
-                        '0 0 22px -8px rgba(179,56,46,0.45)',
-                      ],
-                    }
-              }
-              transition={
-                reducedMotion
-                  ? undefined
-                  : { boxShadow: { repeat: Infinity, duration: 1.4 }, default: { duration: 0.25 } }
-              }
-              className="space-y-3 rounded-2xl border-2 border-suit-red/60 bg-gradient-to-b from-suit-red/25 to-felt-deep/90 p-4"
+              animate={{ scale: 1, opacity: 1 }}
+              transition={reducedMotion ? undefined : { duration: 0.25 }}
+              className="space-y-4 rounded-[22px] border-[3px] border-coal bg-suit-red p-4 text-cream"
             >
-              <div className="flex items-center justify-center gap-2">
+              <div className="py-1 text-center">
                 <motion.span
                   aria-hidden
                   className="inline-flex"
-                  animate={reducedMotion ? undefined : { scale: [1, 1.25, 1] }}
+                  animate={reducedMotion ? undefined : { scale: [1, 1.15, 1] }}
                   transition={reducedMotion ? undefined : { repeat: Infinity, duration: 1.1 }}
                 >
-                  <Target className="h-6 w-6 text-red-300" />
+                  <Target className="h-14 w-14" strokeWidth={2.25} />
                 </motion.span>
-                <p className="text-center font-display text-lg font-bold uppercase tracking-wide text-red-200">
-                  {t('hunterMoment')}
+                <p className="mt-2 text-balance break-words font-poster text-[44px] leading-[0.92]">
+                  {iAmHunter
+                    ? t('hunterPrompt')
+                    : t('hunterWaiting', { name: nameOf(view.pendingHunterId), genre: genreOfPlayer(view.pendingHunterId) })}
                 </p>
               </div>
-              <p className="text-center text-sm font-bold text-amber-200">
-                {iAmHunter
-                  ? t('hunterPrompt')
-                  : t('hunterWaiting', { name: nameOf(view.pendingHunterId), genre: genreOfPlayer(view.pendingHunterId) })}
-              </p>
               {iAmHunter && (
-                <TargetGrid
+                <Targets
                   mode="select"
                   tone="danger"
                   players={alive}
@@ -1707,17 +1684,42 @@ export function LoupGarouOnline() {
           )}
 
           {isDebate && (
-            <div className="space-y-3 rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-              <div>
-                <p className="text-center text-sm font-bold text-cream">{t('debatePrompt')}</p>
-                <p className="mt-0.5 text-center text-xs text-cream/70">{t('debateHint')}</p>
-              </div>
-              {view.ravenTargetId && (
-                <p className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-500/20 px-3 py-1.5 text-center text-xs font-bold text-slate-100">
-                  <Bird aria-hidden className="h-4 w-4 shrink-0" />
-                  <span>{t('ravenMarkBanner', { name: nameOf(view.ravenTargetId), genre: genreOfPlayer(view.ravenTargetId) })}</span>
+            <div className="space-y-3">
+              <div className="text-center">
+                <p className={cn(PROMPT, 'break-words')}>
+                  {speaking === 'suspect'
+                    ? t('speakPickAccuse')
+                    : speaking === 'ally'
+                      ? t('speakPickAlly')
+                      : speaking === 'answer'
+                        ? t('askedBy', { name: nameOf(askedById) })
+                        : t('debatePrompt')}
                 </p>
+                {!speaking && (
+                  <p className="mt-1.5 text-pretty text-[15px] font-medium leading-snug [@media(max-height:700px)]:hidden">
+                    {t('debateHint')}
+                  </p>
+                )}
+              </div>
+              {/* Désigner quelqu'un passe devant le fil : à douze joueurs, la
+                  grille posée dessous tombait sous la barre. */}
+              {speaking && (
+                <Targets
+                  fades
+                  players={alive.filter((p) => p.id !== user.id)}
+                  iconOf={iconOf}
+                  onPick={(id) => speak(speaking === 'ally' ? 'ally' : 'suspect', id)}
+                  disabled={!canSpeak}
+                  pendingId={sending}
+                  tone={speaking === 'ally' ? 'gold' : 'danger'}
+                  youLabel={t('you')}
+                  selfId={user.id}
+                />
               )}
+              {view.ravenTargetId &&
+                ravenNotice(
+                  t('ravenMarkBanner', { name: nameOf(view.ravenTargetId), genre: genreOfPlayer(view.ravenTargetId) })
+                )}
               <DebateFeed
                 speeches={view.debateSpeech}
                 round={view.round}
@@ -1726,78 +1728,21 @@ export function LoupGarouOnline() {
                 meId={user.id}
                 variant="phone"
               />
-              {me?.alive && speakMode && (
-                <>
-                  <p className="text-center text-sm font-semibold text-cream/80">
-                    {speakMode === 'suspect' ? t('speakPickAccuse') : t('speakPickAlly')}
-                  </p>
-                  <TargetGrid
-                    players={alive.filter((p) => p.id !== user.id)}
-                    iconOf={iconOf}
-                    onPick={(id) => speak(speakMode, id)}
-                    disabled={!canSpeak}
-                    pendingId={sending}
-                    tone={speakMode === 'suspect' ? 'danger' : 'gold'}
-                    youLabel={t('you')}
-                    selfId={user.id}
-                  />
-                  <Button variant="quiet" size="game" className="w-full" onClick={() => setSpeakMode(null)}>
-                    {t('speakCancel')}
-                  </Button>
-                </>
-              )}
-              {me?.alive && !speakMode && askedById && (
-                <div className="space-y-2 rounded-xl border border-gold/40 bg-gold/10 p-3">
-                  <p className="text-center text-sm font-bold text-gold">
-                    {t('askedBy', { name: nameOf(askedById) })}
-                  </p>
-                  <TargetGrid
-                    players={alive.filter((p) => p.id !== user.id)}
-                    iconOf={iconOf}
-                    onPick={(id) => speak('suspect', id)}
-                    disabled={!canSpeak}
-                    pendingId={sending}
-                    tone="danger"
-                    youLabel={t('you')}
-                    selfId={user.id}
-                  />
-                  <Button
-                    variant="quiet"
-                    size="game"
-                    className="w-full"
-                    onClick={() => setSpeakMode('ally')}
-                    disabled={!canSpeak}
-                  >
-                    <Handshake aria-hidden className="mr-2 h-4 w-4 shrink-0" />
-                    {t('speakAlly')}
-                  </Button>
-                </div>
-              )}
               {me?.alive && !speakMode && (
                 <>
                   {lastAccuserId && (
                     <Button
                       variant="quiet"
                       size="game"
-                      className="w-full"
+                      className="w-full bg-gold text-coal hover:bg-gold-strong"
                       onClick={() => speak('defend', lastAccuserId)}
                       disabled={!canSpeak}
                     >
-                      <Shield aria-hidden className="mr-2 h-4 w-4 shrink-0 text-emerald-300" />
+                      <Shield aria-hidden className="mr-2 h-5 w-5 shrink-0" />
                       <span className="truncate">{t('speakDefendAgainst', { name: nameOf(lastAccuserId) })}</span>
                     </Button>
                   )}
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button variant="danger" size="game" onClick={() => setSpeakMode('suspect')} disabled={!canSpeak}>
-                      <Megaphone aria-hidden className="mr-2 h-4 w-4 shrink-0" />
-                      {t('speakAccuse')}
-                    </Button>
-                    <Button variant="quiet" size="game" onClick={() => setSpeakMode('ally')} disabled={!canSpeak}>
-                      <Handshake aria-hidden className="mr-2 h-4 w-4 shrink-0" />
-                      {t('speakAlly')}
-                    </Button>
-                  </div>
-                  <p className="text-center text-xs text-cream/70">
+                  <p className="text-center text-[15px] font-medium">
                     {t('speechLeft', { n: speechLeft, max: LG_SPEECH_CAP })}
                   </p>
                 </>
@@ -1806,8 +1751,8 @@ export function LoupGarouOnline() {
           )}
 
           {isVotePhase && (
-            <div className="space-y-3 rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-              <p className="text-center text-sm font-bold text-cream">
+            <div className="space-y-3">
+              <p className={PROMPT}>
                 {!me?.alive
                   ? t('spectatorVote')
                   : view.myVote
@@ -1818,12 +1763,7 @@ export function LoupGarouOnline() {
               </p>
               {/* Le +2 du Corbeau ne vaut que pour le PREMIER vote du jour :
                   au revote, le dire noir sur blanc évite la confusion. */}
-              {view.phase === 'day-revote' && view.ravenTargetId && (
-                <p className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-500/20 px-3 py-1.5 text-center text-xs font-bold text-slate-100">
-                  <Bird aria-hidden className="h-4 w-4 shrink-0" />
-                  {t('ravenRevoteNotice')}
-                </p>
-              )}
+              {view.phase === 'day-revote' && view.ravenTargetId && ravenNotice(t('ravenRevoteNotice'))}
               {/* Le débat reste à portée pendant le vote : on vote en se
                   souvenant de qui a accusé qui. */}
               {roundSpeech.length > 0 && (
@@ -1832,10 +1772,10 @@ export function LoupGarouOnline() {
                     type="button"
                     onClick={() => setShowDebateReview((v) => !v)}
                     aria-expanded={showDebateReview}
-                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-gold/20 bg-black/20 px-3 text-sm font-semibold text-cream transition-colors hover:bg-black/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-2xl border-2 border-line bg-sheet px-3.5 font-poster text-[22px] leading-none transition-colors hover:bg-gold/40"
                   >
                     <span className="flex items-center gap-2">
-                      <MessageCircle aria-hidden className="h-4 w-4 shrink-0 text-gold" />
+                      <MessageCircle aria-hidden className="h-5 w-5 shrink-0" />
                       {t('reviewDebate')}
                     </span>
                     <ChevronDown
@@ -1857,7 +1797,7 @@ export function LoupGarouOnline() {
                   )}
                 </div>
               )}
-              <TargetGrid
+              <Targets
                 mode="select"
                 tone="danger"
                 players={voteCandidates}
@@ -1878,18 +1818,33 @@ export function LoupGarouOnline() {
         </motion.div>
       </AnimatePresence>
 
-      {/* Le village : mini-cartes posées sur la table — crème pour les
-          vivants, retournées côté feutre pour les morts. Absent quand une
-          grille de cibles montre déjà le village. */}
+      {/* Le village, une ligne par joueur. Absent quand une grille de cibles le
+          montre déjà. */}
       {!gridShown && (
-        <div className="space-y-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gold">
+        <div className="rounded-[18px] border-[2.5px] border-line bg-sheet px-4 pb-2 pt-3.5">
+          <p className="font-poster text-[28px] leading-none text-pop">
             {t('village', { alive: alive.length, total: view.players.length })}
           </p>
-          <div className="grid grid-cols-2 gap-1.5">
-            {view.players.map((p) => villageCard(p, 'dense'))}
-          </div>
+          <ul className="mt-1.5 grid grid-cols-2 gap-x-4">{view.players.map(villageRow)}</ul>
         </div>
+      )}
+
+      {/* Rappels : le dernier vote et l'écharpe, après l'action du moment. */}
+      {(mayorLine || (!isNight && lastVoteTitle)) && (
+        <ul className="space-y-1.5 px-1 text-[15px] font-semibold leading-snug">
+          {!isNight && lastVoteTitle && (
+            <li className="flex items-start gap-2">
+              <Scale aria-hidden className="mt-px h-[18px] w-[18px] shrink-0" />
+              <span className="min-w-0">{[lastVoteTitle, lastVoteRole].filter(Boolean).join('. ')}</span>
+            </li>
+          )}
+          {mayorLine && (
+            <li className="flex items-start gap-2">
+              <Medal aria-hidden className="mt-px h-[18px] w-[18px] shrink-0 text-amber-300" />
+              <span className="min-w-0">{mayorLine}</span>
+            </li>
+          )}
+        </ul>
       )}
     </div>
     {/* Hors de la colonne animée : un ancêtre transformé (framer-motion)

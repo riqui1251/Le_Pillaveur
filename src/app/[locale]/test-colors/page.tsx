@@ -27,7 +27,7 @@ export default function TestColorsPage() {
         <h2 className="text-xl font-semibold mb-4">Aperçu des différents styles de noms</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {testPlayers.map((player, index) => (
-            <div key={index} className="p-4 border rounded bg-card">
+            <div key={index} className="p-4 border-2 rounded bg-card">
               <div className="text-lg">
                 <PlayerName player={player} /> 
               </div>
@@ -47,8 +47,8 @@ export default function TestColorsPage() {
       <Card className="p-6">
         <h2 className="text-xl font-semibold mb-4">Test avec différents arrière-plans</h2>
         <div className="space-y-4">
-          <div className="p-4 bg-black rounded">
-            <h3 className="text-white mb-2">Sur fond noir :</h3>
+          <div className="p-4 bg-coal rounded">
+            <h3 className="text-ink mb-2">Sur fond noir :</h3>
             <div className="flex flex-wrap gap-4">
               {testPlayers.slice(0, 6).map((player, index) => (
                 <PlayerName key={index} player={player} />
@@ -56,8 +56,8 @@ export default function TestColorsPage() {
             </div>
           </div>
           
-          <div className="p-4 bg-white rounded">
-            <h3 className="text-black mb-2">Sur fond blanc :</h3>
+          <div className="p-4 bg-carton rounded">
+            <h3 className="text-coal mb-2">Sur fond blanc :</h3>
             <div className="flex flex-wrap gap-4">
               {testPlayers.slice(0, 6).map((player, index) => (
                 <PlayerName key={index} player={player} />
@@ -66,7 +66,7 @@ export default function TestColorsPage() {
           </div>
           
           <div className="p-4 bg-gray-700 rounded">
-            <h3 className="text-white mb-2">Sur fond gris :</h3>
+            <h3 className="text-ink mb-2">Sur fond gris :</h3>
             <div className="flex flex-wrap gap-4">
               {testPlayers.slice(0, 6).map((player, index) => (
                 <PlayerName key={index} player={player} />

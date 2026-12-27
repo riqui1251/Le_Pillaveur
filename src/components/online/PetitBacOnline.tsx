@@ -13,7 +13,7 @@ import {
 } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { AlertTriangle, Ban, Check, Hand, Hourglass, Loader2, LogOut, Trophy } from 'lucide-react'
+import { AlertTriangle, Ban, Check, Hourglass, Loader2, LogOut } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { GameOnlineLobby } from './GameOnlineLobby'
@@ -22,6 +22,10 @@ import { PhaseCountdownLaunch } from './PhaseCountdownLaunch'
 import { PhaseHeader } from './PhaseHeader'
 import { OnlineActionBar, onlineActionBarPadding } from './OnlineActionBar'
 import { ConfirmActionDialog } from '@/components/game/ConfirmActionDialog'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
+import { CoasterDisc } from '@/components/pawns/PawnCoaster'
+import { Notice } from '@/components/ui/Notice'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
@@ -117,6 +121,18 @@ function useKeyboardInset(active: boolean, rootRef: RefObject<HTMLElement | null
     }
   }, [active, rootRef])
   return active ? inset : PBC_NO_KEYBOARD
+}
+
+/** Le joueur sur son sous-verre. */
+function Coaster({ icon }: { icon: string }) {
+  return (
+    <span aria-hidden className="relative grid h-11 w-11 shrink-0 select-none place-items-center text-xl leading-none">
+      <CoasterDisc color="#fcbb28" className="absolute inset-0 h-full w-full" />
+      <span className="relative">
+        <PlayerAvatarGlyph value={icon} />
+      </span>
+    </span>
+  )
 }
 
 export function PetitBacOnline() {
@@ -257,7 +273,7 @@ export function PetitBacOnline() {
   if (!view || !user || !room) {
     return (
       <div className="flex flex-1 items-center justify-center p-6">
-        <div className="h-8 w-8 rounded-full border-2 border-gold/30 border-t-gold motion-safe:animate-spin" />
+        <div className="h-8 w-8 rounded-full border-[3px] border-ink/20 border-t-pop motion-safe:animate-spin" />
       </div>
     )
   }
@@ -290,34 +306,26 @@ export function PetitBacOnline() {
             initial={reduceMotion ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
             animate={reduceMotion ? { opacity: 1 } : { scale: 1, opacity: 1 }}
             transition={reduceMotion ? { duration: 0.2 } : { type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
           >
-            <Trophy aria-hidden className="h-14 w-14 text-gold" />
-            <h2 className="font-display text-3xl font-bold text-gold">{t('finished.title')}</h2>
-            <p className="max-w-xs text-sm text-cream/80">{t('finished.subtitle')}</p>
+            <EndHeading title={t('finished.title')}>
+              <p>{t('finished.subtitle')}</p>
+            </EndHeading>
           </motion.div>
         }
         ranking={
-          <ol className="w-full max-w-sm space-y-1.5">
-            {podium.map((p, i) => (
-              <li
+          <EndScores title={t('scores')}>
+            {podium.map((p) => (
+              <RankingRow
                 key={p.id}
-                className={cn(
-                  'flex items-center gap-3 rounded-2xl border px-4 py-2.5',
-                  p.total === best && best > 0
-                    ? 'border-gold/50 bg-gold/10'
-                    : 'border-gold/20 bg-felt-deep/70'
-                )}
-              >
-                <span className="w-5 text-center font-display text-sm font-black text-cream/70">{i + 1}</span>
-                <span aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
-                <span className={cn('flex-1 truncate text-sm font-bold', p.id === user.id ? 'text-gold' : 'text-cream')}>
-                  {p.name}
-                </span>
-                <span className="font-display text-lg font-black tabular-nums text-cream">{p.total}</span>
-              </li>
+                position={podium.findIndex((q) => q.total === p.total) + 1}
+                figure={<Coaster icon={iconOf(p)} />}
+                name={p.name}
+                value={p.total}
+                mine={p.id === user.id}
+                lead={p.total === best && best > 0}
+              />
             ))}
-          </ol>
+          </EndScores>
         }
         // L'XP était déjà créditée côté serveur — elle est enfin AFFICHÉE.
         xp={<XpGainBanner won={won} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
@@ -328,13 +336,13 @@ export function PetitBacOnline() {
   // ── Compte à rebours ─────────────────────────────────────────────────────
   if (view.phase === 'countdown') {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="font-display text-2xl font-bold text-gold">{t('countdown.title')}</p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 p-6 text-center">
+        <p className="max-w-sm text-balance font-poster text-[30px] leading-[0.95]">{t('countdown.title')}</p>
         <PhaseCountdownLaunch
           endsAt={view.phaseEndsAt}
-          className="font-display text-8xl font-black tabular-nums text-cream"
+          className="font-poster text-[140px] leading-[0.8] tabular-nums text-pop"
         />
-        <p className="max-w-xs text-sm font-semibold text-cream/80">{t('countdown.hint')}</p>
+        <p className="max-w-xs text-pretty text-base font-semibold leading-snug">{t('countdown.hint')}</p>
       </div>
     )
   }
@@ -449,20 +457,19 @@ export function PetitBacOnline() {
       <div
         ref={headerRef}
         style={inset.top > 0 ? { top: inset.top } : undefined}
-        className="sticky top-0 z-10 -mx-3 -mt-3 border-b border-gold/20 bg-felt-deep/95 px-3 py-2 shadow-[0_12px_20px_-16px_rgba(0,0,0,0.9)]"
+        className="sticky top-0 z-10 -mx-3 -mt-3 bg-paper px-3 pt-2"
       >
         <PhaseHeader
-          className="rounded-none border-0 bg-transparent p-0"
           phase={
             <span className="flex items-center gap-3">
               <span
                 aria-hidden
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-amber-500 font-display text-3xl font-black leading-none text-[#24201A] shadow-[0_6px_14px_-8px_rgba(217,164,65,0.8)]"
+                className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-2xl border-[3px] border-coal bg-gold font-poster text-[64px] leading-none text-coal"
               >
                 {view.letter}
               </span>
               <span className="min-w-0">
-                <span className="block font-sans text-sm font-semibold text-cream/80">
+                <span className="block font-sans text-[15px] font-bold leading-snug text-pop">
                   {t('round', { n: view.round + 1, total: view.totalRounds })}
                 </span>
                 <span className="line-clamp-2">{phaseTitle}</span>
@@ -479,14 +486,12 @@ export function PetitBacOnline() {
       {/* Bandeau limité à la fenêtre de retour probable — un parti reste
           simplement écarté (jamais converti en bot au Petit Bac). */}
       {leftPlayer?.leftAt && !returnWindowClosed && (
-        <div className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
-          {t('leftTable', { name: leftPlayer.name })}
-        </div>
+        <Notice icon={LogOut}>{t('leftTable', { name: leftPlayer.name })}</Notice>
       )}
 
       {/* ── Écriture ── */}
       {writing && (
-        <div className="space-y-2">
+        <div className="rounded-[18px] border-[2.5px] border-line bg-sheet px-3 py-1">
           {view.categories.map((cat, i) => {
             const value = draft[i] ?? ''
             const valid = validity[i]
@@ -496,9 +501,9 @@ export function PetitBacOnline() {
             return (
               <label
                 key={cat}
-                className="flex scroll-mt-24 items-center gap-3 rounded-2xl border border-[#D8CCAE] bg-cream px-3 py-1 shadow-[0_8px_18px_-10px_rgba(0,0,0,0.65)] focus-within:border-amber-600 focus-within:ring-2 focus-within:ring-gold"
+                className="flex scroll-mt-24 items-center gap-2 border-t-2 border-dashed border-line/40 py-2 first:border-t-0"
               >
-                <span className="w-[6.5rem] shrink-0 text-xs font-bold leading-tight text-[#6B6455]">
+                <span className="w-[6.5rem] shrink-0 break-words font-poster text-[21px] leading-none">
                   {catLabel(cat)}
                 </span>
                 {/* Saisie mobile : 16px sous `sm` (en dessous, iOS zoome au
@@ -533,7 +538,7 @@ export function PetitBacOnline() {
                     requestAnimationFrame(() => keepFieldVisible(field))
                   }}
                   placeholder={`${view.letter}…`}
-                  className="h-11 min-w-0 flex-1 bg-transparent text-base font-bold text-[#24201A] placeholder:font-normal placeholder:italic placeholder:text-[#6B6455] focus:outline-none sm:text-sm"
+                  className="h-12 min-w-0 flex-1 rounded-xl border-2 border-line bg-carton px-3 text-base font-bold text-coal placeholder:font-medium placeholder:text-coal/70 focus:outline-none focus:ring-[3px] focus:ring-focus aria-[invalid=true]:border-suit-red disabled:border-dashed"
                 />
                 {valid ? (
                   <Check aria-hidden className="h-5 w-5 shrink-0 text-emerald-700" />
@@ -552,9 +557,9 @@ export function PetitBacOnline() {
       {view.phase === 'reveal' && view.revealGrid && (
         <div className="space-y-3">
           {view.categories.map((cat, i) => (
-            <section key={cat} className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-2.5">
-              <h3 className="mb-2 px-1 text-sm font-bold text-gold">{catLabel(cat)}</h3>
-              <ul className="space-y-1.5">
+            <section key={cat} className="rounded-[18px] border-[2.5px] border-line bg-sheet px-3 pb-1 pt-3">
+              <h3 className="mb-1 font-poster text-[28px] leading-none text-pop">{catLabel(cat)}</h3>
+              <ul>
                 {(view.revealGrid?.[i] ?? []).map((cell) => {
                   const cellPlayer = view.players.find((p) => p.id === cell.playerId)
                   const answer = cell.answer.trim()
@@ -586,25 +591,24 @@ export function PetitBacOnline() {
                     <li
                       key={cell.playerId}
                       className={cn(
-                        'flex items-center gap-2 rounded-xl border bg-cream px-2.5 py-1.5',
-                        mine ? 'border-amber-500 ring-1 ring-amber-500' : 'border-[#D8CCAE]'
+                        'flex items-center gap-2 border-t-2 border-dashed border-line/40 py-2 first:border-t-0',
+                        mine && '-mx-1.5 rounded-xl border-t-0 bg-[#fee1a0] px-1.5'
                       )}
                     >
                       <span aria-hidden className="shrink-0">
                         <PlayerAvatarGlyph value={iconOf({ id: cell.playerId, name: cellPlayer?.name ?? '', isBot: cellPlayer?.isBot ?? false })} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold leading-tight text-[#6B6455]">
+                        <p className="truncate text-sm font-semibold leading-snug">
                           {nameOf(cell.playerId)}
                         </p>
                         <p
                           className={cn(
-                            'line-clamp-2 break-words text-base font-bold leading-snug',
+                            'line-clamp-2 break-words',
                             !answer
-                              ? 'font-normal italic text-[#6B6455]'
-                              : cell.rejected
-                                ? 'text-[#6B6455] line-through decoration-suit-red decoration-2'
-                                : 'text-[#24201A]'
+                              ? 'text-[15px] font-medium italic leading-snug text-ink/75'
+                              : 'font-poster text-[24px] leading-none',
+                            cell.rejected && 'text-ink/75 line-through decoration-suit-red decoration-[3px]'
                           )}
                         >
                           {answer || t('empty')}
@@ -612,10 +616,10 @@ export function PetitBacOnline() {
                       </div>
                       <span
                         className={cn(
-                          'grid h-8 min-w-[2rem] shrink-0 place-items-center rounded-lg px-1.5 font-display text-base font-black tabular-nums',
-                          cell.points === 2 && 'bg-amber-500 text-[#24201A]',
-                          cell.points === 1 && 'bg-sky-600/20 text-sky-900',
-                          cell.points === 0 && 'border border-[#6B6455]/40 text-[#6B6455]'
+                          'grid h-9 min-w-[2.25rem] shrink-0 place-items-center rounded-full border-2 px-1.5 font-poster text-[22px] leading-none tabular-nums',
+                          cell.points === 2 && 'border-coal bg-gold text-coal',
+                          cell.points === 1 && 'border-coal bg-chip-blue text-cream',
+                          cell.points === 0 && 'border-line/40 text-ink/75'
                         )}
                       >
                         <span aria-hidden>{cell.points}</span>
@@ -630,7 +634,7 @@ export function PetitBacOnline() {
                             if (threshold !== null) askContest(cell.playerId, i, answer, threshold)
                           }}
                           className={cn(
-                            'flex h-11 shrink-0 items-center gap-1 rounded-lg border border-[#6B6455]/50 bg-white/40 px-2 text-xs font-bold text-[#24201A] transition-colors hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-suit-red disabled:opacity-40',
+                            'flex h-11 shrink-0 items-center gap-1 rounded-xl border-2 border-coal bg-carton px-2.5 text-[15px] font-bold text-coal transition-colors hover:bg-gold disabled:opacity-40',
                             // La case visée garde sa pleine lumière (et sa roue) pendant l'envoi.
                             pending && 'disabled:opacity-100'
                           )}
@@ -651,12 +655,12 @@ export function PetitBacOnline() {
                         </button>
                       ) : cell.rejected ? (
                         // Plein : le rouge en encre sur un fond teinté tombait à 4,3:1.
-                        <span className="flex h-8 shrink-0 items-center gap-1 rounded-lg bg-suit-red px-2 text-xs font-bold text-cream">
+                        <span className="flex h-9 shrink-0 items-center gap-1 rounded-xl bg-suit-red px-2.5 text-[15px] font-bold text-cream">
                           <Ban aria-hidden className="h-4 w-4" />
                           {t('rejected')}
                         </span>
                       ) : votes ? (
-                        <span className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[#6B6455]/40 px-2 text-xs font-bold text-[#24201A]">
+                        <span className="flex h-9 shrink-0 items-center gap-1 rounded-xl border-2 border-line px-2.5 text-[15px] font-bold">
                           {cell.iContested ? (
                             <Check aria-hidden className="h-4 w-4" />
                           ) : (
@@ -676,31 +680,26 @@ export function PetitBacOnline() {
           {/* Table trop petite pour trancher : on le DIT, plutôt que de laisser
               le bouton de contestation disparaître sans explication (F32). */}
           {view.contestThreshold === null && (
-            <p className="text-center text-sm font-semibold text-cream/70">
+            <p className="text-balance text-center text-base font-semibold">
               {t('contestTooFewPlayers')}
             </p>
           )}
 
           {/* Totaux */}
-          <div className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
-              {[...view.players]
-                .sort((a, b) => b.total + (view.roundTotals?.[b.id] ?? 0) - (a.total + (view.roundTotals?.[a.id] ?? 0)))
-                .map((p) => (
-                  <span key={p.id} className="flex items-center gap-1.5 text-sm">
-                    <span className={cn('font-bold', p.id === user.id ? 'text-gold' : 'text-cream/80')}>
-                      {p.name}
-                    </span>
-                    <span className="font-display font-black tabular-nums text-cream">
-                      {p.total + (view.roundTotals?.[p.id] ?? 0)}
-                    </span>
-                    <span className="text-sm font-semibold text-emerald-300">
-                      +{view.roundTotals?.[p.id] ?? 0}
-                    </span>
-                  </span>
-                ))}
-            </div>
-          </div>
+          <EndScores title={t('scores')}>
+            {[...view.players]
+              .sort((a, b) => b.total + (view.roundTotals?.[b.id] ?? 0) - (a.total + (view.roundTotals?.[a.id] ?? 0)))
+              .map((p) => (
+                <RankingRow
+                  key={p.id}
+                  figure={<Coaster icon={iconOf(p)} />}
+                  name={p.name}
+                  mark={`+${view.roundTotals?.[p.id] ?? 0}`}
+                  value={p.total + (view.roundTotals?.[p.id] ?? 0)}
+                  mine={p.id === user.id}
+                />
+              ))}
+          </EndScores>
         </div>
       )}
 
@@ -713,10 +712,8 @@ export function PetitBacOnline() {
             <span
               key={p.id}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold',
-                handedIn
-                  ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-100'
-                  : 'border-gold/20 bg-felt-deep/70 text-cream/80',
+                'inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-[15px] font-bold',
+                handedIn ? 'border-coal bg-emerald-600 text-cream' : 'border-line bg-sheet',
                 gone && 'opacity-40'
               )}
             >
@@ -724,7 +721,7 @@ export function PetitBacOnline() {
               <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className={cn(gone && 'line-through')} />
               {handedIn && (
                 <>
-                  <Check aria-hidden className="h-4 w-4 text-emerald-300" />
+                  <Check aria-hidden className="h-4 w-4" />
                   <span className="sr-only">{t('handedIn')}</span>
                 </>
               )}
@@ -763,15 +760,14 @@ export function PetitBacOnline() {
             // Dans les deux cas il doit rester lisible (seul STOP rend
             // `busy` pendant l'écriture). Le libellé long (« Faltan 2
             // casillas… ») passe sur deux lignes au lieu de déborder à 375 px.
-            className="w-full whitespace-normal leading-tight disabled:opacity-100"
+            // Pas prêt : contour en tirets, pour ne pas passer pour un bouton à toucher.
+            className={cn('w-full whitespace-normal leading-tight disabled:opacity-100', !canStop && 'border-dashed')}
           >
             {busy && canStop ? (
               <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 motion-safe:animate-spin" />
             ) : stopFilled && stopLocked ? (
               <Hourglass aria-hidden className="mr-2 h-5 w-5 shrink-0" />
-            ) : (
-              <Hand aria-hidden className="mr-2 h-5 w-5 shrink-0" />
-            )}
+            ) : null}
             {!stopFilled ? (
               t('stopMissing', { count: missingCount })
             ) : stopLocked ? (

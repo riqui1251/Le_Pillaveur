@@ -42,7 +42,7 @@ const MAX_PARTICLES = 700
 
 const R = (a: number, b: number) => a + Math.random() * (b - a)
 const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]
-const CONF = ['#EBC665', '#F28B7E', '#8DB2F2', '#7FD6A0', '#F3EAD3', '#F28DB3'] as const
+const CONF = ['#EBC665', '#F28B7E', '#8DB2F2', '#7FD6A0', '#fdeccb', '#F28DB3'] as const
 const SUITS: readonly (readonly [string, boolean])[] = [['♠', false], ['♥', true], ['♦', true], ['♣', false]]
 
 /** Surface de particules posée sur un canvas ; suit sa taille à l'écran. */
@@ -216,7 +216,7 @@ function drawParticle(g: CanvasRenderingContext2D, p: LiveParticle) {
       g.strokeStyle = 'rgba(36,32,26,.6)'
       g.lineWidth = 0.8
       g.stroke()
-      g.fillStyle = p.red ? '#B3382E' : '#24201A'
+      g.fillStyle = p.red ? '#bd2c37' : '#1a100b'
       g.font = 'bold 8px Georgia, serif'
       g.textAlign = 'center'
       g.textBaseline = 'middle'
@@ -245,11 +245,11 @@ function drawParticle(g: CanvasRenderingContext2D, p: LiveParticle) {
       g.translate(p.x, p.y)
       g.rotate(p.rot * 0.2)
       g.scale(1, Math.max(0.18, Math.abs(Math.cos(p.rot))))
-      g.fillStyle = p.c ?? '#D9A441'
+      g.fillStyle = p.c ?? '#fcbb28'
       g.beginPath()
       g.arc(0, 0, r, 0, TAU)
       g.fill()
-      g.strokeStyle = p.c2 ?? '#F3EAD3'
+      g.strokeStyle = p.c2 ?? '#fdeccb'
       g.lineWidth = r * 0.34
       g.setLineDash([r * 0.55, r * 0.45])
       g.beginPath()
@@ -265,7 +265,7 @@ function drawParticle(g: CanvasRenderingContext2D, p: LiveParticle) {
       g.fillStyle = '#c49a6c'
       roundRect(g, -4, -5, 8, 10, 2.5)
       g.fill()
-      g.strokeStyle = '#24201A'
+      g.strokeStyle = '#1a100b'
       g.lineWidth = 1
       g.stroke()
       g.restore()
@@ -278,7 +278,7 @@ function drawParticle(g: CanvasRenderingContext2D, p: LiveParticle) {
       g.stroke()
       break
     case 'puff':
-      g.fillStyle = p.c ?? 'rgba(243,234,211,.6)'
+      g.fillStyle = p.c ?? 'rgba(253,236,203,.6)'
       g.beginPath()
       g.arc(p.x, p.y, r * (1 + (1 - k)), 0, TAU)
       g.fill()
@@ -303,7 +303,7 @@ const TRAILS: Readonly<Record<string, TrailDef>> = {
     },
   },
   paillettes: { rate: 24, emit: (fx, x, y, s) => fx.add({ k: 'glit', x: x + R(-0.16, 0.16) * s, y: y - R(0, 0.3) * s, vx: R(-12, 12), vy: R(-32, -8), r: R(2, 4.2), c: pick(['#FFE7A0', '#F7C948', '#FFFFFF']), ph: R(0, 6), life: R(0.7, 1.2) }) },
-  jetons: { rate: 10, emit: (fx, x, y, s) => fx.add({ k: 'chip', x: x + R(-0.1, 0.1) * s, y: y - R(0.15, 0.3) * s, vx: R(-45, 45), vy: R(-130, -60), g: 420, r: R(3.5, 5.5), c: pick(['#D9A441', '#B3382E', '#EFE4C8']), c2: '#F3EAD3', vr: R(-12, 12), life: R(0.9, 1.3) }) },
+  jetons: { rate: 10, emit: (fx, x, y, s) => fx.add({ k: 'chip', x: x + R(-0.1, 0.1) * s, y: y - R(0.15, 0.3) * s, vx: R(-45, 45), vy: R(-130, -60), g: 420, r: R(3.5, 5.5), c: pick(['#fcbb28', '#bd2c37', '#EFE4C8']), c2: '#fdeccb', vr: R(-12, 12), life: R(0.9, 1.3) }) },
 }
 
 /** La traînée `id` émet-elle quelque chose ? (« none » et les ids inconnus : non) */
@@ -331,7 +331,7 @@ type Burst = (fx: PawnFx, x: number, y: number, s: number) => void
 const BURSTS: Readonly<Record<string, Burst>> = {
   saut: (fx, x, y, s) => {
     fx.later(320, () => {
-      for (let i = 0; i < 12; i++) fx.add({ k: 'puff', x: x + R(-0.3, 0.3) * s, y: y - R(0, 0.05) * s, vx: R(-60, 60), vy: R(-20, 0), r: R(2, 4), drag: 3, life: R(0.4, 0.7), c: 'rgba(243,234,211,.55)' })
+      for (let i = 0; i < 12; i++) fx.add({ k: 'puff', x: x + R(-0.3, 0.3) * s, y: y - R(0, 0.05) * s, vx: R(-60, 60), vy: R(-20, 0), r: R(2, 4), drag: 3, life: R(0.4, 0.7), c: 'rgba(253,236,203,.55)' })
     })
   },
   toupie: (fx, x, y, s) => {
@@ -372,7 +372,7 @@ const BURSTS: Readonly<Record<string, Burst>> = {
   },
   maison: (fx, x, y, s) => {
     for (let i = 0; i < 3; i++) fx.later(i * 240, () => fx.add({ k: 'ring', x, y, r: 1.2 * s, c: '#EBC665', life: 0.9 }))
-    for (let i = 0; i < 46; i++) fx.add({ k: 'chip', x: R(0, fx.w), y: R(-50, -10), vx: R(-20, 20), vy: R(60, 160), g: 260, r: R(4, 7), c: pick(['#D9A441', '#EBC665', '#B8862F']), c2: '#24201A', vr: R(-12, 12), life: R(1.6, 2.4), delay: R(0.2, 0.9) })
+    for (let i = 0; i < 46; i++) fx.add({ k: 'chip', x: R(0, fx.w), y: R(-50, -10), vx: R(-20, 20), vy: R(60, 160), g: 260, r: R(4, 7), c: pick(['#fcbb28', '#EBC665', '#d99a12']), c2: '#1a100b', vr: R(-12, 12), life: R(1.6, 2.4), delay: R(0.2, 0.9) })
   },
 }
 
@@ -544,7 +544,7 @@ export function playPawnTrail(opts: {
 }
 
 /**
- * Bannière dorée au-dessus d'une scène (« La Maison gagne toujours »).
+ * Bandeau jaune au-dessus d'une scène (« La Maison gagne toujours »).
  * `host` doit être positionné (relative/absolute). Animée par l'API Web
  * Animations : aucune feuille de style à charger. Rend l'élément créé.
  */
@@ -559,9 +559,12 @@ export function showPawnBanner(host: HTMLElement, text: string, reducedMotion = 
     transform: 'translateX(-50%)',
     zIndex: '6',
     whiteSpace: 'nowrap',
-    font: 'italic 800 24px/1 var(--font-display), Georgia, serif',
-    color: '#EBC665',
-    textShadow: '0 2px 0 rgba(0,0,0,.5), 0 0 24px rgba(233,196,106,.5)',
+    font: '900 28px/1 var(--font-poster), sans-serif',
+    padding: '7px 16px 9px',
+    border: '2.5px solid var(--coal)',
+    borderRadius: '14px',
+    background: 'var(--gold)',
+    color: 'var(--coal)',
     pointerEvents: 'none',
   } satisfies Partial<CSSStyleDeclaration>)
   host.appendChild(b)

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { Loader2, LogOut, MapPin, Megaphone, Shield, Siren, Trophy } from 'lucide-react'
+import { Loader2, LogOut, MapPin, Megaphone, Shield } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { GameOnlineLobby } from './GameOnlineLobby'
@@ -15,6 +15,9 @@ import { PhaseHeader } from './PhaseHeader'
 import { TurnBanner } from '@/components/game/TurnBanner'
 import { ConfirmActionDialog } from '@/components/game/ConfirmActionDialog'
 import { Button } from '@/components/ui/button'
+import { BistroCard } from '@/components/ui/BistroCard'
+import { Notice } from '@/components/ui/Notice'
+import { EndHeading } from '@/components/game/EndScores'
 import { cn } from '@/lib/utils'
 import {
   espionAskBlock,
@@ -210,7 +213,7 @@ export function EspionOnline() {
   if (!view || !user || !room) {
     return (
       <div role="status" className="flex flex-1 items-center justify-center p-6">
-        <Loader2 className="h-8 w-8 text-gold motion-safe:animate-spin" aria-hidden />
+        <Loader2 className="h-8 w-8 text-pop motion-safe:animate-spin" aria-hidden />
         <span className="sr-only">{tc('loading')}</span>
       </div>
     )
@@ -246,18 +249,9 @@ export function EspionOnline() {
         onRematch={voteRematch}
         onLeave={leaveRoom}
         header={
-          <motion.div
-            initial={reducedMotion ? false : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
-            <Trophy className="h-14 w-14 text-gold" aria-hidden />
-            <h2 className="font-display text-3xl font-bold text-gold">
-              {crewWon ? t('victory.crewWin') : t('victory.spyWin')}
-            </h2>
-            <p className="text-base text-cream/80">{scoreLine}</p>
-          </motion.div>
+          <EndHeading title={crewWon ? t('victory.crewWin') : t('victory.spyWin')} className="soiree-pop">
+            <p>{scoreLine}</p>
+          </EndHeading>
         }
         xp={<XpGainBanner won={Boolean(won)} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
       />
@@ -267,9 +261,9 @@ export function EspionOnline() {
   // ── Compte à rebours de lancement ────────────────────────────────────────
   if (view.phase === 'countdown') {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center text-cream">
-        <p className="font-display text-base font-bold uppercase tracking-widest text-gold">{t('countdown.title')}</p>
-        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="font-display text-8xl font-bold tabular-nums text-gold" />
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center text-ink">
+        <p className="text-balance font-poster text-[30px] leading-[0.95]">{t('countdown.title')}</p>
+        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="block font-poster text-[140px] leading-[0.8] text-pop" />
         <EspionRoleCard
           location={view.isSpy ? null : view.location}
           hidden={roleHidden}
@@ -277,7 +271,7 @@ export function EspionOnline() {
           withHint
           className="w-full max-w-xs"
         />
-        <p className="text-sm text-cream/70">{t('countdown.hint')}</p>
+        <p className="max-w-xs text-balance text-base font-semibold leading-snug">{t('countdown.hint')}</p>
       </div>
     )
   }
@@ -299,14 +293,17 @@ export function EspionOnline() {
       <>
         <div
           className={cn(
-            'flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center text-cream',
+            'flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center text-ink',
             onlineActionBarPadding()
           )}
         >
-          <Siren className="h-10 w-10 text-gold" aria-hidden />
-          <p className="font-display text-2xl font-bold text-gold">{outcomeText}</p>
-          <p className="text-base text-cream/80">{t('reveal.location', { location: reveal.location })}</p>
-          <p className="text-base font-bold text-cream">{scoreLine}</p>
+          <BistroCard className="w-full max-w-sm space-y-4 p-6">
+            <p className="text-balance font-poster text-[42px] leading-[0.95]">{outcomeText}</p>
+            <p className="text-balance border-t-2 border-dashed border-line/40 pt-4 font-poster text-[30px] leading-[0.95] text-pop">
+              {t('reveal.location', { location: reveal.location })}
+            </p>
+            <p className="font-poster text-[28px] leading-none">{scoreLine}</p>
+          </BistroCard>
         </div>
         <OnlineActionBar maxWidthClass="max-w-lg">
           <Button
@@ -368,7 +365,7 @@ export function EspionOnline() {
         size="game"
         onClick={() => speak('defend', accuserId)}
         disabled={busy}
-        className="w-full whitespace-normal leading-tight"
+        className="w-full whitespace-normal leading-[0.95]"
       >
         <Shield aria-hidden className="mr-1.5 h-4 w-4 shrink-0" />
         {t('speakDefend')}
@@ -456,12 +453,12 @@ export function EspionOnline() {
       <motion.div
         initial={reducedMotion ? false : { opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="space-y-3 rounded-2xl border border-suit-red/40 bg-suit-red/10 p-3 text-center"
+        className="space-y-3 rounded-[22px] border-[3px] border-line bg-sheet p-4 text-center"
       >
-        <p className="text-base font-bold text-cream">
+        <p className="text-balance break-words font-poster text-[34px] leading-[0.95]">
           {t('accusation.title', { accuser: nameOf(acc.accuserId), target: nameOf(acc.targetId) })}
         </p>
-        <p className="text-sm text-cream/80">
+        <p className="text-base font-bold">
           {t('accusation.support', { count: acc.supporters.length, needed: majorityNeeded })}
         </p>
         <PhaseCountdown
@@ -471,19 +468,19 @@ export function EspionOnline() {
           total={ESPION_ACCUSATION_WINDOW_MS}
           dangerMs={5_000}
           colorClassName="bg-gold"
-          className="mx-auto flex w-full max-w-xs items-center gap-3"
         />
         {hasBot && (
-          <div className="grid grid-cols-2 gap-2 text-left">
+          <div className="grid grid-cols-2 divide-x-2 divide-dashed divide-line/40 border-t-2 border-dashed border-line/40 pt-3">
             {[
               { key: 'for', label: t('accusation.for'), ids: acc.supporters },
               { key: 'against', label: t('accusation.against'), ids: acc.declined ?? [] },
             ].map(({ key, label, ids }) => (
-              <div key={key} className="rounded-xl border border-cream/20 bg-black/20 px-3 py-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-cream/80">
-                  {label} · {ids.length}
+              <div key={key} className="px-2">
+                <p className="flex items-baseline justify-center gap-2">
+                  <span className="text-base font-bold">{label}</span>
+                  <span className="font-poster text-[34px] leading-none">{ids.length}</span>
                 </p>
-                <p className="mt-1 flex min-h-[1.75rem] flex-wrap gap-1 text-xl leading-none">
+                <p className="mt-1 flex min-h-[1.75rem] flex-wrap justify-center gap-1 text-2xl leading-none">
                   {ids.map((id) => {
                     const p = view.players.find((x) => x.id === id)
                     return p ? (
@@ -520,8 +517,8 @@ export function EspionOnline() {
     )
   } else if (mode === 'accuse') {
     panel = (
-      <div className="space-y-3 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-        <p className="text-center font-display text-base font-bold text-gold">{t('accuseWho')}</p>
+      <div className="space-y-3">
+        <p className="text-balance text-center font-poster text-[34px] leading-[0.95]">{t('accuseWho')}</p>
         <TargetGrid
           mode="select"
           tone="danger"
@@ -550,13 +547,13 @@ export function EspionOnline() {
     )
     panel = acc ? (
       <div className="space-y-3">
-        <div className="space-y-2 rounded-2xl border border-suit-red/40 bg-suit-red/10 p-3">
+        <div className="space-y-2 rounded-[18px] border-[2.5px] border-line bg-sheet p-3">
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold leading-tight text-cream">
+              <p className="font-poster text-[24px] leading-[0.95]">
                 {t('accusation.title', { accuser: nameOf(acc.accuserId), target: nameOf(acc.targetId) })}
               </p>
-              <p className="mt-0.5 text-xs text-cream/80">
+              <p className="mt-1 text-[15px] font-semibold">
                 {t('accusation.support', { count: acc.supporters.length, needed: majorityNeeded })}
               </p>
             </div>
@@ -571,7 +568,6 @@ export function EspionOnline() {
             total={ESPION_ACCUSATION_WINDOW_MS}
             dangerMs={5_000}
             colorClassName="bg-gold"
-            className="flex w-full items-center gap-3"
           />
         </div>
         {grid}
@@ -581,8 +577,8 @@ export function EspionOnline() {
     )
   } else if (mode === 'speak') {
     panel = (
-      <div className="space-y-3 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-        <p className="text-center font-display text-base font-bold text-gold">{t('speakPickSuspect')}</p>
+      <div className="space-y-3">
+        <p className="text-balance text-center font-poster text-[34px] leading-[0.95]">{t('speakPickSuspect')}</p>
         <TargetGrid
           players={othersActive}
           iconOf={iconOf}
@@ -606,14 +602,14 @@ export function EspionOnline() {
                 size="game"
                 onClick={() => openPanel('speak')}
                 disabled={busy || speechLeft <= 0}
-                className="w-full whitespace-normal leading-tight"
+                className="w-full whitespace-normal leading-[0.95]"
               >
                 <Megaphone aria-hidden className="mr-1.5 h-4 w-4 shrink-0" />
                 {t('speakSuspect')}
               </Button>
               {defendButton}
             </div>
-            <p className="text-center text-sm text-cream/70">
+            <p className="text-center text-[15px] font-medium">
               {t('speechLeft', { n: speechLeft, max: ESPION_SPEECH_CAP })}
             </p>
           </>
@@ -643,7 +639,7 @@ export function EspionOnline() {
     const defendSlot = !canVote && iAmAccused && hasBot && defendButton ? defendButton : null
     // Trois boutons côte à côte à 375 px : marges et corps resserrés pour tenir sur la hauteur du bouton.
     const tight = withDecline && offersGuess
-    const btnClass = cn('min-w-0 flex-1 whitespace-normal leading-tight', tight && 'px-2 text-sm')
+    const btnClass = cn('min-w-0 flex-1 whitespace-normal leading-[0.95]', tight && 'px-2 text-[15px]')
     const guessButton = offersGuess ? (
       <Button
         variant="quiet"
@@ -726,7 +722,7 @@ export function EspionOnline() {
           onClick={() => void confirmAccuse()}
         >
           {accusePick && sendingIcon}
-          <span className="min-w-0 truncate">
+          <span className="line-clamp-2 min-w-0 whitespace-normal leading-[0.95]">
             {accusePick ? t('accuseConfirm', { name: nameOf(accusePick) }) : t('accusePick')}
           </span>
         </Button>
@@ -739,7 +735,7 @@ export function EspionOnline() {
         <Button
           variant="quiet"
           size="gameLg"
-          className="min-w-0 flex-1 whitespace-normal leading-tight"
+          className="min-w-0 flex-1 whitespace-normal leading-[0.95]"
           onClick={() => {
             setGuessing(false)
             setGuessPick(null)
@@ -750,7 +746,7 @@ export function EspionOnline() {
         <Button
           variant="danger"
           size="gameLg"
-          className="min-w-0 flex-[2] whitespace-normal leading-tight"
+          className="min-w-0 flex-[2] whitespace-normal leading-[0.95]"
           disabled={!pickedName || busy}
           onClick={() => void confirmGuess()}
         >
@@ -766,7 +762,7 @@ export function EspionOnline() {
         <Button
           variant="primary"
           size="gameLg"
-          className="min-w-0 flex-[2] whitespace-normal leading-tight"
+          className="min-w-0 flex-[2] whitespace-normal leading-[0.95]"
           onClick={() => setGuessing(true)}
         >
           {t('guess.toGuess')}
@@ -791,7 +787,7 @@ export function EspionOnline() {
           <Button
             variant="quiet"
             size="gameLg"
-            className="min-w-0 flex-1 whitespace-normal leading-tight"
+            className="min-w-0 flex-1 whitespace-normal leading-[0.95]"
             disabled={!askable}
             onClick={() => openPanel('ask')}
           >
@@ -801,7 +797,7 @@ export function EspionOnline() {
         <Button
           variant="primary"
           size="gameLg"
-          className="min-w-0 flex-1 whitespace-normal leading-tight"
+          className="min-w-0 flex-1 whitespace-normal leading-[0.95]"
           onClick={() => openPanel('accuse')}
         >
           {t('accuseButton')}
@@ -834,7 +830,7 @@ export function EspionOnline() {
       />
       <div
         className={cn(
-          'flex flex-1 flex-col gap-3 p-3 text-cream sm:mx-auto sm:w-full sm:max-w-lg',
+          'flex flex-1 flex-col gap-3 p-3 text-ink sm:mx-auto sm:w-full sm:max-w-lg',
           onlineActionBarPadding('tall')
         )}
       >
@@ -860,19 +856,16 @@ export function EspionOnline() {
 
         {/* Coup refusé (mauvaise phase, pas ton tour, expulsion…) — 3 s */}
         {actionError && (
-          <div
-            role="alert"
-            className="rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-2 text-center text-sm font-semibold text-red-300"
-          >
+          <Notice tone="error" role="alert" className="text-center">
             {actionError}
-          </div>
+          </Notice>
         )}
         {leftPlayer?.leftAt && (
-          <div className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
+          <Notice className="text-center">
             <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
               {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
             </PhaseCountdown>
-          </div>
+          </Notice>
         )}
 
         {/* Même carte crème pour toute la table : l'espion ne se repère pas de loin */}
@@ -899,7 +892,7 @@ export function EspionOnline() {
             <span
               key={p.id}
               className={cn(
-                'flex items-center gap-1.5 rounded-full border border-gold/20 bg-felt-deep/60 px-3 py-1.5 text-sm font-bold text-cream',
+                'flex items-center gap-1.5 rounded-full border-2 border-line bg-sheet px-3 py-1 text-[15px] font-semibold text-ink',
                 p.leftAt && 'opacity-40'
               )}
             >

@@ -112,15 +112,15 @@ describe('TargetGrid — rendu', () => {
     expect(card(html, 'Alice')).toContain('aria-pressed="false"')
   })
 
-  it('écrit les noms en 14 px sur des cartes de 52 px, avec la ligne meta en 12 px', () => {
+  it('écrit les noms en 15 px sur des cartes de 52 px, avec la ligne meta en 14 px', () => {
     const html = render({ meta: (p: TargetGridPlayer) => (p.id === 'b' ? 'accusé 3×' : null) })
     const bruno = card(html, 'Bruno')
-    expect(bruno).toContain('text-sm font-bold')
+    expect(bruno).toContain('text-[15px] font-bold')
     expect(bruno).toContain('min-h-[52px]')
-    expect(bruno).toContain('text-xs')
+    expect(bruno).toContain('text-sm font-semibold')
     expect(bruno).toContain('accusé 3×')
     // Pas de ligne meta vide (et sa marge) quand `meta` ne rend rien.
-    expect(card(html, 'Alice')).not.toContain('text-xs')
+    expect(card(html, 'Alice')).not.toContain('text-sm')
   })
 
   it('ne se dit bouton à bascule que si la grille porte un choix', () => {

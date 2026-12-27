@@ -58,11 +58,11 @@ export type SpecialPinFamily = 'sips' | 'path' | 'balls' | 'table'
 export const SPECIAL_PIN_FAMILIES: readonly SpecialPinFamily[] = ['sips', 'path', 'balls', 'table']
 
 export const SPECIAL_PIN_FAMILY_STYLE: Record<SpecialPinFamily, { border: string; bg: string; fg: string }> = {
-  sips: { border: 'border-amber-800', bg: 'bg-gold', fg: 'text-[#24201A]' },
+  sips: { border: 'border-line', bg: 'bg-gold', fg: 'text-coal' },
   // Bleu jeton et rouge carreau ressortent à peine du feutre (1,8 et 2,5:1) : le filet crème les détache.
-  path: { border: 'border-cream/70', bg: 'bg-chip-blue', fg: 'text-cream' },
-  balls: { border: 'border-amber-600', bg: 'bg-cream', fg: 'text-[#24201A]' },
-  table: { border: 'border-cream/70', bg: 'bg-suit-red', fg: 'text-cream' },
+  path: { border: 'border-line', bg: 'bg-chip-blue', fg: 'text-ink' },
+  balls: { border: 'border-line', bg: 'bg-carton', fg: 'text-coal' },
+  table: { border: 'border-line', bg: 'bg-suit-red', fg: 'text-ink' },
 }
 
 /**

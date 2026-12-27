@@ -21,7 +21,7 @@ export interface ConfirmActionOptions {
   confirmLabel: string
   /** Par défaut : « Annuler » (common.cancel). */
   cancelLabel?: string
-  /** `danger` (rouge carreau) pour ce qui efface ou élimine, `primary` (or) sinon. */
+  /** `danger` pour ce qui efface ou élimine, `primary` sinon. */
   tone?: ConfirmActionTone
 }
 
@@ -32,15 +32,8 @@ export interface ConfirmActionDialogProps extends ConfirmActionOptions {
 }
 
 /**
- * Anneau de focus clavier visible sur l'or comme sur le feutre : celui du
- * Button (`ring-1` couleur `--ring`, l'or lui-même) disparaît sur un bouton or.
- */
-const FOCUS_RING =
-  "focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep"
-
-/**
  * Demande de confirmation d'un geste irréversible (recommencer, terminer pour
- * tous, quitter en pleine partie), habillée feutre et or.
+ * tous, quitter en pleine partie).
  *
  * Les boutons passent par `buttonVariants` en className, pas par `<Button
  * asChild>` : le Slot de Radix concatène les classes sans tailwind-merge, et
@@ -76,16 +69,14 @@ export function ConfirmActionDialog({
           returnFocusRef.current = null
           if (target?.isConnected) target.focus({ preventScroll: true })
         }}
-        className="w-[calc(100%-2rem)] max-w-sm gap-5 rounded-2xl border-gold/25 bg-felt-deep p-5 text-cream shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] sm:rounded-2xl"
+        className="max-w-sm p-5"
       >
-        <div className="space-y-2 text-center">
-          <AlertDialogTitle className="font-display text-xl font-bold text-cream">
-            {title}
-          </AlertDialogTitle>
+        <div className="space-y-2">
+          <AlertDialogTitle>{title}</AlertDialogTitle>
           {/* Toujours une description : sans elle, Radix avertit dans la
               console à chaque ouverture. Le titre la remplace, hors écran. */}
           <AlertDialogDescription
-            className={description ? "text-sm leading-relaxed text-cream/80" : "sr-only"}
+            className={description ? undefined : "sr-only"}
           >
             {description || title}
           </AlertDialogDescription>
@@ -93,12 +84,11 @@ export function ConfirmActionDialog({
         {/* Empilés sur téléphone (confirmer en haut, annuler sous le pouce) :
             à 375 px, deux colonnes de 150 px ne tiennent pas « Continuer la
             partie » ni ses traductions. */}
-        <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
+        <div className="flex flex-col-reverse gap-2.5 sm:grid sm:grid-cols-2">
           <AlertDialogCancel
             className={cn(
-              buttonVariants({ variant: "quiet", size: "game" }),
-              FOCUS_RING,
-              "mt-0 w-full whitespace-normal leading-tight hover:text-cream"
+              buttonVariants({ variant: "quiet", size: "gameLg" }),
+              "h-auto min-h-[3.5rem] w-full whitespace-normal py-2"
             )}
           >
             {cancelLabel ?? t("cancel")}
@@ -106,9 +96,8 @@ export function ConfirmActionDialog({
           <AlertDialogAction
             onClick={onConfirm}
             className={cn(
-              buttonVariants({ variant: tone, size: "game" }),
-              FOCUS_RING,
-              "w-full whitespace-normal leading-tight"
+              buttonVariants({ variant: tone, size: "gameLg" }),
+              "h-auto min-h-[3.5rem] w-full whitespace-normal py-2"
             )}
           >
             {confirmLabel}

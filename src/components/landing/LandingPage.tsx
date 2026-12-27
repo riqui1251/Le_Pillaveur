@@ -1,13 +1,22 @@
 import { getTranslations } from 'next-intl/server'
-import { Bot, CalendarClock, Dice5, Droplets, Globe2, Mic, Tv, Zap } from 'lucide-react'
+import { Bot, CalendarClock, ChevronDown, Dice5, Droplets, Globe2, Mic, Tv, Zap } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
-import { BrandLogo } from '@/components/brand/BrandLogo'
 import { AnalyticsConsentButton } from '@/components/legal/AgeGate'
 import { COLLECTION_SLUGS } from '@/lib/collections'
 import { FRIDAY_TABLE, formatClockTime, fridayTableStatus } from '@/lib/friday-table'
-import { GAMES, type GameSuit } from '@/lib/games'
+import { GAMES } from '@/lib/games'
+import { gamePoster, groupByMood, posterBackground } from '@/lib/moods'
+import { lineupPawns } from '@/lib/pawns/look'
 import { DifficultyBadge } from '@/components/game/DifficultyBadge'
 import { DrinkLevelBadge } from '@/components/game/DrinkLevelBadge'
+import { GameBadge } from '@/components/game/GameBadge'
+import { GameBanner } from '@/components/game/GameBanner'
+import { GameRow } from '@/components/game/GameRow'
+import { AwningFringe } from '@/components/layout/AwningFringe'
+import { PageTitle, SectionTitle } from '@/components/layout/PageTitle'
+import { PlayerPawn } from '@/components/pawns/PlayerPawn'
+import { buttonVariants } from '@/components/ui/button'
+import { chipClass } from '@/components/ui/chip'
 import { getGameCatalogState } from '@/lib/game-catalog-server'
 import { featuredGameIds, gameDifficulty, gameDrinkLevel, isGameListed } from '@/lib/game-catalog'
 import { orderLandingGames } from '@/components/hub/popular-row'
@@ -23,16 +32,9 @@ import { cn } from '@/lib/utils'
  * 100 % rendue serveur : c'est la page que Google et les réseaux indexent.
  */
 
-const SUIT_GLYPH: Record<GameSuit, string> = {
-  spade: '♠',
-  heart: '♥',
-  diamond: '♦',
-  club: '♣',
-}
-
 /**
  * Code de table de la maquette d'aperçu. Ni traduit ni tiré d'une vraie
- * partie : c'est un décor, au même titre que les enseignes ♠♥♦♣ ci-dessus.
+ * partie : c'est un décor.
  */
 const PREVIEW_CODE = 'PLXK29'
 
@@ -42,9 +44,12 @@ const SITE_HOST = SITE_URL.replace(/^https?:\/\//, '')
 /** Jeu servant de décor à l'aperçu : celui que le héros promet en premier. */
 const PREVIEW_GAME_ID = 'loup-garou'
 
-function suitIsRed(suit: GameSuit): boolean {
-  return suit === 'heart' || suit === 'diamond'
-}
+/** Trois affiches en éventail à côté du héros, sur grand écran. */
+const HERO_GAME_IDS = ['quiz', PREVIEW_GAME_ID, 'crobard'] as const
+const HERO_FAN = ['-mr-5 translate-y-[6%] -rotate-[8deg]', 'z-10', '-ml-5 translate-y-[6%] rotate-[8deg]'] as const
+
+const PANEL = 'rounded-[18px] border-[2.5px] border-line bg-sheet p-4 sm:p-5'
+const LEAD = 'mt-2 max-w-2xl text-pretty text-[16.5px] font-semibold leading-[1.3]'
 
 /**
  * Joueurs actifs en ce moment. On appelle le handler public déjà utilisé par
@@ -65,12 +70,11 @@ async function readPlayersOnline(): Promise<number> {
 export async function LandingPage({ locale }: { locale: string }) {
   const t = await getTranslations({ locale, namespace: 'landing' })
   const tCatalog = await getTranslations({ locale, namespace: 'games.catalog' })
-  const tMeta = await getTranslations({ locale, namespace: 'metadata' })
   const tNavLegal = await getTranslations({ locale, namespace: 'nav.legal' })
   const tCollections = await getTranslations({ locale, namespace: 'hub.collections' })
   const tRules = await getTranslations({ locale, namespace: 'rules' })
   const tFriday = await getTranslations({ locale, namespace: 'fridayTable' })
-  const tOg = await getTranslations({ locale, namespace: 'og' })
+  const tMoods = await getTranslations({ locale, namespace: 'hub.moods' })
 
   // Jeux cachés par l'équipe écartés (en plus des `hidden` du code), puis les
   // jeux mis en avant — les plus joués, local puis en ligne — ouvrent la grille
@@ -99,6 +103,7 @@ export async function LandingPage({ locale }: { locale: string }) {
   // voir landing-stats-server.ts) : null, et la vitrine n'en dit rien.
   const launches = await readLandingLaunchesStat()
   const previewGameTitle = tCatalog(`${PREVIEW_GAME_ID}.title`)
+  const previewPoster = gamePoster(PREVIEW_GAME_ID)
   // Table ouverte du vendredi (src/lib/friday-table.ts) : calculée au rendu,
   // sans réseau. La page est prérendue puis régénérée toutes les 5 minutes
   // (`revalidate` de decouvrir/page.tsx) : « en cours ou non » a donc au plus
@@ -121,12 +126,8 @@ export async function LandingPage({ locale }: { locale: string }) {
       acceptedAnswer: { '@type': 'Answer', text: answer },
     })),
   }
-  const previewSeats = [
-    t('preview.seat1'),
-    t('preview.seat2'),
-    t('preview.seat3'),
-    t('preview.seat4'),
-  ]
+  const previewSeats = [t('preview.seat1'), t('preview.seat2'), t('preview.seat3'), t('preview.seat4'), t('preview.seatBot')]
+  const pawns = lineupPawns(previewSeats.length)
 
   const features = [
     { Icon: Mic, title: t('features.voice'), desc: t('features.voiceDesc') },
@@ -144,286 +145,230 @@ export async function LandingPage({ locale }: { locale: string }) {
   ]
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pb-16 text-white">
+    <main className="mx-auto w-full max-w-5xl space-y-14 px-4 pb-16 pt-6 text-ink sm:space-y-20 sm:px-6 sm:pt-12">
       {/* ── Héros ── */}
-      <section className="pb-10 pt-10 text-center sm:pt-16">
-        <BrandLogo className="mx-auto w-72 max-w-full sm:w-96" tagline={tOg('siteTagline')} />
-        <h1 className="mx-auto mt-6 max-w-2xl text-balance font-display text-3xl font-bold text-cream sm:text-4xl">
-          {t('hero.title')}
-        </h1>
-        <p className="mx-auto mt-3 max-w-2xl text-pretty text-sm leading-relaxed text-white/70 sm:text-base">
-          {t('hero.subtitle')}
-        </p>
-        <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Link
-            href="/jeux"
-            className="inline-flex h-12 items-center justify-center rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 px-8 text-base font-bold text-white shadow-lg shadow-amber-500/25 transition-all hover:from-amber-400 hover:to-orange-500"
-          >
-            {t('hero.ctaPlay')}
-          </Link>
-          <Link
-            href={{ pathname: '/jeux', query: { solo: '1' } }}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-violet-400/40 bg-violet-500/[0.15] px-8 text-base font-semibold text-violet-100 transition-colors hover:bg-violet-500/25"
-          >
-            <Bot aria-hidden className="h-4 w-4" />
-            {t('hero.ctaSolo')}
-          </Link>
-        </div>
-        {/* Preuve sociale : le compteur de présence réel et les parties
-            lancées, jamais un chiffre inventé. Personne en ligne → rien du
-            tout, plutôt que « 0 joueur » ; trop peu de parties → rien non plus. */}
-        {(playersOnline > 0 || launches) && (
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {playersOnline > 0 && (
-              <p className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-200">
-                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                {t('hero.live', { count: playersOnline })}
-              </p>
-            )}
-            {launches && (
-              <p className="inline-flex items-center gap-2 rounded-full border border-gold/25 bg-gold/10 px-3 py-1 text-xs font-semibold text-amber-100">
-                <Dice5 aria-hidden className="h-3.5 w-3.5 text-gold" />
-                {launches.period === 'week'
-                  ? t('hero.launchesWeek', { count: launches.count })
-                  : t('hero.launchesTotal', { count: launches.count })}
-              </p>
-            )}
+      <section className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
+        <div>
+          <PageTitle size="long" title={t('hero.title')} lead={t('hero.subtitle')} />
+          <div className="mt-6 flex flex-col gap-2.5">
+            <Link href="/jeux" className={buttonVariants({ variant: 'primary', size: 'page' })}>
+              {t('hero.ctaPlay')}
+            </Link>
+            <Link
+              href={{ pathname: '/jeux', query: { solo: '1' } }}
+              className={buttonVariants({ variant: 'quiet', size: 'gameLg' })}
+            >
+              {t('hero.ctaSolo')}
+            </Link>
           </div>
-        )}
-        {/* Rendez-vous du vendredi : une ligne, pas un bandeau — le héros
-            reste à « Jouer ». Elle mène au hub, où le bandeau de la soirée
-            propose de rejoindre ou d'ouvrir la table. */}
-        {fridayListed && (
-          <p className="mt-4 flex justify-center">
+          {/* Preuve sociale : le compteur de présence réel et les parties
+              lancées, jamais un chiffre inventé. Personne en ligne → rien du
+              tout, plutôt que « 0 joueur » ; trop peu de parties → rien non plus. */}
+          {(playersOnline > 0 || launches) && (
+            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-[15px] font-bold">
+              {playersOnline > 0 && (
+                <li className="flex items-center gap-2">
+                  <span aria-hidden className="h-3 w-3 rounded-full border-2 border-line bg-felt" />
+                  {t('hero.live', { count: playersOnline })}
+                </li>
+              )}
+              {launches && (
+                <li className="flex items-center gap-2">
+                  <Dice5 aria-hidden className="h-5 w-5" />
+                  {launches.period === 'week'
+                    ? t('hero.launchesWeek', { count: launches.count })
+                    : t('hero.launchesTotal', { count: launches.count })}
+                </li>
+              )}
+            </ul>
+          )}
+          {/* Rendez-vous du vendredi : une ligne, pas un bandeau — le héros
+              reste à « Jouer ». Elle mène au hub, où le bandeau du vendredi
+              propose de rejoindre ou d'ouvrir la table. */}
+          {fridayListed && (
             <Link
               href="/jeux"
-              className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-full border border-gold/30 bg-felt-deep/70 px-4 py-2 text-left text-xs font-semibold text-cream/80 transition-colors hover:border-gold/60 hover:text-cream"
+              className="mt-5 flex items-center gap-3 rounded-2xl border-[2.5px] border-line bg-gold px-4 py-3 text-[15px] font-bold leading-snug text-coal transition-colors hover:bg-gold-strong"
             >
               {friday.live ? (
-                <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
+                <span className="relative flex h-3 w-3 shrink-0" aria-hidden>
                   <span className="absolute inline-flex h-full w-full rounded-full bg-suit-red/60 motion-safe:animate-ping" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-suit-red" />
+                  <span className="relative inline-flex h-3 w-3 rounded-full border-2 border-coal bg-suit-red" />
                 </span>
               ) : (
-                <CalendarClock aria-hidden className="h-3.5 w-3.5 shrink-0 text-gold" />
+                <CalendarClock aria-hidden className="h-6 w-6 shrink-0" />
               )}
-              <span>
-                {friday.live ? tFriday('landing.live') : tFriday('landing.next', { time: fridayTime })}
-              </span>
+              <span>{friday.live ? tFriday('landing.live') : tFriday('landing.next', { time: fridayTime })}</span>
             </Link>
-          </p>
-        )}
-        <p className="mt-4 text-xs text-white/40">{t('hero.trust')}</p>
+          )}
+          <p className="mt-4 text-pretty text-[15px] font-medium leading-snug text-ink/80">{t('hero.trust')}</p>
+        </div>
+        <div aria-hidden className="hidden items-center justify-center lg:flex">
+          {HERO_GAME_IDS.map((id, i) => (
+            <GameBanner key={id} tall gameId={id} as="p" title={tCatalog(`${id}.title`)} className={HERO_FAN[i]} />
+          ))}
+        </div>
       </section>
 
       {/* ── Aperçu ──
-          Maquette HTML/CSS, pas une capture d'écran : le dépôt n'en héberge
-          aucune. Elle reprend les tokens du produit (feutre, or, crème,
-          Playfair) et la légende dit explicitement que c'est une illustration.
-          Purement décorative → aria-hidden, la légende porte le sens. Ses
-          textes miniatures tiennent donc au plancher décoratif de 11 px (le
-          téléphone ne fait que 136 px de large) ; la légende, elle, est à 12. */}
-      <section className="py-8">
-        <h2 className="text-center font-display text-xl font-bold text-gold sm:text-2xl">
-          {t('preview.title')}
-        </h2>
-        <p className="mx-auto mt-1 max-w-xl text-center text-xs text-white/45">
-          {t('preview.subtitle')}
-        </p>
-
-        <div className="mt-6 flex flex-col items-center gap-5 sm:flex-row sm:items-end sm:justify-center sm:gap-6">
-          {/* Écran TV */}
-          <div aria-hidden className="w-full max-w-sm sm:max-w-md">
-            <div className="rounded-xl border-2 border-gold/35 bg-felt-deep p-3 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)] sm:p-4">
-              <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-gold/70">
-                <span className="truncate">{tMeta('title')}</span>
-                <span className="truncate text-cream/55">♠ {previewGameTitle}</span>
-              </div>
-              <div className="mt-3 rounded-lg border border-gold/20 bg-felt px-3 py-4 text-center">
-                <p className="font-display text-xs uppercase tracking-[0.2em] text-cream/55">
-                  {t('preview.tvJoin')}
-                </p>
-                <p className="mt-1 font-display text-2xl font-black tracking-[0.3em] text-gold sm:text-3xl">
-                  {PREVIEW_CODE}
-                </p>
-                <p className="mt-1 text-[11px] tracking-wide text-cream/40">{SITE_HOST}</p>
-              </div>
-              <ul className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-                {previewSeats.map((name) => (
-                  <li
-                    key={name}
-                    className="rounded-full border border-gold/20 bg-white/5 px-2 py-0.5 text-[11px] font-semibold text-cream/80"
-                  >
-                    {name}
-                  </li>
-                ))}
-                <li className="rounded-full border border-violet-400/30 bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-100">
-                  🤖 {t('preview.seatBot')}
-                </li>
-              </ul>
-            </div>
-            <div className="mx-auto h-2 w-20 rounded-b-lg bg-black/40" />
-          </div>
-
-          {/* Téléphone du joueur */}
-          <div aria-hidden className="w-[136px] shrink-0 sm:w-[150px]">
-            <div className="rounded-[1.6rem] border-4 border-black/50 bg-felt-deep p-2 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)]">
-              <div className="mx-auto mb-2 h-1 w-8 rounded-full bg-white/15" />
-              <p className="text-center text-[11px] font-bold uppercase tracking-[0.12em] text-gold/70">
-                {t('preview.phoneLabel')}
-              </p>
-              <div className="mt-1.5 rounded-lg border border-[#D8CCAE] bg-cream px-2 pb-2 pt-1 text-[#24201A]">
-                <span className="font-display text-[11px] font-black leading-none">
-                  A
-                  <br />♠
-                </span>
-                <p className="pb-1 pt-0.5 text-center text-2xl">🐺</p>
-                <p className="text-center font-display text-[11px] font-bold leading-tight">
+          Un dessin, pas une capture d'écran : le dépôt n'en héberge aucune.
+          Il reprend l'écran d'attente de la TV (store, affiche du jeu, code
+          sur son écriteau) et le papier du téléphone ; la légende dit que
+          c'est une illustration. Purement décoratif → aria-hidden, la légende
+          porte le sens. */}
+      <section>
+        <SectionTitle>{t('preview.title')}</SectionTitle>
+        <p className={LEAD}>{t('preview.subtitle')}</p>
+        <div aria-hidden className="mt-6 flex items-end justify-center gap-0 sm:gap-6">
+          <div className="min-w-0 max-w-lg flex-1">
+            <div className="rounded-[20px] border-[2.5px] border-coal bg-coal p-2 sm:p-3">
+              <div
+                className="overflow-hidden rounded-xl pb-4 text-center sm:pb-6"
+                style={{ background: posterBackground(previewPoster), color: previewPoster.ink }}
+              >
+                <p className="bg-action px-3 pb-1.5 pt-2 text-left font-poster text-[22px] leading-none text-cream sm:px-4 sm:text-[30px]">
                   {previewGameTitle}
                 </p>
+                <AwningFringe compact />
+                <div className="mx-auto mt-3 w-fit rounded-xl border-[2.5px] border-coal bg-carton px-4 pb-2 pt-1.5 text-coal sm:px-6">
+                  <p className="text-[15px] font-semibold leading-tight">{t('preview.tvJoin')}</p>
+                  <p className="font-poster text-[46px] leading-none sm:text-[72px]">{PREVIEW_CODE}</p>
+                  <p className="text-sm font-medium leading-tight">{SITE_HOST}</p>
+                </div>
+                <div className="mt-3 flex justify-center sm:gap-3">
+                  {pawns.map((look, i) => (
+                    <span key={i} className={cn('flex w-[58px] flex-col items-center sm:w-[72px]', i > 2 && 'max-sm:hidden')}>
+                      <PlayerPawn look={look} height={58} />
+                      <span className="mt-1 font-poster text-xl leading-none">{previewSeats[i]}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
-              <p className="mt-1.5 text-center text-[11px] leading-tight text-white/40">
-                {t('preview.phoneHint')}
-              </p>
+            </div>
+            <div className="mx-auto h-3 w-24 rounded-b-xl bg-coal" />
+          </div>
+          <div className="relative z-10 -mb-2 -ml-7 w-[124px] shrink-0 rounded-[22px] border-[2.5px] border-coal bg-coal p-1.5 sm:ml-0 sm:w-[156px]">
+            <div className="rounded-2xl bg-paper px-2 pb-3 pt-2 text-center">
+              <p className="font-poster text-xl leading-none text-pop">{t('preview.phoneLabel')}</p>
+              <div className="mx-auto mt-2 grid w-full place-items-center rounded-xl border-2 border-coal bg-carton px-1 pb-2 pt-1.5 text-coal">
+                <GameBadge gameId={PREVIEW_GAME_ID} size="lg" className="h-16 w-16 border-0 !bg-transparent sm:h-24 sm:w-24" />
+                <p className="font-poster text-[19px] leading-none sm:text-2xl">{previewGameTitle}</p>
+              </div>
+              <p className="mt-2 text-sm font-semibold leading-tight">{t('preview.phoneHint')}</p>
             </div>
           </div>
         </div>
-
-        <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-snug text-white/35">
+        <p className="mx-auto mt-6 max-w-xl text-balance text-center text-sm font-medium leading-snug text-ink/75">
           {t('preview.caption', { game: previewGameTitle })}
         </p>
       </section>
 
       {/* ── Comment ça marche ── */}
-      <section className="py-8">
-        <h2 className="text-center font-display text-xl font-bold text-gold sm:text-2xl">
-          {t('how.title')}
-        </h2>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+      <section>
+        <SectionTitle>{t('how.title')}</SectionTitle>
+        <ol className="mt-5 grid gap-5 md:grid-cols-3 md:gap-8">
           {steps.map((step) => (
-            <div
-              key={step.n}
-              className="rounded-2xl border border-gold/15 bg-felt-deep/70 p-5 text-center"
-            >
-              <span className="font-display text-3xl font-black text-gold/80">{step.n}</span>
-              <h3 className="mt-1.5 font-display text-base font-bold text-cream">{step.title}</h3>
-              <p className="mt-1 text-sm leading-snug text-white/60">{step.body}</p>
-            </div>
+            <li key={step.n} className="flex gap-3">
+              <span aria-hidden className="w-8 shrink-0 text-center font-poster text-[56px] leading-[0.8] text-pop">
+                {step.n}
+              </span>
+              <div className="min-w-0">
+                <h3 className="font-poster text-[27px] leading-none">{step.title}</h3>
+                <p className="mt-1.5 text-pretty text-base font-medium leading-[1.35]">{step.body}</p>
+              </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
-      {/* ── Features ── */}
-      <section className="py-8">
-        <h2 className="text-center font-display text-xl font-bold text-gold sm:text-2xl">
-          {t('features.title')}
-        </h2>
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {/* ── Atouts ── */}
+      <section>
+        <SectionTitle>{t('features.title')}</SectionTitle>
+        <ul className="mt-5 grid gap-x-10 sm:grid-cols-2">
           {features.map(({ Icon, title, desc }) => (
-            <div key={title} className="rounded-2xl border border-white/8 bg-white/[0.03] p-4">
-              <Icon aria-hidden className="h-5 w-5 text-amber-300" />
-              <h3 className="mt-2 text-sm font-bold text-white/90">{title}</h3>
-              <p className="mt-0.5 text-xs leading-snug text-white/50">{desc}</p>
-            </div>
+            <li key={title} className="flex items-start gap-3.5 border-t-2 border-dashed border-line/40 py-3.5">
+              <Icon aria-hidden className="mt-0.5 h-7 w-7 shrink-0" strokeWidth={2.3} />
+              <div className="min-w-0">
+                <h3 className="font-poster text-[25px] leading-none">{title}</h3>
+                <p className="mt-1 text-pretty text-base font-medium leading-[1.35]">{desc}</p>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
       {/* ── Joue même seul — persona « je m'ennuie maintenant » ── */}
-      <section className="py-8">
-        <div className="rounded-3xl border border-violet-400/25 bg-violet-500/[0.08] p-6 text-center sm:p-8">
-          <span aria-hidden className="text-3xl">🤖</span>
-          <h2 className="mt-2 font-display text-xl font-bold text-cream sm:text-2xl">
-            {t('solo.title')}
-          </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-white/65">
-            {t('solo.body')}
-          </p>
+      <section className="rounded-[22px] border-[2.5px] border-line bg-gold p-5 text-coal sm:p-8 md:flex md:items-center md:gap-10">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-balance font-poster text-[38px] leading-[0.92] sm:text-[52px]">{t('solo.title')}</h2>
+          <p className="mt-3 text-pretty text-base font-semibold leading-[1.35]">{t('solo.body')}</p>
+        </div>
+        <div className="mt-5 shrink-0 md:mt-0 md:w-72">
+          <div aria-hidden className="mb-4 flex justify-center gap-2">
+            {pawns.slice(0, 4).map((look, i) => (
+              <PlayerPawn key={i} look={look} height={62} />
+            ))}
+          </div>
           <Link
             href={{ pathname: '/jeux', query: { solo: '1' } }}
-            className="mt-5 inline-flex h-11 items-center justify-center rounded-2xl border border-violet-400/40 bg-violet-500/20 px-6 text-sm font-bold text-violet-100 transition-colors hover:bg-violet-500/30"
+            className={buttonVariants({ variant: 'primary', size: 'gameLg', className: 'w-full' })}
           >
             {t('solo.cta')}
           </Link>
           {/* Le bouton mène à la grille filtrée : on annonce le filtre AVANT le
               clic, mot pour mot comme le bandeau du hub (hub.jeux.soloBanner). */}
-          <p className="mt-2 text-xs text-white/45">{t('solo.hint')}</p>
+          <p className="mt-2 text-center text-sm font-semibold leading-snug">{t('solo.hint')}</p>
         </div>
       </section>
 
-      {/* ── Catalogue complet (online inclus — la vitrine ne cache rien) ── */}
-      <section id="catalogue" className="scroll-mt-20 py-8">
-        <h2 className="text-center font-display text-xl font-bold text-gold sm:text-2xl">
-          {t('catalog.title')}
-        </h2>
-        <p className="mt-1 text-center text-xs text-white/45">{t('catalog.subtitle')}</p>
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {games.map((game) => {
-            const red = game.suit ? suitIsRed(game.suit) : false
-            const teamFeatured = teamFeaturedIds.has(game.id)
-            const highlighted = teamFeatured || highlightedIds.has(game.id)
-            return (
-              <Link
-                key={game.id}
-                href={game.path}
-                className={cn(
-                  'group relative overflow-hidden rounded-2xl border bg-cream p-3 text-[#24201A] shadow-[0_8px_18px_-10px_rgba(0,0,0,0.6)] transition-transform hover:-translate-y-0.5',
-                  highlighted ? 'border-gold' : 'border-[#D8CCAE]'
-                )}
+      {/* ── Catalogue complet (en ligne inclus — la vitrine ne cache rien) ──
+          Rangé par envie et replié, comme sur /jeux : trente jeux d'un coup font
+          fuir. Tout reste dans le HTML, pour les moteurs de recherche. */}
+      <section id="catalogue" className="scroll-mt-24">
+        <SectionTitle>{t('catalog.title')}</SectionTitle>
+        <p className={LEAD}>{t('catalog.subtitle')}</p>
+        <div className="mt-5 grid items-start gap-3 md:grid-cols-2">
+          {groupByMood(games).map(({ mood, games: moodGames }) => (
+            <details key={mood.id} className="group overflow-hidden rounded-[18px] border-[2.5px] border-line bg-sheet">
+              <summary
+                className="flex cursor-pointer select-none list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden"
+                style={{ background: mood.color, color: mood.ink }}
               >
-                {game.suit && (
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'absolute left-2 top-1.5 font-display text-xs font-black leading-tight',
-                      red ? 'text-suit-red' : 'text-[#24201A]'
-                    )}
-                  >
-                    {game.rank}
-                    <br />
-                    {SUIT_GLYPH[game.suit]}
-                  </span>
-                )}
-                {/* Pastille « populaire » à 11 px (métadonnée : la bordure or dit
-                    déjà la mise en avant) — à 12 px, elle rejoindrait l'index
-                    de la carte sur une colonne de 165 px. */}
-                {highlighted && (
-                  <span className="absolute right-2 top-1.5 rounded-full bg-gold/25 px-1.5 py-0.5 text-[11px] font-black uppercase leading-tight tracking-tight text-[#6B4E0F]">
-                    ★ {teamFeatured ? t('catalog.teamFeatured') : ranked ? t('catalog.popular') : t('catalog.featured')}
-                  </span>
-                )}
-                <div className="px-4 pt-4 text-center">
-                  <h3 className="truncate font-display text-sm font-bold">
-                    {tCatalog(`${game.id}.title`)}
-                  </h3>
-                  {game.minPlayers && game.maxPlayers && (
-                    <p className="mt-0.5 text-xs text-[#6B6455]">
-                      {t('catalog.players', { min: game.minPlayers, max: game.maxPlayers })}
-                    </p>
-                  )}
-                  {/* L'accroche traduite existait déjà mais n'était jamais rendue :
-                      le catalogue n'annonçait que des titres. */}
-                  <p className="mt-1.5 line-clamp-3 text-xs leading-snug text-[#4A443A]">
-                    {tCatalog(`${game.id}.description`)}
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-center justify-center gap-1">
-                    <DifficultyBadge level={gameDifficulty(game.id, catalog.difficulty)} tone="card" className="mr-1" />
-                    <DrinkLevelBadge level={gameDrinkLevel(game.id, catalog.drinkLevel)} tone="card" variant="icons" className="mr-1" />
-                    {game.onlineReady && (
-                      <span className="rounded-full bg-emerald-700/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-emerald-800">
-                        {t('catalog.online')}
-                      </span>
-                    )}
-                    {!game.onlineOnly && (
-                      <span className="rounded-full bg-[#24201A]/8 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-[#4A443A]">
-                        {t('catalog.local')}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </Link>
-            )
-          })}
+                <h3 className="min-w-0 flex-1 truncate font-poster text-[44px] leading-none">{tMoods(`names.${mood.id}`)}</h3>
+                <span className="shrink-0 text-[15px] font-bold">{t('catalog.count', { count: moodGames.length })}</span>
+                <ChevronDown aria-hidden className="h-7 w-7 shrink-0 transition-transform group-open:rotate-180" strokeWidth={3} />
+              </summary>
+              <ul className="border-t-[2.5px] border-line px-4 pb-1.5">
+                {moodGames.map((game) => {
+                  const teamFeatured = teamFeaturedIds.has(game.id)
+                  const highlighted = teamFeatured || highlightedIds.has(game.id)
+                  const facts = [
+                    game.minPlayers && game.maxPlayers && t('catalog.players', { min: game.minPlayers, max: game.maxPlayers }),
+                    game.onlineReady && t('catalog.online'),
+                    !game.onlineOnly && t('catalog.local'),
+                  ].filter((fact): fact is string => Boolean(fact))
+                  return (
+                    <li key={game.id} className="border-b-2 border-dashed border-line/30 py-3 last:border-b-0">
+                      <GameRow
+                        gameId={game.id}
+                        href={game.path}
+                        title={tCatalog(`${game.id}.title`)}
+                        titleAs="h3"
+                        mark={highlighted && (teamFeatured ? t('catalog.teamFeatured') : ranked ? t('catalog.popular') : t('catalog.featured'))}
+                        text={tCatalog(`${game.id}.description`)}
+                      >
+                        <DifficultyBadge level={gameDifficulty(game.id, catalog.difficulty)} />
+                        <DrinkLevelBadge level={gameDrinkLevel(game.id, catalog.drinkLevel)} />
+                        {facts.map((fact) => (
+                          <span key={fact}>{fact}</span>
+                        ))}
+                      </GameRow>
+                    </li>
+                  )
+                })}
+              </ul>
+            </details>
+          ))}
         </div>
       </section>
 
@@ -432,64 +377,50 @@ export async function LandingPage({ locale }: { locale: string }) {
           leur canonique pointe déjà sur /fr). Les proposer à un anglophone était
           une promesse non tenue : la section ne sort donc qu'en français. */}
       {locale === 'fr' && (
-        <section className="py-8">
-          <h2 className="text-center font-display text-xl font-bold text-gold sm:text-2xl">
-            {t('rules.title')}
-          </h2>
-          <p className="mt-1 text-center text-xs text-white/45">{t('rules.subtitle')}</p>
-          <ul className="mt-4 flex flex-wrap justify-center gap-2">
+        <section>
+          <SectionTitle>{t('rules.title')}</SectionTitle>
+          <p className={LEAD}>{t('rules.subtitle')}</p>
+          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-base font-semibold">
             {RULES_GAME_IDS.map((id) => (
               <li key={id}>
                 <Link
                   href={`/regles/${id}`}
-                  className="inline-flex rounded-full border border-gold/25 px-3 py-1.5 text-xs font-semibold text-cream/75 transition-colors hover:border-gold/50 hover:text-cream"
+                  prefetch={false}
+                  className="inline-block py-1 underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line"
                 >
-                  {t('rules.linkLabel', { game: tCatalog(`${id}.title`) })}
+                  <span className="sr-only">{t('rules.linkPrefix')} </span>
+                  {tCatalog(`${id}.title`)}
                 </Link>
               </li>
             ))}
-            {/* L'index /regles : sans ce lien, la page mère des articles ne
-                recevait aucun lien interne depuis la vitrine. */}
-            <li>
-              <Link
-                href="/regles"
-                className="inline-flex rounded-full border border-gold/50 bg-gold/10 px-3 py-1.5 text-xs font-semibold text-gold transition-colors hover:border-gold hover:text-cream"
-              >
-                {tRules('backToRules')}
-              </Link>
-            </li>
           </ul>
+          {/* L'index /regles : sans ce lien, la page mère des articles ne
+              recevait aucun lien interne depuis la vitrine. */}
+          <Link href="/regles" className={chipClass(false, 'mt-4')}>
+            {tRules('backToRules')}
+          </Link>
         </section>
       )}
 
       {/* ── FAQ (SSR) ──
           Cinq réponses courtes, vraies, dans le HTML : c'est ce qu'un visiteur
-          cherche avant de cliquer, et ce que Google peut citer. Les quatre
+          cherche avant de cliquer, et ce que Google peut citer. Les
           collections en dessous : la suite naturelle de « combien de joueurs ». */}
-      <section aria-labelledby="landing-faq" className="py-8">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-        />
-        <h2 id="landing-faq" className="text-center font-display text-xl font-bold text-gold sm:text-2xl">
-          {t('faq.title')}
-        </h2>
-        <dl className="mx-auto mt-5 max-w-2xl space-y-3">
+      <section aria-labelledby="landing-faq">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+        <SectionTitle id="landing-faq">{t('faq.title')}</SectionTitle>
+        <dl className={cn(PANEL, 'mt-5')}>
           {faq.map(({ question, answer }) => (
-            <div key={question} className="rounded-2xl border border-white/8 bg-white/[0.03] p-4">
-              <dt className="font-display text-base font-bold text-cream">{question}</dt>
-              <dd className="mt-1 text-sm leading-relaxed text-white/65">{answer}</dd>
+            <div key={question} className="border-t-2 border-dashed border-line/40 py-4 first:border-t-0 first:pt-0 last:pb-0">
+              <dt className="font-poster text-[27px] leading-none">{question}</dt>
+              <dd className="mt-1.5 max-w-3xl text-pretty text-base font-medium leading-[1.4]">{answer}</dd>
             </div>
           ))}
         </dl>
-        <ul className="mt-5 flex flex-wrap justify-center gap-2">
+        <ul className="mt-4 flex flex-wrap gap-2">
           {COLLECTION_SLUGS.map((slug) => (
             <li key={slug}>
-              <Link
-                href={`/jeux/${slug}`}
-                prefetch={false}
-                className="inline-flex rounded-full border border-gold/25 px-3 py-1.5 text-xs font-semibold text-cream/75 transition-colors hover:border-gold/50 hover:text-cream"
-              >
+              <Link href={`/jeux/${slug}`} prefetch={false} className={chipClass()}>
                 {tCollections(`${slug}.chip`)}
               </Link>
             </li>
@@ -498,34 +429,27 @@ export async function LandingPage({ locale }: { locale: string }) {
       </section>
 
       {/* ── CTA final ── */}
-      <section className="py-10 text-center">
-        <p className="font-display text-2xl font-bold text-cream sm:text-3xl">
-          {t('finalCta.title')}
-        </p>
-        <Link
-          href="/jeux"
-          className="mt-4 inline-flex h-12 items-center justify-center rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 px-10 text-base font-bold text-white shadow-lg shadow-amber-500/25 transition-all hover:from-amber-400 hover:to-orange-500"
-        >
+      <section className="text-center">
+        <p className="text-balance font-poster text-[clamp(2.75rem,13vw,5.25rem)] leading-[0.88]">{t('finalCta.title')}</p>
+        <Link href="/jeux" className={buttonVariants({ variant: 'primary', size: 'page', className: 'mt-5 w-full max-w-md' })}>
           {t('finalCta.cta')}
         </Link>
       </section>
 
       {/* ── Pied légal ── */}
-      <footer className="border-t border-white/10 pt-5 text-center text-xs text-white/35">
-        <nav className="flex flex-wrap justify-center gap-x-4 gap-y-1">
-          <Link href="/legal/cgu" className="hover:text-white/70">
+      <footer className="border-t-2 border-dashed border-line/40 pt-5 text-center text-sm font-semibold text-ink/80">
+        <nav className="flex flex-wrap justify-center gap-x-5 gap-y-1">
+          <Link href="/legal/cgu" className="py-1 hover:underline">
             {tNavLegal('cgu')}
           </Link>
-          <Link href="/legal/confidentialite" className="hover:text-white/70">
+          <Link href="/legal/confidentialite" className="py-1 hover:underline">
             {tNavLegal('confidentialite')}
           </Link>
-          <Link href="/legal/mentions-legales" className="hover:text-white/70">
+          <Link href="/legal/mentions-legales" className="py-1 hover:underline">
             {tNavLegal('mentionsLegales')}
           </Link>
           {/* Rouvre le bandeau statistiques (retrait du consentement). */}
-          <AnalyticsConsentButton className="hover:text-white/70">
-            {tNavLegal('analytics')}
-          </AnalyticsConsentButton>
+          <AnalyticsConsentButton className="py-1 hover:underline">{tNavLegal('analytics')}</AnalyticsConsentButton>
         </nav>
       </footer>
     </main>

@@ -50,10 +50,7 @@ export function BidLadder({ bids, players, iconOf, variant, limit, titled = fals
     <div className={tv ? 'space-y-2' : 'space-y-1'}>
       {titled && (
         <p
-          className={cn(
-            'text-center font-semibold uppercase tracking-wide',
-            tv ? 'text-lg text-white/70' : 'text-xs text-cream/80'
-          )}
+          className={cn('text-center font-bold text-pop', tv ? 'text-xl' : 'text-[15px]')}
         >
           {t('bidsTitle')}
         </p>
@@ -63,7 +60,7 @@ export function BidLadder({ bids, players, iconOf, variant, limit, titled = fals
         className={cn('flex flex-wrap items-center justify-center', tv ? 'gap-3' : 'gap-1')}
       >
         {start > 0 && (
-          <li aria-hidden className={cn('font-bold', tv ? 'text-2xl text-white/70' : 'text-xs text-cream/70')}>
+          <li aria-hidden className={cn('font-bold', tv ? 'text-2xl' : 'text-sm text-ink/80')}>
             …
           </li>
         )}
@@ -78,38 +75,32 @@ export function BidLadder({ bids, players, iconOf, variant, limit, titled = fals
             <li
               key={index}
               className={cn(
-                'flex items-center rounded-full border font-bold',
+                'flex items-center rounded-full font-bold',
                 // Téléphone serré (puce, écarts, avatar) : mesuré à 375 px avec
                 // la police du site, « … » et 4 puces à quantité à deux chiffres
                 // et avatar emoji débordaient (348 px pour 317 utiles) et
                 // l'enchère en cours passait seule à la ligne dès 5 joueurs.
-                tv ? 'px-4 py-1.5 text-2xl' : 'px-1 py-0.5 text-xs',
-                // Téléphone aux couleurs du feutre (or pour la dernière) ; la
-                // TV garde l'orange de son plateau.
+                tv ? 'border-[0.1875rem] px-4 py-1 text-2xl' : 'border-2 px-1 py-0.5 text-[15px]',
                 bluff
-                  ? cn('border-red-400/50 bg-red-500/10', tv ? 'text-white' : 'text-cream')
+                  ? 'border-red-300 bg-red-500/[0.15] text-ink'
                   : index === lastIndex
-                    ? tv
-                      ? 'border-orange-400/60 bg-orange-500/20 text-white'
-                      : 'border-gold/60 bg-gold/20 text-cream'
-                    : tv
-                      ? 'border-white/10 bg-white/5 text-white/80'
-                      : 'border-gold/20 bg-felt-deep/70 text-cream/80'
+                    ? 'border-coal bg-gold text-coal'
+                    : 'border-line bg-sheet text-ink'
               )}
             >
               <span className="sr-only">{t('bidChipAria', { name, qty: bid.qty, face: bid.face })}</span>
               {bluff && <span className="sr-only">{t('bluffMarkAria', { name })}</span>}
               <span aria-hidden className={cn('flex items-center', tv ? 'gap-2' : 'gap-px')}>
                 {author && (
-                  <span className={tv ? 'text-3xl leading-none' : 'text-xs leading-none'}>
+                  <span className={tv ? 'text-3xl leading-none' : 'text-sm leading-none'}>
                     <PlayerAvatarGlyph value={iconOf(author)} />
                   </span>
                 )}
-                <span className="tabular-nums">{bid.qty}</span>
-                <span className={tv ? 'text-white/60' : 'text-cream/70'}>×</span>
+                <span className={cn('font-poster tabular-nums', tv ? 'text-[2rem]' : 'text-[19px]', 'leading-none')}>{bid.qty}</span>
+                <span>×</span>
                 <CssDie face={bid.face} size={tv ? 'md' : 'xs'} rem={dieRem} />
                 {bluff && (
-                  <span className={cn('text-red-300', tv ? 'ml-1 text-xl' : 'ml-0.5 text-xs')}>
+                  <span className={cn('text-red-300', tv ? 'ml-1 text-xl' : 'ml-0.5 text-sm')}>
                     {t('bluffMark')}
                   </span>
                 )}

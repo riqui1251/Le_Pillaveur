@@ -3,11 +3,14 @@
 import { useState, useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { ChevronDown, Dices, Repeat, RotateCcw } from 'lucide-react'
+import { ChevronDown, Repeat, RotateCcw } from 'lucide-react'
 import { CONFETTI_COLORS, fireConfetti, preloadConfetti } from '@/components/online/EndConfetti'
 import { Player as BasePlayer, PlayerPreferences } from '@/lib/players'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { PlayerIcon } from '@/components/ui/PlayerIcon'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { Button } from '@/components/ui/button'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
 import { GameShell } from '@/components/game/GameShell'
@@ -118,7 +121,7 @@ const DOT_CLASS: Record<string, string> = {
   'bottom-right': 'absolute bottom-[18%] right-[18%]',
 }
 
-function Die({ value, rolling, tone, reduced }: { value: number; rolling: boolean; tone: DieTone; reduced: boolean }) {
+function Die({ value, rolling, tone, reduced, large }: { value: number; rolling: boolean; tone: DieTone; reduced: boolean; large: boolean }) {
   return (
     <motion.div
       role="img"
@@ -128,15 +131,19 @@ function Die({ value, rolling, tone, reduced }: { value: number; rolling: boolea
       className={cn(
         // shrink-0 : les points sont en absolu, un dé compressible tombait en
         // rectangle sur un écran étroit.
-        'relative h-[88px] w-[88px] shrink-0 rounded-2xl border-2 border-[#D8CCAE] bg-cream shadow-[0_8px_32px_rgba(0,0,0,0.45)] transition-shadow duration-300',
-        tone === 'drink' && 'ring-4 ring-red-400 ring-offset-2 ring-offset-felt-deep',
-        tone === 'duel' && 'ring-4 ring-gold ring-offset-2 ring-offset-felt-deep',
-        rolling && 'shadow-[0_0_32px_rgb(var(--gold-rgb)/0.35)]'
+        'relative shrink-0 rounded-[26px] border-[3px] border-coal transition-colors duration-300',
+        large ? 'h-44 w-44' : 'h-32 w-32',
+        tone === 'drink' ? 'bg-suit-red' : tone === 'duel' ? 'bg-gold' : 'bg-carton'
       )}
     >
       {(DOT_POSITIONS[value] || []).map((pos, i) => (
-        <div key={i} className={DOT_CLASS[pos]}>
-          <div className={cn('h-4 w-4 rounded-full', value === 3 ? 'bg-suit-red' : 'bg-[#24201A]')} />
+        <div key={i} className={cn(DOT_CLASS[pos], 'h-[18%] w-[18%]')}>
+          <div
+            className={cn(
+              'h-full w-full rounded-full',
+              tone === 'drink' ? 'bg-cream' : tone !== 'duel' && value === 3 ? 'bg-suit-red' : 'bg-coal'
+            )}
+          />
         </div>
       ))}
     </motion.div>
@@ -144,12 +151,22 @@ function Die({ value, rolling, tone, reduced }: { value: number; rolling: boolea
 }
 
 const VERDICT_SURFACE: Record<VerdictTone, string> = {
-  info: 'text-cream/80',
-  drink: 'bg-suit-red text-cream shadow-[0_12px_28px_-14px_rgba(179,56,46,0.9)]',
-  gesture: 'bg-amber-500 text-[#24201A]',
-  found: 'bg-amber-500 text-[#24201A]',
-  duel: 'border-2 border-gold bg-felt-deep/80 text-cream',
-  end: 'border-2 border-gold bg-felt-deep/80 text-cream',
+  info: '',
+  drink: '',
+  gesture: 'rounded-[18px] border-[2.5px] border-coal bg-gold px-4 py-3 text-coal',
+  found: 'rounded-[18px] border-[2.5px] border-coal bg-gold px-4 py-3 text-coal',
+  duel: '',
+  end: '',
+}
+
+/** Le titre du verdict : petit quand la ligne des gorgées doit dominer. */
+const VERDICT_TITLE: Record<VerdictTone, string> = {
+  info: 'text-[30px] leading-[0.95]',
+  drink: 'text-[30px] leading-[0.95]',
+  gesture: 'text-[32px] leading-[0.95]',
+  found: 'text-[40px] leading-[0.95]',
+  duel: 'text-[44px] leading-[0.95] text-pop',
+  end: 'text-[40px] leading-[0.95] text-pop',
 }
 
 /** Lecture des dés d'une ligne d'historique : un seul dé pendant la recherche. */
@@ -581,26 +598,26 @@ export default function Game({ players: initialBasePlayers, onGameEnd }: GamePro
   const handKey = canRoll && !rolling ? currentPlayer?.id : null
 
   const historyPanel = rollHistory.length > 0 && (
-    <section className="rounded-2xl border border-gold/20 bg-felt-deep/70">
+    <section className="flex flex-col items-center gap-1">
       <button
         type="button"
         onClick={() => setShowHistory(v => !v)}
         aria-expanded={showHistory}
         aria-controls="m3-roll-history"
-        className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-2xl px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold transition hover:text-gold/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold"
+        className="flex min-h-[44px] items-center gap-1.5 text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line"
       >
         <span>{t('history', { count: rollHistory.length })}</span>
         <ChevronDown aria-hidden className={cn('h-4 w-4 shrink-0 transition-transform', showHistory && 'rotate-180')} />
       </button>
       {showHistory && (
-        <ol id="m3-roll-history" className="max-h-[14rem] space-y-2 overflow-y-auto border-t border-gold/10 px-4 pb-3 pt-2 text-left">
+        <ol id="m3-roll-history" className="max-h-[16rem] w-full overflow-y-auto rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-1 text-left">
           {[...rollHistory].reverse().map((r, i) => (
-            <li key={rollHistory.length - i} className="flex items-start gap-2 text-sm">
-              <span className="shrink-0 font-semibold text-cream">{r.player}</span>
-              <span className="shrink-0 rounded border border-gold/20 bg-black/20 px-1.5 font-mono text-xs leading-5 text-gold tabular-nums">
-                {historyDice(r)}
+            <li key={rollHistory.length - i} className="flex items-start gap-3 border-t-2 border-dashed border-line/40 py-2 text-[15px] first:border-t-0">
+              <span className="w-12 shrink-0 font-poster text-[24px] leading-none tabular-nums">{historyDice(r)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-bold">{r.player}</span>
+                <span className="block font-medium leading-snug text-ink/80">{r.message}</span>
               </span>
-              <span className="min-w-0 flex-1 text-cream/70">{r.message}</span>
             </li>
           ))}
         </ol>
@@ -610,11 +627,10 @@ export default function Game({ players: initialBasePlayers, onGameEnd }: GamePro
 
   const restartButton = (
     <Button
-      variant="ghost"
+      variant="outline"
       size="gameIcon"
       onClick={() => void askRestart()}
       aria-label={t('newGame')}
-      className="border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold"
     >
       <RotateCcw aria-hidden className="h-5 w-5" />
     </Button>
@@ -626,10 +642,9 @@ export default function Game({ players: initialBasePlayers, onGameEnd }: GamePro
       size="gameLg"
       onClick={rollDice}
       disabled={!canRoll || rolling || gameEnded || players.length === 0}
-      className="w-full min-w-0 gap-2 [touch-action:manipulation]"
+      className="w-full min-w-0 whitespace-normal [touch-action:manipulation]"
     >
-      <Dices aria-hidden className={cn('h-5 w-5 shrink-0', rolling && 'motion-safe:animate-spin')} />
-      <span className="min-w-0 truncate">{rollLabel}</span>
+      <span className="line-clamp-2 min-w-0 leading-[0.95]">{rollLabel}</span>
     </Button>
   )
 
@@ -648,11 +663,9 @@ export default function Game({ players: initialBasePlayers, onGameEnd }: GamePro
         headerSubtitle={victoryScreen ? undefined : gamePhase === 'setup' ? t('phaseSetup') : t('phasePlay')}
         onBack={onGameEnd}
         maxWidth={576}
-        // Cale de 44 px à l'écran de fin : sans elle, le titre glissait à
-        // droite du ← au lieu de rester centré.
-        headerRight={victoryScreen ? <span aria-hidden className="h-11 w-11" /> : restartButton}
+        headerRight={victoryScreen ? undefined : restartButton}
         actionBar={victoryScreen ? undefined : rollButton}
-        contentClassName="gap-3"
+        contentClassName="gap-4"
       >
         {victoryScreen ? (
           <>
@@ -660,21 +673,21 @@ export default function Game({ players: initialBasePlayers, onGameEnd }: GamePro
               initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35 }}
-              className="mx-auto flex w-full max-w-sm flex-col gap-4 text-center"
+              className="flex w-full flex-col gap-5"
             >
-              <h2 className="font-display text-3xl font-bold text-gold">{t('gameOver')}</h2>
+              <EndHeading title={t('gameOver')}>
+                {view.tone === 'end' && view.lines[0] && <p>{view.lines[0]}</p>}
+              </EndHeading>
               {monsieur3Player && (
-                <div className="rounded-2xl border border-gold/30 bg-felt-deep/80 p-5">
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-300">{t('m3Label')}</p>
-                  <div className="mt-3 flex min-w-0 items-center justify-center gap-3">
-                    <PlayerIcon player={monsieur3Player} size="lg" />
-                    <PlayerName player={monsieur3Player} className="min-w-0 truncate font-display text-2xl font-bold text-cream" />
-                  </div>
-                  <p className="mt-3 font-display text-5xl font-bold leading-none text-gold tabular-nums">
-                    {monsieur3Player.score} <span aria-hidden>🍺</span>
-                  </p>
-                  <p className="mt-1 text-sm text-cream/70">{t('sipsDrunk', { count: monsieur3Player.score })}</p>
-                </div>
+                <EndScores title={t('m3Label')}>
+                  <RankingRow
+                    lead
+                    figure={<PlayerCoaster player={monsieur3Player} className="h-14 w-14 text-[26px]" />}
+                    name={<PlayerName player={monsieur3Player} />}
+                    value={monsieur3Player.score}
+                    note={t('sipsDrunk', { count: monsieur3Player.score })}
+                  />
+                </EndScores>
               )}
               {historyPanel}
             </motion.div>
@@ -683,8 +696,7 @@ export default function Game({ players: initialBasePlayers, onGameEnd }: GamePro
               voiceGutter={false}
               feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="monsieur-3" />}
             >
-              <Button variant="primary" size="gameLg" className="w-full gap-2" onClick={restartGame}>
-                <RotateCcw aria-hidden className="h-5 w-5" />
+              <Button variant="primary" size="page" className="w-full" onClick={restartGame}>
                 {t('replay')}
               </Button>
               <Button variant="quiet" size="game" className="w-full" onClick={onGameEnd}>
@@ -694,24 +706,31 @@ export default function Game({ players: initialBasePlayers, onGameEnd }: GamePro
           </>
         ) : (
           <>
+            {currentPlayer && (
+              <div className="flex min-w-0 items-center justify-center gap-3">
+                <PlayerCoaster player={currentPlayer} className="h-16 w-16 text-3xl" />
+                <PlayerName player={currentPlayer} className="min-w-0 truncate font-poster text-[44px] leading-[1.1]" />
+              </div>
+            )}
+
             {/* Zone des dés : dés, somme SOUS les dés, puis le verdict. */}
-            <div ref={diceZoneRef} className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-              <div className="flex items-center justify-center gap-4">
-                <Die value={dice.dice1} rolling={rolling} tone={tones[0]} reduced={reduced} />
+            <div ref={diceZoneRef}>
+              <div className="flex items-center justify-center gap-3">
+                <Die value={dice.dice1} rolling={rolling} tone={tones[0]} reduced={reduced} large={gamePhase === 'setup'} />
                 {gamePhase !== 'setup' && (
                   <>
-                    <span aria-hidden className="font-display text-2xl text-gold/60">+</span>
-                    <Die value={dice.dice2} rolling={rolling} tone={tones[1]} reduced={reduced} />
+                    <span aria-hidden className="font-poster text-[44px] leading-none">+</span>
+                    <Die value={dice.dice2} rolling={rolling} tone={tones[1]} reduced={reduced} large={false} />
                   </>
                 )}
               </div>
 
               {gamePhase !== 'setup' && (
-                <p className="mt-3 flex h-9 items-center justify-center gap-2">
+                <p className="mt-3 flex h-11 items-baseline justify-center gap-2">
                   {showSum && (
                     <>
-                      <span className="text-sm font-semibold text-cream/70">{t('sum')}</span>
-                      <span className="font-display text-3xl font-bold leading-none text-gold tabular-nums">
+                      <span className="text-[15px] font-bold text-pop">{t('sum')}</span>
+                      <span className="font-poster text-[44px] leading-none tabular-nums">
                         {dice.dice1 + dice.dice2}
                       </span>
                     </>
@@ -722,7 +741,7 @@ export default function Game({ players: initialBasePlayers, onGameEnd }: GamePro
               {/* Pendant le lancer, le verdict précédent reste en place, estompé :
                   démonté, il faisait sauter deux fois par lancer le jeton de
                   Monsieur 3 et la liste des joueurs. */}
-              <div role="status" aria-live="polite" className="mt-3 min-h-[4.5rem]">
+              <div role="status" aria-live="polite" className="mt-3 min-h-[5.5rem]">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
                     key={verdictKey}
@@ -733,23 +752,18 @@ export default function Game({ players: initialBasePlayers, onGameEnd }: GamePro
                   >
                     <div
                       className={cn(
-                        'flex flex-col items-center gap-2 transition-opacity duration-200',
+                        'flex flex-col items-center gap-3 transition-opacity duration-200',
                         rolling && 'opacity-40'
                       )}
                     >
                       <div
                         className={cn(
-                          'flex min-h-[4.5rem] w-full flex-col items-center justify-center gap-1 rounded-2xl px-4 py-3 text-center',
+                          'flex w-full flex-col items-center justify-center gap-1.5 text-center',
                           VERDICT_SURFACE[view.tone]
                         )}
                       >
                         {view.title && (
-                          <p
-                            className={cn(
-                              'font-display text-2xl font-bold leading-tight',
-                              (view.tone === 'duel' || view.tone === 'end') && 'text-gold'
-                            )}
-                          >
+                          <p className={cn('text-balance font-poster', VERDICT_TITLE[view.tone])}>
                             {view.title}
                           </p>
                         )}
@@ -757,11 +771,12 @@ export default function Game({ players: initialBasePlayers, onGameEnd }: GamePro
                           <p
                             key={i}
                             className={cn(
-                              view.tone === 'info'
-                                ? 'text-sm'
-                                : i === 0
-                                  ? 'text-lg font-semibold leading-snug'
-                                  : 'text-sm font-semibold'
+                              'text-balance',
+                              view.tone === 'drink' && i === 0
+                                ? 'font-poster text-[40px] leading-[0.95] text-red-300'
+                                : view.tone === 'info' && i === 0
+                                  ? 'font-poster text-[30px] leading-[0.95]'
+                                  : 'text-base font-semibold leading-snug'
                             )}
                           >
                             {line}
@@ -769,7 +784,7 @@ export default function Game({ players: initialBasePlayers, onGameEnd }: GamePro
                         ))}
                       </div>
                       {rollAgainName && (
-                        <p className="inline-flex items-center gap-1.5 rounded-full bg-gold/20 px-3 py-1 text-sm font-semibold text-gold">
+                        <p className="inline-flex items-center gap-1.5 rounded-full border-2 border-coal bg-gold px-3 py-1 text-[15px] font-bold text-coal">
                           <Repeat aria-hidden className="h-4 w-4" />
                           {t('verdict.rollAgain', { name: rollAgainName })}
                         </p>
@@ -784,47 +799,49 @@ export default function Game({ players: initialBasePlayers, onGameEnd }: GamePro
             {monsieur3Player && (
               <section
                 aria-label={t('m3Label')}
-                className="rounded-2xl border border-suit-red/60 bg-felt-deep/80 px-4 py-3"
+                className="rounded-[18px] border-[2.5px] border-coal bg-gold px-3 py-2.5 text-coal"
               >
                 <div className="flex items-center gap-3">
-                  <PlayerIcon player={monsieur3Player} size="lg" />
+                  <PlayerCoaster player={monsieur3Player} className="h-14 w-14 text-[26px]" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-300">{t('m3Label')}</p>
-                    <PlayerName player={monsieur3Player} className="block max-w-full truncate font-display text-lg font-bold text-cream" />
+                    <p className="text-[15px] font-bold">{t('m3Label')}</p>
+                    <PlayerName player={monsieur3Player} className="block max-w-full truncate font-poster text-[32px] leading-[1.1]" />
                   </div>
-                  <div className="shrink-0 text-center">
-                    <p className="font-display text-3xl font-bold leading-none text-cream tabular-nums">
-                      <PulsingCount value={monsieur3Player.score} className="inline-block" />
-                      <span aria-hidden className="ml-1 text-2xl">🍺</span>
-                    </p>
-                    <p className="mt-1 text-xs text-cream/70">{t('sipsDrunk', { count: monsieur3Player.score })}</p>
+                  <div className="flex shrink-0 flex-col items-center">
+                    <PulsingCount value={monsieur3Player.score} className="inline-block font-poster text-[52px] leading-[0.8] tabular-nums" />
+                    <p className="mt-1 text-sm font-bold">{t('sipsDrunk', { count: monsieur3Player.score })}</p>
                   </div>
                 </div>
-                {m3Turn && <p className="mt-2 text-sm text-cream/80">{t('m3Rolling')}</p>}
+                {m3Turn && <p className="mt-2 text-pretty text-[15px] font-semibold leading-snug">{t('m3Rolling')}</p>}
               </section>
             )}
 
-            {/* Joueurs, en puces : le tour en or, Monsieur 3 marqué. */}
-            <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('players')}</h2>
-              <ul className="flex flex-wrap gap-2">
+            {/* La table en sous-verres : le tour en jaune, Monsieur 3 marqué. */}
+            <section className="border-t-2 border-dashed border-line/40 pt-3">
+              <h2 className="sr-only">{t('players')}</h2>
+              <ul className="flex flex-wrap justify-center gap-y-3">
                 {players.map((p, i) => {
                   const isCurrent = i === currentPlayerIndex
                   return (
                     <li
                       key={p.id}
                       aria-current={isCurrent ? 'true' : undefined}
-                      className={cn(
-                        'flex h-10 max-w-full items-center gap-1.5 rounded-full border pl-1.5 pr-3',
-                        isCurrent ? 'border-gold bg-gold/20 text-cream' : 'border-gold/20 bg-black/20 text-cream/80'
-                      )}
+                      className="flex w-[5.5rem] flex-col items-center gap-1"
                     >
-                      <PlayerIcon player={p} size="sm" />
-                      <PlayerName player={p} className={cn('min-w-0 truncate text-sm', isCurrent ? 'font-bold' : 'font-medium')} />
-                      {p.isMonsieur3 && (
-                        <span className="shrink-0 rounded-md bg-suit-red px-1.5 py-0.5 text-xs font-bold leading-none text-cream">M3</span>
-                      )}
-                      {isCurrent && <Dices aria-hidden className="h-4 w-4 shrink-0 text-gold" />}
+                      <span className="relative">
+                        <PlayerCoaster player={p} className="h-12 w-12 text-[22px]" />
+                        {p.isMonsieur3 && (
+                          <span className="absolute -right-3 -top-1 rounded-full border-2 border-coal bg-suit-red px-1.5 text-sm font-bold leading-tight text-cream">M3</span>
+                        )}
+                      </span>
+                      <span
+                        className={cn(
+                          'line-clamp-2 max-w-full break-words rounded-[12px] border-2 px-1.5 text-center text-[15px] font-semibold leading-tight',
+                          isCurrent ? 'border-coal bg-gold text-coal' : 'border-transparent'
+                        )}
+                      >
+                        <PlayerName player={p} />
+                      </span>
                     </li>
                   )
                 })}

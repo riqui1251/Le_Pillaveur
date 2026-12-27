@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { motion, useReducedMotion } from 'framer-motion'
 import { AlertTriangle, Check, Flag, Loader2 } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
@@ -13,6 +12,10 @@ import { OnlineActionBar, onlineActionBarPadding } from './OnlineActionBar'
 import { TurnBanner } from '@/components/game/TurnBanner'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
+import { Spinner } from '@/components/ui/Spinner'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { cn } from '@/lib/utils'
 import { parsePurpleState, type PurpleSyncedState } from '@/lib/online-game-state'
 import { botAvatarFromName, botTickDelayMs } from '@/lib/online/bot-personas'
@@ -22,7 +25,6 @@ import { useGameAction } from '@/hooks/useGameAction'
 import { GameTutorialModal, TutorialReopenButton, useGameTutorial } from './GameTutorialModal'
 import { OnlinePlayerName, RankCrest, useMemberCosmetics } from './OnlinePlayerTag'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
-import { GameIconById } from '@/components/hub/GameIconById'
 import { XpGainBanner } from './XpGainBanner'
 import { OnlineEndScreen } from './OnlineEndScreen'
 import {
@@ -71,7 +73,6 @@ export function PurpleOnline() {
   const tCommon = useTranslations('common')
   const { busy, actionError, sendAction: postAction } = useGameAction(room?.id)
   const [confirmDialog, confirm] = useConfirmAction()
-  const reduceMotion = useReducedMotion()
   // Geste parti, en attente du serveur : roue sur le bouton touché.
   const [pending, setPending] = useState<{ move: PurpleMove; bet?: PurpleBetType } | null>(null)
 
@@ -154,8 +155,8 @@ export function PurpleOnline() {
 
   if (!view || !user || !room) {
     return (
-      <div className="flex flex-1 items-center justify-center p-6 text-cream/70">
-        <div className="h-8 w-8 rounded-full border-2 border-gold/30 border-t-gold motion-safe:animate-spin" />
+      <div className="flex flex-1 items-center justify-center p-6">
+        <Spinner />
       </div>
     )
   }
@@ -194,30 +195,29 @@ export function PurpleOnline() {
         onRematch={voteRematch}
         onLeave={leaveRoom}
         header={
-          <motion.div
-            initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
-            <GameIconById id="purple" surface="felt" className="h-12 w-12" />
-            <h2 className="font-display text-3xl font-bold text-gold">{t('online.finishedTitle')}</h2>
-            <p className="text-sm text-cream/70">{t('online.totalCards', { count: view.totalCardsDrawn })}</p>
-          </motion.div>
+          <EndHeading title={t('online.finishedTitle')} className="soiree-pop">
+            <p>{t('online.totalCards', { count: view.totalCardsDrawn })}</p>
+          </EndHeading>
         }
         ranking={
-          <ol aria-label={t('tallyTitle')} className="grid w-full max-w-sm grid-cols-1 gap-2">
-            {tally.map((p) => (
-              <li key={p.id} className="flex items-center gap-2 rounded-xl border border-gold/20 bg-felt-deep/70 px-3 py-2">
-                <RankCrest role={cosmetics.get(p.id)?.role} size="sm" />
-                <span className="text-lg leading-none" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
-                <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="min-w-0 flex-1 truncate text-sm font-semibold" />
-                <span className="shrink-0 text-sm font-bold tabular-nums text-gold">
-                  {tCommon('sipsCount', { count: view.gameResults[p.id] ?? 0 })}
-                </span>
-              </li>
+          <EndScores title={t('tallyTitle')}>
+            {tally.map((p, index) => (
+              <RankingRow
+                key={p.id}
+                lead={index === 0 && (view.gameResults[p.id] ?? 0) > 0}
+                figure={
+                  <>
+                    <RankCrest role={cosmetics.get(p.id)?.role} size="sm" />
+                    <span className="flex text-2xl leading-none" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
+                  </>
+                }
+                name={<OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />}
+                mark={p.id === user.id ? t('online.you') : undefined}
+                mine={p.id === user.id}
+                value={tCommon('sipsCount', { count: view.gameResults[p.id] ?? 0 })}
+              />
             ))}
-          </ol>
+          </EndScores>
         }
         // Aucune progression n'existait sur ce jeu : XP de participation.
         xp={<XpGainBanner won={false} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
@@ -269,7 +269,7 @@ export function PurpleOnline() {
       {confirmDialog}
       <div
         className={cn(
-          'flex flex-1 flex-col gap-3 p-3 text-cream sm:mx-auto sm:w-full sm:max-w-lg',
+          'flex flex-1 flex-col gap-3 p-3 text-ink sm:mx-auto sm:w-full sm:max-w-lg',
           deciding && isMyTurn ? DECISION_PADDING : onlineActionBarPadding('default')
         )}
       >
@@ -278,13 +278,12 @@ export function PurpleOnline() {
           right={
             <>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="gameIcon"
                 onClick={() => void askEnd()}
                 disabled={busy}
                 aria-label={t('online.endGame')}
                 title={t('online.endGame')}
-                className="border border-gold/20 bg-felt-deep/60 text-cream/80 hover:bg-gold/10 hover:text-gold"
               >
                 {pending?.move === 'end' ? (
                   <Loader2 aria-hidden className="h-5 w-5 motion-safe:animate-spin" />
@@ -312,21 +311,18 @@ export function PurpleOnline() {
 
         {/* Coup refusé (mauvaise phase, pas ton tour, expulsion…) — 3 s */}
         {actionError && (
-          <div className="rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-2 text-center text-sm font-semibold text-red-200">
-            {actionError}
-          </div>
+          <Notice tone="error" className="text-center">{actionError}</Notice>
         )}
         {leftPlayer?.leftAt && (
-          <div className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
+          <Notice className="text-center">
             <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
               {({ seconds }) => t('online.waitingReturn', { name: leftPlayer.name, seconds })}
             </PhaseCountdown>
-          </div>
+          </Notice>
         )}
 
         {afkWatch && afkTarget && (
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-2 text-center text-sm font-semibold text-red-200">
-            {afkTarget.id === user.id && <AlertTriangle aria-hidden className="h-4 w-4 shrink-0" />}
+          <Notice tone="error" icon={afkTarget.id === user.id ? AlertTriangle : undefined} className="text-center">
             <PhaseCountdown endsAt={turnStartedAt + ONLINE_REPLACE_GRACE_MS}>
               {({ seconds }) =>
                 afkTarget.id === user.id
@@ -334,24 +330,22 @@ export function PurpleOnline() {
                   : t('online.afkWarning', { name: afkTarget.name, seconds })
               }
             </PhaseCountdown>
-          </div>
+          </Notice>
         )}
 
-        <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <PurplePotRow counter={view.drinkCounter} cardsLeft={view.deck.length} newDeck={newDeckFlash} />
-        </section>
+        <PurplePotRow counter={view.drinkCounter} cardsLeft={view.deck.length} newDeck={newDeckFlash} />
 
-        {/* ── Cartes tirées ────────────────────────────────────────────── */}
+        {/* ── Cartes tirées, sur le tapis ──────────────────────────────── */}
         {view.drawnCards.length > 0 && (
-          <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
+          <section className="on-felt rounded-[22px] border-[3px] border-coal bg-felt p-3 text-cream sm:p-4">
             <PurpleDrawnCards cards={view.drawnCards} drawKey={view.totalCardsDrawn} />
-            {deciding && (
-              <p className="mt-4 flex items-center justify-center gap-1.5 text-center font-semibold text-emerald-300">
-                <Check aria-hidden className="h-5 w-5 shrink-0" />
-                {t('correct', { count: lastBet ? PURPLE_BET_META[lastBet].gulps : 0 })}
-              </p>
-            )}
           </section>
+        )}
+        {deciding && (
+          <p className="flex items-center justify-center gap-1.5 text-balance rounded-2xl border-2 border-coal bg-emerald-600 px-2 py-1.5 text-center font-poster text-[24px] leading-[0.95] text-cream sm:gap-2 sm:px-4 sm:py-2 sm:text-[26px]">
+            <Check aria-hidden className="h-5 w-5 shrink-0" strokeWidth={3} />
+            {t('correct', { count: lastBet ? PURPLE_BET_META[lastBet].gulps : 0 })}
+          </p>
         )}
 
         {/* ── Paris ────────────────────────────────────────────────────── */}
@@ -374,7 +368,17 @@ export function PurpleOnline() {
 
       {/* L'action du tour sous le pouce. Montée toute la partie : sa ligne
           d'état (enjeu, attente) n'est annoncée que si elle change. */}
-      <OnlineActionBar status={barStatus} maxWidthClass="max-w-lg">
+      <OnlineActionBar
+        status={
+          // L'enjeu à trancher se lit de loin, comme au jeu local.
+          deciding && isMyTurn ? (
+            <span className="block text-balance font-poster text-[28px] leading-none">{barStatus}</span>
+          ) : (
+            barStatus
+          )
+        }
+        maxWidthClass="max-w-lg"
+      >
         {deciding && isMyTurn && (
           <div className="flex flex-col gap-2">
             <Button
@@ -390,7 +394,7 @@ export function PurpleOnline() {
             <Button
               variant="quiet"
               size="game"
-              className={cn('w-full whitespace-normal leading-tight', pending?.move === 'pass' && 'disabled:opacity-100')}
+              className={cn('w-full whitespace-normal leading-[0.95]', pending?.move === 'pass' && 'disabled:opacity-100')}
               disabled={busy}
               onClick={() => void play('pass', { action: 'pass' })}
             >
@@ -413,7 +417,7 @@ export function PurpleOnline() {
           <Button
             variant="primary"
             size="gameLg"
-            className={cn('w-full whitespace-normal leading-tight', pending?.move === 'close-reveal' && 'disabled:opacity-100')}
+            className={cn('h-auto min-h-[3.5rem] w-full whitespace-normal py-2 leading-[0.95]', pending?.move === 'close-reveal' && 'disabled:opacity-100')}
             disabled={busy}
             onClick={() => void play('close-reveal', { action: 'close-reveal' })}
           >
@@ -421,7 +425,7 @@ export function PurpleOnline() {
             {t('nextTurn', { name: nextName })}
           </Button>
         ) : (
-          <p className="text-sm text-cream/80">{t('online.waitingDecision', { name: currentName })}</p>
+          <p className="text-balance text-base font-semibold">{t('online.waitingDecision', { name: currentName })}</p>
         )}
       </PurpleVerdictDialog>
     </>

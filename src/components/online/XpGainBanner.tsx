@@ -3,19 +3,7 @@
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
-import {
-  Check,
-  ChevronDown,
-  ChevronsUp,
-  Flame,
-  Loader2,
-  Palette,
-  ShieldAlert,
-  Sparkles,
-  Star,
-  Trophy,
-  Users,
-} from 'lucide-react'
+import { Check, ChevronDown, ChevronsUp, Flame, Loader2, ShieldAlert, Trophy, Users } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnlineProgression } from '@/hooks/useOnlineProgression'
@@ -34,6 +22,7 @@ import {
 import { DEFAULT_ONLINE_PREFERENCES, type OnlinePreferences } from '@/lib/online-preferences'
 import { nextWeekStreakBonus, streakThisWeek } from '@/lib/online/streak'
 import type { XpGainDetail } from '@/lib/online/xp'
+import { Notice } from '@/components/ui/Notice'
 import { cn } from '@/lib/utils'
 import { xpSummaryParts } from './end-screen'
 
@@ -117,16 +106,16 @@ export function gainForCurrentXp(
   return lastGain.xpAfter === xp ? lastGain : null
 }
 
-/** Classes du bouton d'incitation : contour or, cible tactile ≥ 44 px. */
+/** Classes du bouton d'incitation : discret à côté de « Rejouer », cible tactile ≥ 44 px. */
 const GUIDE_BUTTON =
-  'mt-2.5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-gold/50 bg-gold/10 px-4 text-sm font-bold text-gold transition-colors hover:bg-gold/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 aria-busy:opacity-60'
+  'mt-3 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-line bg-sheet px-4 font-poster text-[22px] leading-none text-ink transition-colors hover:bg-paper aria-busy:opacity-60'
 
 /**
  * Lien-bouton de la ligne « look par défaut » : un lien texte, pas un bouton
  * pleine largeur — mais la cible tactile garde ses 44 px de haut.
  */
 const PROFILE_LINK =
-  'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-gold underline underline-offset-2 transition-colors hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 aria-busy:opacity-60'
+  'inline-flex min-h-[44px] items-center gap-1.5 px-2 text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line aria-busy:opacity-60'
 
 export function XpGainBanner({
   playerIds,
@@ -232,17 +221,11 @@ export function XpGainBanner({
   )
   const achievementsCard =
     unlockedTypes.length > 0 ? (
-      <div className="mt-2 space-y-1.5">
+      <div className="mt-2.5 space-y-2">
         {unlockedTypes.map((type) => (
-          <div
-            key={type}
-            className="flex items-center justify-center gap-2 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-3 py-2"
-          >
-            <Trophy aria-hidden className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-            <span className="text-xs font-bold text-amber-100">
-              {t('achievementUnlocked', { name: tAchievements(`items.${type}.title`) })}
-            </span>
-          </div>
+          <Notice key={type} icon={Trophy}>
+            <span className="text-base font-bold">{t('achievementUnlocked', { name: tAchievements(`items.${type}.title`) })}</span>
+          </Notice>
         ))}
       </div>
     ) : null
@@ -311,7 +294,7 @@ export function XpGainBanner({
 
   const saveFailed =
     lookStatus === 'failed' ? (
-      <p role="alert" className="mt-1.5 text-center text-xs font-semibold text-red-300">
+      <p role="alert" className="mt-1.5 text-center text-[15px] font-bold text-red-300">
         {t('lookSaveFailed')}
       </p>
     ) : null
@@ -323,20 +306,17 @@ export function XpGainBanner({
         ref={savedRef}
         tabIndex={-1}
         role="status"
-        className="mt-2 flex items-center justify-center gap-2 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2.5 text-center text-xs font-semibold text-emerald-100 outline-none"
+        className="mt-2.5 flex items-center justify-center gap-2 rounded-2xl border-[2.5px] border-emerald-700 bg-emerald-500/10 px-3 py-2.5 text-center text-[15px] font-bold text-emerald-300 outline-none"
       >
-        <Check aria-hidden className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+        <Check aria-hidden strokeWidth={3} className="h-4 w-4 shrink-0" />
         {t('lookSaved')}
       </p>
     )
   } else if (guide === 'unlock') {
     // Le moment fort : une vraie carte, avec son bouton.
     guideCard = (
-      <div className="mt-2 rounded-2xl border border-gold/40 bg-felt-deep/80 px-4 py-3 text-center">
-        <p className="flex items-center justify-center gap-2 font-display text-sm font-bold text-gold">
-          <Sparkles aria-hidden className="h-4 w-4 shrink-0" />
-          <span>{t('unlockedNew', { items: newItems ?? '' })}</span>
-        </p>
+      <div className="mt-2.5 rounded-[18px] border-[2.5px] border-line bg-gold px-4 pb-4 pt-3 text-center text-coal">
+        <p className="text-balance font-poster text-[28px] leading-[0.95]">{t('unlockedNew', { items: newItems ?? '' })}</p>
         {saveFailed}
         <button
           type="button"
@@ -344,11 +324,7 @@ export function XpGainBanner({
           aria-busy={saving || undefined}
           className={GUIDE_BUTTON}
         >
-          {saving ? (
-            <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" />
-          ) : (
-            <Palette aria-hidden className="h-4 w-4 shrink-0" />
-          )}
+          {saving && <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" />}
           {t('equipNow')}
         </button>
       </div>
@@ -357,11 +333,8 @@ export function XpGainBanner({
     // Rappel récurrent (chaque fin de partie, tant que le look reste celui de
     // l'inscription) : une ligne et un lien, sans cadre ni bouton plein.
     guideCard = (
-      <div className="mt-2 px-1 text-center">
-        <p className="flex items-start justify-center gap-1.5 text-left text-xs leading-snug text-cream/70">
-          <Palette aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" />
-          <span>{t('profileLoop', { icons: ownedIcons, effects: ownedEffects })}</span>
-        </p>
+      <div className="mt-3 px-1 text-center">
+        <p className="text-pretty text-[15px] font-medium leading-snug">{t('profileLoop', { icons: ownedIcons, effects: ownedEffects })}</p>
         {saveFailed}
         <button type="button" onClick={openCollection} aria-busy={saving || undefined} className={PROFILE_LINK}>
           {saving && <Loader2 aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin" />}
@@ -384,12 +357,12 @@ export function XpGainBanner({
   const guestCard = isGuest ? (
     <Link
       href="/compte?focus=sauvegarde"
-      className="mt-2 flex min-h-[44px] items-center gap-2 rounded-2xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-left transition-colors hover:border-amber-400/50 hover:bg-amber-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
+      className="mt-2.5 flex min-h-[44px] items-center gap-2.5 rounded-2xl border-[2.5px] border-line bg-gold px-3.5 py-2.5 text-left text-coal transition-colors hover:bg-gold-strong"
     >
-      <ShieldAlert aria-hidden className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-      <span className="min-w-0 flex-1 text-xs leading-snug text-amber-100/90">
+      <ShieldAlert aria-hidden strokeWidth={2.4} className="h-5 w-5 shrink-0" />
+      <span className="min-w-0 flex-1 text-pretty text-[15px] font-medium leading-snug">
         {guestHeadline}{' '}
-        <span className="font-bold text-amber-200 underline underline-offset-2">{t('guestSaveCta')}</span>
+        <span className="font-bold underline decoration-2 underline-offset-2">{t('guestSaveCta')}</span>
       </span>
     </Link>
   ) : null
@@ -432,16 +405,16 @@ export function XpGainBanner({
   }
 
   const cappedCard = (
-    <div className="rounded-2xl border border-gold/20 bg-felt-deep/70 px-4 py-3">
+    <div className="rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-3">
       <div className="flex items-center justify-center gap-2">
-        <Users aria-hidden className="h-4 w-4 shrink-0 text-cream/60" />
-        <span className="text-xs text-cream/70">{t('soloCapped')}</span>
+        <Users aria-hidden className="h-5 w-5 shrink-0" />
+        <span className="text-[15px] font-medium">{t('soloCapped')}</span>
       </div>
     </div>
   )
 
   const gainLabel = lastGain ? (
-    <span className="text-sm font-bold text-amber-200">
+    <span className="font-poster text-[28px] leading-none text-pop">
       {isSolo ? t('soloGained', { xp: lastGain.total }) : t('gained', { xp: lastGain.total })}
     </span>
   ) : null
@@ -451,18 +424,18 @@ export function XpGainBanner({
       initial={reduceMotion ? false : { scale: 0.6 }}
       animate={{ scale: 1 }}
       transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.6 }}
-      className="flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/20 px-2.5 py-0.5 text-xs font-black text-amber-100"
+      className="flex items-center gap-1 rounded-full border-2 border-line bg-sheet px-2.5 py-0.5 text-[15px] font-bold"
     >
-      <ChevronsUp aria-hidden className="h-3.5 w-3.5" />
+      <ChevronsUp aria-hidden strokeWidth={3} className="h-4 w-4" />
       {t('levelUp', { level: progress.level })}
     </motion.span>
   ) : (
-    <span className="text-xs text-cream/70">{t('level', { level: progress.level })}</span>
+    <span className="text-[15px] font-bold">{t('level', { level: progress.level })}</span>
   )
 
   const streakPill = streakLabel ? (
-    <span className="flex items-center gap-1 rounded-full border border-orange-400/40 bg-orange-500/20 px-2.5 py-0.5 text-xs font-bold text-orange-200">
-      <Flame aria-hidden className="h-3.5 w-3.5" />
+    <span className="flex items-center gap-1 rounded-full border-2 border-coal bg-orange-500 px-2.5 py-0.5 text-[15px] font-bold text-coal">
+      <Flame aria-hidden strokeWidth={2.4} className="h-4 w-4" />
       {streakLabel}
     </span>
   ) : null
@@ -474,40 +447,40 @@ export function XpGainBanner({
       {/* Le détail du total : « dont +30 XP de série » — le chiffre annoncé
           et la barre disent enfin la même chose. */}
       {lastGain && lastGain.streakBonus > 0 && (
-        <p className="mt-1 text-center text-xs text-orange-200/80">
+        <p className="mt-1.5 text-center text-[15px] font-medium">
           {t('streakBonus', { xp: lastGain.streakBonus })}
         </p>
       )}
       {streakNext !== null && (
-        <p className="mt-0.5 text-center text-xs text-orange-200/80">
+        <p className="mt-0.5 text-center text-[15px] font-medium">
           {t('streakNextWeek', { xp: streakNext })}
         </p>
       )}
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-cream/10">
+      <div className="mt-2.5 h-4 overflow-hidden rounded-full border-[2.5px] border-line bg-sheet">
         <motion.div
           initial={reduceMotion ? false : { width: 0 }}
           animate={{
             width: `${Math.min(100, Math.round((progress.current / Math.max(1, progress.required)) * 100))}%`,
           }}
           transition={reduceMotion ? { duration: 0 } : { delay: 0.7, duration: 0.6 }}
-          className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300"
+          className="h-full border-r-[2.5px] border-line bg-gold"
         />
       </div>
-      <p className="mt-1 text-center text-xs tabular-nums text-cream/60">
+      <p className="mt-1.5 text-center text-[15px] font-semibold tabular-nums">
         {t('progress', { current: progress.current, required: progress.required })}
       </p>
       {nextLabel && next && (
-        <p className="mt-0.5 text-center text-xs text-amber-200/80">
+        <p className="mt-0.5 text-center text-[15px] font-medium">
           {t('nextUnlock', { level: next.level, name: nextLabel })}
         </p>
       )}
-      {isSolo && <p className="mt-1 text-center text-xs text-cream/70">{t('soloHint')}</p>}
+      {isSolo && <p className="mt-1 text-pretty text-center text-[15px] font-medium">{t('soloHint')}</p>}
     </>
   )
 
   const cardFrame = leveledUp
-    ? 'rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-500/20 to-yellow-500/10 px-4 py-3'
-    : 'rounded-2xl border border-gold/20 bg-felt-deep/70 px-4 py-3'
+    ? 'rounded-[18px] border-[2.5px] border-line bg-gold px-4 py-3 text-coal'
+    : 'rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-3'
 
   const collection = (
     <OnlineCollection
@@ -542,7 +515,6 @@ export function XpGainBanner({
         ) : (
           <div className={cardFrame}>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Star aria-hidden className="h-4 w-4 shrink-0 text-amber-300" />
               {gainLabel}
               {levelLabel}
               {streakPill}
@@ -574,27 +546,21 @@ export function XpGainBanner({
   )
 
   const summary = soloCapped ? (
-    <span className="flex min-w-0 flex-1 items-center gap-2 py-1.5 text-left text-xs leading-snug text-cream/70">
-      <Users aria-hidden className="h-4 w-4 shrink-0 text-cream/60" />
+    <span className="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 text-left text-[15px] font-medium leading-snug">
+      <Users aria-hidden className="h-5 w-5 shrink-0" />
       {t('soloCapped')}
     </span>
   ) : (
-    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1 py-1.5">
-      <Star aria-hidden className="h-4 w-4 shrink-0 text-amber-300" />
-      {parts.map((part, index) => (
+    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+      {parts.map((part) => (
         <Fragment key={part.kind}>
-          {index > 0 && (
-            <span aria-hidden className="text-cream/60">
-              ·
-            </span>
-          )}
           {part.kind === 'gain' ? (
             gainLabel
           ) : part.kind === 'level' ? (
             levelLabel
           ) : (
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-100">
-              <Trophy aria-hidden className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+            <span className="inline-flex items-center gap-1 text-[15px] font-bold">
+              <Trophy aria-hidden strokeWidth={2.4} className="h-4 w-4 shrink-0" />
               {t('achievementsCount', { count: part.count })}
               {/* Les noms restent lus, dépliant fermé. */}
               {!expanded &&
@@ -614,8 +580,8 @@ export function XpGainBanner({
     <motion.div {...appear} className={className}>
       <div
         className={cn(
-          'flex items-center gap-2 rounded-2xl border px-3',
-          leveledUp ? 'border-amber-400/40 bg-amber-500/[0.15]' : 'border-gold/20 bg-felt-deep/70'
+          'flex items-center gap-2 rounded-[18px] border-[2.5px] border-line pl-4 pr-2',
+          leveledUp ? 'bg-gold text-coal' : 'bg-sheet'
         )}
       >
         {summary}
@@ -625,11 +591,12 @@ export function XpGainBanner({
             onClick={() => setExpanded((open) => !open)}
             aria-expanded={expanded}
             aria-controls={expanded ? detailsId : undefined}
-            className="-mr-1.5 inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-gold transition-colors [touch-action:manipulation] hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
+            className="inline-flex min-h-[48px] shrink-0 items-center gap-1 rounded-xl px-2.5 text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 [touch-action:manipulation] hover:decoration-line"
           >
             {t('details')}
             <ChevronDown
               aria-hidden
+              strokeWidth={2.6}
               className={cn('h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none', expanded && 'rotate-180')}
             />
           </button>

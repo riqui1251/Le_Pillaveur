@@ -3,6 +3,7 @@ import path from 'node:path'
 import { NextResponse } from 'next/server'
 import { routing } from '@/i18n/routing'
 import { normalizeAppLocale } from '@/lib/locale-utils'
+import { offlineMascotUrls } from '@/lib/offline/offline-mascots'
 import {
   HUB_PATH,
   OFFLINE_PAGE_PATH,
@@ -101,7 +102,7 @@ async function generate(locale: string): Promise<Generated> {
       isLoadableKey: isOfflineLoadableKey,
     }
     const cssSources = await readCss(cssFilesToRead(input))
-    const assets = [...buildPrecacheAssets({ ...input, cssSources }), ...PUBLIC_ASSETS]
+    const assets = [...buildPrecacheAssets({ ...input, cssSources }), ...offlineMascotUrls(), ...PUBLIC_ASSETS]
     const script = buildServiceWorkerScript({
       version: buildId.trim(),
       locale,

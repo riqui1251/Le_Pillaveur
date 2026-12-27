@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { PlayingCard } from '@/components/ui/PlayingCard'
+import { typeset } from '@/i18n/typography'
 import { cn } from '@/lib/utils'
 import type { VdnTag } from '@/lib/vue-de-nez/engine'
 import { createVdnNumberFormats, type VdnNumberFormats } from '@/lib/vue-de-nez/format'
@@ -112,15 +113,15 @@ export function QuestionCard({
   compact?: boolean
 }) {
   return (
-    <PlayingCard suit="heart" rank={String(number)} className="w-full px-6 pb-5 pt-4">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-suit-red">{theme}</p>
+    <PlayingCard suit="heart" rank={String(number)} className="w-full rounded-[22px] border-[3px] px-7 pb-5 pt-4 text-center">
+      <p className="text-base font-bold text-suit-red">{theme}</p>
       <p
         className={cn(
-          'mt-1.5 font-display font-bold text-[#24201A]',
-          compact ? 'text-lg leading-snug' : 'text-xl leading-snug sm:text-2xl sm:leading-snug'
+          'mt-1.5 text-balance font-poster text-coal',
+          compact ? 'text-[26px] leading-[1.02]' : 'text-[31px] leading-[0.98] sm:text-[44px]'
         )}
       >
-        {text}
+        {typeset(text)}
       </p>
     </PlayingCard>
   )

@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { useRouter } from '@/i18n/navigation'
 
-/** Redirige vers le hub qui consomme ?join= (JoinGate/rejointe auto). */
+/** Redirige vers le hub qui consomme ?join= (JoinDeepLink). */
 export function InviteRedirect({ code }: { code: string }) {
   const router = useRouter()
   useEffect(() => {

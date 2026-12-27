@@ -233,5 +233,5 @@ export function buildEffectsSummaryHtml(t: PetitBuveurT, lines: readonly string[
 }
 
 export function protectedBadgeHtml(t: PetitBuveurT): string {
-  return `<span class="rounded-md border border-emerald-400/30 bg-emerald-600/20 px-2 py-1 font-bold text-emerald-100">${t('game.effects.protected')}</span>`
+  return `<span class="font-bold text-emerald-300">${t('game.effects.protected')}</span>`
 }

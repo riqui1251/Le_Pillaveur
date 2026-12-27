@@ -15,7 +15,7 @@ const STEPS: Partial<Record<MiniKey, readonly [dx: number, dy: number]>> = {
   ArrowDown: [0, 1],
 }
 const TILES = ['#5a3474', '#4a2a63', '#6d3f7f', '#53306e']
-const FACETS = ['#f3ead3', '#aeb9c2', '#efc872', '#d6dee4']
+const FACETS = ['#fdeccb', '#aeb9c2', '#efc872', '#d6dee4']
 
 const danceFloor = (() => {
   const vanishing = -260

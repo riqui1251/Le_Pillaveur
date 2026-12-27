@@ -2,11 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { CalendarClock, DoorOpen, Users, X } from 'lucide-react'
+import { CalendarClock, X } from 'lucide-react'
 import { Link, usePathname, useRouter } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { GameIconById } from '@/components/hub/GameIconById'
+import { Input, pageField } from '@/components/ui/input'
 import { requestAgeVerification } from '@/components/legal/AgeGate'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
@@ -27,6 +26,8 @@ import { resolveOnlineErrorCode } from '@/lib/online-errors'
 import { validateAccountDisplayName, nameValidationI18nKey } from '@/lib/name-moderation'
 import { reportProfanityIfNeeded } from '@/lib/name-moderation-attempt-client'
 import { readLocalAmbianceMode } from '@/lib/ambiance-mode'
+import { GameBadge } from '@/components/game/GameBadge'
+import { Notice } from '@/components/ui/Notice'
 import { cn } from '@/lib/utils'
 
 /**
@@ -90,7 +91,7 @@ function LivePulse() {
  * démarrer entre-temps. Passer par /jeux?join= depuis /jeux confiait le
  * geste à JoinDeepLink, déjà monté : l'erreur s'affichait hors écran (voire
  * nulle part en mode local) et une seconde table ne partait plus. Sans
- * session, le lien ?join= reste le chemin : JoinGate sait accueillir un
+ * session, le lien ?join= reste le chemin : JoinByCode sait accueillir un
  * visiteur sans compte.
  *
  * Sans prop : il décide seul s'il a quelque chose à dire. Rien au rendu
@@ -242,9 +243,9 @@ export function FridayTableBanner({
       onClick={dismiss}
       aria-label={t('dismiss')}
       title={t('dismiss')}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-cream/60 transition-colors hover:bg-white/[0.06] hover:text-cream"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors hover:text-pop"
     >
-      <X className="h-4 w-4" aria-hidden />
+      <X className="h-5 w-5" strokeWidth={2.4} aria-hidden />
     </button>
   )
 
@@ -263,9 +264,9 @@ export function FridayTableBanner({
       ? t('nextToday', { time })
       : t('next', { day: new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(startsAt), time })
     return (
-      <div className={cn('mb-4 flex items-center gap-2 rounded-xl border border-dashed border-gold/30 py-0.5 pl-3 pr-0.5', className)}>
-        <CalendarClock className="h-4 w-4 shrink-0 text-gold" aria-hidden />
-        <p className="min-w-0 flex-1 py-2 text-xs leading-snug text-cream/70">{text}</p>
+      <div className={cn('mb-4 flex items-center gap-2.5 rounded-2xl border-2 border-dashed border-line/60 py-0.5 pl-3.5 pr-0.5', className)}>
+        <CalendarClock className="h-5 w-5 shrink-0" aria-hidden />
+        <p className="min-w-0 flex-1 text-pretty py-2 text-[15px] font-medium leading-snug">{text}</p>
         {dismissButton}
       </div>
     )
@@ -444,8 +445,7 @@ export function FridayTableBanner({
     }
   }
 
-  // Encre sur or (Button `primary`) : le blanc sur le dégradé or tombait à 2,25:1.
-  const ctaClass = 'w-full text-base'
+  const ctaClass = 'w-full'
 
   const shownError = error ?? (roomFailed ? (roomError ?? tTry('error')) : null)
 
@@ -459,24 +459,21 @@ export function FridayTableBanner({
     <section
       aria-label={t('label')}
       className={cn(
-        'mb-4 rounded-2xl border border-gold/30 bg-felt-deep/70 p-4 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.9)] backdrop-blur-md',
+        'mb-4 rounded-[18px] border-[2.5px] border-line bg-sheet p-4',
         className
       )}
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gold/30 bg-felt-deep">
-          <GameIconById id={FRIDAY_TABLE.gameId} surface="felt" className="h-6 w-6" />
-        </span>
+        <GameBadge gameId={FRIDAY_TABLE.gameId} />
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+          <p className="flex items-center gap-2 text-[15px] font-bold text-pop">
             <LivePulse />
             <span className="truncate">{t('live.kicker', { time: timeFormat.format(new Date(status.endsAt)) })}</span>
           </p>
-          <h2 className="mt-0.5 font-display text-lg font-bold leading-tight text-cream">{t('live.title')}</h2>
+          <h2 className="mt-1 text-balance font-poster text-[30px] leading-[0.95]">{t('live.title')}</h2>
           {/* aria-live : le nombre de joueurs qui attendent change au fil des sondages. */}
-          <p className="mt-1 flex items-start gap-1.5 text-sm leading-snug text-cream/70" aria-live="polite">
-            {table && !seatedHere && <Users className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden />}
-            <span>{subtitle}</span>
+          <p className="mt-1 text-pretty text-[15px] font-medium leading-snug" aria-live="polite">
+            {subtitle}
           </p>
         </div>
         {dismissButton}
@@ -495,13 +492,11 @@ export function FridayTableBanner({
             aria-busy={busy || undefined}
             variant="primary" size="game" className={ctaClass}
           >
-            <Users className="mr-2 h-4 w-4" aria-hidden />
             {busy ? t('joining') : t('join')}
           </Button>
         ) : table ? (
           <Button asChild variant="primary" size="game" className={ctaClass}>
             <Link href={`/jeux?join=${table.code}`}>
-              <Users className="mr-2 h-4 w-4" aria-hidden />
               {t('join')}
             </Link>
           </Button>
@@ -515,13 +510,12 @@ export function FridayTableBanner({
               maxLength={30}
               required
               autoFocus
-              className="h-12 border-gold/20 bg-white/[0.05] text-center text-cream"
+              className={pageField}
             />
             <Button type="submit" disabled={busy || pseudo.trim().length === 0} variant="primary" size="game" className={ctaClass}>
-              <DoorOpen className="mr-2 h-4 w-4" aria-hidden />
               {busy ? t('opening') : t('open')}
             </Button>
-            <p className="text-center text-xs leading-snug text-cream/70">{tTry('guestHintDevice')}</p>
+            <p className="text-pretty text-center text-[15px] font-medium leading-snug">{tTry('guestHintDevice')}</p>
             <button
               type="button"
               onClick={() => {
@@ -529,23 +523,20 @@ export function FridayTableBanner({
                 setError(null)
               }}
               disabled={busy}
-              className="min-h-[44px] w-full text-center text-xs text-cream/70 underline underline-offset-2 transition-colors hover:text-cream"
+              className="min-h-[44px] w-full text-center text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line"
             >
               {tCommon('cancel')}
             </button>
           </form>
         ) : (
           <Button type="button" onClick={() => void openTable()} disabled={busy || !checked} variant="primary" size="game" className={ctaClass}>
-            <DoorOpen className="mr-2 h-4 w-4" aria-hidden />
             {busy ? t('opening') : t('open')}
           </Button>
         )}
       </div>
 
       {shownError && (
-        <p role="alert" className="mt-2 rounded-lg bg-red-500/[0.15] px-3 py-2 text-sm text-red-300">
-          {shownError}
-        </p>
+        <Notice tone="error" role="alert" className="mt-3">{shownError}</Notice>
       )}
     </section>
   )

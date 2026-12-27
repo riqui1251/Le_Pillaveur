@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useRouter } from '@/i18n/navigation'
 import { useAuth } from '@/components/providers/AuthProvider'
+import { Spinner } from '@/components/ui/Spinner'
 
 /** Redirige vers le hub jeux unifié en mode en ligne. */
 export default function OnlineRedirectPage() {
@@ -24,8 +25,8 @@ export default function OnlineRedirectPage() {
   }, [loading, user, setPlayMode, router])
 
   return (
-    <div className="flex min-h-[40vh] items-center justify-center text-white/60">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-cyan-400/30 border-t-cyan-400" />
-    </div>
+    <main className="flex min-h-[70vh] items-center justify-center">
+      <Spinner />
+    </main>
   )
 }

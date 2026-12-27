@@ -1,5 +1,8 @@
-import type { ReactNode } from 'react'
+"use client"
+
+import { useEffect, useRef, type ReactNode } from 'react'
 import { ConnectionBanner } from '@/components/online/ConnectionBanner'
+import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { cn } from '@/lib/utils'
 
 interface OnlineGameStageProps {
@@ -15,13 +18,9 @@ interface OnlineGameStageProps {
 }
 
 /**
- * Scène plein écran d'une partie, posée SOUS la barre du site (Navbar : `h-14`,
- * `sm:h-[3.75rem]`) et par-dessus la coquille de games/layout.tsx.
- *
- * Fond `app-felt` : le feutre de la vitrine, qui suit le mode Soft par les
- * variables --felt / --felt-deep. Le calque était en gris anthracite codé en
- * dur : le joueur séduit par la vitrine croyait changer de site au moment de
- * jouer, et le bleu nuit du mode Soft ne s'appliquait jamais en ligne.
+ * Scène plein écran d'une partie, posée SOUS la barre du site et sa frange
+ * (--bar-h, --fringe-h) et par-dessus la coquille de games/layout.tsx : même
+ * papier que les pages, le joueur ne change pas de site au moment de jouer.
  *
  * Le bandeau de connexion est son PREMIER enfant (`sticky top-0` dans le flux
  * qui défile) : le jeu glisse de sa hauteur au lieu d'être recouvert, et celui
@@ -33,11 +32,24 @@ interface OnlineGameStageProps {
  * quel que soit son z-index.
  */
 export function OnlineGameStage({ children, className, connectionBanner = true }: OnlineGameStageProps) {
+  const { room } = useOnlineRoom()
+  const stageRef = useRef<HTMLDivElement>(null)
+
+  // Salle, règles puis partie se suivent dans le même conteneur : chaque écran
+  // s'ouvrait à la hauteur où l'on avait laissé le précédent.
+  const status = room?.status
+  useEffect(() => {
+    stageRef.current?.scrollTo({ top: 0 })
+  }, [status])
+
   return (
     <div
+      ref={stageRef}
       className={cn(
         // scroll-pb : un élément atteint au clavier ne s'arrête pas sous la barre d'action fixe.
-        'app-felt fixed inset-x-0 bottom-0 top-14 z-20 flex flex-col overflow-y-auto scroll-pb-36 text-cream sm:top-[3.75rem]',
+        // !mt-0 : l'espacement vertical de la coquille (space-y) descendait la scène de 12 à 24 px sous la Navbar.
+        // --stage-x : la marge qu'un écran d'attente posé ici se donne (OnlineGameSkeleton), que la page, elle, a déjà.
+        'fixed inset-x-0 bottom-0 top-[calc(var(--bar-h)+var(--fringe-h))] z-20 !mt-0 flex [--stage-x:1rem] flex-col overflow-y-auto scroll-pb-36 bg-paper text-ink',
         className
       )}
     >

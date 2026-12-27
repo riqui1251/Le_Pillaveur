@@ -26,21 +26,23 @@ export async function HomeSiteLinks({ locale }: { locale: string }) {
   ] as const
 
   return (
-    <section className="flex flex-col gap-2 border-t border-white/10 pt-5 text-center">
-      <h2 className="font-display text-base text-cream/90">{t('title')}</h2>
-      <p className="text-[13px] leading-relaxed text-cream/70">{t('p1', { count })}</p>
-      <p className="text-[13px] leading-relaxed text-cream/70">{t('p2')}</p>
-      <nav aria-label={t('navLabel')}>
-        <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[13px]">
-          {links.map((link) => (
-            <li key={link.href}>
-              <Link href={link.href} className="text-amber-300 hover:underline">
-                {link.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+    <section className="relative z-[9] bg-sheet px-4 pb-10 pt-1 text-center lg:border-t-[2.5px] lg:border-line lg:pt-10">
+      <div className="dots-top mx-auto flex max-w-2xl flex-col gap-3 pt-6 lg:bg-none lg:pt-0">
+        <h2 className="text-balance font-poster text-[30px] leading-none text-ink sm:text-[38px]">{t('title')}</h2>
+        <p className="text-pretty text-[15px] leading-relaxed text-ink/80">{t('p1', { count })}</p>
+        <p className="text-pretty text-[15px] leading-relaxed text-ink/80">{t('p2')}</p>
+        <nav aria-label={t('navLabel')}>
+          <ul className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-[15px] font-bold">
+            {links.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="inline-block py-1 text-pop hover:underline">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
     </section>
   )
 }

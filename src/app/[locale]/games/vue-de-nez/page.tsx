@@ -40,7 +40,7 @@ const Game = dynamic(() => import('./components/game'), {
   loading: () => <OnlineGameSkeleton gameId="vue-de-nez" />,
 })
 
-const THEME_ICON_CLASS = 'h-5 w-5 text-gold'
+const THEME_ICON_CLASS = 'h-5 w-5 text-pop'
 
 const THEME_ICONS: Record<VdnTheme, ReactNode> = {
   corps: <HeartPulse className={THEME_ICON_CLASS} />,
@@ -120,7 +120,7 @@ export default function VueDeNezPage() {
               active={questionCount === count}
               onClick={() => setQuestionCount(count)}
               title={String(count)}
-              className="items-center text-center font-display"
+              className="items-center text-center"
             />
           ))}
         </div>
@@ -130,7 +130,7 @@ export default function VueDeNezPage() {
         label={t('page.themes')}
         action={
           themes.length > 0 ? (
-            <span className="text-xs text-cream/70">{t('page.themesPicked', { count: themes.length })}</span>
+            <span className="text-[15px] font-semibold text-ink/75">{t('page.themesPicked', { count: themes.length })}</span>
           ) : undefined
         }
       >
@@ -156,7 +156,7 @@ export default function VueDeNezPage() {
       </PrelobbySection>
 
       <PrelobbyDisclosure label={t('page.rulesTitle')} open={showRules} onToggle={() => setShowRules(v => !v)}>
-        <div className="space-y-1.5 text-sm text-cream/70">
+        <div className="space-y-1.5 text-[15px] font-medium">
           {RULE_KEYS.map(key => (
             <p key={key}>
               {mode === 'soft' && SOFT_RULE_KEYS.includes(key) ? t(`soft.page.rules.${key}`) : t(`page.rules.${key}`)}

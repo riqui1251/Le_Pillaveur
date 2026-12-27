@@ -17,15 +17,14 @@ import { niceTicks, shareOf, sharesOf, showsXLabel, xLabelStep } from '@/lib/sup
 
 /**
  * Kit de graphiques de la supervision — SVG et CSS maison, aucune
- * bibliothèque. Identité « Cartes sur Table » : feutre sombre, or, crème.
+ * bibliothèque.
  *
  * Parti pris de lisibilité, commun à tous les graphes :
  * - 0 en bas, UNE échelle pour tout ce qu'on compare (jamais deux axes),
  *   graduée en valeurs rondes (chart-scale.ts) ;
  * - les chiffres sont ÉCRITS (sur les colonnes, au bout des barres, dans la
  *   légende) : la couleur n'est jamais le seul canal ;
- * - texte en crème (70 % au moins, ≥ 4,5:1 sur le feutre vert comme sur le
- *   bleu nuit du mode Soft), jamais dans la couleur de la série ;
+ * - texte à l'encre, jamais dans la couleur de la série ;
  * - chaque graphe porte role="img" + aria-label ET une version texte masquée
  *   (tableau sr-only) de toutes ses valeurs : le lecteur d'écran lit les
  *   chiffres, pas un dessin.
@@ -44,58 +43,39 @@ export type ChartTone = 'gold' | 'cream' | 'blue' | 'green' | 'red' | 'violet'
 export type ChartSeries = { key: string; label: string; tone: ChartTone }
 
 /**
- * Teintes des marques sur le feutre. L'or et le crème sont ceux de la
- * marque ; le bleu jeton et le rouge d'enseigne, trop sombres sur le feutre
- * (le bleu jeton disparaissait sur le bleu nuit du mode Soft), sont remontés
- * d'un cran. Palette passée au validateur daltonisme (toutes paires : ΔE
- * OKLab ≥ 8,7 en protan/deutan, ≥ 17,9 en vision normale ; ≥ 3:1 contre le
- * feutre vert #0E2F26 et le bleu nuit #172539). Le crème est volontairement
- * peu saturé : c'est la teinte « neutre » (ex. parties solo face aux parties
- * entre humains).
+ * Teintes des marques sur le papier, prises aux affiches du site (l'or, trop
+ * clair là-dessus, est foncé) : toutes à 3:1 au moins sur la feuille. Le brun
+ * est la teinte « neutre » (ex. parties solo face aux parties entre humains).
  */
 const TONE_FILL: Record<ChartTone, string> = {
-  gold: 'rgb(var(--gold-rgb))',
-  cream: '#EDE3C8',
-  blue: '#4C82D4',
-  green: '#3CC48C',
-  violet: '#D2A6F2',
-  red: '#D95A4F',
-}
-
-/**
- * Les mêmes teintes, assombries pour un fond crème (plaque KpiPlaque) :
- * l'or de la marque n'y tient qu'à ~2:1. Toutes ≥ 4,4:1 sur le crème.
- */
-const TONE_ON_CREAM: Record<ChartTone, string> = {
-  gold: '#8A6420',
-  cream: '#6B6455',
-  blue: 'rgb(var(--chip-blue-rgb))',
-  green: '#1F7A55',
-  violet: '#6B4BA8',
-  red: 'rgb(var(--suit-red-rgb))',
+  gold: '#b97a0a',
+  cream: '#8d7865',
+  blue: '#3f62dc',
+  green: '#1c8f63',
+  violet: '#7b45c2',
+  red: '#d2353f',
 }
 
 /**
  * Ordre conseillé d'attribution des teintes : la série principale en or, la
- * suivante en crème, puis dans cet ordre. Une teinte suit son entité (les
- * « parties solo » restent crème partout), jamais son rang dans un tri.
+ * suivante en brun (`cream`), puis dans cet ordre. Une teinte suit son entité
+ * (les « parties solo » restent brunes partout), jamais son rang dans un tri.
  * Le rouge vient en dernier : il évoque l'alerte, à réserver à ce qui en est.
  */
 export const CHART_TONE_ORDER: readonly ChartTone[] = ['gold', 'cream', 'blue', 'green', 'violet', 'red']
 
 /** Couleur CSS d'une teinte, pour une pastille posée hors du kit. */
-export function chartToneColor(tone: ChartTone, surface: 'felt' | 'cream' = 'felt'): string {
-  return surface === 'cream' ? TONE_ON_CREAM[tone] : TONE_FILL[tone]
+export function chartToneColor(tone: ChartTone): string {
+  return TONE_FILL[tone]
 }
 
 /**
  * Rayures « sans données » : un jour antérieur à la source (journal des
  * parties, suivi des comptes…) n'a RIEN à compter — un 0 y mentirait. Même
- * motif que les graphes historiques de la page, un peu plus appuyé pour
- * rester visible sur le bleu nuit.
+ * motif que les graphes historiques de la page, un peu plus appuyé.
  */
 const NO_DATA_HATCH: CSSProperties = {
-  backgroundImage: 'repeating-linear-gradient(135deg, rgb(var(--cream-rgb) / 0.14) 0 2px, transparent 2px 6px)',
+  backgroundImage: 'repeating-linear-gradient(135deg, rgb(var(--ink-rgb) / 0.14) 0 2px, transparent 2px 6px)',
 }
 
 /**
@@ -184,7 +164,7 @@ function Swatch({ tone, hollow }: { tone: ChartTone; hollow?: boolean }) {
 function ChartEmpty({ label, minHeight }: { label: string; minHeight?: number }) {
   return (
     <p
-      className="flex items-center justify-center rounded-xl border border-dashed border-cream/10 px-4 py-6 text-center text-xs text-cream/70"
+      className="flex items-center justify-center rounded-xl border border-dashed border-line/50 px-4 py-6 text-center text-xs text-ink/80"
       style={minHeight ? { minHeight } : undefined}
     >
       {label || '—'}
@@ -281,7 +261,7 @@ export function ColumnChart({
     return (
       <figure className={cn('min-w-0', className)}>
         <ChartEmpty label={emptyLabel} minHeight={height} />
-        {caption && <figcaption className="mt-2 text-xs leading-relaxed text-cream/70">{caption}</figcaption>}
+        {caption && <figcaption className="mt-2 text-xs leading-relaxed text-ink/80">{caption}</figcaption>}
       </figure>
     )
   }
@@ -429,10 +409,10 @@ export function ColumnChart({
         onKeyDown={onKeyDown}
         onFocus={onFocus}
         onBlur={onBlur}
-        className="min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
+        className="min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         {showLegend && (
-          <ul className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-cream/80">
+          <ul className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink/90">
             {k > 1 &&
               series.map((s) => (
                 <li key={s.key} className="inline-flex items-center gap-1.5">
@@ -444,7 +424,7 @@ export function ColumnChart({
               <li className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden
-                  className="inline-block h-2.5 w-2.5 shrink-0 rounded-[3px] ring-1 ring-inset ring-cream/30"
+                  className="inline-block h-2.5 w-2.5 shrink-0 rounded-[3px] ring-1 ring-inset ring-line/30"
                   style={NO_DATA_HATCH}
                 />
                 {mutedLabel}
@@ -457,7 +437,7 @@ export function ColumnChart({
           {/* Axe des valeurs : graduations rondes alignées sur les lignes de repère. */}
           <div
             aria-hidden
-            className="relative shrink-0 whitespace-nowrap text-right text-[10px] leading-none tabular-nums text-cream/70"
+            className="relative shrink-0 whitespace-nowrap text-right text-[10px] leading-none tabular-nums text-ink/80"
             style={{ paddingTop: HEADROOM_PX }}
           >
             {/* Réserve la largeur de la plus longue graduation (les vraies sont en absolu). */}
@@ -483,7 +463,7 @@ export function ColumnChart({
                 <div
                   key={tick}
                   aria-hidden
-                  className={cn('pointer-events-none absolute inset-x-0 h-px', tick === 0 ? 'bg-cream/30' : 'bg-cream/10')}
+                  className={cn('pointer-events-none absolute inset-x-0 h-px', tick === 0 ? 'bg-ink/20' : 'bg-ink/10')}
                   style={{ bottom: `${pct(tick)}%` }}
                 />
               ))}
@@ -493,7 +473,7 @@ export function ColumnChart({
                   return (
                     <div
                       key={d.key}
-                      className={cn('relative h-full', isActive ? 'bg-cream/10' : d.highlight && 'bg-cream/5')}
+                      className={cn('relative h-full', isActive ? 'bg-ink/10' : d.highlight && 'bg-ink/5')}
                       onPointerEnter={(event) => {
                         if (event.pointerType === 'mouse') setActive(i)
                       }}
@@ -558,7 +538,7 @@ export function ColumnChart({
                   key={d.key}
                   className={cn(
                     'relative h-3.5 min-w-0 text-[10px] leading-none tabular-nums sm:text-[11px]',
-                    d.highlight ? 'font-bold text-cream' : 'text-cream/70'
+                    d.highlight ? 'font-bold text-ink' : 'text-ink/80'
                   )}
                 >
                   {(showsXLabel(i, anchor, step) || d.highlight) && (
@@ -580,22 +560,22 @@ export function ColumnChart({
         {/* Bandeau de lecture : le jour survolé/touché, sinon le jour mis en avant. */}
         {read && (
           <div className="mt-2.5 flex min-h-[1.25rem] flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            <span className="font-semibold text-cream/90">{read.fullLabel}</span>
+            <span className="font-semibold text-ink">{read.fullLabel}</span>
             {read.muted ? (
-              <span className="text-cream/70">{mutedLabel || '—'}</span>
+              <span className="text-ink/80">{mutedLabel || '—'}</span>
             ) : (
               <>
                 {series.map((s, j) => (
                   <span key={s.key} className="inline-flex items-center gap-1.5">
                     <Swatch tone={s.tone} />
-                    <span className="font-semibold tabular-nums text-cream">{fmt(values[readIndex][j])}</span>
-                    <span className="text-cream/70">{s.label}</span>
+                    <span className="font-semibold tabular-nums text-ink">{fmt(values[readIndex][j])}</span>
+                    <span className="text-ink/80">{s.label}</span>
                   </span>
                 ))}
                 {stacked && k > 1 && totalLabel && (
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="text-cream/70">{totalLabel}</span>
-                    <span className="font-semibold tabular-nums text-cream">{fmt(totals[readIndex])}</span>
+                    <span className="text-ink/80">{totalLabel}</span>
+                    <span className="font-semibold tabular-nums text-ink">{fmt(totals[readIndex])}</span>
                   </span>
                 )}
               </>
@@ -636,7 +616,7 @@ export function ColumnChart({
         </tbody>
       </table>
 
-      {caption && <figcaption className="mt-2 text-xs leading-relaxed text-cream/70">{caption}</figcaption>}
+      {caption && <figcaption className="mt-2 text-xs leading-relaxed text-ink/80">{caption}</figcaption>}
     </figure>
   )
 }
@@ -702,7 +682,7 @@ function ValueLabel({ text, bottomPct, align }: { text: string; bottomPct: numbe
   return (
     <span
       className={cn(
-        'pointer-events-none absolute whitespace-nowrap text-[11px] font-semibold leading-none tabular-nums text-cream/80',
+        'pointer-events-none absolute whitespace-nowrap text-[11px] font-semibold leading-none tabular-nums text-ink/90',
         ALIGN_CLASS[align]
       )}
       style={{ bottom: `calc(${bottomPct}% + 3px)` }}
@@ -829,10 +809,10 @@ export function BarList({
     return (
       <>
         <span className="col-start-1 row-start-1 min-w-0">
-          <span className={cn('block truncate text-sm text-cream/90', row.onClick && 'group-hover:underline')}>
+          <span className={cn('block truncate text-sm text-ink', row.onClick && 'group-hover:underline')}>
             {row.label}
           </span>
-          {row.hint && <span className="block truncate text-xs text-cream/70">{row.hint}</span>}
+          {row.hint && <span className="block truncate text-xs text-ink/80">{row.hint}</span>}
         </span>
         <span
           aria-hidden
@@ -867,18 +847,18 @@ export function BarList({
             <>
               <span className="inline-flex items-center gap-1">
                 <Swatch tone={tone} />
-                <span className="font-semibold text-cream">{fmt(v)}</span>
+                <span className="font-semibold text-ink">{fmt(v)}</span>
               </span>
               <span className="inline-flex items-center gap-1">
                 <Swatch tone={secondaryTone} />
-                <span className="text-cream/80">{fmt(sec)}</span>
+                <span className="text-ink/90">{fmt(sec)}</span>
               </span>
             </>
           ) : (
-            <span className="font-semibold text-cream">{fmt(v)}</span>
+            <span className="font-semibold text-ink">{fmt(v)}</span>
           )}
           {showShare && (
-            <span className="min-w-[5ch] text-right text-xs text-cream/70">
+            <span className="min-w-[5ch] text-right text-xs text-ink/80">
               {formatShare(shares[index], sum)}
             </span>
           )}
@@ -902,7 +882,7 @@ export function BarList({
               onClick={row.onClick}
               className={cn(
                 rowClass,
-                'group w-full text-left transition-colors hover:bg-cream/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50'
+                'group w-full text-left transition-colors hover:bg-gold/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
               )}
             >
               {renderCells(row, index)}
@@ -919,7 +899,7 @@ export function BarList({
     <figure className={cn('min-w-0', className)}>
       <div role={interactive ? undefined : 'img'} aria-label={interactive ? undefined : ariaLabel} className="min-w-0">
         {showLegend && (
-          <p aria-hidden className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-2 text-xs text-cream/80">
+          <p aria-hidden className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-2 text-xs text-ink/90">
             {primaryLabel && (
               <span className="inline-flex items-center gap-1.5">
                 <Swatch tone={tone} />
@@ -968,7 +948,7 @@ export function BarList({
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((open) => !open)}
-          className="mt-1.5 inline-flex items-center rounded-lg px-2 py-1 text-xs font-semibold text-gold transition-colors hover:bg-cream/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
+          className="mt-1.5 inline-flex items-center rounded-lg px-2 py-1 text-xs font-semibold text-pop transition-colors hover:bg-gold/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           {expanded ? collapseLabel || '—' : expandText}
         </button>
@@ -1043,14 +1023,14 @@ export function StackedBar({
           {segments.map((s, i) => (
             <li key={s.key} className="inline-flex items-center gap-1.5">
               <Swatch tone={s.tone} hollow={values[i] === 0} />
-              <span className={values[i] === 0 ? 'text-cream/70' : 'text-cream/80'}>{s.label}</span>
-              <span aria-hidden className="text-cream/70">
+              <span className={values[i] === 0 ? 'text-ink/80' : 'text-ink/90'}>{s.label}</span>
+              <span aria-hidden className="text-ink/80">
                 —
               </span>
-              <span className={cn('tabular-nums', values[i] === 0 ? 'text-cream/70' : 'font-semibold text-cream')}>
+              <span className={cn('tabular-nums', values[i] === 0 ? 'text-ink/80' : 'font-semibold text-ink')}>
                 {fmt(values[i])}
               </span>
-              <span className="tabular-nums text-cream/70">({formatShare(shares[i], values[i])})</span>
+              <span className="tabular-nums text-ink/80">({formatShare(shares[i], values[i])})</span>
             </li>
           ))}
         </ul>
@@ -1093,14 +1073,12 @@ const SPARK_H = 32
  *
  * Racine en <span> (contenu phrasé) : elle peut se loger dans le <p> d'une
  * plaque KpiPlaque sans casser le HTML. Pour la même raison, sa version
- * texte est une liste sr-only et non un <table>. `surface="cream"` prend les
- * teintes assombries lisibles sur la plaque crème.
+ * texte est une liste sr-only et non un <table>.
  */
 export function Sparkline({
   ariaLabel,
   values,
   tone = 'gold',
-  surface = 'felt',
   labels,
   valueFormatter,
   className,
@@ -1108,7 +1086,6 @@ export function Sparkline({
   ariaLabel: string
   values: number[]
   tone?: ChartTone
-  surface?: 'felt' | 'cream'
   /** Libellé de chaque point pour la version texte (ex. jours) ; sinon leur rang. */
   labels?: string[]
   valueFormatter?: (value: number) => string
@@ -1117,8 +1094,8 @@ export function Sparkline({
   const fmt = useNumberFormatter(valueFormatter)
   const safe = values.map((v) => positive(v))
   if (safe.length === 0) return null
-  const color = chartToneColor(tone, surface)
-  const ring = surface === 'cream' ? 'rgb(var(--cream-rgb))' : 'rgb(var(--felt-deep-rgb))'
+  const color = chartToneColor(tone)
+  const ring = 'rgb(var(--sheet-rgb))'
   const max = Math.max(...safe) || 1
   const top = 3
   const bottom = 1.5

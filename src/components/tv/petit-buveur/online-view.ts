@@ -51,7 +51,7 @@ export function questionText(texts: PbTexts, index: number | undefined): string 
 
 export function outcomeTitle(texts: PbTexts, outcome: LastOutcome): string {
   if (outcome.effectiveCase) {
-    return `${caseLabel(texts, outcome.caseType)} → ${caseLabel(texts, outcome.effectiveCase.type)}`
+    return texts.t('online.caseVia', { via: caseLabel(texts, outcome.caseType), case: caseLabel(texts, outcome.effectiveCase.type) })
   }
   if (outcome.cases?.length) {
     return `${caseLabel(texts, outcome.caseType)} (${outcome.cases.map((c) => caseLabel(texts, c.type)).join(' + ')})`
@@ -119,7 +119,7 @@ export function onlinePending(view: EngineView, texts: PbTexts): TvPbPending | n
     pending.caseType === 'double-case' && pending.cases?.length
       ? `${caseLabel(texts, 'double-case')} (${pending.cases.map((c) => caseLabel(texts, c.type)).join(' + ')})`
       : pending.via
-        ? `${caseLabel(texts, pending.via)} → ${caseLabel(texts, pending.caseType)}`
+        ? texts.t('online.caseVia', { via: caseLabel(texts, pending.via), case: caseLabel(texts, pending.caseType) })
         : caseLabel(texts, pending.caseType)
   let detail: string | null = null
   if (pendingCase?.type === 'defi') {

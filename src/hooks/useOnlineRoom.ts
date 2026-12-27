@@ -574,8 +574,9 @@ export function useOnlineRoomState() {
     }
   }, [apiError, t])
 
+  /** Vrai une fois le départ enregistré ; sinon la raison est dans `error`. */
   const leaveRoom = useCallback(async () => {
-    if (!room) return
+    if (!room) return true
     const roomId = room.id
     leavingRoomIdRef.current = roomId
     setError(null)
@@ -591,16 +592,18 @@ export function useOnlineRoomState() {
         leavingRoomIdRef.current = null
         const data = await parseApiJson<{ error?: string }>(res)
         setError(apiError(data.error, 'generic'))
-        return
+        return false
       }
       setRoom(null)
       // Le verrou n'est PAS levé ici : une requête de polling partie avant le
       // DELETE peut encore répondre 200 (salle vue avant le départ) et la
       // ressusciter. Il tombe quand le serveur nous rend cette salle dans
       // /rooms/me — c.-à-d. quand on y est vraiment de nouveau (cf. fetchRoom).
+      return true
     } catch {
       leavingRoomIdRef.current = null
       setError(t('network'))
+      return false
     }
   }, [room, apiError, t])
 
@@ -889,7 +892,12 @@ export function useOnlineRoomState() {
 
   useEffect(() => {
     if (!user || user.playMode !== 'online' || !visible) {
-      if (!user || user.playMode !== 'online') setRoom(null)
+      if (!user || user.playMode !== 'online') {
+        setRoom(null)
+        // Revenu en ligne, il faudra relire : créer une salle avant cette
+        // réponse, c'est la voir effacée par elle.
+        setFirstReadUserId(null)
+      }
       pollEnabledRef.current = false
       if (pollTimerRef.current) clearTimeout(pollTimerRef.current)
       return

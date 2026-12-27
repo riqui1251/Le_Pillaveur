@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic'
 import { useState, useEffect, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { usePlayers } from '@/hooks/usePlayers'
-import { RefreshCw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useSelectedPlayers } from '@/hooks/useSelectedPlayers'
 import { getSafeStorage } from '@/lib/storage'
 import type { Difficulty, PetitBuveurT } from './case-config'
@@ -168,14 +168,9 @@ export default function PetitBuveurPage() {
       onStart={() => launchGame('new')}
       secondaryAction={
         hasActiveSave ? (
-          <button
-            type="button"
-            onClick={() => launchGame('resume')}
-            className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-gold/25 bg-black/20 py-3 text-sm font-semibold text-cream/80 transition-colors hover:bg-black/30 hover:text-cream"
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden />
+          <Button type="button" variant="quiet" size="game" onClick={() => launchGame('resume')} className="w-full">
             {t('resume')}
-          </button>
+          </Button>
         ) : null
       }
     >
@@ -194,9 +189,9 @@ export default function PetitBuveurPage() {
       </PrelobbySection>
 
       <PrelobbyDisclosure label={t('rulesTitle')} open={showRules} onToggle={() => setShowRules(v => !v)}>
-        <div className="space-y-1.5 text-sm text-cream/70">
+        <div className="space-y-2 text-pretty text-base font-medium leading-snug">
           {rules.map((rule, i) => (
-            <p key={i} className={i === rules.length - 1 ? 'pt-1 text-xs text-cream/70' : undefined}>
+            <p key={i} className={i === rules.length - 1 ? 'pt-1 text-[15px] font-bold' : undefined}>
               {rule}
             </p>
           ))}

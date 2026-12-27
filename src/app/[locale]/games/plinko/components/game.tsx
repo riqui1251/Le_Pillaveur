@@ -3,11 +3,15 @@
 import { useState, useEffect, useRef, useCallback, useMemo, type CSSProperties } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Volume2, VolumeX, ChevronDown, ChevronLeft, ChevronRight, ChevronsDown, Loader2, PartyPopper, RefreshCw, Trophy, Tv } from 'lucide-react'
+import { Volume2, VolumeX, ChevronDown, ChevronLeft, Loader2, Tv } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Player } from '@/types/game'
 import { PlayerIcon } from '@/components/ui/PlayerIcon'
 import { PlayerName } from '@/components/ui/PlayerName'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
+import { Notice } from '@/components/ui/Notice'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { GameShell } from '@/components/game/GameShell'
 import { PassPhoneOverlay } from '@/components/game/PassPhoneOverlay'
 import { EndActionDock } from '@/components/game/EndActionDock'
@@ -93,7 +97,7 @@ const VISUAL_BALL_SIZE_CLASS = 'w-4 h-4 sm:w-5 sm:h-5';
 const VISUAL_NORMAL_PIN_SIZE_CLASS = 'w-2.5 h-2.5 sm:w-3.5 sm:h-3.5';
 // Pins spéciaux à 24 px, glyphe de 13-14 px : à 16 px avec un glyphe de 9 px,
 // ils se lisaient comme des confettis. La hitbox suit ce diamètre (specialSumRadiusPx).
-const VISUAL_SPECIAL_PIN_SIZE_CLASS = 'w-6 h-6 text-[13px] sm:text-sm';
+const VISUAL_SPECIAL_PIN_SIZE_CLASS = 'w-6 h-6 text-sm sm:text-[15px]';
 const SPECIAL_PIN_DIAMETER_PX = 24;
 // Paramètres de départ des balles
 const DROP_START_X_MIN = 10;
@@ -230,10 +234,17 @@ const PIN_BUBBLE_MS = 900;
 // Le flash « Passe le téléphone » attend que le lanceur ait vu ses balles
 // arriver ; le résultat, lui, reste affiché jusqu'au lancer suivant.
 const PASS_PHONE_DELAY_MS = 1500;
+// Pendant la chute, une pastille d'état lisible plutôt qu'un bouton délavé à 40 %.
+const FALLING_CLASS = 'disabled:bg-sheet disabled:text-ink disabled:opacity-100';
 
-const HEADER_BUTTON_CLASS = 'border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold';
-// Pendant la chute, une pastille d'état lisible plutôt qu'un bouton or délavé à 40 %.
-const FALLING_CLASS = 'disabled:border disabled:border-gold/20 disabled:bg-black/20 disabled:text-cream/80 disabled:opacity-100 disabled:shadow-none';
+// Une couleur par valeur de case, pour la retrouver d'un coup d'œil pendant la chute.
+// Ni rouge ni vert : ce sont ceux des balles.
+const SLOT_TONES: Record<number, string> = {
+  1: 'bg-carton text-coal',
+  2: 'bg-gold text-coal',
+  3: 'bg-chip-blue text-cream',
+  4: 'bg-coal text-cream',
+}
 
 const IDLE_LIVE_BALLS: LiveBalls = createLiveBalls();
 
@@ -1352,22 +1363,21 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
   const headerRight = (
     <>
       <Button
-        variant="ghost"
+        variant="outline"
         size="gameIcon"
         onClick={toggleMute}
         aria-label={t('a11y.mute')}
         aria-pressed={muted}
-        className={HEADER_BUTTON_CLASS}
       >
         {muted ? <VolumeX aria-hidden className="h-5 w-5" /> : <Volume2 aria-hidden className="h-5 w-5" />}
       </Button>
       <Button
-        variant="ghost"
+        variant="outline"
         size="gameIcon"
         onClick={toggleCast}
         aria-label={tTv('castToTv')}
         aria-pressed={castActive}
-        className={cn(HEADER_BUTTON_CLASS, castActive && 'border-gold/60 bg-gold/[0.15] text-gold hover:bg-gold/20')}
+        className={castActive ? 'bg-gold text-coal hover:bg-gold' : undefined}
       >
         <Tv aria-hidden className="h-5 w-5" />
       </Button>
@@ -1397,7 +1407,6 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
 
   const boardActionBar = allPlayed && !isAnimating ? (
     <Button variant="primary" size="gameLg" className="w-full" onClick={showResults}>
-      <Trophy aria-hidden className="mr-2 h-5 w-5 shrink-0" />
       {t('game.results.seeResults')}
     </Button>
   ) : (
@@ -1414,10 +1423,7 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
           {t('game.inGame')}
         </>
       ) : (
-        <>
-          <ChevronsDown aria-hidden className="mr-2 h-5 w-5 shrink-0" />
-          <span className="min-w-0 truncate">{t('game.launchFor', { name: currentPlayer?.name ?? '' })}</span>
-        </>
+        <span className="min-w-0 truncate">{t('game.launchFor', { name: currentPlayer?.name ?? '' })}</span>
       )}
     </Button>
   )
@@ -1427,7 +1433,6 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
   const resultsActionBar = resultDisplayPhase === 'tournees' ? (
     <Button variant="primary" size="gameLg" className="w-full" onClick={() => setResultDisplayPhase('details')}>
       {roundDrinksCount > 0 ? t('game.results.seeDetails') : t('game.results.seeResults')}
-      <ChevronRight aria-hidden className="ml-1.5 h-5 w-5 shrink-0" />
     </Button>
   ) : resultDisplayPhase === 'details' ? (
     <div className="flex w-full gap-2">
@@ -1450,13 +1455,11 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
           onClick={() => setCurrentPlayerResultIndex(p => Math.min(players.length - 1, p + 1))}
         >
           <span className="min-w-0 truncate">{t('game.results.nextPlayer')}</span>
-          <ChevronRight aria-hidden className="ml-1 h-5 w-5 shrink-0" />
         </Button>
       )}
       {/* Totaux : uniquement après avoir parcouru TOUS les joueurs */}
       {allPlayersSeen && (
         <Button variant="primary" size="gameLg" className="min-w-0 flex-1 px-3" onClick={() => setResultDisplayPhase('final')}>
-          <Trophy aria-hidden className="mr-2 h-5 w-5 shrink-0" />
           <span className="min-w-0 truncate">{t('game.results.totals')}</span>
         </Button>
       )}
@@ -1483,14 +1486,20 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
     return ALL_PIN_TYPES.filter(type => present.has(type)).sort((a, b) => familyRank(a) - familyRank(b))
   }, [specialPins])
 
-  const powerupChip = (type: SpecialPinType, key: number) => {
-    const c = SPECIAL_PIN_COLORS[type]
-    return (
-      <span key={key} className={cn('inline-flex items-center gap-1 rounded-full border py-0.5 pl-1.5 pr-2 text-xs font-semibold', c.border, c.bg, c.fg)} title={getPinEffect(type)}>
-        <span aria-hidden className="flex text-[13px] leading-none">{c.glyph}</span>
+  /** Une pastille par type de pion touché, avec son compte : répétées, elles noyaient le bilan. */
+  const powerupChips = (powerups: PowerupEvent[]) => {
+    const counts = new Map<SpecialPinType, number>()
+    for (const { type } of powerups) counts.set(type, (counts.get(type) ?? 0) + 1)
+    return Array.from(counts, ([type, count]) => {
+      const c = SPECIAL_PIN_COLORS[type]
+      return (
+        <span key={type} className={cn('inline-flex items-center gap-1 rounded-full border-2 py-0.5 pl-1.5 pr-2 text-sm font-semibold', c.border, c.bg, c.fg)} title={getPinEffect(type)}>
+        <span aria-hidden className="flex text-sm leading-none">{c.glyph}</span>
         {getPinLabel(type)}
-      </span>
-    )
+          {count > 1 && <span className="font-poster text-[17px] leading-none">×{count}</span>}
+        </span>
+      )
+    })
   }
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -1506,13 +1515,21 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
       />
       <GameShell
         title={t('title')}
-        headerSubtitle={!gameOver ? t('game.progress', { n: Math.min(currentPlayerIndex + 1, players.length), total: players.length }) : undefined}
+        headerSubtitle={
+          !gameOver
+            ? t('game.progress', { n: Math.min(currentPlayerIndex + 1, players.length), total: players.length })
+            : resultDisplayPhase === 'tournees'
+              ? t('game.roundDrinksShort')
+              : resultDisplayPhase === 'details'
+                ? t('game.results.detailsTitle')
+                : t('game.results.over')
+        }
         onBack={() => void handleBack()}
         headerRight={headerRight}
         maxWidth={920}
         actionBar={gameOver ? resultsActionBar : boardActionBar}
       >
-        <div className="space-y-4 text-cream">
+        <div className="space-y-4 text-ink">
 
           {/* ── Plateau de jeu ───────────────────────────────────────────── */}
           {!gameOver && (
@@ -1523,46 +1540,45 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
               </div>
 
               {/* File d'attente : le joueur au tour puis les deux suivants (un seul lancer chacun) */}
-              <div className="flex min-h-[2.75rem] items-center gap-2 overflow-x-auto pb-1">
+              <div className="flex min-h-[3.5rem] items-center gap-3">
                 {allPlayed ? (
-                  <p className="text-sm font-semibold text-cream/80">{t('game.allPlayed')}</p>
-                ) : (
-                  players.slice(currentPlayerIndex, currentPlayerIndex + 3).map((p, offset) => {
-                    const isActive = offset === 0
-                    return (
-                      <div key={p.id} className={cn(
-                        'flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5',
-                        isActive ? 'border-gold/60 bg-gold/[0.15]' : 'border-gold/20 bg-black/25',
-                      )}>
-                        {isActive && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold motion-safe:animate-pulse" aria-hidden />}
-                        <PlayerIcon player={p} size="sm" className="h-6 w-6 text-xs" />
-                        <span className={cn('text-sm font-semibold', isActive ? 'text-cream' : 'text-cream/80')}>
-                          <PlayerName player={p} />
-                        </span>
-                        {offset === 1 && <span className="text-xs uppercase tracking-wide text-cream/70">{t('game.next')}</span>}
-                      </div>
-                    )
-                  })
+                  <p className="w-full text-balance text-center font-poster text-[30px] leading-[0.95]">{t('game.allPlayed')}</p>
+                ) : currentPlayer && (
+                  <>
+                    <PlayerCoaster player={currentPlayer} className="h-14 w-14 text-2xl" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-poster text-[34px] leading-[1.05]">
+                        <PlayerName player={currentPlayer} />
+                      </p>
+                      {players.length > currentPlayerIndex + 1 && (
+                        <p className="truncate text-[15px] font-semibold">
+                          <span className="font-bold text-pop">{t('game.nextUp')}</span>{' '}
+                          {players.slice(currentPlayerIndex + 1, currentPlayerIndex + 3).map(p => (
+                            <span key={p.id} className="mr-2">
+                              <PlayerName player={p} />
+                            </span>
+                          ))}
+                        </p>
+                      )}
+                    </div>
+                  </>
                 )}
               </div>
 
               {castActive && castCode && (
-                <div className="flex items-center justify-center gap-2 rounded-lg border border-gold/30 bg-gold/10 px-3 py-2 text-center text-xs text-gold">
-                  <Tv aria-hidden className="h-4 w-4 shrink-0 text-gold" />
-                  <span>
-                    {tTv('castHint')}{' '}
-                    <span className="font-mono text-sm font-black tracking-widest text-cream">{castCode}</span>
-                  </span>
-                </div>
+                <Notice icon={Tv} className="items-center font-semibold">
+                  {tTv('castHint')}{' '}
+                  <span className="font-poster text-[26px] leading-none tracking-[0.12em]">{castCode}</span>
+                </Notice>
               )}
 
               {/* 60vh se mesure barres du navigateur repliées : quand elles sont affichées (iOS,
                   Android), les cases du bas, où le résultat reste surligné, passaient sous la barre
-                  d'action. D'où 100svh (barres affichées, stable au défilement) moins l'en-tête,
-                  la file d'attente et la barre. */}
+                  d'action. D'où 100svh (barres affichées, stable au défilement) moins la barre
+                  du site et son store, puis 17rem pour l’en-tête, la file d'attente et la barre. */}
               <div
                 ref={canvasRef}
-                className="relative h-[clamp(360px,60vh,550px)] w-full overflow-hidden rounded-2xl border border-gold/[0.15] bg-felt-deep supports-[height:100svh]:h-[clamp(360px,min(60vh,calc(100svh_-_18rem_-_env(safe-area-inset-bottom,0px))),550px)]"
+                className="relative h-[clamp(360px,60vh,550px)] w-full overflow-hidden rounded-[18px] border-[2.5px] border-line bg-sheet supports-[height:100svh]:h-[clamp(360px,min(60vh,calc(100svh_-_var(--bar-h)_-_var(--fringe-h)_-_17rem_-_env(safe-area-inset-bottom,0px))),550px)] sm:supports-[height:100svh]:h-[clamp(360px,min(60vh,calc(100svh_-_var(--bar-h)_-_var(--fringe-h)_-_19rem_-_env(safe-area-inset-bottom,0px))),550px)]"
                 onClick={() => setPinTooltip(null)}
               >
                 {/* Pins normaux */}
@@ -1574,7 +1590,7 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
                       key={`pin-${index}`}
                       className={cn(
                         `absolute ${VISUAL_NORMAL_PIN_SIZE_CLASS} rounded-full transition-all duration-75`,
-                        isFlashing ? 'bg-gold scale-[2.2] z-30' : 'bg-cream/[0.35]',
+                        isFlashing ? 'bg-gold scale-[2.2] z-30' : 'bg-ink/20',
                       )}
                       style={{ top: `${pin.y}%`, left: `${pin.x}%`, transform: 'translate(-50%, -50%)' }}
                     />
@@ -1596,9 +1612,9 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
                         // game-grid-cell : aucun plancher de taille hérité, le pion garde ses 24 px.
                         // La zone touchable, elle, déborde à 44 px (::after) : .touch-target poserait
                         // un position: relative qui disputerait l'absolute du pion.
-                        `game-grid-cell absolute ${VISUAL_SPECIAL_PIN_SIZE_CLASS} after:absolute after:-inset-2.5 after:rounded-full flex cursor-pointer items-center justify-center rounded-full border-2 leading-none shadow-[0_1px_4px_rgba(0,0,0,0.55)] transition-[filter,box-shadow] duration-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-1 focus-visible:ring-offset-felt-deep`,
+                        `game-grid-cell absolute ${VISUAL_SPECIAL_PIN_SIZE_CLASS} after:absolute after:-inset-2.5 after:rounded-full flex cursor-pointer items-center justify-center rounded-full border-2 leading-none transition-[filter] duration-75`,
                         colors.border, colors.bg,
-                        (isFlashing || isTooltipOpen) && 'ring-2 ring-cream',
+                        (isFlashing || isTooltipOpen) && 'outline outline-2 outline-line',
                         isFlashing && 'brightness-125',
                       )}
                       style={{ top: `${pin.y}%`, left: `${pin.x}%`, transform: 'translate(-50%, -50%)', zIndex: isTooltipOpen ? 40 : 25 }}
@@ -1621,14 +1637,14 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
                 {/* Tooltip pin spécial */}
                 {pinTooltip && (
                   <div
-                    className="pointer-events-none absolute z-50 w-max max-w-[220px] rounded-xl border border-gold/30 bg-felt-deep px-3 py-2 shadow-2xl"
+                    className="pointer-events-none absolute z-50 w-max max-w-[220px] rounded-xl border-[2.5px] border-line bg-sheet px-3 py-2"
                     style={tooltipPosition(pinTooltip.x, pinTooltip.y)}
                   >
-                    <p className="flex items-center gap-2 font-display text-sm font-bold text-cream">
+                    <p className="flex items-center gap-2 font-poster text-[22px] leading-none">
                       <PinDot type={pinTooltip.type} />
                       {getPinLabel(pinTooltip.type)}
                     </p>
-                    <p className="mt-1 text-xs leading-snug text-cream/80">{getPinEffect(pinTooltip.type)}</p>
+                    <p className="mt-1 text-sm font-medium leading-snug">{getPinEffect(pinTooltip.type)}</p>
                   </div>
                 )}
 
@@ -1639,7 +1655,7 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
                 <div
                   role={isLiveIdle ? undefined : 'group'}
                   aria-label={isLiveIdle ? undefined : t('game.live.previewLabel')}
-                  className="absolute bottom-0 w-full flex"
+                  className="absolute bottom-0 w-full flex border-t-[2.5px] border-coal"
                 >
                   {slotSipValues.map((sips, index) => {
                     const isRedHit = finalSlotIndices.red === index
@@ -1651,14 +1667,22 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
                       <div
                         key={index}
                         className={cn(
-                          'flex h-11 sm:h-14 items-center justify-center border-t border-x border-gold/[0.15] transition-colors duration-200',
-                          !isLiveIdle && 'flex-col gap-1 px-0.5 sm:gap-1.5',
-                          isBoth ? 'bg-gradient-to-r from-suit-red/60 to-emerald-700/60' : isRedHit ? 'bg-suit-red/60' : isGreenHit ? 'bg-emerald-700/60' : isExtraHit ? 'bg-gold/40' : 'bg-black/30',
+                          'flex h-11 sm:h-14 items-center justify-center border-l-2 border-coal transition-colors duration-200 first:border-l-0',
+                          !isLiveIdle && 'flex-col gap-0.5 px-px',
+                          isBoth
+                            ? 'bg-felt-deep text-cream'
+                            : isRedHit
+                              ? 'bg-suit-red text-cream'
+                              : isGreenHit
+                                ? 'bg-emerald-600 text-cream'
+                                : isExtraHit
+                                  ? 'bg-felt text-cream'
+                                  : SLOT_TONES[sips] ?? 'bg-felt text-cream',
                         )}
                         style={{ width: `${100 / TARGET_NUM_SLOTS}%` }}
                       >
                         {isLiveIdle
-                          ? <span className={cn('font-display font-bold text-sm sm:text-base', isHit ? 'text-cream' : 'text-cream/70')}>{sips}</span>
+                          ? <span className={cn('font-poster leading-none', isHit ? 'text-[36px]' : 'text-[30px]')}>{sips}</span>
                           : <LiveSlotValues live={liveView} slot={index} base={sips} redBallValue={liveRedPreview[index]} greenBallValue={liveGreenPreview[index]} />}
                       </div>
                     )
@@ -1668,28 +1692,26 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
                 {/* Balle rouge */}
                 {ballPositions.red?.y >= 0 && (
                   <div
-                    className={`absolute ${VISUAL_BALL_SIZE_CLASS} rounded-full z-20`}
+                    className={`absolute ${VISUAL_BALL_SIZE_CLASS} rounded-full border-2 border-coal z-20`}
                     style={{
                       left: `${ballPositions.red.x}%`,
                       top: `${ballPositions.red.y}%`,
                       transform: 'translate(-50%, -50%)',
-                      backgroundColor: ballPositions.red.color === 'red' ? '#ef4444' : '#22c55e',
-                      boxShadow: `0 0 12px ${ballPositions.red.color === 'red' ? 'rgba(239,68,68,0.8)' : 'rgba(34,197,94,0.8)'}`,
-                    }}
+                      backgroundColor: ballPositions.red.color === 'red' ? '#d2353f' : '#1c8f63',
+                                          }}
                   />
                 )}
 
                 {/* Balle verte */}
                 {ballPositions.green?.y >= 0 && (
                   <div
-                    className={`absolute ${VISUAL_BALL_SIZE_CLASS} rounded-full z-20`}
+                    className={`absolute ${VISUAL_BALL_SIZE_CLASS} rounded-full border-2 border-coal z-20`}
                     style={{
                       left: `${ballPositions.green.x}%`,
                       top: `${ballPositions.green.y}%`,
                       transform: 'translate(-50%, -50%)',
-                      backgroundColor: ballPositions.green.color === 'red' ? '#ef4444' : '#22c55e',
-                      boxShadow: `0 0 12px ${ballPositions.green.color === 'red' ? 'rgba(239,68,68,0.8)' : 'rgba(34,197,94,0.8)'}`,
-                    }}
+                      backgroundColor: ballPositions.green.color === 'red' ? '#d2353f' : '#1c8f63',
+                                          }}
                   />
                 )}
 
@@ -1697,14 +1719,13 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
                 {extraBalls.map((ball) => (
                   <div
                     key={ball.id}
-                    className={`absolute ${VISUAL_BALL_SIZE_CLASS} rounded-full z-20`}
+                    className={`absolute ${VISUAL_BALL_SIZE_CLASS} rounded-full border-2 border-coal z-20`}
                     style={{
                       left: `${ball.x}%`,
                       top: `${ball.y}%`,
                       transform: 'translate(-50%, -50%)',
-                      backgroundColor: ball.color === 'red' ? '#ef4444' : '#22c55e',
-                      boxShadow: `0 0 12px ${ball.color === 'red' ? 'rgba(239,68,68,0.8)' : 'rgba(34,197,94,0.8)'}`,
-                    }}
+                      backgroundColor: ball.color === 'red' ? '#d2353f' : '#1c8f63',
+                                          }}
                   />
                 ))}
 
@@ -1719,25 +1740,24 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
                       initial={reduceMotion ? false : { opacity: 0, scale: 0.92, y: 8 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       transition={{ duration: 0.25 }}
-                      className="w-full max-w-[21rem] rounded-2xl border-2 border-gold bg-cream px-4 py-3 text-center text-[#24201A] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.9)]"
+                      className="w-full max-w-[21rem] rounded-[22px] border-[3px] border-coal bg-carton px-4 py-3 text-center text-coal"
                     >
                       <div className="flex items-center justify-center gap-2">
-                        <PlayerIcon player={turnResult.player} size="md" className="h-9 w-9 text-xl" />
-                        <p className="min-w-0 truncate font-display text-[28px] font-bold leading-tight">{turnResult.player.name}</p>
+                        <PlayerCoaster player={turnResult.player} className="h-14 w-14 text-2xl" />
+                        <p className="min-w-0 break-words font-poster text-[44px] leading-[1]">{turnResult.player.name}</p>
                       </div>
                       <div className="mt-2 grid grid-cols-2 gap-2">
-                        <div className="rounded-xl bg-suit-red px-2 py-1.5 text-cream">
-                          <p className="text-xs font-bold uppercase tracking-wider">{t('game.drinks')}</p>
-                          <p className="font-display text-3xl font-bold leading-none tabular-nums">{turnResult.redSips ?? 0}</p>
+                        <div className="rounded-2xl border-2 border-coal bg-suit-red px-2 pb-2 pt-3 text-cream">
+                          <p className="font-poster text-[72px] leading-[0.8] tabular-nums">{turnResult.redSips ?? 0}</p>
+                          <p className="mt-1 text-[17px] font-bold">{t('game.drinks')}</p>
                         </div>
-                        <div className="rounded-xl bg-emerald-700 px-2 py-1.5 text-cream">
-                          <p className="text-xs font-bold uppercase tracking-wider">{t('game.gives')}</p>
-                          <p className="font-display text-3xl font-bold leading-none tabular-nums">{turnResult.greenSips ?? 0}</p>
+                        <div className="rounded-2xl border-2 border-coal bg-emerald-700 px-2 pb-2 pt-3 text-cream">
+                          <p className="font-poster text-[72px] leading-[0.8] tabular-nums">{turnResult.greenSips ?? 0}</p>
+                          <p className="mt-1 text-[17px] font-bold">{t('game.gives')}</p>
                         </div>
                       </div>
                       {turnResult.roundDrinks > 0 && (
-                        <p className="mt-2 flex items-center justify-center gap-1.5 text-sm font-bold">
-                          <PartyPopper aria-hidden className="h-4 w-4 shrink-0 text-suit-red" />
+                        <p className="mt-2 text-balance rounded-xl border-2 border-coal bg-gold px-2 py-1 font-poster text-[24px] leading-[0.95] text-coal">
                           {t('game.turnRoundDrinks', { count: turnResult.roundDrinks })}
                         </p>
                       )}
@@ -1748,23 +1768,23 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
 
               {/* ── Légende des pins spéciaux du plateau ─────────────────────── */}
               {legendTypes.length > 0 && (
-                <div className="rounded-2xl border border-gold/20 bg-felt-deep/70">
+                <div className="rounded-[18px] border-[2.5px] border-line bg-sheet">
                   <button
                     type="button"
                     onClick={() => setLegendOpen(o => !o)}
                     aria-expanded={legendOpen}
                     aria-controls={legendOpen ? 'plinko-pin-legend' : undefined}
-                    className="flex min-h-[2.75rem] w-full items-center justify-between gap-2 rounded-2xl px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                    className="flex min-h-[3.25rem] w-full items-center justify-between gap-2 rounded-2xl px-4 py-2 text-left"
                   >
-                    <span className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.specialPins')}</span>
-                    <ChevronDown aria-hidden className={cn('h-5 w-5 shrink-0 text-cream/70 motion-safe:transition-transform', legendOpen && 'rotate-180')} />
+                    <span className="font-poster text-[28px] leading-none text-pop">{t('game.specialPins')}</span>
+                    <ChevronDown aria-hidden className={cn('h-5 w-5 shrink-0 motion-safe:transition-transform', legendOpen && 'rotate-180')} />
                   </button>
                   {legendOpen && (
-                    <div id="plinko-pin-legend" className="px-3 pb-3">
+                    <div id="plinko-pin-legend" className="px-4 pb-4">
                       <ul className="mb-3 flex flex-wrap gap-x-3 gap-y-1.5">
                         {SPECIAL_PIN_FAMILIES.map((family) => (
-                          <li key={family} className="flex items-center gap-1.5 text-xs text-cream/80">
-                            <span aria-hidden className={cn('h-3 w-3 shrink-0 rounded-full border', SPECIAL_PIN_FAMILY_STYLE[family].border, SPECIAL_PIN_FAMILY_STYLE[family].bg)} />
+                          <li key={family} className="flex items-center gap-1.5 text-[15px] font-semibold">
+                            <span aria-hidden className={cn('h-3 w-3 shrink-0 rounded-full border-2', SPECIAL_PIN_FAMILY_STYLE[family].border, SPECIAL_PIN_FAMILY_STYLE[family].bg)} />
                             {t(`game.pinFamilies.${family}`)}
                           </li>
                         ))}
@@ -1774,8 +1794,8 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
                           <li key={type} className="flex min-w-0 items-start gap-2.5">
                             <PinDot type={type} size="md" className="mt-0.5" />
                             <span className="min-w-0">
-                              <span className="block text-sm font-semibold text-cream">{getPinLabel(type)}</span>
-                              <span className="block text-xs leading-snug text-cream/70">{getPinEffect(type)}</span>
+                              <span className="block text-base font-bold">{getPinLabel(type)}</span>
+                              <span className="block text-[15px] font-medium leading-snug">{getPinEffect(type)}</span>
                             </span>
                           </li>
                         ))}
@@ -1789,25 +1809,16 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
 
           {/* ── Résultats finaux ──────────────────────────────────────────── */}
           {gameOver && (
-            <div className="space-y-4">
-              {/* Titre de phase */}
-              <h2 className="text-center font-display text-2xl font-bold text-gold">
-                {resultDisplayPhase === 'tournees' && t('game.results.roundDrinksPhase')}
-                {resultDisplayPhase === 'details' && t('game.results.detailsPhase')}
-                {resultDisplayPhase === 'final' && t('game.results.finalPhase')}
-              </h2>
-
+            <div className="mx-auto w-full max-w-md space-y-4">
               {/* ── Phase tournées ── */}
               {resultDisplayPhase === 'tournees' && (
-                <div className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-6 text-center">
-                  <p className="font-display text-5xl font-bold text-gold">{roundDrinksCount > 0 ? roundDrinksCount : '—'}</p>
-                  <p className="mt-2 text-base text-cream/80">
-                    {roundDrinksCount > 0
-                      ? t('roundDrinksBanner', {
-                          label: roundDrinksCount === 1 ? t('roundDrinksSingular') : t('roundDrinksPlural'),
-                          count: roundDrinksCount,
-                        })
-                      : t('noRoundDrinks')}
+                <div className="rounded-[22px] border-[3px] border-coal bg-suit-red px-5 py-8 text-center text-cream">
+                  <p className="font-poster text-[168px] leading-[0.8] tabular-nums">{roundDrinksCount}</p>
+                  <h2 className="mt-4 text-balance font-poster text-[44px] leading-[0.9]">
+                    {roundDrinksCount === 1 ? t('roundDrinksSingular') : t('roundDrinksPlural')}
+                  </h2>
+                  <p className="mt-3 text-balance text-[17px] font-bold">
+                    {roundDrinksCount > 0 ? t('game.results.roundDrinksEach', { count: roundDrinksCount }) : t('noRoundDrinks')}
                   </p>
                 </div>
               )}
@@ -1817,37 +1828,37 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
                 const player = players[currentPlayerResultIndex]
                 const results = playerResults[player?.id] || []
                 return (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2.5 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-                      <PlayerIcon player={player} size="md" className="h-9 w-9 text-lg" />
-                      <span className="min-w-0 truncate font-display text-lg font-bold text-cream">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <PlayerCoaster player={player} className="h-16 w-16 text-3xl" />
+                      <h2 className="min-w-0 flex-1 truncate font-poster text-[44px] leading-[1.1]">
                         <PlayerName player={player} />
-                      </span>
-                      <span className="ml-auto shrink-0 text-sm tabular-nums text-cream/70">{currentPlayerResultIndex + 1} / {players.length}</span>
+                      </h2>
+                      <span className="shrink-0 font-poster text-[28px] leading-none tabular-nums">{currentPlayerResultIndex + 1}/{players.length}</span>
                     </div>
                     {results.map((result, i) => (
-                      <div key={i} className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
+                      <div key={i}>
                         {/* Un seul lancer par joueur : « Tour 1 » sous chaque nom ne disait rien (la TV le tait aussi). */}
-                        {results.length > 1 && <p className="mb-2 text-xs text-cream/70">{t('game.results.turn', { n: i + 1 })}</p>}
-                        <div className="mb-3 flex gap-2">
-                          <div className="flex-1 rounded-xl border border-suit-red/30 bg-suit-red/[0.15] p-2 text-center">
-                            <p className="text-xs text-red-300">{t('game.drinks')}</p>
-                            <p className="font-display text-2xl font-bold text-red-300">{result.redSips}</p>
+                        {results.length > 1 && <p className="mb-2 text-[15px] font-bold text-pop">{t('game.results.turn', { n: i + 1 })}</p>}
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="rounded-[22px] border-[3px] border-coal bg-suit-red px-2 pb-3 pt-5 text-center text-cream">
+                            <p className="font-poster text-[112px] leading-[0.8] tabular-nums">{result.redSips}</p>
+                            <p className="mt-2 text-[17px] font-bold">{t('game.drinks')}</p>
                           </div>
-                          <div className="flex-1 rounded-xl border border-emerald-700/40 bg-emerald-700/20 p-2 text-center">
-                            <p className="text-xs text-emerald-300">{t('game.gives')}</p>
-                            <p className="font-display text-2xl font-bold text-emerald-300">{result.greenSips}</p>
+                          <div className="rounded-[22px] border-[3px] border-coal bg-emerald-700 px-2 pb-3 pt-5 text-center text-cream">
+                            <p className="font-poster text-[112px] leading-[0.8] tabular-nums">{result.greenSips}</p>
+                            <p className="mt-2 text-[17px] font-bold">{t('game.gives')}</p>
                           </div>
                         </div>
                         {result.powerups.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 border-t border-gold/10 pt-2">
-                            {result.powerups.map((pu, pi) => powerupChip(pu.type, pi))}
+                          <div className="mt-3 flex flex-wrap gap-1.5 border-t-2 border-dashed border-line/40 pt-3">
+                            {powerupChips(result.powerups)}
                           </div>
                         )}
                       </div>
                     ))}
                     {!allPlayersSeen && (
-                      <p className="text-center text-sm text-cream/70">{t('game.results.seeAllHint')}</p>
+                      <p className="text-center text-[15px] font-semibold">{t('game.results.seeAllHint')}</p>
                     )}
                   </div>
                 )
@@ -1855,45 +1866,45 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
 
               {/* ── Phase final ── */}
               {resultDisplayPhase === 'final' && (
-                <div className="space-y-3">
-                  {roundDrinksCount > 0 && (
-                    <div className="rounded-2xl border border-gold/30 bg-gold/10 p-4 text-center">
-                      <p className="font-display text-base font-semibold text-gold">
-                        {t('game.results.roundDrinksAll', { count: roundDrinksCount })}
-                      </p>
-                    </div>
-                  )}
-                  {players.map(player => {
-                    const results = playerResults[player.id] || []
-                    const totalRed = results.reduce((s, r) => s + r.redSips, 0)
-                    const totalGreen = results.reduce((s, r) => s + r.greenSips, 0)
-                    const allPowerups = results.flatMap(r => r.powerups)
-                    return (
-                      <div key={player.id} className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-                        <div className="mb-3 flex items-center gap-2.5">
-                          <PlayerIcon player={player} size="md" />
-                          <span className="min-w-0 truncate font-display font-bold text-cream">
-                            <PlayerName player={player} />
-                          </span>
-                        </div>
-                        <div className="flex gap-2">
-                          <div className="flex-1 rounded-xl border border-suit-red/30 bg-suit-red/[0.15] p-3 text-center">
-                            <p className="text-xs uppercase tracking-wider text-red-300">{t('game.drinks')}</p>
-                            <p className="font-display text-2xl font-bold text-red-300">{totalRed}</p>
-                          </div>
-                          <div className="flex-1 rounded-xl border border-emerald-700/40 bg-emerald-700/20 p-3 text-center">
-                            <p className="text-xs uppercase tracking-wider text-emerald-300">{t('game.gives')}</p>
-                            <p className="font-display text-2xl font-bold text-emerald-300">{totalGreen}</p>
-                          </div>
-                        </div>
-                        {allPowerups.length > 0 && (
-                          <div className="mt-2.5 flex flex-wrap gap-1.5">
-                            {allPowerups.map((pu, pi) => powerupChip(pu.type, pi))}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
+                <div className="space-y-5">
+                  <EndHeading title={t('game.results.finalPhase')}>
+                    {roundDrinksCount > 0 && <p className="text-pop">{t('game.results.roundDrinksAll', { count: roundDrinksCount })}</p>}
+                  </EndHeading>
+
+                  <EndScores title={t('game.results.tally')}>
+                    {(() => {
+                      const totals = players.map(player => {
+                        const results = playerResults[player.id] || []
+                        return {
+                          player,
+                          red: results.reduce((s, r) => s + r.redSips, 0),
+                          green: results.reduce((s, r) => s + r.greenSips, 0),
+                          powerups: results.flatMap(r => r.powerups),
+                        }
+                      })
+                      const most = Math.max(0, ...totals.map(row => row.red))
+                      return totals.map(({ player, red, green, powerups }) => (
+                        <RankingRow
+                          key={player.id}
+                          className="items-start"
+                          lead={most > 0 && red === most}
+                          figure={<PlayerCoaster player={player} className="h-11 w-11 text-xl" />}
+                          name={<PlayerName player={player} />}
+                          value={`${t('game.drinks')} ${red}`}
+                          note={
+                            <>
+                              <span className="block font-poster text-[22px] leading-none text-emerald-500">{`${t('game.gives')} ${green}`}</span>
+                              {powerups.length > 0 && (
+                                <span className="mt-1 flex flex-wrap gap-1.5">
+                                  {powerupChips(powerups)}
+                                </span>
+                              )}
+                            </>
+                          }
+                        />
+                      ))
+                    })()}
+                  </EndScores>
 
                   {/* Avis de première partie, sur les totaux seulement (les tournées
                       et le détail par joueur ne sont pas encore la fin), au-dessus de Rejouer. */}
@@ -1901,8 +1912,7 @@ export default function Game({ players, onGameEnd, onRestartGame, difficulty, is
                     voiceGutter={false}
                     feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="plinko" />}
                   >
-                    <Button variant="primary" size="gameLg" className="w-full" onClick={handleRestartGame}>
-                      <RefreshCw aria-hidden className="mr-2 h-5 w-5" />
+                    <Button variant="primary" size="page" className="w-full" onClick={handleRestartGame}>
                       {tc('replay')}
                     </Button>
                     <Button variant="quiet" size="game" className="w-full" onClick={onGameEnd}>

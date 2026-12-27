@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { getTranslations } from 'next-intl/server'
 import { GAMES } from '@/lib/games'
+import { OG_CARTON, OG_INK, OG_SIZE, OgBrand, OgFrame, OgHand, OgMascot, OgTitle, ogColors, ogFonts, unbroken } from '@/lib/og/card'
 import { locales, type AppLocale } from '@/i18n/routing'
 
 /**
@@ -19,18 +20,9 @@ import { locales, type AppLocale } from '@/i18n/routing'
  *   qu'un pseudo suffit.
  *
  * Aucun chiffre n'est dessiné : rien à inventer, rien à démentir.
- * Police par défaut de next/og : pas de fetch réseau au rendu (robuste en
- * prod, même sans accès sortant).
+ * Dessins et police viennent du dépôt (src/lib/og/card.tsx) : pas de fetch
+ * réseau au rendu.
  */
-
-const WIDTH = 1200
-const HEIGHT = 630
-
-const FELT = '#0E3B2E'
-const FELT_DEEP = '#0A2C22'
-const GOLD = '#D9A441'
-const CREAM = '#F3EAD3'
-const SUIT_RED = '#B3382E'
 
 /** Locale de l'URL, ramenée à une langue connue (défaut : français). */
 function normalizeLocale(raw: string | null): AppLocale {
@@ -72,97 +64,6 @@ function knownGameId(raw: string | null): string | null {
   return GAMES.some((g) => g.id === raw) ? raw : null
 }
 
-/** Éventail de cartes du favicon — la signature visuelle de la marque. */
-function CardFan({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
-      <rect
-        x="14.5" y="6.5" width="22" height="31" rx="3.5"
-        transform="rotate(9 25.5 22)"
-        fill={FELT_DEEP} stroke={GOLD} strokeWidth="1.8"
-      />
-      <rect
-        x="10" y="9" width="22" height="31" rx="3.5"
-        transform="rotate(-6 21 24.5)"
-        fill={CREAM} stroke={GOLD} strokeWidth="1.8"
-      />
-      <g transform="rotate(-6 21 24.5)">
-        <path
-          d="M21 15.5 c3.4 4 5.6 6.1 5.6 8.9 a3.4 3.4 0 0 1 -5 3 c.3 1.7 .9 2.9 1.8 3.9 h-4.8 c.9 -1 1.5 -2.2 1.8 -3.9 a3.4 3.4 0 0 1 -5 -3 c0 -2.8 2.2 -4.9 5.6 -8.9 z"
-          fill={SUIT_RED}
-        />
-      </g>
-    </svg>
-  )
-}
-
-/** Feutre + double filet or : le cadre commun aux trois variantes. */
-function Frame({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: `radial-gradient(120% 120% at 50% 0%, ${FELT}, ${FELT_DEEP})`,
-      }}
-    >
-      <div
-        style={{
-          position: 'absolute',
-          top: 28, left: 28, right: 28, bottom: 28,
-          border: `3px solid rgba(217, 164, 65, 0.9)`,
-          borderRadius: 18,
-          display: 'flex',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          top: 42, left: 42, right: 42, bottom: 42,
-          border: `1.5px solid rgba(217, 164, 65, 0.45)`,
-          borderRadius: 12,
-          display: 'flex',
-        }}
-      />
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '0 88px',
-          textAlign: 'center',
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  )
-}
-
-/** Nom de marque en petit, au-dessus du titre. */
-function Kicker() {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 16,
-        fontSize: 26,
-        letterSpacing: '0.3em',
-        color: GOLD,
-        textTransform: 'uppercase',
-      }}
-    >
-      <CardFan size={44} />
-      <div style={{ display: 'flex' }}>Le Pillaveur</div>
-    </div>
-  )
-}
-
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
   const locale = normalizeLocale(params.get('locale'))
@@ -172,6 +73,8 @@ export async function GET(request: Request) {
 
   const gameId = knownGameId(params.get('game'))
   const gameTitle = gameId ? tCatalog(`${gameId}.title`) : null
+
+  const fonts = await ogFonts()
 
   // ── Invitation à une table : le partage le plus précieux du produit ──
   if (type === 'invite') {
@@ -185,54 +88,39 @@ export async function GET(request: Request) {
           : t('inviteTitleBare')
     return new ImageResponse(
       (
-        <Frame>
-          <Kicker />
-          <div
-            style={{
-              display: 'flex',
-              marginTop: 30,
-              fontSize: headline.length > 46 ? 60 : 72,
-              fontWeight: 800,
-              lineHeight: 1.15,
-              color: CREAM,
-            }}
-          >
-            {headline}
-          </div>
-          {code && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 18,
-                marginTop: 34,
-                padding: '14px 34px',
-                borderRadius: 16,
-                background: CREAM,
-                color: FELT_DEEP,
-                fontSize: 46,
-                fontWeight: 800,
-                letterSpacing: '0.22em',
-              }}
-            >
-              {code}
+        <OgFrame {...ogColors(gameId)}>
+          {gameId ? await OgMascot({ gameId }) : await OgHand()}
+          <OgBrand />
+          <div style={{ position: 'absolute', left: 60, top: 180, bottom: 40, width: 580, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 26 }}>
+            <div style={{ display: 'flex', flexShrink: 0, fontSize: headline.length > 46 ? 68 : headline.length > 30 ? 78 : 104, lineHeight: 0.95, letterSpacing: '-0.01em' }}>
+              {unbroken(headline)}
             </div>
-          )}
-          <div
-            style={{
-              display: 'flex',
-              marginTop: 30,
-              fontSize: 30,
-              color: GOLD,
-            }}
-          >
-            {t('inviteFooter')}
+            {code && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignSelf: 'flex-start',
+                  flexShrink: 0,
+                  padding: '12px 28px 16px',
+                  border: `5px solid ${OG_INK}`,
+                  borderRadius: 24,
+                  background: OG_CARTON,
+                  color: OG_INK,
+                  fontSize: 72,
+                  lineHeight: 0.9,
+                  letterSpacing: '0.04em',
+                }}
+              >
+                {`${code.slice(0, 3)} ${code.slice(3)}`}
+              </div>
+            )}
+            <div style={{ display: 'flex', fontSize: 40, lineHeight: 1 }}>{t('inviteFooter')}</div>
           </div>
-        </Frame>
+        </OgFrame>
       ),
       {
-        width: WIDTH,
-        height: HEIGHT,
+        ...OG_SIZE,
+        fonts,
         // Une table est éphémère : on laisse les aperçus se rafraîchir vite.
         // noindex : robots.txt laisse passer tout /api/og (cartes de jeu et de
         // marque), cette carte comprise — or son URL porte le pseudo de l'hôte
@@ -245,82 +133,33 @@ export async function GET(request: Request) {
   }
 
   // ── Page d'un jeu ──
-  if (type === 'game' && gameTitle) {
+  if (type === 'game' && gameId && gameTitle) {
     return new ImageResponse(
       (
-        <Frame>
-          <Kicker />
-          <div
-            style={{
-              display: 'flex',
-              marginTop: 28,
-              fontSize: gameTitle.length > 18 ? 84 : 104,
-              fontWeight: 800,
-              lineHeight: 1.1,
-              color: CREAM,
-            }}
-          >
-            {gameTitle}
+        <OgFrame {...ogColors(gameId)}>
+          {await OgMascot({ gameId })}
+          <OgBrand />
+          <div style={{ position: 'absolute', left: 60, top: 180, bottom: 44, width: 580, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 30 }}>
+            <OgTitle title={gameTitle} />
+            <div style={{ display: 'flex', fontSize: 46, lineHeight: 1 }}>{t('gameSubtitle')}</div>
           </div>
-          <div
-            style={{
-              display: 'flex',
-              marginTop: 26,
-              fontSize: 32,
-              color: GOLD,
-            }}
-          >
-            {t('gameSubtitle')}
-          </div>
-        </Frame>
+        </OgFrame>
       ),
-      {
-        width: WIDTH,
-        height: HEIGHT,
-        headers: { 'cache-control': 'public, max-age=86400' },
-      }
+      { ...OG_SIZE, fonts, headers: { 'cache-control': 'public, max-age=86400' } }
     )
   }
 
   // ── Carte de marque (défaut) — la phrase suit enfin la langue du lien ──
   return new ImageResponse(
     (
-      <Frame>
-        <CardFan size={150} />
-        <div
-          style={{
-            display: 'flex',
-            marginTop: 22,
-            fontSize: 92,
-            fontWeight: 800,
-            letterSpacing: '0.08em',
-            color: CREAM,
-          }}
-        >
-          LE PILLAVEUR
+      <OgFrame {...ogColors(null)}>
+        {await OgHand()}
+        <div style={{ position: 'absolute', left: 60, top: 80, bottom: 0, width: 580, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 34 }}>
+          <OgTitle title="Le Pillaveur" />
+          <div style={{ display: 'flex', fontSize: 46, lineHeight: 1 }}>{t('siteTagline')}</div>
         </div>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 18,
-            marginTop: 24,
-            fontSize: 30,
-            letterSpacing: '0.24em',
-            color: GOLD,
-            textTransform: 'uppercase',
-          }}
-        >
-          <div style={{ display: 'flex', width: 54, height: 2, background: 'rgba(217,164,65,0.6)' }} />
-          {t('siteTagline')}
-          <div style={{ display: 'flex', width: 54, height: 2, background: 'rgba(217,164,65,0.6)' }} />
-        </div>
-      </Frame>
+      </OgFrame>
     ),
-    {
-      width: WIDTH,
-      height: HEIGHT,
-      headers: { 'cache-control': 'public, max-age=86400' },
-    }
+    { ...OG_SIZE, fonts, headers: { 'cache-control': 'public, max-age=86400' } }
   )
 }

@@ -18,16 +18,27 @@ import { reportClientError } from '@/lib/client-error-report'
  * d'y traduire quoi que ce soit — le texte est assumé court et en français,
  * la langue par défaut du site. Il n'a pas non plus la feuille Tailwind du
  * layout de langue, d'où les styles en ligne aux couleurs
- * « Cartes sur Table » et un empilement de polices avec repli.
+ * du site et un empilement de polices avec repli.
  */
 
-const FELT = '#0A2C22'
-const FELT_DEEP = '#0E3B2E'
-const GOLD = '#D9A441'
-const CREAM = '#F3EAD3'
+const PAPER = '#fdeccb'
+const SHEET = '#fffaf0'
+const INK = '#1a100b'
+const RED = '#bd2c37'
 
-const DISPLAY_FONT = '"Playfair Display", Georgia, "Times New Roman", serif'
+const DISPLAY_FONT = '"Sofia Sans Extra Condensed", "Arial Narrow", Impact, sans-serif'
 const TEXT_FONT = '"Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+
+const BUTTON = {
+  display: 'inline-block',
+  padding: '13px 22px',
+  borderRadius: '16px',
+  border: `2.5px solid ${INK}`,
+  fontFamily: TEXT_FONT,
+  fontSize: '17px',
+  fontWeight: 700,
+  textDecoration: 'none',
+} as const
 
 export default function GlobalError({
   error,
@@ -56,15 +67,15 @@ export default function GlobalError({
             gap: '12px',
             padding: '32px 20px',
             textAlign: 'center',
-            backgroundColor: FELT,
-            color: CREAM,
+            backgroundColor: PAPER,
+            color: INK,
             fontFamily: TEXT_FONT,
           }}
         >
-          <h1 style={{ margin: 0, fontFamily: DISPLAY_FONT, fontSize: '26px', fontWeight: 700 }}>
+          <h1 style={{ margin: 0, fontFamily: DISPLAY_FONT, fontSize: '40px', lineHeight: 1, fontWeight: 900 }}>
             La partie s&apos;est arrêtée net
           </h1>
-          <p style={{ margin: 0, maxWidth: '28rem', fontSize: '15px', lineHeight: 1.6, opacity: 0.7 }}>
+          <p style={{ margin: 0, maxWidth: '28rem', fontSize: '17px', lineHeight: 1.45, fontWeight: 500 }}>
             Une erreur inattendue a interrompu la page. Réessayez, ou repartez de l&apos;accueil.
           </p>
 
@@ -72,51 +83,25 @@ export default function GlobalError({
             <button
               type="button"
               onClick={reset}
-              style={{
-                padding: '12px 22px',
-                borderRadius: '16px',
-                border: 'none',
-                backgroundColor: GOLD,
-                color: FELT_DEEP,
-                fontFamily: TEXT_FONT,
-                fontSize: '15px',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
+              style={{ ...BUTTON, backgroundColor: RED, color: SHEET, cursor: 'pointer' }}
             >
               Réessayer
             </button>
             {/* Préfixe de langue obligatoire (localePrefix « always ») : /fr. */}
             <a
-              href="/fr"
-              style={{
-                padding: '12px 22px',
-                borderRadius: '16px',
-                border: `1px solid ${GOLD}`,
-                color: CREAM,
-                fontWeight: 600,
-                textDecoration: 'none',
-              }}
+              href="/fr" style={{ ...BUTTON, backgroundColor: SHEET, color: INK }}
             >
               Retour à l&apos;accueil
             </a>
             <a
-              href="/fr/jeux"
-              style={{
-                padding: '12px 22px',
-                borderRadius: '16px',
-                border: `1px solid ${GOLD}`,
-                color: CREAM,
-                fontWeight: 600,
-                textDecoration: 'none',
-              }}
+              href="/fr/jeux" style={{ ...BUTTON, backgroundColor: SHEET, color: INK }}
             >
               Voir les jeux
             </a>
           </div>
 
           {error?.digest ? (
-            <p style={{ marginTop: '24px', fontSize: '12px', opacity: 0.4 }}>Code : {error.digest}</p>
+            <p style={{ marginTop: '24px', fontSize: '14px', opacity: 0.8 }}>Code : {error.digest}</p>
           ) : null}
         </main>
       </body>

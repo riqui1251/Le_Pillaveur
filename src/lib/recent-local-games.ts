@@ -100,7 +100,7 @@ export function recordRecentLocalGame(gameId: string): void {
  * locaux, sans toucher à leurs composants — l'ouverture de la page tient lieu
  * de lancement. `localTable` dit que c'est bien une partie LOCALE qui se
  * prépare : session connue, mode local, et une table de joueurs choisie (sans
- * table, le layout renvoie vers /joueurs, qui ramène ici une fois la table
+ * table, le layout renvoie à « Qui joue ? », qui ramène ici une fois la table
  * faite). Le contexte vient de l'appelant, qui a déjà session et table sous
  * la main : ce module reste léger pour le morceau commun à toutes les pages
  * de jeu, et testable sans fournisseur.

@@ -7,8 +7,8 @@ import { useVoiceDockAnchored, useVoiceDockStatus } from "@/components/voice/voi
 export type GameActionBarSize = "default" | "tall"
 
 const PADDING_BY_SIZE: Record<GameActionBarSize, string> = {
-  default: "pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))]",
-  tall: "pb-[calc(8.75rem+env(safe-area-inset-bottom,0px))]",
+  default: "pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]",
+  tall: "pb-[calc(10rem+env(safe-area-inset-bottom,0px))]",
 }
 
 /** Padding bas à appliquer sur la zone scrollable pour laisser place à la barre fixe. */
@@ -56,7 +56,7 @@ export function GameFixedActionBar({
   return (
     <div
       className={cn(
-        "fixed inset-x-0 bottom-0 z-30 border-t border-gold/[0.15] bg-felt-deep/95 backdrop-blur-md",
+        "fixed inset-x-0 bottom-0 z-30 border-t-[2.5px] border-line bg-sheet",
         className
       )}
     >

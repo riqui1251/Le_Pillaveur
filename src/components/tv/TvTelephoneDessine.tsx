@@ -1,7 +1,7 @@
 "use client"
 
 import { useTranslations } from 'next-intl'
-import { Check, PenLine, Pencil, ScanEye, Sparkles } from 'lucide-react'
+import { Check, PenLine, Pencil } from 'lucide-react'
 import type { TvRoomDto } from '@/lib/online-room'
 import { botAvatarFromName } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
@@ -13,10 +13,9 @@ import {
 } from '@/lib/telephone-dessine/engine'
 import { PartyCanvas } from '@/components/online/PartyCanvas'
 import { PhaseCountdown } from '@/components/online/PhaseCountdown'
-import { rematchCounter } from '@/components/online/end-screen'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import { cn } from '@/lib/utils'
-import { TvBigCountdown, TvTimeBar } from './tv-shared'
+import { TvClock, TvCountdown, TvNotice, TvRematch, tvFit } from './tv-shared'
 
 /**
  * TÉLÉPHONE DESSINÉ sur grand écran : pendant les manches, la consigne
@@ -32,23 +31,24 @@ import { TvBigCountdown, TvTimeBar } from './tv-shared'
  */
 type RevealLayout = { cols: string; canvasRem: number; text: readonly [string, string, string, string] }
 
-const TEXT_LARGE = ['text-5xl', 'text-4xl', 'text-3xl', 'text-2xl'] as const
-const TEXT_COMPACT = ['text-4xl', 'text-3xl', 'text-2xl', 'text-xl'] as const
+const TEXT_LARGE = ['text-[4.25rem]', 'text-[3.25rem]', 'text-[2.5rem]', 'text-[2rem]'] as const
+const TEXT_MEDIUM = ['text-[3.25rem]', 'text-[2.5rem]', 'text-[2rem]', 'text-[1.625rem]'] as const
+const TEXT_COMPACT = ['text-[2.75rem]', 'text-[2.125rem]', 'text-[1.75rem]', 'text-[1.5rem]'] as const
 
 function revealLayout(links: number): RevealLayout {
   if (links <= 3) return { cols: 'grid-cols-3', canvasRem: 22, text: TEXT_LARGE }
-  if (links === 4) return { cols: 'grid-cols-4', canvasRem: 16, text: TEXT_COMPACT }
-  if (links <= 6) return { cols: 'grid-cols-3', canvasRem: 14.5, text: TEXT_COMPACT }
+  if (links === 4) return { cols: 'grid-cols-4', canvasRem: 16, text: TEXT_MEDIUM }
+  if (links <= 6) return { cols: 'grid-cols-3', canvasRem: 14, text: TEXT_COMPACT }
   return { cols: 'grid-cols-4', canvasRem: 13.25, text: TEXT_COMPACT }
 }
 
-/** Une phrase de 140 signes doit tenir dans la carte : la taille (puis la graisse) baisse avec la longueur. */
+/** Une phrase de 140 signes doit tenir dans la carte : la taille baisse avec la longueur. */
 function textSizeClass(text: string, sizes: RevealLayout['text']): string {
   const len = text.length
-  if (len <= 25) return `${sizes[0]} font-black`
-  if (len <= 60) return `${sizes[1]} font-black`
-  if (len <= 100) return `${sizes[2]} font-black`
-  return `${sizes[3]} font-bold`
+  if (len <= 25) return sizes[0]
+  if (len <= 60) return sizes[1]
+  if (len <= 100) return sizes[2]
+  return sizes[3]
 }
 
 function RevealLink({
@@ -64,18 +64,16 @@ function RevealLink({
   const contentStyle = { width: `${layout.canvasRem}rem`, height: `${(layout.canvasRem * 3) / 4}rem` }
   const blank = (
     <div style={contentStyle} className="flex max-w-full items-center justify-center text-center">
-      <p className="text-xl italic text-white/70">{t('reveal.blank')}</p>
+      <p className="text-xl font-semibold text-ink/70">{t('reveal.blank')}</p>
     </div>
   )
   return (
-    <div className="flex min-w-0 flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
-      <p className="self-start text-lg font-bold uppercase leading-none tracking-wide text-teal-200/90">
-        {t('reveal.step', { n: index + 1 })}
-      </p>
+    <div className="flex min-w-0 flex-col items-center gap-2 rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-4 pb-4 pt-3">
+      <p className="self-start text-xl font-bold leading-none text-pop">{t('reveal.step', { n: index + 1 })}</p>
       {link.type === 'text' ? (
         link.text.trim() ? (
           <div className="flex w-full flex-1 items-center justify-center text-center" style={{ minHeight: contentStyle.height }}>
-            <p className={cn('min-w-0 break-words leading-tight text-white', textSizeClass(link.text, layout.text))}>
+            <p className={cn('min-w-0 text-balance break-words font-poster', textSizeClass(link.text, layout.text), 'leading-none')}>
               {link.text}
             </p>
           </div>
@@ -95,51 +93,34 @@ function RevealLink({
 
 export function TvTelephoneDessine({ room, state }: { room: TvRoomDto; state: TelephoneClientView }) {
   const t = useTranslations('games.telephone-dessine.game')
-  const tLobby = useTranslations('onlineLobby')
   const iconOf = (p: { id: string; name: string; isBot: boolean }) =>
     p.isBot ? botAvatarFromName(p.name) : room.members.find((m) => m.userId === p.id)?.preferences?.icon ?? '👤'
 
   if (state.phase === 'finished') {
-    const counter = rematchCounter(room.members, state.rematchVotes ?? [], null)
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-6 px-10 py-6 text-center">
-        <Sparkles aria-hidden className="h-24 w-24 text-teal-300" />
-        <p className="font-display text-6xl font-black text-gold">{t('victory.title')}</p>
-        <p className="text-3xl font-semibold text-white/80">{t('victory.subtitle')}</p>
-        {counter.total > 1 && counter.count > 0 && (
-          <p className="rounded-full border border-teal-300/40 bg-teal-400/10 px-6 py-2 text-2xl font-bold text-teal-100">
-            {tLobby('end.rematchStatus', { count: counter.count, total: counter.total })}
-          </p>
-        )}
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-10 text-center">
+        <h2 className="text-balance font-poster text-[6.5rem] leading-[0.9]">{t('victory.title')}</h2>
+        <p className="text-3xl font-bold text-pop">{t('victory.subtitle')}</p>
+        <TvRematch room={room} votes={state.rematchVotes} />
       </div>
     )
   }
 
   if (state.phase === 'countdown') {
-    return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-6 px-10 py-6 text-center">
-        <p className="text-4xl font-black uppercase tracking-widest text-teal-300">{t('countdown.title')}</p>
-        <PhaseCountdown endsAt={state.phaseEndsAt}>
-          {({ seconds }) => <TvBigCountdown seconds={Math.max(1, seconds)} colorClass="text-teal-200" />}
-        </PhaseCountdown>
-        <p className="text-3xl font-semibold text-white/80">{t('countdown.hint')}</p>
-      </div>
-    )
+    return <TvCountdown title={t('countdown.title')} hint={t('countdown.hint')} endsAt={state.phaseEndsAt} />
   }
 
   if (state.phase === 'reveal' && state.revealChain) {
     const layout = revealLayout(state.revealChain.linkCount)
     const leaderName = state.players.find((p) => p.id === room.currentTurnUserId)?.name ?? ''
+    const owner = t('reveal.chainOf', { name: state.revealChain.ownerName })
     return (
-      <div className="flex h-full w-full flex-col gap-4 px-6 py-4">
-        <div className="flex shrink-0 items-center gap-6">
-          <span className="shrink-0 rounded-full border border-teal-300/40 bg-teal-400/10 px-5 py-1.5 text-2xl font-black uppercase tracking-widest text-teal-200">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 px-6 pb-4 pt-3">
+        <div className="flex shrink-0 items-end justify-between gap-6">
+          <h2 className="min-w-0 truncate py-1 font-poster leading-none" style={{ fontSize: `${tvFit(owner, 60, 3.75, 2.25)}rem` }}>{owner}</h2>
+          <span className="shrink-0 pb-1.5 text-2xl font-bold text-pop">
             {t('reveal.title', { current: state.revealIdx + 1, total: state.revealOrder.length })}
           </span>
-          <p className="min-w-0 flex-1 truncate text-center text-5xl font-black text-white">
-            {t('reveal.chainOf', { name: state.revealChain.ownerName })}
-          </p>
-          <ScanEye aria-hidden className="h-10 w-10 shrink-0 text-teal-300" />
         </div>
         <div className="flex min-h-0 flex-1 items-center">
           <div className={cn('grid w-full gap-4', layout.cols)}>
@@ -149,7 +130,7 @@ export function TvTelephoneDessine({ room, state }: { room: TvRoomDto; state: Te
           </div>
         </div>
         {leaderName && (
-          <p className="shrink-0 truncate text-center text-xl font-semibold text-white/80">
+          <p className="shrink-0 truncate text-center text-xl font-bold">
             {t('reveal.waitingLeader', { name: leaderName })}
           </p>
         )}
@@ -163,79 +144,58 @@ export function TvTelephoneDessine({ room, state }: { room: TvRoomDto; state: Te
   const PhaseIcon = state.actionType === 'draw' ? Pencil : PenLine
   const phaseLabel =
     state.round === 0 ? t('tv.writing') : state.actionType === 'draw' ? t('tv.drawing') : t('tv.guessing')
-  const cols = state.players.length <= 3 ? 'grid-cols-3' : 'grid-cols-4'
+  const count = state.players.length
+  const cols = count === 4 ? 2 : count <= 6 ? 3 : 4
+  const nameRem = tvFit(state.players.map((p) => p.name), 72 / cols - 9.5, 2.5)
 
   return (
-    <div className="flex h-full w-full flex-col gap-5 px-8 py-5">
-      <div className="flex shrink-0 items-center justify-between gap-6">
-        <span className="shrink-0 rounded-full border border-teal-300/40 bg-teal-400/10 px-5 py-1.5 text-2xl font-black uppercase tracking-widest text-teal-200">
+    <div className="flex min-h-0 flex-1 flex-col gap-5 px-6 pb-6 pt-3">
+      <div className="flex shrink-0 items-center gap-5">
+        <span className="shrink-0 font-poster text-[3rem] leading-none tabular-nums">
           {t('tv.round', { current: state.round + 1, total: state.totalRounds })}
         </span>
+        <TvClock endsAt={state.phaseEndsAt} totalMs={totalMs} dangerMs={15_000} />
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 text-center">
+        <p className="text-balance font-poster text-[6rem] leading-[0.9]">{phaseLabel}</p>
+        <p className="font-poster text-[3rem] leading-none tabular-nums text-pop">
+          {t('submittedCount', { count: state.submittedCount, total: state.totalToSubmit })}
+        </p>
         {leftPlayer?.leftAt && (
-          <span className="min-w-0 truncate rounded-full border border-amber-300/40 bg-amber-500/10 px-5 py-1.5 text-xl font-semibold text-amber-100">
+          <TvNotice>
             <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
               {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
             </PhaseCountdown>
-          </span>
+          </TvNotice>
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6">
-        <div className="flex max-w-full items-center gap-5">
-          <PhaseIcon aria-hidden className="h-16 w-16 shrink-0 text-teal-300" />
-          <p className="min-w-0 text-6xl font-black leading-tight text-white">{phaseLabel}</p>
-        </div>
-        <p className="text-5xl font-black tabular-nums text-gold">
-          {t('submittedCount', { count: state.submittedCount, total: state.totalToSubmit })}
-        </p>
-        {state.phaseEndsAt !== null && (
-          <div className="flex w-full max-w-[56rem] items-center gap-5">
-            <PhaseCountdown endsAt={state.phaseEndsAt} tickMs={400}>
-              {({ leftMs, seconds }) => (
-                <>
-                  <TvTimeBar timeLeftMs={leftMs} totalMs={totalMs} dangerMs={15_000} colorClass="bg-teal-400" dangerClass="bg-red-400" />
-                  <span
-                    className={cn(
-                      'w-20 shrink-0 text-right text-4xl font-black tabular-nums',
-                      leftMs < 15_000 ? 'text-red-300' : 'text-white'
-                    )}
-                  >
-                    {Math.min(seconds, totalMs / 1000)}
-                  </span>
-                </>
-              )}
-            </PhaseCountdown>
-          </div>
-        )}
-      </div>
-
-      <div className={cn('grid shrink-0 gap-3', cols)}>
+      <ul className="grid shrink-0 gap-4" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {state.players.map((p) => {
           const done = submitted.has(p.id)
           return (
-            <div
+            <li
               key={p.id}
               className={cn(
-                'flex min-w-0 items-center gap-3 rounded-2xl border px-4 py-2.5',
-                done ? 'border-emerald-300/40 bg-emerald-500/10' : 'border-white/10 bg-white/5',
-                p.leftAt && 'opacity-60'
+                'flex h-[4.75rem] min-w-0 items-center gap-3 rounded-2xl border-[0.1875rem] px-4',
+                done ? 'border-coal bg-emerald-600 text-cream' : 'border-line bg-sheet',
+                p.leftAt && !done && 'border-line/40 text-ink/60'
               )}
             >
-              <span aria-hidden className="shrink-0 text-4xl leading-none">
+              <span aria-hidden className="w-12 shrink-0 text-center text-[2.25rem] leading-none">
                 <PlayerAvatarGlyph value={iconOf(p)} />
               </span>
-              <span className={cn('min-w-0 flex-1 truncate text-2xl font-bold', done ? 'text-white' : 'text-white/80')}>
-                {p.name}
-              </span>
+              <span className="min-w-0 flex-1 truncate py-[0.08em] font-poster leading-none" style={{ fontSize: `${nameRem}rem` }}>{p.name}</span>
               {done ? (
-                <Check aria-hidden className="h-8 w-8 shrink-0 text-emerald-300" />
+                <Check aria-hidden className="h-9 w-9 shrink-0" strokeWidth={4} />
               ) : (
-                <PhaseIcon aria-hidden className="h-7 w-7 shrink-0 text-white/60" />
+                <PhaseIcon aria-hidden className="h-8 w-8 shrink-0 text-ink/70" strokeWidth={2.2} />
               )}
-            </div>
+            </li>
           )
         })}
-      </div>
+      </ul>
     </div>
   )
 }

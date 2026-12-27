@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { Armchair, Check, Loader2, LogOut, RefreshCw, Share2, X } from 'lucide-react'
+import { Check, Loader2, X } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { onlineProgressionMark } from '@/hooks/useOnlineProgression'
 import { getGameById } from '@/lib/games'
 import { useLocalizedGames } from '@/lib/games-i18n'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
 import { EndActionDock } from '@/components/game/EndActionDock'
 import { cn } from '@/lib/utils'
 import { shareLink } from '@/lib/native-share'
@@ -54,10 +55,8 @@ const RematchNightCard = dynamic(
  * arrivaient. Ancré par le bas, le dock grandit vers le haut : un avis
  * décidé tard s'ouvre au-dessus de « Rejouer » sans le déplacer.
  *
- * Rejouer est l'action principale de tous les jeux : encre sur or, la même
- * partout. Les jeux ne passent plus de couleur (`rematchClassName` est
- * ignoré) : leur couleur reste dans leur en-tête — un dégradé par jeu sous
- * l'encre tombait à 2,2-4:1.
+ * Rejouer est l'action principale de tous les jeux : la même partout. Les
+ * jeux ne passent plus de couleur (`rematchClassName` est ignoré).
  *
  * Logique pure (compteur des présents, lien partagé) : ./end-screen.ts.
  */
@@ -93,14 +92,13 @@ const COPIED_FEEDBACK_MS = 2000
 const COPY_FAILED_FEEDBACK_MS = 4000
 
 /** Actions secondaires : libellé sur deux lignes plutôt que tronqué à 375 px. */
-const SECONDARY_BUTTON = 'min-w-0 whitespace-normal px-3 leading-tight'
+const SECONDARY_BUTTON = 'min-w-0 whitespace-normal px-2 leading-[0.95]'
 
 /**
  * Rejouer déjà voté : un ÉTAT, pas un bouton grisé (l'opacité du bouton
  * désactivé faisait tomber « En attente des autres » à 2,4:1).
  */
-const REMATCH_VOTED =
-  'border border-emerald-400/40 bg-emerald-500/[0.15] text-emerald-100 shadow-none hover:bg-emerald-500/[0.15] active:scale-100'
+const REMATCH_VOTED = 'bg-emerald-600 text-[26px] text-cream hover:bg-emerald-600 active:scale-100'
 
 export type OnlineEndScreenProps = {
   /** Titre propre au jeu (trophée, vainqueur, sous-titre…), rendu en tête. */
@@ -137,9 +135,8 @@ export type OnlineEndScreenProps = {
    */
   fixedActions?: boolean
   /**
-   * @deprecated Ignoré : Rejouer prend toujours la variante `primary` (encre
-   * sur or). Un dégradé de jeu sous l'encre, ou du blanc sur or, tombait
-   * sous 4,5:1. À retirer des appels.
+   * @deprecated Ignoré : Rejouer prend toujours la variante `primary`. À
+   * retirer des appels.
    */
   rematchClassName?: string
   className?: string
@@ -245,17 +242,12 @@ export function OnlineEndScreen({
           hook pose l'erreur traduite, mais aucun écran de fin ne la montrait
           — le bouton revenait sans rien dire. */}
       {error && (
-        <p
-          role="alert"
-          className="rounded-2xl border border-suit-red/40 bg-suit-red/10 px-3 py-2 text-center text-sm text-red-100"
-        >
-          {error}
-        </p>
+        <Notice tone="error" role="alert">{error}</Notice>
       )}
       {onRematch && (
         <Button
           variant="primary"
-          size="gameLg"
+          size="page"
           // Voté ou vote en route : le bouton reste focalisable (un bouton
           // désactivé perdait le focus) et le toucher ne repart pas — le
           // verrou de useGuardedAction couvre le vote en route.
@@ -265,21 +257,19 @@ export function OnlineEndScreen({
           disabled={leaving}
           aria-disabled={counter.waiting || rematchPending || undefined}
           aria-busy={rematchPending || undefined}
-          className={cn('w-full whitespace-normal leading-tight', counter.waiting && REMATCH_VOTED)}
+          className={cn('w-full whitespace-normal', counter.waiting && REMATCH_VOTED)}
         >
           {rematchPending ? (
             <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 animate-spin" />
           ) : counter.waiting ? (
-            <Check aria-hidden className="mr-2 h-5 w-5 shrink-0 text-emerald-300" />
-          ) : (
-            <RefreshCw aria-hidden className="mr-2 h-5 w-5 shrink-0" />
-          )}
+            <Check aria-hidden strokeWidth={3} className="mr-2 h-6 w-6 shrink-0" />
+          ) : null}
           {counter.waiting
             ? t('end.rematchWaiting', { count: counter.count, total: counter.total })
             : t('end.rematch')}
           {/* D'autres ont déjà voté : le compte se voit AVANT de voter. */}
           {!counter.iVoted && counter.total > 1 && counter.count > 0 && (
-            <span className="ml-2 rounded-full bg-[#24201A]/10 px-2 py-0.5 text-xs font-bold tabular-nums">
+            <span className="ml-3 rounded-full border-2 border-coal bg-gold px-2.5 py-0.5 text-[22px] leading-none text-coal">
               {counter.count}/{counter.total}
             </span>
           )}
@@ -292,13 +282,9 @@ export function OnlineEndScreen({
           aria-busy={backPending || undefined}
           variant="quiet"
           size="game"
-          className={cn(SECONDARY_BUTTON, 'w-full text-base')}
+          className={cn(SECONDARY_BUTTON, 'w-full')}
         >
-          {backPending ? (
-            <Loader2 aria-hidden className="mr-2 h-4 w-4 shrink-0 animate-spin" />
-          ) : (
-            <Armchair aria-hidden className="mr-2 h-4 w-4 shrink-0" />
-          )}
+          {backPending && <Loader2 aria-hidden className="mr-2 h-4 w-4 shrink-0 animate-spin" />}
           {t('end.backToTable')}
         </Button>
       )}
@@ -311,12 +297,10 @@ export function OnlineEndScreen({
           className={SECONDARY_BUTTON}
         >
           {copied ? (
-            <Check aria-hidden className="mr-1.5 h-4 w-4 shrink-0 text-emerald-300" />
+            <Check aria-hidden strokeWidth={3} className="mr-1.5 h-4 w-4 shrink-0 text-emerald-300" />
           ) : shareFailed ? (
-            <X aria-hidden className="mr-1.5 h-4 w-4 shrink-0 text-red-300" />
-          ) : (
-            <Share2 aria-hidden className="mr-1.5 h-4 w-4 shrink-0" />
-          )}
+            <X aria-hidden strokeWidth={3} className="mr-1.5 h-4 w-4 shrink-0 text-red-300" />
+          ) : null}
           {copied ? t('share.linkCopied') : shareFailed ? t('share.copyFailed') : t('share.cta')}
         </Button>
         <Button
@@ -327,11 +311,7 @@ export function OnlineEndScreen({
           size="game"
           className={SECONDARY_BUTTON}
         >
-          {leavePending ? (
-            <Loader2 aria-hidden className="mr-1.5 h-4 w-4 shrink-0 animate-spin" />
-          ) : (
-            <LogOut aria-hidden className="mr-1.5 h-4 w-4 shrink-0" />
-          )}
+          {leavePending && <Loader2 aria-hidden className="mr-1.5 h-4 w-4 shrink-0 animate-spin" />}
           {t('end.leave')}
         </Button>
       </div>
@@ -392,7 +372,7 @@ export function OnlineEndScreen({
   return (
     <div
       className={cn(
-        'relative flex flex-1 flex-col items-center justify-center gap-5 p-6 text-cream',
+        'relative flex flex-1 flex-col items-center justify-center gap-6 px-4 py-6 text-ink sm:px-6',
         className
       )}
     >

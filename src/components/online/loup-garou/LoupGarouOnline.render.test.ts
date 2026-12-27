@@ -148,8 +148,8 @@ function render(state: LGState, locale: string = 'fr', errors: unknown[] = []): 
 /** Début du titre du panneau « Le village (4/6 vivants) ». */
 const VILLAGE_TITLE = 'Le village ('
 
-/** Cartes crème de la page : grille de cibles, village posé, mini-carte du rôle. */
-const creamCards = (html: string) => html.match(/border-\[#D8CCAE\] bg-cream/g)?.length ?? 0
+/** Cartes de carton de la page : grille de cibles, village posé, mini-carte du rôle. */
+const creamCards = (html: string) => html.match(/border-coal bg-carton/g)?.length ?? 0
 
 describe('LoupGarouOnline : écrans de partie dans les 4 langues', () => {
   it('se rend sans clé manquante à chaque phase jouée', () => {
@@ -172,6 +172,28 @@ describe('LoupGarouOnline : écrans de partie dans les 4 langues', () => {
         { wolfVotes: { g: 'v' } }
       ),
       craft(table('villageois'), 'dawn', { lastNightDeaths: [{ playerId: 'm', role: 'chasseur', cause: 'loups', round: 1 }] }),
+      craft(table('sorciere'), 'reveal-role', { round: 0 }),
+      craft(
+        table('loup').map((p) => (p.id === 'g' ? { ...p, role: 'loup' as const } : p)),
+        'reveal-role',
+        { round: 0 }
+      ),
+      // Le verdict du vote, en tête la nuit qui le suit puis en rappel, avec l'écharpe.
+      craft(table('villageois'), 'night-guard', {
+        mayorId: 'g',
+        lastVoteResult: { round: 1, tally: {}, eliminatedId: 'm', tie: false, role: 'chasseur' },
+      }),
+      craft(table('villageois'), 'dawn', {
+        mayorId: 'h',
+        lastVoteResult: { round: 1, tally: {}, eliminatedId: null, tie: true, role: null },
+      }),
+      craft(table('villageois'), 'hunter-shot', { pendingHunterId: 'm' }),
+      craft(
+        table('chasseur').map((p) => (p.id === 'h' ? { ...p, alive: false } : p)),
+        'hunter-shot',
+        { pendingHunterId: 'h' }
+      ),
+      craft(table('voyante'), 'night-seer', { seerPeeks: [{ round: 1, targetId: 'w', team: 'loups' }] }),
     ]
     for (const locale of LOCALES) {
       for (const state of states) {
@@ -186,12 +208,14 @@ describe('LoupGarouOnline : écrans de partie dans les 4 langues', () => {
     const actor = render(craft(table('salvateur'), 'night-guard'))
     const sleeper = render(craft(table('villageois'), 'night-guard'))
     for (const html of [actor, sleeper]) {
-      expect(html).toContain('border-chip-blue/50 bg-felt-deep/80')
+      expect(html).toContain('border-coal bg-paper p-3.5 text-cream')
       expect(html).toContain(lg('sleepHint'))
       // Le panneau « Le village » ne double pas la grille.
       expect(html).not.toContain(VILLAGE_TITLE)
       expect(html).not.toMatch(/text-white|🌙/)
     }
+    // Cinq vivants et la mini-carte du rôle.
+    expect(creamCards(actor)).toBe(6)
     expect(creamCards(actor)).toBe(creamCards(sleeper))
     // L'acteur choisit dans la grille et valide dans la barre ; le dormeur n'a rien à toucher.
     expect(actor).toContain(lg('pickPlayer'))

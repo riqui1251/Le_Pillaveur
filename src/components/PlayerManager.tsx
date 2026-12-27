@@ -1,18 +1,24 @@
 "use client"
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useId, useRef, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { usePlayers } from '../hooks/usePlayers';
 import { useSelectedPlayers } from '@/hooks/useSelectedPlayers';
+import { useLocalTablePawns } from '@/hooks/useTablePawns';
+import { SectionTitle } from '@/components/layout/PageTitle';
+import { PawnCoaster } from '@/components/pawns/PawnCoaster';
 import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Card } from './ui/card';
-import { X, Trophy, Pencil } from 'lucide-react';
-import { PlayerIcon } from '@/components/ui/PlayerIcon';
+import { Input, fieldLabel, pageField } from './ui/input';
+import { Notice } from './ui/Notice';
+import { Spinner } from './ui/Spinner';
+import { Pencil, Plus, X } from 'lucide-react';
 import { PlayerCustomizer } from '@/components/ui/PlayerCustomizer';
 import { Player, getPlayerNameValidationError } from '@/lib/players';
 import { nameValidationI18nKey, type NameModerationReason } from '@/lib/name-moderation';
 import { reportProfanityIfNeeded } from '@/lib/name-moderation-attempt-client';
+import { defaultPawnLook } from '@/lib/pawns/look';
+import { getColorFromClass } from '@/lib/playerUtils';
+import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 
 interface PlayerManagerProps {
@@ -20,15 +26,17 @@ interface PlayerManagerProps {
   onStartOnline?: () => void;
   minPlayers?: number;
   hideRemoveButtons?: boolean;
-  variant?: 'default' | 'hub';
   /**
    * Libellé du bouton de démarrage quand l'appelant sait déjà où il mène
    * (« Jouer à Purple ») ; à défaut, le « Commencer la partie » générique.
    */
   startLabel?: string;
+  /** Un mot sous la liste, au-dessus de la barre. */
+  children?: ReactNode;
 }
 
-const HUB_CARD = 'bg-felt-deep/60 border-gold/15 backdrop-blur-md shadow-lg';
+const EDGE_BUTTON =
+  'pointer-events-auto absolute bottom-0 grid h-9 w-9 place-items-center rounded-full border-2 border-line bg-sheet text-ink transition-colors hover:bg-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-focus after:absolute after:-inset-1.5 after:content-[""]';
 
 /**
  * Séparateurs acceptés entre plusieurs prénoms saisis d'un coup : virgule,
@@ -39,13 +47,14 @@ const HUB_CARD = 'bg-felt-deep/60 border-gold/15 backdrop-blur-md shadow-lg';
  */
 const NAME_SEPARATORS = /[,;\n]/;
 
-export function PlayerManager({ onPlayersSelected, onStartOnline, minPlayers = 2, hideRemoveButtons = false, variant = 'default', startLabel }: PlayerManagerProps) {
+export function PlayerManager({ onPlayersSelected, onStartOnline, minPlayers = 2, hideRemoveButtons = false, startLabel, children }: PlayerManagerProps) {
   const t = useTranslations('players');
   const tCommon = useTranslations('common.nameValidation');
-  const isHub = variant === 'hub';
-  const cardClass = isHub ? HUB_CARD : 'shadow-md';
   const { user, refresh, setPlayMode } = useAuth();
   const { players, loading, addPlayers, removePlayer, updatePlayerPreferences } = usePlayers();
+  const { looks } = useLocalTablePawns(players);
+  const nameId = useId();
+  const listId = useId();
 
   const [newPlayerName, setNewPlayerName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
@@ -196,152 +205,131 @@ export function PlayerManager({ onPlayersSelected, onStartOnline, minPlayers = 2
     onStartOnline();
   };
 
-  if (loading) {
-    return (
-      <div className={`flex items-center justify-center rounded-2xl border p-12 ${isHub ? HUB_CARD : ''}`}>
-        <div className="flex flex-col items-center gap-3 text-white/70">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-400/30 border-t-amber-400" />
-          <p>{t('loading')}</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <Spinner label={t('loading')} />;
 
   const canStart = selectedPlayerIds.length >= minPlayers;
 
   return (
     <>
-      <div className="space-y-6 pb-28">
-        <Card className={`p-4 ${cardClass}`}>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-bold md:text-xl">{t('addTitle')}</h2>
+      <div className="space-y-7 pb-36">
+        <form onSubmit={handleAddPlayer}>
+          <label htmlFor={nameId} className={fieldLabel}>
+            {t('addTitle')}
+          </label>
+          {/* Champ et bouton côte à côte même à 375px : le clavier reste
+              ouvert entre deux ajouts (le focus est rendu au champ dans
+              `handleAddPlayer`). */}
+          <div className="flex items-center gap-2.5">
+            <Input
+              id={nameId}
+              ref={nameInputRef}
+              type="text"
+              placeholder={t('namesPlaceholder')}
+              value={newPlayerName}
+              onChange={(e) => {
+                setNewPlayerName(e.target.value);
+                if (nameError) setNameError(null);
+              }}
+              onPaste={handlePaste}
+              autoComplete="off"
+              enterKeyHint="done"
+              className={cn(pageField, 'min-w-0 flex-1')}
+              aria-invalid={nameError ? true : undefined}
+            />
+            <Button
+              type="submit"
+              variant="quiet"
+              aria-label={t('addButton')}
+              disabled={!newPlayerName.trim()}
+              className="h-[58px] w-[58px] shrink-0 rounded-2xl border-[2.5px] p-0"
+            >
+              <Plus aria-hidden className="h-7 w-7" strokeWidth={3} />
+            </Button>
           </div>
-          <form onSubmit={handleAddPlayer} className="space-y-3">
-            {/* Une seule ligne même à 375px : champ + bouton côte à côte,
-                le clavier reste ouvert entre deux ajouts (le focus est rendu
-                au champ dans `handleAddPlayer`). */}
-            <div data-tour="players-add" className="flex items-center gap-2">
-              <Input
-                ref={nameInputRef}
-                type="text"
-                placeholder={t('namesPlaceholder')}
-                value={newPlayerName}
-                onChange={(e) => {
-                  setNewPlayerName(e.target.value);
-                  if (nameError) setNameError(null);
-                }}
-                onPaste={handlePaste}
-                autoComplete="off"
-                enterKeyHint="done"
-                className="min-w-0 flex-1"
-                aria-invalid={nameError ? true : undefined}
-              />
-              <Button type="submit" disabled={!newPlayerName.trim()} className="shrink-0">
-                {t('addButton')}
-              </Button>
-            </div>
-            {nameError && (
-              <p className="text-sm text-orange-400" role="alert">
-                {nameError}
-              </p>
-            )}
-          </form>
-        </Card>
-
-        <div className="space-y-4">
-          <h2 className="font-display text-lg font-bold md:text-xl">{t('selectTitle')}</h2>
-          {/* Chaque convive est une carte crème qu'on abat pour le sélectionner
-              (ring d'or) — encre pure sur crème, comme partout. 2 colonnes dès
-              le mobile : avatar + actions en tête, nom en dessous. */}
-          {/* Liste vide : une grille sans carte ne disait rien à un groupe qui
-              arrive pour la première fois — ni combien de prénoms il faut, ni
-              où ils vont. Le mot d'ordre tient en une ligne ; la grille
-              (vide, donc sans hauteur) reprend dès le premier ajout. */}
-          {players.length === 0 && (
-            <p className="rounded-xl border border-dashed border-gold/25 bg-black/20 px-4 py-6 text-center text-sm text-white/70">
-              {t('emptyHint', { min: minPlayers })}
-            </p>
+          {nameError && (
+            <Notice tone="error" role="alert" className="mt-2.5">
+              {nameError}
+            </Notice>
           )}
-          <div data-tour="players-grid" className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4">
-            {players.map((player) => (
-              <Card
-                key={player.id}
-                data-tour="player-card"
-                onClick={() => togglePlayerSelection(player.id)}
-                className={`cursor-pointer border-[#D8CCAE] bg-cream p-2.5 text-[#24201A] transition-all duration-200 sm:p-3 ${
-                  selectedPlayerIds.includes(player.id)
-                    ? '-translate-y-0.5 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.6)] ring-2 ring-gold'
-                    : 'opacity-75 shadow-[0_6px_14px_-8px_rgba(0,0,0,0.5)] hover:-translate-y-0.5 hover:opacity-100'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-1">
-                  <PlayerIcon player={player} size="md" className="h-9 w-9 text-lg" />
-                  {/* Crayon et croix : 36 px visibles, 44 px au doigt
-                      (.touch-target). L'écart de 8 px n'est pas décoratif —
-                      sans lui, la zone invisible de la croix mordrait sur le
-                      bord du crayon, et un « personnaliser » raté retirerait
-                      le joueur. */}
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="touch-target h-9 w-9 rounded-full"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCustomizingPlayer(player);
-                      }}
+        </form>
+
+        <section aria-labelledby={listId}>
+          <SectionTitle id={listId} className="mb-3">
+            {t('selectTitle')}
+          </SectionTitle>
+          {players.length === 0 && (
+            <p className="text-[17px] font-medium leading-snug">{t('emptyHint', { min: minPlayers })}</p>
+          )}
+          <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-4 md:grid-cols-5 lg:grid-cols-6">
+            {players.map((player) => {
+              const on = selectedPlayerIds.includes(player.id);
+              return (
+                <div key={player.id} className="relative min-w-0">
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => togglePlayerSelection(player.id)}
+                    className="block w-full rounded-3xl focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-focus"
+                  >
+                    <PawnCoaster
+                      look={looks.get(player.id) ?? defaultPawnLook(player.id)}
+                      name={player.name}
+                      color={getColorFromClass(player.preferences.color)}
+                      on={on}
+                    />
+                    {player.stats.wins > 0 && (
+                      <span className="block truncate text-center text-sm font-semibold text-ink/75">
+                        {t('wins', { count: player.stats.wins })}
+                      </span>
+                    )}
+                  </button>
+                  {/* Posés au bord du sous-verre, crayon à droite, croix à
+                      gauche : 36 px visibles, 44 px au doigt, et assez loin l'un de l'autre pour qu'un « personnaliser »
+                      raté ne retire pas le joueur. */}
+                  <span className="pointer-events-none absolute inset-x-0 top-0 block aspect-square">
+                    <button
+                      type="button"
+                      onClick={() => setCustomizingPlayer(player)}
+                      aria-label={t('customizer.title', { name: player.name })}
                       title={t('customize')}
+                      className={cn(EDGE_BUTTON, 'right-0')}
                     >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
+                      <Pencil aria-hidden className="h-4 w-4" strokeWidth={2.6} />
+                    </button>
                     {!hideRemoveButtons && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="touch-target h-9 w-9 rounded-full"
-                        onClick={(e) => {
-                          e.stopPropagation();
+                      <button
+                        type="button"
+                        onClick={() => {
                           removePlayer(player.id);
                           selectPlayerIds(selectedPlayerIds.filter((id) => id !== player.id));
                         }}
                         aria-label={t('removePlayer', { name: player.name })}
                         title={t('removePlayer', { name: player.name })}
+                        className={cn(EDGE_BUTTON, 'left-0')}
                       >
-                        <X className="h-4 w-4" />
-                      </Button>
+                        <X aria-hidden className="h-4 w-4" strokeWidth={3} />
+                      </button>
                     )}
-                  </div>
+                  </span>
                 </div>
-                <div className="mt-1.5 min-w-0">
-                  {/* Encre pure sur crème : les couleurs cosmétiques des
-                      pseudos (souvent claires) sont illisibles ici — elles
-                      restent visibles sur les surfaces feutre. */}
-                  <div className="truncate text-sm font-semibold text-[#24201A]">{player.name}</div>
-                  <div className="flex items-center gap-1 text-xs opacity-70">
-                    <Trophy className="h-3 w-3 shrink-0" /> {t('wins', { count: player.stats.wins })}
-                  </div>
-                </div>
-              </Card>
-            ))}
+              );
+            })}
           </div>
-        </div>
+        </section>
 
-        {onStartOnline && (
-          <div className="rounded-xl border border-gold/25 bg-gold/10 p-3">
-            {!user ? (
-              <p className="text-sm text-amber-100/90">{t('onlineNeedsAccount')}</p>
-            ) : (
-              <Button
-                type="button"
-                onClick={() => { void handleStartOnline(); }}
-                className="bg-gradient-to-r from-amber-400 to-amber-500 text-black hover:from-amber-300 hover:to-amber-400"
-                disabled={onlineLoading}
-              >
-                {t('goOnline')}
-              </Button>
-            )}
-          </div>
+        {onStartOnline && user && (
+          <Button
+            type="button"
+            variant="quiet"
+            size="gameLg"
+            onClick={() => { void handleStartOnline(); }}
+            disabled={onlineLoading}
+          >
+            {t('goOnline')}
+          </Button>
         )}
+
+        {children}
       </div>
 
       <PlayerCustomizer
@@ -351,28 +339,20 @@ export function PlayerManager({ onPlayersSelected, onStartOnline, minPlayers = 2
         onSave={updatePlayerPreferences}
       />
 
-      <div
-        className={`fixed inset-x-0 bottom-0 z-40 border-t px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl ${
-          isHub
-            ? 'border-gold/15 bg-felt-deep/90'
-            : 'border-border bg-background/95'
-        }`}
-      >
-        <div className="mx-auto flex max-w-6xl items-center gap-3 sm:gap-4">
-          <p className={`min-w-0 flex-1 text-sm ${canStart ? 'text-white/70' : 'text-orange-400'}`}>
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t-[2.5px] border-line bg-sheet px-4 pb-[calc(0.85rem+env(safe-area-inset-bottom,0px))] pt-3">
+        <div className="mx-auto w-full max-w-lg">
+          <p aria-live="polite" className="mb-2 text-center text-[15px] font-bold leading-tight">
             {canStart
               ? t('selectionStatus.ready', { count: selectedPlayerIds.length })
               : t('selectionStatus.needMore', { min: minPlayers, current: selectedPlayerIds.length })}
           </p>
-          {/* « Jouer à Qui est l'Espion ? » sur 375 px : un bouton qui refuse
-              de se replier (`whitespace-nowrap` du Button) écrasait le statut
-              à gauche sur quatre lignes. C'est le libellé du CTA qui se replie,
-              borné à 60 % de la barre — le statut garde le reste. */}
+          {/* « Jouer à Qui est l'Espion ? » : le libellé se replie au besoin. */}
           <Button
-            data-tour="players-start"
+            variant="primary"
+            size="page"
             onClick={handleStartGame}
             disabled={!canStart}
-            className="h-auto min-h-[44px] max-w-[60%] shrink-0 whitespace-normal bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-2 text-center font-medium leading-tight text-white hover:from-amber-600 hover:to-orange-600 disabled:opacity-50"
+            className="h-auto min-h-[4rem] w-full whitespace-normal py-2.5"
           >
             {startLabel ?? t('startGame')}
           </Button>

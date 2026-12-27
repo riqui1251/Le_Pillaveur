@@ -8,7 +8,7 @@ import { isTourRunning, setTourRunning } from '@/lib/tour/storage'
  * Tuto des nouveaux joueurs — point d'entrée, monté une fois pour tout le site.
  *
  * Volontairement minuscule : il ne porte qu'un booléen et la fonction qui
- * lance le tuto (page « Joueurs » à la première visite, entrée « Revoir le
+ * lance le tuto (page des jeux à la première visite, entrée « Revoir le
  * tuto » du menu). Tout le reste — bulle, moteur, écrans de démonstration,
  * textes — vit dans TourLayer, un morceau téléchargé SEULEMENT quand le tuto
  * s'ouvre : un joueur qui ne le voit jamais n'en reçoit pas un octet.

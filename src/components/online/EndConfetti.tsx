@@ -67,7 +67,7 @@ export function fireConfetti(options: confetti.Options): void {
  * carreau, bleu jeton. La palette par défaut de la bibliothèque (violets,
  * cyans, roses) jurait avec le feutre.
  */
-export const CONFETTI_COLORS = ['#D9A441', '#E8C373', '#F3EAD3', '#B3382E', '#274B8F']
+export const CONFETTI_COLORS = ['#fcbb28', '#E8C373', '#fdeccb', '#bd2c37', '#3352cc']
 
 /** Pièces d'une salve : ce que react-confetti lançait sur les écrans de fin. */
 const SALVO_PIECES = 180

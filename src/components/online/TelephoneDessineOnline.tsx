@@ -3,18 +3,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import {
-  ArrowRight,
-  Check,
-  ChevronLeft,
-  Eye,
-  Loader2,
-  PenLine,
-  Pencil,
-  Send,
-  Sparkles,
-  WifiOff,
-} from 'lucide-react'
+import { Check, ChevronLeft, Loader2, PenLine, Pencil, WifiOff } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { GameOnlineLobby } from './GameOnlineLobby'
@@ -24,6 +13,9 @@ import { PhaseHeader } from './PhaseHeader'
 import { OnlineActionBar, onlineActionBarPadding } from './OnlineActionBar'
 import { PartyCanvas } from './PartyCanvas'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
+import { Input, pageField } from '@/components/ui/input'
+import { EndHeading } from '@/components/game/EndScores'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { cn } from '@/lib/utils'
 import {
@@ -82,9 +74,6 @@ const REVEAL_FLIP_FALLBACK_MS = 1_500
 
 /** Dessins de la révélation et du maillon à deviner : 34vh de haut au plus (4:3), pour en voir plus d'un à la fois. */
 const DRAWING_MAX_WIDTH = 'mx-auto w-full max-w-[45vh]'
-
-const FIELD_CLASS =
-  'h-12 min-w-0 flex-1 rounded-xl border border-cream/[0.25] bg-black/30 px-4 text-base font-semibold text-cream placeholder:text-cream/60 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40'
 
 type SendAction = (body: Record<string, unknown>) => Promise<GameActionResult | null>
 
@@ -205,7 +194,7 @@ export function TelephoneDessineOnline() {
   if (!view || !user || !room || (view.phase === 'reveal' && !view.revealChain)) {
     return (
       <div className="flex flex-1 items-center justify-center p-6">
-        <Loader2 aria-hidden className="h-8 w-8 text-gold motion-safe:animate-spin" />
+        <Loader2 aria-hidden className="h-8 w-8 text-pop motion-safe:animate-spin" />
       </div>
     )
   }
@@ -224,11 +213,9 @@ export function TelephoneDessineOnline() {
         onRematch={voteRematch}
         onLeave={leaveRoom}
         header={
-          <div className="flex flex-col items-center gap-2 text-center">
-            <Sparkles aria-hidden className="h-14 w-14 text-gold" />
-            <h2 className="font-display text-3xl font-bold text-gold">{t('victory.title')}</h2>
-            <p className="text-sm text-cream/70">{t('victory.subtitle')}</p>
-          </div>
+          <EndHeading title={t('victory.title')} className="soiree-pop">
+            <p>{t('victory.subtitle')}</p>
+          </EndHeading>
         }
         // Jeu vitrine par lequel arrivent les nouveaux : c'est le pire
         // endroit où laisser la boucle de progression muette.
@@ -240,10 +227,10 @@ export function TelephoneDessineOnline() {
   // ── Compte à rebours de lancement ────────────────────────────────────────
   if (view.phase === 'countdown') {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center text-cream">
-        <p className="font-display text-xl font-bold text-gold">{t('countdown.title')}</p>
-        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="text-8xl font-black tabular-nums text-amber-200" />
-        <p className="text-sm font-semibold text-cream/70">{t('countdown.hint')}</p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center text-ink">
+        <p className="text-balance font-poster text-[30px] leading-[0.95]">{t('countdown.title')}</p>
+        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="font-poster text-[140px] leading-[0.8] tabular-nums text-pop" />
+        <p className="text-balance text-base font-medium">{t('countdown.hint')}</p>
       </div>
     )
   }
@@ -264,6 +251,8 @@ export function TelephoneDessineOnline() {
           chain={view.revealChain}
           leaderId={room.currentTurnUserId}
           userId={user.id}
+          iconOf={iconOf}
+          cosmetics={cosmetics}
           busy={busy}
           actionError={actionError}
           sendAction={sendAction}
@@ -297,64 +286,57 @@ export function TelephoneDessineOnline() {
     <>
       <div
         className={cn(
-          'flex flex-1 flex-col gap-3 p-3 text-cream sm:mx-auto sm:w-full sm:max-w-lg',
+          'flex flex-1 flex-col gap-3 p-3 text-ink sm:mx-auto sm:w-full sm:max-w-lg',
           onlineActionBarPadding('tall')
         )}
       >
         <PhaseHeader
           round={t('tv.round', { current: view.round + 1, total: view.totalRounds })}
-          phase={
-            <span className="flex items-center gap-2">
-              <PhaseIcon aria-hidden className="h-5 w-5 shrink-0" />
-              {phaseLabel}
-            </span>
-          }
+          phase={phaseLabel}
           endsAt={view.phaseEndsAt}
           total={totalMs}
           dangerMs={15_000}
-          timerColorClassName="bg-teal-400"
           right={tutorialButton}
         />
 
         {leftPlayer?.leftAt && (
-          <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-2 text-center text-sm font-semibold text-amber-100">
+          <Notice className="text-center font-semibold">
             <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
               {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
             </PhaseCountdown>
-          </div>
+          </Notice>
         )}
 
         {view.haveISubmitted ? (
-          <div className="flex flex-col items-center gap-2 rounded-2xl border border-gold/20 bg-felt-deep/70 px-4 py-6 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-500 text-[#24201A]">
-              <Check aria-hidden className="h-6 w-6" />
+          <div className="flex flex-col items-center gap-3 py-6 text-center">
+            <span className="grid h-16 w-16 place-items-center rounded-full border-[2.5px] border-coal bg-emerald-600 text-cream">
+              <Check aria-hidden className="h-9 w-9" strokeWidth={3} />
             </span>
-            <p className="font-display text-lg font-bold text-gold">{t('sentTitle')}</p>
-            <p className="text-sm text-cream/70">{t('waitingOthers')}</p>
+            <p className="text-balance font-poster text-[40px] leading-[0.95]">{t('sentTitle')}</p>
+            <p className="text-base font-medium">{t('waitingOthers')}</p>
           </div>
         ) : view.round === 0 ? (
-          <div className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-4 text-center">
-            <PenLine aria-hidden className="mx-auto h-8 w-8 text-gold" />
-            <p className="mt-2 font-display text-xl font-bold text-cream">{t('writeInitial')}</p>
-            <p className="mt-1 text-sm text-cream/70">{t('writeHint')}</p>
+          <div className="py-6 text-center">
+            <p className="text-balance font-poster text-[46px] leading-[0.95]">{t('writeInitial')}</p>
+            <p className="mx-auto mt-3 max-w-xs text-balance text-base font-medium leading-snug">{t('writeHint')}</p>
           </div>
         ) : !isDraw ? (
           <section className="space-y-2">
-            <p className="text-sm font-semibold text-cream/70">{t('youReceived')}</p>
+            <p className="text-center text-[15px] font-bold text-pop">{t('youReceived')}</p>
             <ReceivedContribution received={view.received} />
-            <p className="pt-1 text-center font-display text-xl font-bold text-cream">{t('guessInstruction')}</p>
+            <p className="pt-1 text-center font-poster text-[32px] leading-[0.95]">{t('guessInstruction')}</p>
           </section>
         ) : (
           <section className="space-y-3">
             {/* Consigne DANS la carte de la phrase : à 667 px de haut, chaque
                 ligne gagnée rapproche les outils de dessin du pli. */}
-            <div className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3 text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('drawInstruction')}</p>
-              <p className="mt-1 break-words font-display text-xl font-bold leading-snug text-cream">
+            <div className="rounded-[22px] border-[3px] border-coal bg-sheet px-3 py-3 text-center text-ink">
+              <p className="text-[15px] font-bold text-pop">{t('drawInstruction')}</p>
+              <p className="mt-1 text-balance break-words font-poster text-[30px] leading-[1]">
                 {view.received?.type === 'text' && view.received.text.trim() ? (
                   view.received.text
                 ) : (
-                  <span className="text-base font-normal italic text-cream/60">{t('reveal.blank')}</span>
+                  <span className="font-sans text-base font-medium">{t('reveal.blank')}</span>
                 )}
               </p>
             </div>
@@ -380,8 +362,7 @@ export function TelephoneDessineOnline() {
               <li
                 key={p.id}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold',
-                  done ? 'border-gold/50 bg-gold/10 text-cream' : 'border-gold/20 bg-felt-deep/70 text-cream/80',
+                  'flex items-center gap-1.5 rounded-full border-2 border-line bg-sheet px-3 py-1 text-[15px] font-semibold',
                   left && 'opacity-40'
                 )}
               >
@@ -390,11 +371,13 @@ export function TelephoneDessineOnline() {
                 </span>
                 <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
                 {left ? (
-                  <WifiOff aria-hidden className="h-4 w-4 shrink-0 text-cream/70" />
+                  <WifiOff aria-hidden className="h-4 w-4 shrink-0" />
                 ) : done ? (
-                  <Check aria-hidden className="h-4 w-4 shrink-0 text-emerald-300" />
+                  <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-cream">
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                  </span>
                 ) : (
-                  <PhaseIcon aria-hidden className="h-4 w-4 shrink-0 text-cream/60" />
+                  <PhaseIcon aria-hidden className="h-4 w-4 shrink-0 text-ink/75" />
                 )}
                 <span className="sr-only">
                   {left ? t('player.left') : done ? t('player.done') : t('player.pending')}
@@ -421,7 +404,7 @@ export function TelephoneDessineOnline() {
               void submitText()
             }}
           >
-            <input
+            <Input
               value={text}
               onChange={(e) => setText(e.target.value)}
               maxLength={TELEPHONE_TEXT_MAX_LEN}
@@ -431,22 +414,18 @@ export function TelephoneDessineOnline() {
               enterKeyHint="send"
               // Jamais désactivé pendant l'envoi : un champ qui perd le focus
               // ferme le clavier, et un refus du serveur obligerait à le rouvrir.
-              // text-base : sous 16 px, iOS zoome sur le champ au toucher.
-              className={FIELD_CLASS}
+              // Jamais sous 16 px : iOS zoome sur le champ au toucher.
+              className={cn(pageField, 'min-w-0 flex-1')}
             />
             <Button
               type="submit"
               variant="primary"
-              size="game"
+              size="gameLg"
               disabled={busy || !text.trim()}
               aria-label={t('sendPhrase')}
-              className="shrink-0 px-4"
+              className="shrink-0 px-5"
             >
-              {busy ? (
-                <Loader2 aria-hidden className="mr-1.5 h-4 w-4 motion-safe:animate-spin" />
-              ) : (
-                <Send aria-hidden className="mr-1.5 h-4 w-4" />
-              )}
+              {busy && <Loader2 aria-hidden className="mr-1.5 h-4 w-4 motion-safe:animate-spin" />}
               {t('sendShort')}
             </Button>
           </form>
@@ -461,11 +440,7 @@ export function TelephoneDessineOnline() {
             disabled={busy || myStrokes.length === 0}
             onClick={() => void sendAction({ action: 'submit', strokes: myStrokes })}
           >
-            {busy ? (
-              <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 motion-safe:animate-spin" />
-            ) : (
-              <Check aria-hidden className="mr-2 h-5 w-5 shrink-0" />
-            )}
+            {busy && <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 motion-safe:animate-spin" />}
             <span className="truncate">{t('submitDrawing')}</span>
           </Button>
         )}
@@ -483,13 +458,13 @@ function ReceivedContribution({ received }: { received: TelephoneContribution | 
       <>
         <PartyCanvas strokes={received.strokes} readOnly className={DRAWING_MAX_WIDTH} />
         {received.strokes.length === 0 && (
-          <p className="text-center text-sm italic text-cream/60">{t('reveal.blank')}</p>
+          <p className="text-center text-[15px] font-medium">{t('reveal.blank')}</p>
         )}
       </>
     )
   }
   return (
-    <p className="break-words rounded-2xl border border-gold/20 bg-felt-deep/70 p-4 text-center font-display text-xl font-bold leading-snug text-cream">
+    <p className="text-balance break-words rounded-[22px] border-[3px] border-coal bg-carton px-4 py-5 text-center font-poster text-[34px] leading-[1] text-coal">
       {received?.type === 'text' ? received.text : ''}
     </p>
   )
@@ -508,6 +483,8 @@ function TelephoneReveal({
   chain,
   leaderId,
   userId,
+  iconOf,
+  cosmetics,
   busy,
   actionError,
   sendAction,
@@ -517,6 +494,8 @@ function TelephoneReveal({
   chain: TelephoneRevealChain
   leaderId: string | null
   userId: string
+  iconOf: (p: { id: string; name: string; isBot: boolean }) => string
+  cosmetics: ReturnType<typeof useMemberCosmetics>
   busy: boolean
   actionError: string | null
   sendAction: SendAction
@@ -529,6 +508,9 @@ function TelephoneReveal({
   const shown = chain.links.length
   const complete = shown >= chain.linkCount
   const lastChain = view.revealIdx + 1 >= view.revealOrder.length
+  // Même rotation que le moteur : le maillon k vient du k-ième voisin de celui qui a ouvert la chaîne.
+  const ownerIdx = view.players.findIndex((p) => p.id === view.revealOrder[view.revealIdx])
+  const authorOf = (k: number) => (ownerIdx < 0 ? undefined : view.players[(ownerIdx + k) % view.players.length])
 
   // Inerte DÈS le rendu qui montre le nouveau cran : un drapeau remis à vrai
   // par un effet laissait le bouton actif pendant une image, celle où arrive
@@ -557,7 +539,6 @@ function TelephoneReveal({
   }, [view.revealIdx, shown, reduceMotion])
 
   const nextLabel = !complete ? t('reveal.nextLink') : lastChain ? t('reveal.finish') : t('reveal.nextChain')
-  const NextIcon = complete ? ArrowRight : Eye
 
   // « Voir la fin » sort TOUTE la table des chaînes, sans retour possible :
   // un toucher de trop après la dernière chute coupait le fou rire final.
@@ -584,7 +565,7 @@ function TelephoneReveal({
       <div
         ref={topRef}
         className={cn(
-          'flex flex-1 flex-col gap-3 p-3 text-cream sm:mx-auto sm:w-full sm:max-w-lg',
+          'flex flex-1 flex-col gap-3 p-3 text-ink sm:mx-auto sm:w-full sm:max-w-lg',
           onlineActionBarPadding(isLeader ? 'tall' : 'default')
         )}
       >
@@ -594,24 +575,38 @@ function TelephoneReveal({
           endsAt={view.phaseEndsAt}
           total={complete ? TELEPHONE_REVEAL_MS : TELEPHONE_REVEAL_LINK_MS}
           dangerMs={5_000}
-          timerColorClassName="bg-teal-400"
           right={right}
           status={t('reveal.progress', { current: shown, total: chain.linkCount })}
         />
 
         {/* Région live : le maillon qui arrive est lu sans que le lecteur
             d'écran ait à parcourir la chaîne à chaque cran. */}
-        <ol className="flex flex-col gap-3" aria-live="polite" aria-relevant="additions">
-          {chain.links.map((link, i) => (
-            <RevealCard
-              key={`${view.revealIdx}-${i}`}
-              cardRef={i === shown - 1 ? newestRef : undefined}
-              link={link}
-              index={i}
-              newest={i === shown - 1 && shown > 1}
-              reduceMotion={Boolean(reduceMotion)}
-            />
-          ))}
+        <ol className="flex flex-col gap-5" aria-live="polite" aria-relevant="additions">
+          {chain.links.map((link, i) => {
+            const author = authorOf(i)
+            return (
+              <RevealCard
+                key={`${view.revealIdx}-${i}`}
+                cardRef={i === shown - 1 ? newestRef : undefined}
+                link={link}
+                index={i}
+                author={
+                  author && (
+                    <>
+                      <span aria-hidden className="shrink-0 text-[34px] leading-none">
+                        <PlayerAvatarGlyph value={iconOf(author)} />
+                      </span>
+                      <span className="min-w-0 flex-1 truncate font-poster text-[34px] leading-[1.1]">
+                        <OnlinePlayerName name={author.name} cosmetics={cosmetics.get(author.id)} />
+                      </span>
+                    </>
+                  )
+                }
+                newest={i === shown - 1 && shown > 1}
+                reduceMotion={Boolean(reduceMotion)}
+              />
+            )
+          })}
         </ol>
       </div>
 
@@ -649,17 +644,8 @@ function TelephoneReveal({
               disabled={busy || guarded}
               onClick={() => void goNext()}
             >
-              {busy ? (
-                <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 motion-safe:animate-spin" />
-              ) : (
-                <NextIcon aria-hidden className="mr-2 h-5 w-5 shrink-0" />
-              )}
+              {busy && <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 motion-safe:animate-spin" />}
               <span className="truncate">{nextLabel}</span>
-              {!complete && (
-                <span aria-hidden className="ml-2 shrink-0 rounded-full bg-[#24201A]/10 px-2 py-0.5 text-sm tabular-nums">
-                  {t('reveal.linkCounter', { current: shown, total: chain.linkCount })}
-                </span>
-              )}
             </Button>
           </div>
         )}
@@ -677,12 +663,14 @@ function TelephoneReveal({
 function RevealCard({
   link,
   index,
+  author,
   newest,
   reduceMotion,
   cardRef,
 }: {
   link: TelephoneContribution
   index: number
+  author?: ReactNode
   newest: boolean
   reduceMotion: boolean
   cardRef?: Ref<HTMLLIElement>
@@ -701,9 +689,9 @@ function RevealCard({
       transition={reduceMotion ? { duration: 0.2 } : { type: 'spring', stiffness: 170, damping: 22 }}
       onAnimationComplete={() => setFlat(true)}
       style={{ transformPerspective: 900 }}
-      className={cn('rounded-2xl border bg-felt-deep/70 p-3', newest ? 'border-gold/60' : 'border-gold/20')}
+      className="border-t-2 border-dashed border-line/40 pt-4 first:border-t-0 first:pt-0"
     >
-      <RevealLink link={link} index={index} drawingReady={flat || reduceMotion} />
+      <RevealLink link={link} index={index} author={author} newest={newest} drawingReady={flat || reduceMotion} />
     </motion.li>
   )
 }
@@ -711,27 +699,34 @@ function RevealCard({
 function RevealLink({
   link,
   index,
+  author,
+  newest,
   drawingReady,
 }: {
   link: TelephoneContribution
   index: number
+  author?: ReactNode
+  newest: boolean
   drawingReady: boolean
 }) {
   const t = useTranslations('games.telephone-dessine.game')
-  const blank = <p className="text-sm italic text-cream/60">{t('reveal.blank')}</p>
+  const blank = <p className="text-center text-base font-medium">{t('reveal.blank')}</p>
   return (
     <>
-      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-        {link.type === 'text' ? (
-          <PenLine aria-hidden className="h-4 w-4 shrink-0" />
-        ) : (
-          <Pencil aria-hidden className="h-4 w-4 shrink-0" />
-        )}
-        {t('reveal.step', { n: index + 1 })}
-      </p>
+      <div className="mb-2 flex items-center gap-2">
+        {author}
+        <p className="ml-auto shrink-0 text-[15px] font-bold text-pop">{t('reveal.step', { n: index + 1 })}</p>
+      </div>
       {link.type === 'text' ? (
         link.text.trim() ? (
-          <p className="break-words font-display text-xl font-bold leading-snug text-cream">{link.text}</p>
+          <p
+            className={cn(
+              'text-balance break-words rounded-[22px] border-[3px] border-coal px-4 py-6 text-center font-poster text-[38px] leading-[1] text-coal',
+              newest ? 'bg-gold' : 'bg-carton'
+            )}
+          >
+            {link.text}
+          </p>
         ) : (
           blank
         )
@@ -741,7 +736,7 @@ function RevealLink({
         ) : (
           // Feuille vierge aux mêmes mesures que la toile : rien ne bouge quand le dessin apparaît.
           <div className={DRAWING_MAX_WIDTH}>
-            <div aria-hidden className="aspect-[4/3] w-full rounded-2xl border border-gold/30 bg-cream shadow-inner" />
+            <div aria-hidden className="aspect-[4/3] w-full rounded-2xl border-[3px] border-coal bg-carton" />
           </div>
         )
       ) : (

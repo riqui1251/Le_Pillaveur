@@ -152,11 +152,11 @@ const METRICS_EXCLUSIONS_URL = '/api/admin/accounts/exclusions'
 const INTERACTION_WINDOW_MINUTES = Math.round(INTERACTION_WINDOW_MS / 60_000)
 
 const ROLE_BADGE_STYLES: Record<ReturnType<typeof normalizeRole>, string> = {
-  fondateur: 'border-yellow-400/50 bg-amber-500/20 text-yellow-100',
-  superadmin: 'border-rose-500/40 bg-rose-500/15 text-rose-100',
-  admin: 'border-amber-500/30 bg-amber-500/15 text-amber-200',
-  moderator: 'border-chip-blue/50 bg-chip-blue/20 text-sky-200',
-  user: 'border-white/15 bg-white/[0.06] text-white/70',
+  fondateur: 'border-line bg-gold text-coal',
+  superadmin: 'border-rose-700/60 bg-rose-500/20 text-rose-100',
+  admin: 'border-line bg-gold text-coal',
+  moderator: 'border-chip-blue bg-chip-blue/25 text-sky-200',
+  user: 'border-line/50 bg-paper text-ink/80',
 }
 
 /** Formats partagés par tous les blocs : Paris, unités traduites. */
@@ -252,7 +252,7 @@ export function AccountFile({ userId }: { userId: string }) {
     <SupervisionShell>
       <Link
         href="/supervision?tab=accounts"
-        className="inline-flex items-center gap-1.5 rounded-lg py-1 text-xs font-medium text-white/55 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+        className="inline-flex items-center gap-1.5 rounded-lg py-1 text-xs font-medium text-ink/70 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         {t('back')}
@@ -284,8 +284,8 @@ export function AccountFile({ userId }: { userId: string }) {
           <IdentitySection user={user} canExcludeFromMetrics={canExcludeFromMetrics} />
 
           {activityDenied ? (
-            <p className="flex items-start gap-2 rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs text-white/50">
-              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white/40" />
+            <p className="flex items-start gap-2 rounded-2xl border-2 border-line bg-sheet px-4 py-3 text-xs text-ink/70">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink/60" />
               <span className="min-w-0">{t('activityRestricted')}</span>
             </p>
           ) : activityError ? (
@@ -338,7 +338,7 @@ function HeaderChips({ user }: { user: AccountDetail['user'] }) {
       {user.accountCode && (
         <Badge
           variant="outline"
-          className="font-mono text-[11px] tracking-wide text-amber-200/90"
+          className="font-mono text-[11px] tracking-wide text-ink"
           title={tSup('device.accountCodeTitle')}
         >
           {user.accountCode}
@@ -368,20 +368,20 @@ function Fact({
   tone?: 'default' | 'good' | 'warning' | 'muted'
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02] p-3">
-      <dt className="text-[11px] font-semibold uppercase tracking-wide text-white/45">{label}</dt>
+    <div className="min-w-0 rounded-xl border-[1.5px] border-line bg-paper p-3">
+      <dt className="text-[11px] font-semibold text-ink/60">{label}</dt>
       <dd
         className={cn(
           'mt-0.5 break-words text-sm font-semibold',
           tone === 'good' && 'text-emerald-300',
-          tone === 'warning' && 'text-amber-200',
-          tone === 'muted' && 'text-white/60',
-          tone === 'default' && 'text-white'
+          tone === 'warning' && 'text-ink',
+          tone === 'muted' && 'text-ink/75',
+          tone === 'default' && 'text-ink'
         )}
       >
         {children}
       </dd>
-      {hint && <dd className="mt-1 text-[11px] leading-snug text-white/40">{hint}</dd>}
+      {hint && <dd className="mt-1 text-[11px] leading-snug text-ink/60">{hint}</dd>}
     </div>
   )
 }
@@ -413,7 +413,7 @@ function IdentitySection({
     <SectionCard icon={UserRound} title={t('identityTitle')} bodyClassName="space-y-3">
       {/* Invité orphelin : personne ne peut rouvrir ce compte, on le dit en premier. */}
       {user.kind === 'guest_orphan' && (
-        <p className="flex items-start gap-2 rounded-xl border border-orange-500/30 bg-orange-500/10 p-3 text-sm text-orange-100">
+        <p className="flex items-start gap-2 rounded-xl border border-orange-700/60 bg-orange-500/[0.15] p-3 text-sm text-ink">
           <Unplug className="mt-0.5 h-4 w-4 shrink-0 text-orange-300" />
           <span className="min-w-0">
             {!user.guestPurgeAt
@@ -510,8 +510,8 @@ function MetricsExclusionToggle({ userId, isStaff }: { userId: string; isStaff: 
 
   if (isStaff) {
     return (
-      <p className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs text-white/55">
-        <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white/40" />
+      <p className="flex items-start gap-2 rounded-xl border-[1.5px] border-line bg-paper p-3 text-xs text-ink/70">
+        <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink/60" />
         <span className="min-w-0">{t('metricsExclusionStaff')}</span>
       </p>
     )
@@ -549,14 +549,14 @@ function MetricsExclusionToggle({ userId, isStaff }: { userId: string; isStaff: 
   // d'enregistrement, lui, se réessaie par l'interrupteur resté actif.
   const loadFailed = excluded === null && error !== null
   return (
-    <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+    <div className="min-w-0 rounded-xl border-[1.5px] border-line bg-paper p-3">
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
-          <p id={labelId} className="flex min-w-0 items-start gap-1.5 text-sm font-semibold text-white">
-            <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold/80" />
+          <p id={labelId} className="flex min-w-0 items-start gap-1.5 text-sm font-semibold text-ink">
+            <FlaskConical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-pop" />
             <span className="min-w-0 break-words">{t('metricsExclusionLabel')}</span>
           </p>
-          <p className="mt-0.5 min-w-0 break-words text-xs text-white/55">
+          <p className="mt-0.5 min-w-0 break-words text-xs text-ink/70">
             {excluded === null
               ? error
                 ? '—'
@@ -577,20 +577,20 @@ function MetricsExclusionToggle({ userId, isStaff }: { userId: string; isStaff: 
           disabled={excluded === null || saving}
           onClick={() => void toggle()}
           className={cn(
-            "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors before:absolute before:-inset-2.5 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50 disabled:cursor-not-allowed disabled:opacity-50",
-            excluded ? 'border-gold/60 bg-gold/80' : 'border-white/20 bg-white/10'
+            "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors before:absolute before:-inset-2.5 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50",
+            excluded ? 'border-line bg-gold/80' : 'border-line bg-paper'
           )}
         >
           <span
             aria-hidden
             className={cn(
-              'inline-block h-4 w-4 rounded-full bg-cream shadow transition-transform',
+              'inline-block h-4 w-4 rounded-full bg-carton shadow transition-transform',
               excluded ? 'translate-x-6' : 'translate-x-1'
             )}
           />
         </button>
       </div>
-      <p className="mt-2 min-w-0 break-words text-[11px] leading-snug text-white/40">{t('metricsExclusionHint')}</p>
+      <p className="mt-2 min-w-0 break-words text-[11px] leading-snug text-ink/60">{t('metricsExclusionHint')}</p>
       {error && (
         <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <p role="alert" className="min-w-0 break-words text-xs text-rose-200">
@@ -600,7 +600,7 @@ function MetricsExclusionToggle({ userId, isStaff }: { userId: string; isStaff: 
             <button
               type="button"
               onClick={() => setReloadKey((key) => key + 1)}
-              className="min-h-[44px] rounded-lg px-2 text-xs font-medium text-amber-300/85 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+              className="min-h-[44px] rounded-lg px-2 text-xs font-medium text-pop underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               {tSup('states.retry')}
             </button>
@@ -629,8 +629,8 @@ function Stat({
 }) {
   return (
     <div className={cn('min-w-0', className)}>
-      <dt className="text-[11px] leading-tight text-white/45">{label}</dt>
-      <dd className="mt-0.5 break-words font-display text-xl font-bold tabular-nums text-white">{value}</dd>
+      <dt className="text-[11px] leading-tight text-ink/60">{label}</dt>
+      <dd className="mt-0.5 break-words font-poster text-[26px] leading-none tabular-nums text-ink">{value}</dd>
       {children ? <dd className="mt-2 min-w-0">{children}</dd> : null}
     </div>
   )
@@ -659,8 +659,8 @@ function WindowTiles({ label, totals }: { label: string; totals: AccountPlayTota
   const countedLabel =
     totals.estimatedSeconds > 0 ? tableDurationLabel(countedSeconds, 'estimated', units) : duration(countedSeconds)
   return (
-    <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02] p-3">
-      <p className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-gold/70">{label}</p>
+    <div className="min-w-0 rounded-xl border-[1.5px] border-line bg-paper p-3">
+      <p className="text-[11px] font-semibold text-pop">{label}</p>
       <dl className="mt-2 grid grid-cols-1 gap-y-3">
         <Stat label={t('gamesLaunched')} value={totals.games}>
           {totals.games > 0 && (
@@ -732,7 +732,7 @@ function PlayTotalsSection({ activity }: { activity: AccountActivity }) {
         <WindowTiles label={windowLabel(t('window7'), 7)} totals={activity.totals.d7} />
         <WindowTiles label={windowLabel(t('window30'), 30)} totals={activity.totals.d30} />
       </div>
-      <p className="text-[11px] leading-snug text-white/40">{t('windowHint')}</p>
+      <p className="text-[11px] leading-snug text-ink/60">{t('windowHint')}</p>
       <DurationReliabilityLegend />
     </SectionCard>
   )
@@ -817,9 +817,9 @@ function UntrackedNotice({
   })
   const tableSeconds = played.reliableSeconds + played.estimatedSeconds
   return (
-    <div className="space-y-1.5 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-sm text-white/60">
+    <div className="space-y-1.5 rounded-xl border-[1.5px] border-line bg-paper p-3 text-sm text-ink/75">
       <p className="flex items-start gap-2">
-        <EyeOff className="mt-0.5 h-4 w-4 shrink-0 text-white/40" />
+        <EyeOff className="mt-0.5 h-4 w-4 shrink-0 text-ink/60" />
         <span className="min-w-0">
           {reason === 'beforeTracking'
             ? t(UNTRACKED_REASON_KEYS[reason], {
@@ -832,7 +832,7 @@ function UntrackedNotice({
         </span>
       </p>
       {played.games > 0 && (
-        <p className="min-w-0 pl-6 text-cream/80">
+        <p className="min-w-0 pl-6 text-ink/90">
           {tableSeconds > 0
             ? t('visitsPlayedOnline', {
                 games: played.games,
@@ -880,14 +880,14 @@ function VisitsSection({
             <VisitWindowTiles label={t('window7')} totals={visits.totals.d7} />
             <VisitWindowTiles label={t('window30')} totals={visits.totals.d30} />
           </div>
-          <p className="text-[11px] leading-snug text-white/40">
+          <p className="text-[11px] leading-snug text-ink/60">
             {sinceLabel && `${t('visitsSince', { date: sinceLabel })} `}
             {t('visitsWindowHint')}
           </p>
           {/* Seule définition du segment « Visible, inactif » de la barre : en
               crème 70 % (≥ 4,5:1 sur le feutre), pas dans le blanc 40 % des
               précisions ci-dessus (~3,3:1). */}
-          <p className="text-[11px] leading-snug text-cream/70">
+          <p className="text-[11px] leading-snug text-ink/80">
             {t('charts.visibleSplitHint', { active: ACTIVE_WINDOW_MINUTES, visible: INTERACTION_WINDOW_MINUTES })}
           </p>
         </>
@@ -897,7 +897,7 @@ function VisitsSection({
           plus sous « Compte de l'équipe : … jamais enregistrées », que
           « suivies sur 1 navigateur » contredirait. */}
       {coverage && coverage.seenBrowsers > 0 && (visits.tracked || normalizeRole(role) === 'user') && (
-        <p className="min-w-0 break-words text-[11px] leading-snug text-white/50">
+        <p className="min-w-0 break-words text-[11px] leading-snug text-ink/70">
           {t('visitsCoverage', { tracked: coverage.trackedBrowsers, seen: coverage.seenBrowsers })}
         </p>
       )}
@@ -917,8 +917,8 @@ function VisitWindowTiles({ label, totals }: { label: string; totals: AccountVis
   // recouvrent. Le temps en partie, lui, recoupe les deux : il reste une tuile.
   const idleSeconds = Math.max(0, totals.visibleSeconds - totals.activeSeconds)
   return (
-    <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02] p-3">
-      <p className="font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-gold/70">{label}</p>
+    <div className="min-w-0 rounded-xl border-[1.5px] border-line bg-paper p-3">
+      <p className="text-[11px] font-semibold text-pop">{label}</p>
       <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2.5">
         <Stat label={t('visitsCount')} value={totals.visits} />
         <Stat label={t('visitsActive')} value={duration(totals.activeSeconds)} />
@@ -975,14 +975,14 @@ function VisitTimeline({ visits }: { visits: AccountVisitRow[] }) {
   return (
     <div className="min-w-0 space-y-3">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-white/45">
+        <h3 className="text-xs font-semibold text-ink/60">
           {t('visitsRecentTitle', { count: visits.length })}
         </h3>
         <VisitBarLegend />
       </div>
       {groups.map((group) => (
         <div key={group.day} className="min-w-0 space-y-1.5">
-          <p className="text-[11px] font-semibold text-white/55">{dayLabel(group.day)}</p>
+          <p className="text-[11px] font-semibold text-ink/70">{dayLabel(group.day)}</p>
           <ul className="space-y-2">
             {group.visits.map((visit) => (
               <VisitLine key={visit.startedAt} visit={visit} scale={scale} />
@@ -998,13 +998,13 @@ function VisitTimeline({ visits }: { visits: AccountVisitRow[] }) {
 function VisitBarLegend() {
   const t = useTranslations('supervision.accountFile')
   const items = [
-    { key: 'duration', swatch: 'h-2 bg-white/[0.12]', label: t('visitLegendDuration') },
-    { key: 'visible', swatch: 'h-2 bg-white/35', label: t('visitLegendVisible') },
+    { key: 'duration', swatch: 'h-2 bg-ink/10', label: t('visitLegendDuration') },
+    { key: 'visible', swatch: 'h-2 bg-ink/20', label: t('visitLegendVisible') },
     { key: 'active', swatch: 'h-2 bg-gold', label: t('visitLegendActive') },
     { key: 'game', swatch: 'h-1 bg-chip-blue', label: t('visitLegendGame') },
   ]
   return (
-    <ul className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-white/50">
+    <ul className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-ink/70">
       {items.map((item) => (
         <li key={item.key} className="flex items-center gap-1.5">
           <span className={cn('w-3 shrink-0 rounded-full', item.swatch)} aria-hidden />
@@ -1039,15 +1039,15 @@ function VisitLine({ visit, scale }: { visit: AccountVisitRow; scale: number }) 
       : format.dateTime(new Date(visit.endedAt), { dateStyle: 'short', timeStyle: 'short', timeZone: PARIS_TIME_ZONE })
 
   return (
-    <li className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5">
+    <li className="min-w-0 rounded-xl border-[1.5px] border-line bg-paper px-3 py-2.5">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span className="inline-flex items-center gap-1.5 text-sm font-medium text-white">
-          <SlotIcon className="h-3.5 w-3.5 shrink-0 text-gold/80" aria-hidden />
+        <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
+          <SlotIcon className="h-3.5 w-3.5 shrink-0 text-pop" aria-hidden />
           {t(`visitSlots.${visit.slot}`)}
         </span>
-        <span className="text-sm tabular-nums text-white/75">{duration(visit.durationSeconds)}</span>
+        <span className="text-sm tabular-nums text-ink/80">{duration(visit.durationSeconds)}</span>
         {ongoing && <span className="text-xs font-medium text-green-300">{tSessions('ongoing')}</span>}
-        <span className="ml-auto inline-flex shrink-0 items-center text-white/50" title={deviceLabel}>
+        <span className="ml-auto inline-flex shrink-0 items-center text-ink/70" title={deviceLabel}>
           <DeviceIcon className="h-3.5 w-3.5" aria-hidden />
           <span className="sr-only">{deviceLabel}</span>
         </span>
@@ -1057,11 +1057,11 @@ function VisitLine({ visit, scale }: { visit: AccountVisitRow; scale: number }) 
           visible et actif superposés (actif ⊆ visible), en partie en liseré. */}
       <div className="relative mt-2 h-3 w-full overflow-hidden rounded-full" aria-hidden>
         <span
-          className="absolute inset-y-0 left-0 rounded-full bg-white/[0.12]"
+          className="absolute inset-y-0 left-0 rounded-full bg-ink/10"
           style={{ width: barWidth(visit.durationSeconds, scale) }}
         />
         <span
-          className="absolute left-0 top-0 h-2 rounded-full bg-white/35"
+          className="absolute left-0 top-0 h-2 rounded-full bg-ink/20"
           style={{ width: barWidth(visit.visibleSeconds, scale) }}
         />
         <span
@@ -1073,7 +1073,7 @@ function VisitLine({ visit, scale }: { visit: AccountVisitRow; scale: number }) 
           style={{ width: barWidth(visit.gameSeconds, scale) }}
         />
       </div>
-      <p className="mt-1 min-w-0 break-words text-[11px] tabular-nums text-white/50">
+      <p className="mt-1 min-w-0 break-words text-[11px] tabular-nums text-ink/70">
         {t('visitTimes', {
           active: duration(visit.activeSeconds),
           game: duration(visit.gameSeconds),
@@ -1081,7 +1081,7 @@ function VisitLine({ visit, scale }: { visit: AccountVisitRow; scale: number }) 
         })}
       </p>
       {visit.games.length > 0 && (
-        <p className="mt-0.5 min-w-0 break-words text-xs text-white/60">
+        <p className="mt-0.5 min-w-0 break-words text-xs text-ink/75">
           {t('visitGames', { count: visit.games.length, games: gameTitles.join(', ') })}
         </p>
       )}
@@ -1089,12 +1089,12 @@ function VisitLine({ visit, scale }: { visit: AccountVisitRow; scale: number }) 
       {/* Cible de tap élargie par le padding (≈ 32 px), qui remplace la marge
           du dessus ; marge négative pour garder l'alignement : jusqu'à 20
           repliables se suivent sur téléphone. */}
-      <details className="group min-w-0 text-[11px] text-white/50">
-        <summary className="-mx-1 inline-flex cursor-pointer list-none items-center gap-1 rounded-md px-1 py-2 text-white/45 transition-colors hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50 [&::-webkit-details-marker]:hidden">
+      <details className="group min-w-0 text-[11px] text-ink/70">
+        <summary className="-mx-1 inline-flex cursor-pointer list-none items-center gap-1 rounded-md px-1 py-2 text-ink/60 transition-colors hover:text-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus [&::-webkit-details-marker]:hidden">
           <ChevronRight className="h-3 w-3 shrink-0 transition-transform group-open:rotate-90" />
           {t('visitExactTime')}
         </summary>
-        <p className="mt-1 min-w-0 break-words tabular-nums text-white/70">
+        <p className="mt-1 min-w-0 break-words tabular-nums text-ink/80">
           {ongoing
             ? t('visitRangeOngoing', { start: time(visit.startedAt) })
             : t('visitRange', { start: time(visit.startedAt), end: endLabel })}
@@ -1111,8 +1111,8 @@ function VisitDefinitions() {
   // « 2 min 30 s » : formatPresenceDuration arrondirait à la minute.
   const credit = `${Math.floor(MAX_BEAT_CREDIT_SECONDS / 60)} ${units.min} ${MAX_BEAT_CREDIT_SECONDS % 60} ${units.s}`
   return (
-    <details className="group min-w-0 text-[11px] leading-snug text-white/50">
-      <summary className="-mx-1 inline-flex cursor-pointer list-none items-center gap-1 rounded-md px-1 py-2 text-white/55 transition-colors hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50 [&::-webkit-details-marker]:hidden">
+    <details className="group min-w-0 text-[11px] leading-snug text-ink/70">
+      <summary className="-mx-1 inline-flex cursor-pointer list-none items-center gap-1 rounded-md px-1 py-2 text-ink/70 transition-colors hover:text-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus [&::-webkit-details-marker]:hidden">
         <ChevronRight className="h-3 w-3 shrink-0 transition-transform group-open:rotate-90" />
         {t('visitDefsTitle')}
       </summary>
@@ -1139,13 +1139,13 @@ function SeancesSection({ activity }: { activity: AccountActivity }) {
       ) : (
         <ul className="space-y-2">
           {activity.seances.map((s) => (
-            <li key={s.startedAt} className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5">
+            <li key={s.startedAt} className="min-w-0 rounded-xl border-[1.5px] border-line bg-paper px-3 py-2.5">
               <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-                <span className="text-sm font-medium text-white">{dateTime(s.startedAt)}</span>
+                <span className="text-sm font-medium text-ink">{dateTime(s.startedAt)}</span>
                 <span
                   className={cn(
                     'text-xs',
-                    s.durationSeconds === null ? 'font-medium text-green-300' : 'text-white/60'
+                    s.durationSeconds === null ? 'font-medium text-green-300' : 'text-ink/75'
                   )}
                 >
                   {s.durationSeconds === null
@@ -1154,7 +1154,7 @@ function SeancesSection({ activity }: { activity: AccountActivity }) {
                 </span>
                 {s.durationSeconds !== null && <DurationReliabilityBadge reliability={s.reliability} />}
               </div>
-              <p className="mt-0.5 min-w-0 break-words text-xs text-white/50">
+              <p className="mt-0.5 min-w-0 break-words text-xs text-ink/70">
                 {t('seanceGames', { count: s.count, games: s.gameIds.map(gameTitle).join(', ') })}
               </p>
             </li>
@@ -1179,7 +1179,7 @@ function RecentGamesSection({ activity, userId }: { activity: AccountActivity; u
       actions={
         <Link
           href={`/supervision?tab=stats&view=games&userId=${encodeURIComponent(userId)}`}
-          className="inline-flex h-8 items-center rounded-lg border border-white/[0.15] bg-white/[0.04] px-2.5 text-xs font-medium text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+          className="inline-flex h-8 items-center rounded-lg border-[1.5px] border-line bg-paper px-2.5 text-xs font-medium text-ink/80 transition-colors hover:bg-gold/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           {t('seeInJournal')}
         </Link>
@@ -1194,15 +1194,15 @@ function RecentGamesSection({ activity, userId }: { activity: AccountActivity; u
             // résolus à la lecture par le journal).
             const mates = g.participants.filter((p) => p.kind === 'account' && p.userId && p.userId !== userId)
             return (
-              <li key={g.id} className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5">
+              <li key={g.id} className="min-w-0 rounded-xl border-[1.5px] border-line bg-paper px-3 py-2.5">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <GameIconById id={g.gameId} surface="feltGold" className="h-5 w-5 shrink-0" />
-                  <span className="min-w-0 text-sm font-medium text-white">{gameTitle(g.gameId)}</span>
-                  <span className="text-xs text-white/45">{dateTime(g.startedAt)}</span>
+                  <GameIconById id={g.gameId} surface="auto" className="h-5 w-5 shrink-0" />
+                  <span className="min-w-0 text-sm font-medium text-ink">{gameTitle(g.gameId)}</span>
+                  <span className="text-xs text-ink/60">{dateTime(g.startedAt)}</span>
                   <span
                     className={cn(
                       'text-xs',
-                      g.durationSeconds === null ? 'font-medium text-green-300' : 'text-white/60'
+                      g.durationSeconds === null ? 'font-medium text-green-300' : 'text-ink/75'
                     )}
                   >
                     {g.durationSeconds === null
@@ -1211,18 +1211,18 @@ function RecentGamesSection({ activity, userId }: { activity: AccountActivity; u
                   </span>
                   {g.endedAt !== null && <DurationReliabilityBadge reliability={g.durationReliability} />}
                 </div>
-                <p className="mt-0.5 text-xs text-white/50">
+                <p className="mt-0.5 text-xs text-ink/70">
                   {tSessions('lineup', { players: g.playerCount, humans: g.humanCount, bots: g.botCount })}
                 </p>
                 {mates.length > 0 && (
                   <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] text-white/40">{t('playedWith')}</span>
+                    <span className="text-[11px] text-ink/60">{t('playedWith')}</span>
                     {mates.map((p) => (
                       <Link
                         key={p.id}
                         href={`/supervision/comptes/${p.userId}`}
                         title={tSessions('openAccount')}
-                        className="min-w-0 break-words rounded-lg border border-white/[0.15] bg-white/[0.04] px-2 py-0.5 text-xs text-white/85 transition-colors hover:border-amber-400/40 hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+                        className="min-w-0 break-words rounded-lg border-[1.5px] border-line bg-paper px-2 py-0.5 text-xs text-ink/90 transition-colors hover:border-line hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                       >
                         {p.name}
                       </Link>
@@ -1265,7 +1265,7 @@ function GamesSection({ activity }: { activity: AccountActivity }) {
   const gameLabel = (gameId: string) => (
     <>
       <span aria-hidden className="mr-1.5 inline-block align-[-3px]">
-        <GameIconById id={gameId} surface="feltGold" className="block h-5 w-5" />
+        <GameIconById id={gameId} surface="auto" className="block h-5 w-5" />
       </span>
       {gameTitle(gameId)}
     </>
@@ -1311,7 +1311,7 @@ function GamesSection({ activity }: { activity: AccountActivity }) {
         <>
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div className="min-w-0 space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-cream/70">
+              <h3 className="text-xs font-semibold text-ink/80">
                 {t('charts.launchesTitle')}
               </h3>
               <BarList
@@ -1329,7 +1329,7 @@ function GamesSection({ activity }: { activity: AccountActivity }) {
               />
             </div>
             <div className="min-w-0 space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-cream/70">
+              <h3 className="text-xs font-semibold text-ink/80">
                 {t('charts.resultsTitle')}
               </h3>
               {/* Vert / rouge : les couleurs des colonnes du tableau détaillé.
@@ -1349,7 +1349,7 @@ function GamesSection({ activity }: { activity: AccountActivity }) {
                 collapseLabel={t('charts.collapse')}
               />
               {resultRows.length > 0 && (
-                <p className="text-[11px] leading-snug text-cream/70">{t('charts.resultsHint')}</p>
+                <p className="text-[11px] leading-snug text-ink/80">{t('charts.resultsHint')}</p>
               )}
             </div>
           </div>
@@ -1358,13 +1358,13 @@ function GamesSection({ activity }: { activity: AccountActivity }) {
               l'heure du dernier lancement, et lancements + résultats d'un jeu
               sur une même ligne. */}
           <details className="group min-w-0">
-            <summary className="-mx-1 inline-flex cursor-pointer list-none items-center gap-1 rounded-md px-1 py-2 text-xs text-cream/70 transition-colors hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50 [&::-webkit-details-marker]:hidden">
+            <summary className="-mx-1 inline-flex cursor-pointer list-none items-center gap-1 rounded-md px-1 py-2 text-xs text-ink/80 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus [&::-webkit-details-marker]:hidden">
               <ChevronRight className="h-3 w-3 shrink-0 transition-transform group-open:rotate-90" />
               {t('charts.tableToggle')}
             </summary>
-            <div className="mt-1 overflow-x-auto rounded-xl border border-white/10">
+            <div className="mt-1 overflow-x-auto rounded-xl border border-line/40">
               <table className="w-full min-w-[520px] text-left text-sm">
-                <thead className="bg-white/[0.03] text-[11px] uppercase tracking-wide text-cream/70">
+                <thead className="bg-ink/5 text-[11px] text-ink/80">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-semibold">{t('colGame')}</th>
                     <th scope="col" className="px-3 py-2 text-right font-semibold">{t('colLaunches')}</th>
@@ -1373,20 +1373,20 @@ function GamesSection({ activity }: { activity: AccountActivity }) {
                     <th scope="col" className="px-3 py-2 text-right font-semibold">{t('colLosses')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.06]">
+                <tbody className="divide-y divide-line/20">
                   {gameIds.map((gameId) => {
                     const h = history.get(gameId)
                     const r = results.get(gameId)
                     return (
-                      <tr key={gameId} className="text-white/80">
+                      <tr key={gameId} className="text-ink/90">
                         <td className="px-3 py-2">
                           <span className="flex items-center gap-2">
-                            <GameIconById id={gameId} surface="feltGold" className="h-5 w-5 shrink-0" />
-                            <span className="text-white">{gameTitle(gameId)}</span>
+                            <GameIconById id={gameId} surface="auto" className="h-5 w-5 shrink-0" />
+                            <span className="text-ink">{gameTitle(gameId)}</span>
                           </span>
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums">{h ? h.playCount : '—'}</td>
-                        <td className="whitespace-nowrap px-3 py-2 text-white/60">{h ? dateTime(h.lastPlayedAt) : '—'}</td>
+                        <td className="whitespace-nowrap px-3 py-2 text-ink/75">{h ? dateTime(h.lastPlayedAt) : '—'}</td>
                         <td className="px-3 py-2 text-right tabular-nums text-emerald-300">{r ? r.wins : '—'}</td>
                         <td className="px-3 py-2 text-right tabular-nums text-rose-300">{r ? r.losses : '—'}</td>
                       </tr>
@@ -1401,11 +1401,11 @@ function GamesSection({ activity }: { activity: AccountActivity }) {
       {/* XP et série (en semaines) : des instantanés, pas une mesure
           d'activité (solo au plafond sans XP ni série, jeux coopératifs sans
           résultat). */}
-      <p className="min-w-0 break-words text-xs text-white/60">
+      <p className="min-w-0 break-words text-xs text-ink/75">
         {t('progression', { xp: progression.onlineXp, streak: progression.streakCount })}
         {streakWeek &&
           ` · ${t('streakLastDay', { date: day(parisDayStartUtc(weekKeyMonday(streakWeek)).toISOString()) })}`}
-        <span className="block text-[11px] text-white/40">{t('progressionNote')}</span>
+        <span className="block text-[11px] text-ink/60">{t('progressionNote')}</span>
       </p>
     </SectionCard>
   )
@@ -1474,15 +1474,15 @@ function NetworksSection({ activity }: { activity: AccountActivity }) {
     <SectionCard icon={Network} title={t('networksTitle')} description={tSup('ipNetwork.help')}>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div className="min-w-0 space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-white/45">
+          <h3 className="text-xs font-semibold text-ink/60">
             {tSup('visitorCard.accountIps')}
           </h3>
-          <p className="text-[11px] leading-snug text-white/40">{tSup('visitorCard.accountIpsHint')}</p>
+          <p className="text-[11px] leading-snug text-ink/60">{tSup('visitorCard.accountIpsHint')}</p>
           {activity.networks.length === 0 ? (
-            <p className="text-sm text-white/45">{t('noNetworks')}</p>
+            <p className="text-sm text-ink/60">{t('noNetworks')}</p>
           ) : (
             <>
-              <p className="text-xs text-white/60">
+              <p className="text-xs text-ink/75">
                 {tSup('ipNetwork.summary', { addresses: addressCount, networks: activity.networks.length })}
               </p>
               <ul className="space-y-1.5">
@@ -1490,17 +1490,17 @@ function NetworksSection({ activity }: { activity: AccountActivity }) {
                   const sameDay =
                     parisDayString(new Date(network.firstSeenAt)) === parisDayString(new Date(network.lastSeenAt))
                   return (
-                    <li key={network.key} className="min-w-0 rounded-lg border border-white/10 bg-black/20">
+                    <li key={network.key} className="min-w-0 rounded-lg border-[1.5px] border-line bg-paper">
                       {/* Détail des adresses replié : le résumé par réseau suffit
                           à lire « même foyer ou lieu ». IPv6 en break-all. */}
                       <details className="group">
-                        <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 px-2.5 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50 [&::-webkit-details-marker]:hidden">
-                          <ChevronRight className="h-3 w-3 shrink-0 text-white/40 transition-transform group-open:rotate-90" />
-                          <span className="min-w-0 break-all font-mono text-[11px] text-amber-200/85">{network.key}</span>
-                          <span className="text-[10px] text-white/45">
+                        <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 px-2.5 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus [&::-webkit-details-marker]:hidden">
+                          <ChevronRight className="h-3 w-3 shrink-0 text-ink/60 transition-transform group-open:rotate-90" />
+                          <span className="min-w-0 break-all font-mono text-[11px] text-ink/90">{network.key}</span>
+                          <span className="text-[10px] text-ink/60">
                             {tSup('ipNetwork.addresses', { count: network.count })}
                           </span>
-                          <span className="block w-full min-w-0 break-words text-[10px] text-white/40">
+                          <span className="block w-full min-w-0 break-words text-[10px] text-ink/60">
                             {countriesLabel(network.countries)} ·{' '}
                             {sameDay
                               ? tSup('ipNetwork.seenOn', { date: day(network.lastSeenAt) })
@@ -1510,11 +1510,11 @@ function NetworksSection({ activity }: { activity: AccountActivity }) {
                                 })}
                           </span>
                         </summary>
-                        <ul className="space-y-1 border-t border-white/[0.06] px-2.5 py-2">
+                        <ul className="space-y-1 border-t border-line/20 px-2.5 py-2">
                           {network.entries.map((entry) => (
                             <li key={entry.ip} className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                              <span className="min-w-0 break-all font-mono text-[11px] text-white/75">{entry.ip}</span>
-                              <span className="text-[10px] text-white/35">
+                              <span className="min-w-0 break-all font-mono text-[11px] text-ink/80">{entry.ip}</span>
+                              <span className="text-[10px] text-ink/60">
                                 {countryFlag(entry.country)} {dateTime(entry.lastSeenAt)}
                               </span>
                             </li>
@@ -1530,10 +1530,10 @@ function NetworksSection({ activity }: { activity: AccountActivity }) {
         </div>
 
         <div className="min-w-0 space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-white/45">{t('browsersTitle')}</h3>
-          <p className="text-[11px] leading-snug text-white/40">{t('browsersHint')}</p>
+          <h3 className="text-xs font-semibold text-ink/60">{t('browsersTitle')}</h3>
+          <p className="text-[11px] leading-snug text-ink/60">{t('browsersHint')}</p>
           {activity.browsers.length === 0 ? (
-            <p className="text-sm text-white/45">{t('noBrowsers')}</p>
+            <p className="text-sm text-ink/60">{t('noBrowsers')}</p>
           ) : (
             <>
               {/* Un seul navigateur : une barre à 100 % ne dirait rien que sa
@@ -1548,7 +1548,7 @@ function NetworksSection({ activity }: { activity: AccountActivity }) {
                     valueLabel={t('charts.count')}
                     shareLabel={t('charts.share')}
                   />
-                  <p className="text-[11px] leading-snug text-cream/70">
+                  <p className="text-[11px] leading-snug text-ink/80">
                     {t('charts.devicesCaption', { count: activity.browsers.length })}
                   </p>
                 </div>
@@ -1561,16 +1561,16 @@ function NetworksSection({ activity }: { activity: AccountActivity }) {
                   return (
                     <li
                       key={`${index}-${browser.lastSeen}`}
-                      className="min-w-0 rounded-lg border border-white/10 bg-black/20 px-2.5 py-2"
+                      className="min-w-0 rounded-lg border-[1.5px] border-line bg-paper px-2.5 py-2"
                     >
-                      <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-white/80">
-                        <Icon className="h-3.5 w-3.5 shrink-0 text-white/50" />
+                      <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink/90">
+                        <Icon className="h-3.5 w-3.5 shrink-0 text-ink/70" />
                         <span>{t(`devices.${deviceKey}`)}</span>
-                        <span className="text-white/70">
+                        <span className="text-ink/80">
                           {countryFlag(browser.country)} {countryLabel(browser.country, locale, tSup('unknownCountry'))}
                         </span>
                       </p>
-                      <p className="mt-0.5 min-w-0 break-words text-[11px] text-white/70">
+                      <p className="mt-0.5 min-w-0 break-words text-[11px] text-ink/80">
                         {tSup('visitorCard.browserSeen', { date: dateTime(browser.lastSeen) })} ·{' '}
                         {browser.connectedHere ? t('browserConnected') : t('browserLastAccount')}
                       </p>
@@ -1628,38 +1628,38 @@ function ModerationSection({ detail }: { detail: AccountDetail }) {
   return (
     <SectionCard icon={Gavel} title={t('moderationTitle')} bodyClassName="space-y-3">
       {ban.banned ? (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">
+        <div className="rounded-xl border border-red-700/60 bg-red-500/[0.15] p-3 text-sm text-red-200">
           <p className="font-medium">
             {tSup('history.currentlyBanned')} ·{' '}
             {ban.banType === 'permanent' ? tSup('bans.permanent') : tSup('bans.temporary')}
             {ban.bannedUntil && ` ${tSup('bans.until', { date: dateTime(ban.bannedUntil) })}`}
           </p>
-          {ban.banComment && <p className="mt-1 min-w-0 break-words text-red-100/80">{ban.banComment}</p>}
+          {ban.banComment && <p className="mt-1 min-w-0 break-words text-red-100">{ban.banComment}</p>}
         </div>
       ) : (
-        <p className="text-sm text-white/55">{t('notBanned')}</p>
+        <p className="text-sm text-ink/70">{t('notBanned')}</p>
       )}
 
       <div>
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-white/40">
+        <h3 className="mb-2 text-xs font-semibold text-ink/60">
           {tSup('history.moderationHistory')}
         </h3>
         {detail.banHistory.length === 0 ? (
-          <p className="text-sm text-white/45">{tSup('history.noEvents')}</p>
+          <p className="text-sm text-ink/60">{tSup('history.noEvents')}</p>
         ) : (
           <ul className="space-y-2">
             {detail.banHistory.map((ev) => (
-              <li key={ev.id} className="min-w-0 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm">
-                <p className="font-medium text-white">{actionLabel(ev.action, ev.comment)}</p>
-                <p className="text-xs text-white/45">
+              <li key={ev.id} className="min-w-0 rounded-xl border-[1.5px] border-line bg-paper px-3 py-2 text-sm">
+                <p className="font-medium text-ink">{actionLabel(ev.action, ev.comment)}</p>
+                <p className="text-xs text-ink/60">
                   {tSup('history.by', { date: dateTime(ev.createdAt), name: ev.actorName })}
                 </p>
                 {/* Détail technique d'un compte de test ('on' / 'off') : déjà dit par le libellé. */}
                 {ev.comment && ev.action !== 'metrics-exclusion' && (
-                  <p className="mt-1 min-w-0 break-words text-white/70">{ev.comment}</p>
+                  <p className="mt-1 min-w-0 break-words text-ink/80">{ev.comment}</p>
                 )}
                 {ev.bannedUntil && (
-                  <p className="text-xs text-white/45">{tSup('history.until', { date: dateTime(ev.bannedUntil) })}</p>
+                  <p className="text-xs text-ink/60">{tSup('history.until', { date: dateTime(ev.bannedUntil) })}</p>
                 )}
               </li>
             ))}

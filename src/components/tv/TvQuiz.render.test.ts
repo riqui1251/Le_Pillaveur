@@ -36,13 +36,13 @@ describe('TvQuiz — écran TV du Grand Pillaveur', () => {
       if (view.phase !== 'question') continue
       expect(JSON.stringify(view.currentQuestion)).not.toContain('"answer"')
       expect(view.lastResult).toBeNull()
-      expect(html).not.toContain('ring-white')
+      expect(html).not.toContain('ring-gold')
     }
   })
 
   it('montre la bonne réponse à la révélation', () => {
     const reveal = steps.map(render).find((r) => r.view.phase === 'reveal')!
-    expect(reveal.html).toContain('ring-white')
+    expect(reveal.html).toContain('ring-gold')
   })
 
   it('aucune taille de texte illisible à 3 m', () => {

@@ -49,9 +49,8 @@ const ANNOUNCEMENTS: Announcement[] = [
   { ns: IMP, key: 'victory.teamImposteur', agrees: ['es', 'it'] },
   { ns: LG, key: 'mayorBanner', agrees: ['fr', 'en', 'es', 'it'] },
   { ns: LG, key: 'mayorBadge', agrees: ['en', 'es', 'it'] },
-  { ns: LG, key: 'dawnDeath', agrees: ['fr', 'en', 'it'] },
-  { ns: LG, key: 'dawnDeathSoft', agrees: ['fr', 'en', 'it'] },
-  { ns: LG, key: 'voteBanner', agrees: ['fr', 'en', 'es', 'it'] },
+  { ns: LG, key: 'deathTitle', agrees: ['fr', 'it'] },
+  { ns: LG, key: 'lynchTitle', agrees: ['fr', 'es', 'it'] },
   { ns: LG, key: 'ravenMarkBanner', agrees: ['fr', 'en', 'it'] },
   { ns: LG, key: 'ravenMarkBadge', agrees: ['fr', 'es', 'it'] },
   { ns: LG, key: 'guardForbidden', agrees: ['fr', 'es', 'it'] },
@@ -162,9 +161,9 @@ describe('annonces accordées au genre du joueur nommé', () => {
   it('en français, la sortie du Menteur et l’indice du Tabou s’accordent', () => {
     const find = (ns: string, key: string) => ANNOUNCEMENTS.find((a) => a.ns === ns && a.key === key)!
     const out = find(MEN, 'reveal.eliminatedMsg')
-    expect(render('fr', out, 'f')).toBe('💀 Bernadette n’a plus de dés — cul sec, éliminée !')
-    expect(render('fr', out, 'm')).toBe('💀 Bernadette n’a plus de dés — cul sec, éliminé !')
-    expect(render('fr', out, 'other')).toBe('💀 Bernadette n’a plus de dés — cul sec, hors jeu !')
+    expect(render('fr', out, 'f')).toBe('Bernadette n’a plus de dés : cul sec, éliminée !')
+    expect(render('fr', out, 'm')).toBe('Bernadette n’a plus de dés : cul sec, éliminé !')
+    expect(render('fr', out, 'other')).toBe('Bernadette n’a plus de dés : cul sec, hors jeu !')
     const hint = find(TAB, 'opponentHint')
     expect(render('fr', hint, 'f')).toBe('Écoute bien : si Bernadette prononce un mot interdit, dénonce-la !')
     expect(render('fr', hint, 'm')).toBe('Écoute bien : si Bernadette prononce un mot interdit, dénonce-le !')
@@ -188,7 +187,7 @@ describe('annonces accordées au genre du joueur nommé', () => {
 
 /**
  * Les appels `t(…)` qui citent la clé, parenthèses équilibrées — y compris
- * `t(isSoft ? 'dawnDeathSoft' : 'dawnDeath', {…})`, où la clé n'ouvre pas l'appel.
+ * `t(isSoft ? 'annonceSoft' : 'annonce', {…})`, où la clé n'ouvre pas l'appel.
  */
 function translatorCalls(source: string, key: string): string[] {
   const calls: string[] = []

@@ -96,7 +96,7 @@ export default function CapOuPasCapPage() {
       <PrelobbySection
         label={t('page.themes')}
         action={
-          <span className="text-xs text-cream/70">
+          <span className="text-[15px] font-bold">
             {t('page.themesCount', { count: themes.length, total: CAP_THEMES.length })}
           </span>
         }
@@ -105,7 +105,7 @@ export default function CapOuPasCapPage() {
           className="mb-2 rounded-2xl px-4"
           active={mixesAllCapThemes(themes)}
           onClick={() => setThemes(prev => toggleAllCapThemes(prev))}
-          icon={<Shuffle className="h-5 w-5 text-gold" />}
+          icon={<Shuffle className="h-6 w-6" />}
           title={t('page.mixAll')}
           description={t('page.mixAllDesc')}
         />
@@ -121,13 +121,13 @@ export default function CapOuPasCapPage() {
           ))}
         </div>
         {/* Toujours montée : une région créée avec son texte est souvent tue. */}
-        <p role="status" aria-live="polite" className={cn('text-sm font-semibold text-red-300', noTheme && 'mt-3')}>
+        <p role="status" aria-live="polite" className={cn('text-base font-semibold text-red-300', noTheme && 'mt-3')}>
           {noTheme ? t('page.noTheme') : ''}
         </p>
       </PrelobbySection>
 
       <PrelobbyDisclosure label={t('page.rulesTitle')} open={showRules} onToggle={() => setShowRules(v => !v)}>
-        <div className="space-y-1.5 text-sm text-cream/70">
+        <div className="space-y-2 text-base font-medium leading-snug">
           {RULES.map(rule => (
             <p key={rule}>{t(soft && SOFT_RULES.has(rule) ? `soft.page.rules.${rule}` : `page.rules.${rule}`)}</p>
           ))}

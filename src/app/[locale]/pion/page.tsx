@@ -1,22 +1,23 @@
 "use client"
 
-import { Suspense, useCallback, useMemo } from 'react'
+import { Suspense, useCallback, useMemo, type ReactNode } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { LogIn, UserPlus } from 'lucide-react'
 import { HubShell } from '@/components/hub/HubShell'
+import { AccountPawnEditor, PawnLoading as Loading } from '@/components/pawns/AccountPawnEditor'
 import { PawnEditor } from '@/components/pawns/PawnEditor'
-import { PlayerPawn } from '@/components/pawns/PlayerPawn'
-import { accountStartLook, localStartLook, pawnHeaderChip, pawnTotalCount, pawnUnlockContext } from '@/components/pawns/pawn-screen'
-import { Button } from '@/components/ui/button'
-import { useAuth, type AuthUser } from '@/hooks/useAuth'
+import { PawnCoaster } from '@/components/pawns/PawnCoaster'
+import { localStartLook, pawnTotalCount, pawnUnlockContext } from '@/components/pawns/pawn-screen'
+import { PageTitle, SectionTitle } from '@/components/layout/PageTitle'
+import { buttonVariants } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
+import { useAuth } from '@/hooks/useAuth'
 import { useLocalPawnUnlocks } from '@/hooks/useLocalPawnUnlocks'
 import { useOnlineProgression } from '@/hooks/useOnlineProgression'
 import { usePlayers } from '@/hooks/usePlayers'
 import { Link, useRouter } from '@/i18n/navigation'
-import { levelForXp } from '@/lib/online/cosmetics'
-import { accountPawn } from '@/lib/pawns/players'
 import type { PawnLook } from '@/lib/pawns/look'
+import { getColorFromClass } from '@/lib/playerUtils'
 import type { Player } from '@/lib/players'
 
 /**
@@ -59,62 +60,35 @@ function PionContent() {
     const player = players.find((p) => p.id === playerId)
     if (!player) return <LocalPicker players={players} notFound showLogin={!loading && !user} />
     return (
-      <LocalPawnEditor
-        key={player.id}
-        player={player}
-        onSave={(look) => {
-          updatePlayerPreferences(player.id, { pawn: look })
-          return true
-        }}
-        onBack={() => back('/joueurs')}
-      />
+      <EditorSheet>
+        <LocalPawnEditor
+          key={player.id}
+          player={player}
+          onSave={(look) => {
+            updatePlayerPreferences(player.id, { pawn: look })
+            return true
+          }}
+          onBack={() => back('/joueurs')}
+        />
+      </EditorSheet>
     )
   }
 
   if (loading) return <Loading />
-  if (user) return <AccountPawnEditor key={user.id} user={user} onBack={() => back('/compte')} />
+  if (user) {
+    return (
+      <EditorSheet>
+        <AccountPawnEditor key={user.id} user={user} onBack={() => back('/compte')} />
+      </EditorSheet>
+    )
+  }
   if (playersLoading) return <Loading />
   return <LocalPicker players={players} showLogin />
 }
 
-function AccountPawnEditor({ user, onBack }: { user: AuthUser; onBack: () => void }) {
-  const t = useTranslations('pawns')
-  const { refresh } = useAuth()
-  const { progression, loading } = useOnlineProgression()
-  const ctx = useMemo(() => pawnUnlockContext(user.role, progression), [user.role, progression])
-
-  if (loading && !progression) return <Loading />
-
-  const total = pawnTotalCount(ctx)
-  const chip = pawnHeaderChip(ctx)
-  const save = async (look: PawnLook) => {
-    try {
-      const res = await fetch('/api/auth/online-preferences', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ pawn: look }),
-      })
-      if (!res.ok) return false
-      await refresh()
-      return true
-    } catch {
-      return false
-    }
-  }
-
-  return (
-    <PawnEditor
-      ctx={ctx}
-      initialLook={accountStartLook(user.onlinePreferences, user.displayName, ctx)}
-      stored={accountPawn(user.onlinePreferences) !== null}
-      subtitle={t('subtitle.account', { level: levelForXp(ctx.xp), unlocked: total.unlocked, total: total.total })}
-      chip={t(chip.key, chip.values)}
-      onBack={onBack}
-      onSave={save}
-      savedMessage={t('toast.saved')}
-    />
-  )
+/** Rend la marge basse de la page : la barre d'enregistrement finit au bord de l'écran. */
+function EditorSheet({ children }: { children: ReactNode }) {
+  return <div className="-mb-16">{children}</div>
 }
 
 function LocalPawnEditor({
@@ -141,14 +115,12 @@ function LocalPawnEditor({
       subtitle={t('subtitle.local', { name: player.name, unlocked: total.unlocked, total: total.total })}
       chip={t('chip.local')}
       notice={
-        <div className="mb-2 flex justify-end">
-          <Link
-            href={{ pathname: '/pion', query: { joueur: '' } }}
-            className="inline-flex min-h-[36px] items-center rounded-full px-2 text-xs font-semibold text-gold underline-offset-4 hover:underline"
-          >
-            {t('local.otherPlayer')}
-          </Link>
-        </div>
+        <Link
+          href={{ pathname: '/pion', query: { joueur: '' } }}
+          className="inline-flex min-h-[40px] items-center text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line"
+        >
+          {t('local.otherPlayer')}
+        </Link>
       }
       onBack={onBack}
       onSave={onSave}
@@ -162,41 +134,34 @@ function LocalPicker({ players, notFound = false, showLogin }: { players: Player
   const t = useTranslations('pawns')
   const unlocks = useLocalPawnUnlocks()
   return (
-    <div className="mx-auto w-full max-w-[480px] space-y-4">
-      <div className="px-1">
-        <h1 className="font-display text-2xl font-extrabold text-cream">{t('title')}</h1>
-        {notFound && (
-          <p role="alert" className="mt-1 text-sm text-orange-300">
-            {t('local.notFound')}
-          </p>
-        )}
-      </div>
+    <div className="mx-auto w-full max-w-lg space-y-7 pt-2 sm:pt-4">
+      <PageTitle title={t('title')} />
+      {notFound && <Notice tone="error" role="alert">{t('local.notFound')}</Notice>}
 
-      <section className="space-y-3 rounded-[18px] border border-white/10 bg-white/[0.03] p-3.5" aria-labelledby="pion-pick-title">
-        <h2 id="pion-pick-title" className="text-[15px] font-extrabold text-cream">
-          {t('local.pickTitle')}
-        </h2>
-        <p className="text-[13px] text-cream/70">{t('local.pickHint')}</p>
+      <section aria-labelledby="pion-pick-title">
+        <SectionTitle id="pion-pick-title">{t('local.pickTitle')}</SectionTitle>
+        <p className="mt-2 text-base font-medium leading-snug">{t('local.pickHint')}</p>
         {players.length === 0 ? (
-          <div className="space-y-3">
-            <p className="text-sm text-cream/60">{t('local.none')}</p>
-            <Button asChild variant="quiet" size="game">
-              <Link href="/joueurs">
-                <UserPlus className="h-4 w-4" aria-hidden />
-                {t('local.addPlayers')}
-              </Link>
-            </Button>
+          <div className="mt-4 space-y-3">
+            <p className="text-base font-bold leading-snug">{t('local.none')}</p>
+            <Link href="/joueurs" className={buttonVariants({ variant: 'quiet', size: 'gameLg' })}>
+              {t('local.addPlayers')}
+            </Link>
           </div>
         ) : (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
+          <ul className="mt-4 grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4">
             {players.map((player) => (
-              <li key={player.id}>
+              <li key={player.id} className="min-w-0">
                 <Link
                   href={{ pathname: '/pion', query: { joueur: player.id } }}
-                  className="grid min-h-[44px] justify-items-center gap-1.5 rounded-[13px] border border-white/10 bg-white/[0.03] px-1.5 py-2.5 text-center transition-colors hover:border-gold/50"
+                  className="block rounded-3xl focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-focus"
                 >
-                  <PlayerPawn look={localStartLook(player.preferences, player.id, unlocks)} height={64} />
-                  <span className="w-full truncate text-xs font-bold text-cream">{player.name}</span>
+                  <PawnCoaster
+                    look={localStartLook(player.preferences, player.id, unlocks)}
+                    name={player.name}
+                    color={getColorFromClass(player.preferences.color)}
+                    tick={false}
+                  />
                 </Link>
               </li>
             ))}
@@ -205,28 +170,19 @@ function LocalPicker({ players, notFound = false, showLogin }: { players: Player
       </section>
 
       {showLogin && (
-        <section className="space-y-2 rounded-[18px] border border-gold/30 bg-gold/10 p-3.5" aria-labelledby="pion-login-title">
-          <h2 id="pion-login-title" className="text-[15px] font-extrabold text-cream">
+        <section
+          className="rounded-[18px] border-[2.5px] border-line bg-gold p-4 text-coal sm:p-5"
+          aria-labelledby="pion-login-title"
+        >
+          <h2 id="pion-login-title" className="text-balance font-poster text-[32px] leading-[0.95]">
             {t('local.loginTitle')}
           </h2>
-          <p className="text-[13px] text-cream/75">{t('local.loginHint')}</p>
-          <Button asChild variant="primary" size="game">
-            <Link href="/compte">
-              <LogIn className="h-4 w-4" aria-hidden />
-              {t('local.loginCta')}
-            </Link>
-          </Button>
+          <p className="mt-2 text-base font-medium leading-snug">{t('local.loginHint')}</p>
+          <Link href="/compte" className={buttonVariants({ variant: 'primary', size: 'gameLg', className: 'mt-4 w-full' })}>
+            {t('local.loginCta')}
+          </Link>
         </section>
       )}
-    </div>
-  )
-}
-
-function Loading() {
-  const t = useTranslations('pawns')
-  return (
-    <div className="flex items-center justify-center py-20" role="status" aria-label={t('loading')}>
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-400/30 border-t-amber-400" />
     </div>
   )
 }

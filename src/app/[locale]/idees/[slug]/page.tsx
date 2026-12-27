@@ -2,7 +2,11 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
-import { ArrowLeft, BookOpen, Play } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
+import { GameBadge } from '@/components/game/GameBadge'
+import { BackLink } from '@/components/layout/BackLink'
+import { buttonVariants } from '@/components/ui/button'
+import { chipClass } from '@/components/ui/chip'
 import { renderMarkdown } from '@/lib/legal/render-markdown'
 import { IDEAS_META, IDEAS_SLUGS, isIdeasSlug, loadIdeasDoc } from '@/lib/ideas/ideas-content'
 import { rulesPlayerBounds } from '@/lib/rules/rules-content'
@@ -23,9 +27,6 @@ const CONTENT_LOCALE = 'fr'
 
 /** Comme les règles : un jeu caché depuis la Supervision retire le bouton sans redéploiement. */
 export const revalidate = 300
-
-const PLAY_LINK_CLASS =
-  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl py-2 text-center bg-gradient-to-r from-amber-500 to-orange-600 px-8 text-base font-bold text-white shadow-lg shadow-amber-500/25 transition-all hover:from-amber-400 hover:to-orange-500'
 
 /** Carte de partage du jeu dont viennent les cartes (même route que les règles). */
 function ideasOgImage(gameId: string): string {
@@ -117,80 +118,70 @@ export default async function IdeasPage({
   return (
     // Contenu 100 % français servi aussi sous /en, /es et /it : la langue
     // déclarée est celle du texte, pas celle de l'URL.
-    <div lang={CONTENT_LOCALE} className="mx-auto min-h-screen max-w-3xl px-4 py-8 pb-24 sm:px-6">
+    <div lang={CONTENT_LOCALE} className="mx-auto min-h-screen w-full max-w-3xl px-4 pb-24 pt-3 text-ink sm:px-6 sm:pt-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify([article, breadcrumbs]) }}
       />
-      <Link
-        href="/idees"
-        className="mb-6 inline-flex items-center gap-2 text-sm text-white/50 transition-colors hover:text-white/80"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden />
-        {t('backToIdeas')}
-      </Link>
+      <BackLink href="/idees">{t('backToIdeas')}</BackLink>
 
       {/* Le jeu d'où viennent les cartes, avant la liste : un seul bouton
           vers la page du jeu. L'essai avec des bots des règles (TryBotsGate)
           repoussait la liste sous le pli sur téléphone, or c'est elle qu'on
           vient lire. */}
       {game && (
-        <div className="mb-6 rounded-2xl border border-gold/20 bg-felt-deep/80 p-5 text-center">
-          <p className="font-display text-base font-bold text-cream">{t('cardsFrom', { game: game.title })}</p>
-          <p className="mt-1 text-xs font-semibold uppercase tracking-widest text-gold/70">
-            {bounds
-              ? `${bounds.max ? t('players', { min: bounds.min, max: bounds.max }) : t('playersFrom', { min: bounds.min })} · `
-              : ''}
-            {t('showcaseFacts')}
-            {` · ${game.onlineReady ? t('online') : t('oneDevice')}`}
-          </p>
-          <div className="mx-auto mt-3 max-w-sm">
-            {playable ? (
-              <Link href={game.path} className={PLAY_LINK_CLASS}>
-                <Play className="h-4 w-4" aria-hidden />
-                {t('playWithCards')}
-              </Link>
-            ) : (
-              <p lang={locale} className="text-sm font-semibold text-cream/80">
-                {tCommon('gameUnavailable.title')}
+        <div className="mb-10 mt-2 rounded-[18px] border-[2.5px] border-line bg-sheet p-4">
+          <div className="flex items-center gap-3">
+            <GameBadge gameId={game.id} />
+            <div className="min-w-0">
+              <p className="text-balance font-poster text-[26px] leading-[0.95]">{t('cardsFrom', { game: game.title })}</p>
+              <p className="mt-1 flex flex-wrap gap-x-3 text-sm font-semibold text-ink/75">
+                {bounds && (
+                  <span>
+                    {bounds.max ? t('players', { min: bounds.min, max: bounds.max }) : t('playersFrom', { min: bounds.min })}
+                  </span>
+                )}
+                <span>{game.onlineReady ? t('online') : t('oneDevice')}</span>
+                <span>{t('showcaseFacts')}</span>
               </p>
-            )}
+            </div>
           </div>
-          <Link
-            href={`/regles/${game.id}`}
-            className="mt-3 inline-flex items-center gap-1.5 text-sm text-white/60 transition-colors hover:text-amber-300"
-          >
-            <BookOpen className="h-4 w-4" aria-hidden />
+          {playable ? (
+            <Link href={game.path} className={buttonVariants({ variant: 'primary', size: 'gameLg', className: 'mt-4 w-full' })}>
+              {t('playWithCards')}
+            </Link>
+          ) : (
+            <p lang={locale} className="mt-3 text-base font-bold">
+              {tCommon('gameUnavailable.title')}
+            </p>
+          )}
+          <Link href={`/regles/${game.id}`} className="mt-3 inline-flex items-center gap-2 text-[15px] font-bold underline-offset-4 hover:underline">
+            <BookOpen aria-hidden className="h-5 w-5" strokeWidth={2.4} />
             {t('readRules', { game: game.title })}
           </Link>
         </div>
       )}
 
-      <article className="rounded-2xl border border-gold/10 bg-felt-deep/60 p-6 sm:p-10">
-        {renderMarkdown(content)}
-      </article>
+      <article>{renderMarkdown(content)}</article>
 
       {game && playable && (
-        <div className="mt-6 text-center">
-          <Link href={game.path} className={PLAY_LINK_CLASS}>
-            <Play className="h-4 w-4" aria-hidden />
-            {t('playWithCards')}
-          </Link>
-        </div>
+        <Link href={game.path} className={buttonVariants({ variant: 'primary', size: 'page', className: 'mt-8 w-full' })}>
+          {t('playWithCards')}
+        </Link>
       )}
 
-      <nav aria-label={t('otherLists')} className="mt-8 border-t border-white/10 pt-4">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/40">{t('otherLists')}</p>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      <nav aria-label={t('otherLists')} className="mt-10 border-t-2 border-dashed border-line/40 pt-5">
+        <p className="mb-3 font-poster text-[26px] leading-none">{t('otherLists')}</p>
+        <ul className="flex flex-wrap gap-2">
           {IDEAS_SLUGS.filter((other) => other !== slug).map((other) => (
             <li key={other}>
-              <Link href={`/idees/${other}`} className="text-white/50 hover:text-amber-300">
+              <Link href={`/idees/${other}`} className={chipClass()}>
                 {t(`lists.${other}.name`)}
               </Link>
             </li>
           ))}
           <li>
-            <Link href="/idees" className="font-semibold text-gold/80 hover:text-amber-300">
+            <Link href="/idees" className={chipClass()}>
               {t('backToIdeas')}
             </Link>
           </li>

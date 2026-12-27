@@ -22,7 +22,7 @@ describe('pions spéciaux du Plinko (partagés avec la TV)', () => {
   it('ne peint aucun pion d’une teinte Tailwind hors palette', () => {
     for (const family of SPECIAL_PIN_FAMILIES) {
       const { bg } = SPECIAL_PIN_FAMILY_STYLE[family]
-      expect(bg).toMatch(/^bg-(gold|cream|chip-blue|suit-red)$/)
+      expect(bg).toMatch(/^bg-(gold|carton|chip-blue|suit-red)$/)
     }
   })
 

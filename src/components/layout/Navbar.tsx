@@ -1,8 +1,8 @@
 "use client"
 
 import { Link, usePathname } from '@/i18n/navigation'
-import { Menu, X, Home, User, Users, ChevronRight, Shield, MessageCircle, Trophy, Smartphone, Maximize2, Minimize2, Loader2, BookOpen, GraduationCap } from 'lucide-react'
-import { Fragment, useState, useEffect, useMemo, useRef } from 'react'
+import { Menu, X, User, Users, MessageCircle, Smartphone, Maximize2, Minimize2, Loader2, GraduationCap } from 'lucide-react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
 import { useAuth } from '@/hooks/useAuth'
@@ -15,7 +15,10 @@ import { usePageMeta } from '@/lib/nav-meta'
 import { useFullscreen } from '@/hooks/useFullscreen'
 import { FeedbackMenuButton } from '@/components/feedback/FeedbackMenuButton'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
+import { AwningFringe } from '@/components/layout/AwningFringe'
+import { MenuCount, MenuTitle, menuCourse, menuExtra } from '@/components/layout/MenuCard'
 import { BrandMark } from '@/components/brand/BrandLogo'
+import { BistroCard } from '@/components/ui/BistroCard'
 import { openAnalyticsConsent } from '@/components/legal/AgeGate'
 import { useTour } from '@/components/tour/TourProvider'
 import { useAccountSheets } from '@/components/account/AccountSheets'
@@ -50,9 +53,9 @@ function PanelLoading() {
       role="status"
       aria-live="polite"
       aria-label={t('loading')}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-coal/60"
     >
-      <Loader2 className="h-6 w-6 animate-spin text-white/70" aria-hidden />
+      <Loader2 className="h-8 w-8 animate-spin text-cream" aria-hidden />
     </div>
   )
 }
@@ -86,7 +89,7 @@ const ChatPanel = dynamic<ChatPanelProps>(
 )
 
 function NeutralAccountIcon() {
-  return <User className="h-4 w-4 text-amber-300" aria-hidden />
+  return <User className="h-5 w-5" aria-hidden />
 }
 
 // Le catalogue des icônes de compte (≈ 140 Ko de tracés) ne voyage qu'avec
@@ -96,14 +99,20 @@ const AccountIcon = dynamic(
   { ssr: false, loading: NeutralAccountIcon }
 )
 
+/** Un bouton de la barre : crème sur le store, sans boîte tant qu'on ne le touche pas. */
+const barButton =
+  'touch-target relative flex h-11 shrink-0 items-center justify-center rounded-xl text-cream transition-colors duration-200 hover:bg-coal/20 active:scale-95 focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-2 focus-visible:outline-gold'
+const barBadge =
+  'absolute -right-0.5 top-0.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full border-[1.5px] border-coal px-1 text-xs font-bold leading-none'
+
 /**
  * Accès au compte, à droite de la barre : « Se connecter » pour un visiteur,
- * sinon une pastille (icône, pseudo, niveau — ou « Invité », en ambre : c'est
+ * sinon une pastille (icône, pseudo, niveau — ou « Invité », en jaune : c'est
  * le chemin vers la sauvegarde du compte). Les deux ouvrent une feuille. Rien
  * tant que la session n'est pas lue, ni quand elle n'a pas pu l'être (hors
  * ligne) : on ne propose pas de se connecter à qui l'est peut-être déjà.
  */
-function AccountControl({ level }: { level: number | null }) {
+function AccountControl({ level, compact }: { level: number | null; compact: boolean }) {
   const t = useTranslations('nav')
   const tAuth = useTranslations('auth')
   const { user, loading, unavailable } = useAuth()
@@ -117,10 +126,14 @@ function AccountControl({ level }: { level: number | null }) {
         type="button"
         aria-haspopup="dialog"
         onClick={() => openAuth()}
-        className="flex h-11 min-w-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/[0.45] bg-amber-500/[0.15] px-3 text-sm font-bold text-amber-200 transition-all duration-200 hover:bg-amber-500/25 active:scale-95 sm:shrink-0 sm:px-3.5"
+        className={cn(
+          barButton,
+          'gap-[7px] whitespace-nowrap px-2 text-[15px] font-bold sm:gap-[9px] sm:px-3.5 sm:text-[17px]',
+          compact && 'w-11 sm:w-auto'
+        )}
       >
-        <User className="h-4 w-4 shrink-0" aria-hidden />
-        <span className="min-w-0 truncate">{tAuth('login.submit')}</span>
+        <User className="h-[18px] w-[18px] shrink-0 sm:h-5 sm:w-5" strokeWidth={2.4} aria-hidden />
+        <span className={cn(compact && 'sr-only sm:not-sr-only')}>{tAuth('login.submit')}</span>
       </button>
     )
   }
@@ -141,28 +154,30 @@ function AccountControl({ level }: { level: number | null }) {
       title={name}
       onClick={openAccount}
       className={cn(
-        'flex h-11 min-w-0 max-w-[13rem] items-center gap-1.5 rounded-xl border pl-1.5 pr-2.5 text-sm font-bold transition-all duration-200 active:scale-95 sm:shrink-0 sm:gap-2',
-        user.isGuest
-          ? 'border-amber-400/40 bg-amber-500/[0.15] text-amber-100 hover:border-amber-400/60 hover:bg-amber-500/25'
-          : 'border-white/10 bg-white/[0.04] text-white hover:border-amber-400/[0.35] hover:bg-amber-500/10'
+        barButton,
+        'max-w-[13rem] gap-1.5 pl-1.5 pr-2.5 text-[15px] font-bold sm:gap-2',
+        compact && 'px-1.5 xs:pr-2.5'
       )}
     >
       <span
         aria-hidden
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-felt shadow-md ring-2 ring-inset ring-gold"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-coal bg-carton text-coal"
       >
         {icon ? <AccountIcon id={icon} className="h-5 w-5" /> : <NeutralAccountIcon />}
       </span>
       {/* Le pseudo ne s'affiche que là où il tient sans écraser le titre de
-          la page : de `xs` à `sm` (amis et chat sont alors dans le tiroir) et
+          la page : de `xs` à `sm` (amis et chat sont alors dans le menu) et
           dès `lg`. Sous 480 px, il réduisait le titre à « L… » ; entre `sm` et
-          `lg`, amis, chat, langue et page active remplissent déjà la barre. Il
-          reste toujours dans aria-label et title. */}
+          `lg`, amis, chat et langue remplissent déjà la barre. Il reste
+          toujours dans aria-label et title. */}
       <span className="hidden min-w-0 truncate xs:block sm:hidden lg:block">{name}</span>
+      {/* En jeu, sous `xs`, la place va au nom du jeu. */}
       {user.isGuest ? (
-        <span className="shrink-0 whitespace-nowrap text-[11px] font-extrabold text-amber-200">{t('account.guest')}</span>
+        <span className={cn('shrink-0 whitespace-nowrap text-sm font-extrabold', compact && 'hidden xs:inline')}>
+          {t('account.guest')}
+        </span>
       ) : level !== null ? (
-        <span className="shrink-0 whitespace-nowrap text-[11px] font-extrabold tabular-nums text-amber-200">
+        <span className={cn('shrink-0 whitespace-nowrap text-sm font-extrabold tabular-nums', compact && 'hidden xs:inline')}>
           {t('levelBadge', { level })}
         </span>
       ) : null}
@@ -174,26 +189,19 @@ const NAV_LINK_KEYS = [
   // Ni Mode Soirée, ni Joueurs, ni Jeux, ni l'ancienne vitrine /decouvrir
   // (choix du 25/11) : on change de jeu ou de joueurs en repassant par les
   // deux cartes de l'accueil.
-  { href: '/', key: 'accueil', icon: Home },
+  { href: '/', key: 'accueil' },
   // Français seulement : les articles de /regles n'existent qu'en français
   // (docs/rules/fr/) — le proposer à un anglophone serait une promesse non
   // tenue, même règle que la section règles de la landing.
-  { href: '/regles', key: 'regles', icon: BookOpen },
-  { href: '/classement', key: 'classement', icon: Trophy },
-  { href: '/compte', key: 'compte', icon: User },
-  // Masquée dans la coquille Capacitor (on n'envoie pas vers les stores
-  // quelqu'un qui est déjà dans l'app).
-  { href: '/application', key: 'application', icon: Smartphone },
+  { href: '/regles', key: 'regles' },
+  { href: '/classement', key: 'classement' },
+  { href: '/compte', key: 'compte' },
 ] as const
-
-type NavLinkKey = (typeof NAV_LINK_KEYS)[number]['key'] | 'supervision'
 
 type NavLinkItem = {
   href: string
-  key: NavLinkKey
-  icon: typeof User
+  key: (typeof NAV_LINK_KEYS)[number]['key'] | 'supervision'
   label: string
-  description: string
 }
 
 export default function Navbar() {
@@ -243,33 +251,17 @@ export default function Navbar() {
   }, [feedbackOpen])
 
   const links = useMemo((): NavLinkItem[] => {
-    const base: NavLinkItem[] = NAV_LINK_KEYS.filter(
-      ({ key }) => !(inApp && key === 'application') && !(key === 'regles' && locale !== 'fr')
-    ).map(({ href, key, icon }) => ({
-      href,
-      key,
-      icon,
-      label: t(`links.${key}.label`),
-      description: t(`links.${key}.description`),
-    }))
+    const base: NavLinkItem[] = NAV_LINK_KEYS.filter(({ key }) => !(key === 'regles' && locale !== 'fr')).map(
+      ({ href, key }) => ({ href, key, label: t(`links.${key}.label`) })
+    )
     if (user && canAccessSupervision(user.role)) {
-      base.push({
-        href: '/supervision',
-        key: 'supervision',
-        icon: Shield,
-        label: t('links.supervision.label'),
-        description: t('links.supervision.description'),
-      })
+      base.push({ href: '/supervision', key: 'supervision', label: t('links.supervision.label') })
     }
     return base
-  }, [user, t, inApp, locale])
+  }, [user, t, locale])
 
-  // « Revoir le tuto » se range sous « Règles » ; hors français, où cette
-  // entrée n'existe pas, sous « Accueil ».
-  const tourAfter = links.some((l) => l.key === 'regles') ? 'regles' : 'accueil'
-
-  const activeHref =
-    links.find((l) => pathname === l.href || pathname.startsWith(`${l.href}/`))?.href ?? null
+  const home = pathname === '/'
+  const inGame = pathname.startsWith('/games/')
 
   useEffect(() => {
     setMounted(true)
@@ -301,31 +293,87 @@ export default function Navbar() {
     return null
   }
 
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
+
   return (
     <>
       {/* safe-x + inset haut : avec `viewportFit: 'cover'` (layout.tsx) la page
           passe SOUS l'encoche — la barre doit se pousser elle-même, sinon le
-          titre disparaît derrière la barre d'état / la caméra. */}
-      <header className="sticky top-0 z-40 safe-x border-b border-gold/15 bg-felt-deep/85 backdrop-blur-xl supports-[backdrop-filter]:bg-felt-deep/70">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-3 sm:h-[3.75rem] sm:gap-4 sm:px-4">
+          titre disparaît derrière la barre d'état / la caméra.
+          La marge du bas réserve la place de la frange : la page commence
+          sous le store, et défile derrière lui. */}
+      <header className="sticky top-0 z-40 mb-[var(--fringe-h)] safe-x bg-action text-cream">
+        <div className="mx-auto flex h-[var(--bar-h)] max-w-7xl items-center gap-1.5 pl-1.5 pr-2 sm:gap-2 sm:px-4">
           <button
             type="button"
             data-tour="nav-burger"
             aria-label={drawerOpen ? t('closeMenu') : t('openMenu')}
             aria-expanded={drawerOpen}
             onClick={toggleDrawer}
-            className={cn(
-              'touch-target flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-all duration-200 active:scale-95 sm:h-11 sm:w-11',
-              drawerOpen
-                ? 'border-amber-400/40 bg-amber-500/20 text-amber-200 shadow-[0_0_16px_rgba(245,158,11,0.15)]'
-                : 'border-white/10 bg-white/[0.04] text-amber-300 hover:border-amber-400/[0.35] hover:bg-amber-500/10'
-            )}
+            className={cn(barButton, 'w-11')}
           >
-            {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {drawerOpen ? <X className="h-[22px] w-[22px]" strokeWidth={3} /> : <Menu className="h-[22px] w-[22px] sm:h-[26px] sm:w-[26px]" strokeWidth={2.8} />}
           </button>
 
+          {/* Plancher sous `sm` : c'est le bouton du compte qui cède (pseudo
+              tronqué), pas le logo qui le chevauche. Le logo ramène aux deux
+              cartes de l'accueil ; déjà dessus, il remonte en haut (sur
+              téléphone c'est body qui défile, pas window). */}
+          <Link
+            href="/"
+            onClick={(event) => {
+              // Un clic modifié (nouvel onglet, nouvelle fenêtre) suit le lien normalement.
+              if (!home || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+              event.preventDefault()
+              scrollPageTop()
+            }}
+            className="flex min-w-[4.5rem] flex-1 items-center gap-2.5 rounded-xl focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-gold sm:min-w-0 sm:gap-3.5"
+          >
+            <span className="h-[34px] w-[27px] shrink-0 transition-transform duration-200 active:scale-95 sm:h-[42px] sm:w-[34px]">
+              <BrandMark />
+            </span>
+            <span
+              className={cn(
+                'min-w-0 truncate font-poster sm:text-[32px]',
+                mounted && !home && pageMeta.title.length > 16 ? 'text-[22px]' : 'text-[25px]',
+                'leading-[1.15]'
+              )}
+            >
+              {home ? (
+                <>
+                  <span className="sm:hidden">{t('links.accueil.label')}</span>
+                  <span className="hidden sm:inline">{t('brand')}</span>
+                </>
+              ) : mounted ? (
+                pageMeta.title
+              ) : (
+                t('brand')
+              )}
+            </span>
+            {mounted && !home && (
+              <span className="hidden min-w-0 truncate pt-1 text-[15px] font-semibold lg:block">{pageMeta.subtitle}</span>
+            )}
+            {/* Après le titre visible, pas à sa place : un aria-label le masquerait au lecteur d'écran. */}
+            <span className="sr-only">{t('homeLink')}</span>
+          </Link>
+
+          {/* Joueurs actifs sur le site — repris tel quel dans le menu sous `sm`. */}
+          {activeCount !== null && activeCount > 0 && (
+            <span
+              title={t('activePlayers', { count: activeCount })}
+              aria-label={t('activePlayers', { count: activeCount })}
+              className="hidden h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-2 text-[15px] font-bold tabular-nums sm:flex"
+            >
+              <span aria-hidden className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-60" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-gold" />
+              </span>
+              {activeCount}
+            </span>
+          )}
+
           {/* Amis et chat : masqués sous `sm` (la barre déborderait à 360px) —
-              ils sont repris dans le tiroir, badges compris. */}
+              ils sont repris dans le menu, badges compris. */}
           {user && (
             <button
               type="button"
@@ -336,19 +384,10 @@ export default function Navbar() {
                   return !v
                 })
               }}
-              className={cn(
-                'touch-target relative hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-all duration-200 active:scale-95 sm:flex sm:h-11 sm:w-11',
-                friendsOpen
-                  ? 'border-amber-400/40 bg-amber-500/20 text-amber-200 shadow-[0_0_16px_rgba(217,164,65,0.15)]'
-                  : 'border-white/10 bg-white/[0.04] text-amber-300 hover:border-amber-400/[0.35] hover:bg-amber-500/10'
-              )}
+              className={cn(barButton, 'hidden w-11 sm:flex', friendsOpen && 'bg-coal/20')}
             >
-              <Users className="h-5 w-5" />
-              {onlineFriendsCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-emerald-500 px-1 text-[9px] font-bold text-black">
-                  {onlineFriendsCount}
-                </span>
-              )}
+              <Users className="h-[22px] w-[22px]" strokeWidth={2.4} />
+              {onlineFriendsCount > 0 && <span className={cn(barBadge, 'bg-emerald-300 text-coal')}>{onlineFriendsCount}</span>}
             </button>
           )}
 
@@ -357,94 +396,38 @@ export default function Navbar() {
               type="button"
               aria-label={t('chat')}
               onClick={() => setChatOpen((v) => !v)}
-              className={cn(
-                'touch-target relative hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-all duration-200 active:scale-95 sm:flex sm:h-11 sm:w-11',
-                chatOpen
-                  ? 'border-sky-400/40 bg-sky-500/20 text-sky-200 shadow-[0_0_16px_rgba(56,189,248,0.15)]'
-                  : 'border-white/10 bg-white/[0.04] text-sky-300 hover:border-sky-400/[0.35] hover:bg-sky-500/10'
-              )}
+              className={cn(barButton, 'hidden w-11 sm:flex', chatOpen && 'bg-coal/20')}
             >
-              <MessageCircle className="h-5 w-5" />
+              <MessageCircle className="h-[22px] w-[22px]" strokeWidth={2.4} />
               {unread.total > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
-                  {unread.total > 9 ? '9+' : unread.total}
-                </span>
+                <span className={cn(barBadge, 'bg-gold text-coal')}>{unread.total > 9 ? '9+' : unread.total}</span>
               )}
             </button>
           )}
 
-          {/* Plancher sous `sm` : c'est le bouton du compte qui cède (pseudo
-              tronqué), pas le logo qui le chevauche. Le logo ramène aux deux
-              cartes de l'accueil ; déjà dessus, il remonte en haut (sur
-              téléphone c'est body qui défile, pas window). */}
-          <Link
-            href="/"
-            onClick={(event) => {
-              // Un clic modifié (nouvel onglet, nouvelle fenêtre) suit le lien normalement.
-              if (pathname !== '/' || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-              event.preventDefault()
-              scrollPageTop()
-            }}
-            className="flex min-w-[4.5rem] flex-1 items-center gap-2.5 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:min-w-0 sm:gap-3"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gold/40 bg-felt-deep p-1 shadow-md transition-transform duration-200 active:scale-95 sm:h-10 sm:w-10">
-              <BrandMark />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-bold leading-tight text-white sm:text-base">
-                {mounted ? pageMeta.title : t('brand')}
-              </span>
-              <span className="block truncate text-[10px] text-white/45 sm:text-xs">
-                {mounted ? pageMeta.subtitle : t('loading')}
-              </span>
-            </span>
-            {/* Après le titre visible, pas à sa place : un aria-label le masquerait au lecteur d'écran. */}
-            <span className="sr-only">{t('homeLink')}</span>
-          </Link>
+          <LanguageSwitcher className="hidden h-11 w-auto shrink-0 gap-2 border-transparent bg-transparent text-[15px] text-cream hover:bg-coal/20 focus-visible:outline-gold sm:flex" />
 
-          {/* Joueurs actifs sur le site — pastille verte discrète, reprise
-              telle quelle dans le tiroir sous `sm`. */}
-          {activeCount !== null && activeCount > 0 && (
-            <span
-              title={t('activePlayers', { count: activeCount })}
-              aria-label={t('activePlayers', { count: activeCount })}
-              className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/10 bg-white/[0.04] px-2.5 text-[11px] font-bold tabular-nums text-emerald-200 sm:flex sm:h-11 sm:px-3 sm:text-xs"
-            >
-              <span aria-hidden className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-              </span>
-              {activeCount}
-            </span>
-          )}
+          <AccountControl level={progression?.level ?? null} compact={inGame} />
 
-          <AccountControl level={progression?.level ?? null} />
-
+          {/* Sur téléphone, en jeu seulement : ailleurs, la place va au titre et le menu le propose. */}
           {mounted && !inApp && fsSupported && (
             <button
               type="button"
               aria-label={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
               title={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
               onClick={() => void toggleFullscreen()}
-              className="touch-target flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-amber-300 transition-all duration-200 hover:border-amber-400/[0.35] hover:bg-amber-500/10 active:scale-95 sm:h-11 sm:w-11"
+              className={cn(barButton, 'w-11', !inGame && 'hidden sm:flex')}
             >
-              {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
+              {isFullscreen ? <Minimize2 className="h-5 w-5" strokeWidth={2.6} /> : <Maximize2 className="h-5 w-5" strokeWidth={2.6} />}
             </button>
           )}
-
-          <LanguageSwitcher className="hidden h-9 w-[7.5rem] shrink-0 border-white/10 bg-white/[0.04] text-white sm:flex" />
-
-          {activeHref && (
-            <span className="hidden rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[10px] font-medium text-amber-200/90 sm:inline-block">
-              {links.find((l) => l.href === activeHref)?.label}
-            </span>
-          )}
         </div>
+        <AwningFringe className="absolute inset-x-0 top-full" />
       </header>
 
       <div
         className={cn(
-          'fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity duration-300',
+          'fixed inset-0 z-50 bg-coal/60 transition-opacity duration-300',
           drawerOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         )}
         onClick={() => setDrawerOpen(false)}
@@ -456,198 +439,172 @@ export default function Navbar() {
         aria-modal="true"
         aria-label={t('menuLabel')}
         className={cn(
-          'fixed left-0 top-0 z-[55] flex h-full w-72 max-w-[85vw] flex-col',
-          'border-r border-gold/15 bg-felt-deep/[0.98] backdrop-blur-xl',
-          'shadow-[4px_0_40px_rgba(0,0,0,0.6)]',
-          'transform transition-transform duration-300 ease-out',
-          drawerOpen ? 'translate-x-0' : '-translate-x-full'
+          'fixed left-0 top-0 z-[55] flex h-full w-full flex-col bg-paper text-ink sm:w-[27rem] sm:border-r-[2.5px] sm:border-line',
+          'transition-[transform,visibility] duration-300 ease-out',
+          // Replié, il n'est plus atteint au clavier : la visibilité se coupe une fois le volet sorti.
+          drawerOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
         )}
       >
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -left-8 -top-8 h-40 w-40 rounded-full bg-amber-500/10 blur-[60px]" />
-          <div className="absolute bottom-16 right-0 h-32 w-32 rounded-full bg-violet-500/10 blur-[50px]" />
-        </div>
-
-        <div className="relative flex items-center justify-between border-b border-white/[0.07] px-4 py-4 pt-[max(1rem,env(safe-area-inset-top))]">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-gold/40 bg-felt-deep p-1 shadow-lg">
-              <BrandMark />
-            </div>
-            <div>
-              <p className="text-sm font-bold leading-none text-white">{t('brand')}</p>
-              <p className="mt-0.5 text-[10px] text-white/40">{t('menuLabel')}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            data-tour="nav-close"
-            aria-label={t('closeMenu')}
-            onClick={() => setDrawerOpen(false)}
-            className="touch-target flex h-9 w-9 items-center justify-center rounded-lg text-white/50 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <nav className="relative flex-1 overflow-y-auto p-3">
-          <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-white/30">
-            {t('navigation')}
-          </p>
-          <ul className="space-y-1">
-            {links.map(({ href, key, label, icon: Icon, description }) => {
-              const isActive = pathname === href || pathname.startsWith(`${href}/`)
-              return (
-                <Fragment key={href}>
-                <li>
-                  <Link
-                    href={href}
-                    data-tour={key === 'regles' ? 'nav-rules' : undefined}
-                    onClick={() => setDrawerOpen(false)}
-                    className={cn(
-                      'group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-150',
-                      isActive
-                        ? 'bg-amber-500/[0.15] text-amber-100 shadow-[inset_0_0_0_1px_rgba(245,158,11,0.25)]'
-                        : 'text-white/70 hover:bg-white/[0.06] hover:text-white'
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors',
-                        isActive
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : 'bg-white/[0.06] text-white/50 group-hover:bg-white/10 group-hover:text-white/80'
-                      )}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium leading-none">{label}</p>
-                      <p className="mt-0.5 truncate text-[11px] opacity-50">{description}</p>
-                    </div>
-                    <ChevronRight
-                      className={cn(
-                        'h-3.5 w-3.5 shrink-0 transition-all',
-                        isActive ? 'text-amber-400/60' : 'text-white/20 group-hover:text-white/40'
-                      )}
-                    />
-                  </Link>
-                </li>
-                {key === tourAfter && (
-                  <li>
-                    <button
-                      type="button"
-                      data-tour="nav-tour"
-                      onClick={() => {
-                        setDrawerOpen(false)
-                        startTour()
-                      }}
-                      className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-white/70 transition-all duration-150 hover:bg-white/[0.06] hover:text-white"
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-white/50 transition-colors group-hover:bg-white/10 group-hover:text-white/80">
-                        <GraduationCap className="h-4 w-4" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium leading-none">{t('links.tuto.label')}</span>
-                        <span className="mt-0.5 block truncate text-[11px] opacity-50">{t('links.tuto.description')}</span>
-                      </span>
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-white/20 transition-all group-hover:text-white/40" />
-                    </button>
-                  </li>
-                )}
-                </Fragment>
-              )
-            })}
-          </ul>
-
-          {/* Repli des éléments retirés de la barre sous `sm` : rien n'est
-              supprimé, tout redevient accessible ici. */}
-          <div className="mt-3 space-y-1 border-t border-white/[0.07] pt-3 sm:hidden">
-            {user && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDrawerOpen(false)
-                    setFriendsOpen(true)
-                  }}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white"
-                >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-amber-300">
-                    <Users className="h-4 w-4" />
-                  </span>
-                  <span className="flex-1 text-sm font-medium">{t('manageFriends')}</span>
-                  {onlineFriendsCount > 0 && (
-                    <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-black">
-                      {onlineFriendsCount}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDrawerOpen(false)
-                    setChatOpen(true)
-                  }}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white"
-                >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-sky-300">
-                    <MessageCircle className="h-4 w-4" />
-                  </span>
-                  <span className="flex-1 text-sm font-medium">{t('chat')}</span>
-                  {unread.total > 0 && (
-                    <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
-                      {unread.total > 9 ? '9+' : unread.total}
-                    </span>
-                  )}
-                </button>
-              </>
-            )}
-            {activeCount !== null && activeCount > 0 && (
-              <p className="flex items-center gap-2 px-3 pt-1 text-[11px] font-semibold text-emerald-200/80">
-                <span aria-hidden className="relative flex h-2 w-2 shrink-0">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-                </span>
-                {t('activePlayers', { count: activeCount })}
-              </p>
-            )}
-          </div>
-        </nav>
-
-        <div className="relative space-y-2 border-t border-white/[0.07] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <FeedbackMenuButton
-            onClick={() => {
-              setDrawerOpen(false)
-              setFeedbackOpen(true)
-            }}
-          />
-          <LanguageSwitcher className="h-10 w-full border-white/10 bg-white/[0.04] text-white" />
-          <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 px-1 pt-1 text-[11px] text-white/30">
-            <Link href="/legal/cgu" onClick={() => setDrawerOpen(false)} className="hover:text-amber-400/80">
-              {t('legal.cgu')}
-            </Link>
-            <span aria-hidden>·</span>
-            <Link href="/legal/confidentialite" onClick={() => setDrawerOpen(false)} className="hover:text-amber-400/80">
-              {t('legal.confidentialite')}
-            </Link>
-            <span aria-hidden>·</span>
-            <Link href="/legal/mentions-legales" onClick={() => setDrawerOpen(false)} className="hover:text-amber-400/80">
-              {t('legal.mentionsLegales')}
-            </Link>
-            <span aria-hidden>·</span>
-            {/* Retrait du consentement aussi simple que l'accord : rouvre le
-                bandeau statistiques, sans effacer ses cookies. */}
+        <div className="relative z-10 shrink-0 bg-action pt-[env(safe-area-inset-top)] text-cream">
+          <div className="flex h-[var(--bar-h)] items-center pl-1.5 sm:pl-4">
             <button
               type="button"
-              onClick={() => {
-                setDrawerOpen(false)
-                openAnalyticsConsent()
-              }}
-              className="hover:text-amber-400/80"
+              data-tour="nav-close"
+              aria-label={t('closeMenu')}
+              onClick={() => setDrawerOpen(false)}
+              className={cn(barButton, 'w-11')}
             >
-              {t('legal.analytics')}
+              <X className="h-[22px] w-[22px]" strokeWidth={3} />
             </button>
           </div>
+          <AwningFringe className="absolute inset-x-0 top-full" />
+        </div>
+
+        <div className="flex-1 overflow-y-auto overscroll-contain px-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-[calc(var(--fringe-h)+0.875rem)]">
+          <BistroCard className="flex min-h-full flex-col px-5 pb-6 pt-7">
+            <MenuTitle>{t('menuTitle')}</MenuTitle>
+            <nav aria-label={t('navigation')} className="mt-3">
+              <ul>
+                {links.map(({ href, key, label }) => (
+                  <li key={href} className="[&:not(:first-child)]:dots-top">
+                    <Link
+                      href={href}
+                      data-tour={key === 'regles' ? 'nav-rules' : undefined}
+                      aria-current={isActive(href) ? 'page' : undefined}
+                      onClick={() => setDrawerOpen(false)}
+                      className={menuCourse}
+                    >
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <ul className="dots-top pt-3">
+              {user && (
+                <>
+                  <li className="sm:hidden">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDrawerOpen(false)
+                        setFriendsOpen(true)
+                      }}
+                      className={menuExtra}
+                    >
+                      <Users aria-hidden />
+                      {t('manageFriends')}
+                      {onlineFriendsCount > 0 && <MenuCount className="bg-emerald-300">{onlineFriendsCount}</MenuCount>}
+                    </button>
+                  </li>
+                  <li className="sm:hidden">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDrawerOpen(false)
+                        setChatOpen(true)
+                      }}
+                      className={menuExtra}
+                    >
+                      <MessageCircle aria-hidden />
+                      {t('chat')}
+                      {unread.total > 0 && <MenuCount>{unread.total > 9 ? '9+' : unread.total}</MenuCount>}
+                    </button>
+                  </li>
+                </>
+              )}
+              <li>
+                <button
+                  type="button"
+                  data-tour="nav-tour"
+                  onClick={() => {
+                    setDrawerOpen(false)
+                    startTour()
+                  }}
+                  className={menuExtra}
+                >
+                  <GraduationCap aria-hidden />
+                  {t('links.tuto.label')}
+                </button>
+              </li>
+              {/* Masquée dans la coquille Capacitor (on n'envoie pas vers les
+                  stores quelqu'un qui est déjà dans l'app). */}
+              {!inApp && (
+                <li>
+                  <Link
+                    href="/application"
+                    aria-current={isActive('/application') ? 'page' : undefined}
+                    onClick={() => setDrawerOpen(false)}
+                    className={menuExtra}
+                  >
+                    <Smartphone aria-hidden />
+                    {t('links.application.label')}
+                  </Link>
+                </li>
+              )}
+              <li>
+                <FeedbackMenuButton
+                  className={menuExtra}
+                  onClick={() => {
+                    setDrawerOpen(false)
+                    setFeedbackOpen(true)
+                  }}
+                />
+              </li>
+              {mounted && !inApp && fsSupported && !inGame && (
+                <li className="sm:hidden">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDrawerOpen(false)
+                      void toggleFullscreen()
+                    }}
+                    className={menuExtra}
+                  >
+                    {isFullscreen ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+                    {isFullscreen ? t('exitFullscreen') : t('fullscreen')}
+                  </button>
+                </li>
+              )}
+            </ul>
+
+            <div className="mt-auto space-y-3 pt-4">
+              {activeCount !== null && activeCount > 0 && (
+                <p className="flex items-center justify-center gap-2 text-sm font-semibold sm:hidden">
+                  <span aria-hidden className="relative flex h-2.5 w-2.5 shrink-0">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                  </span>
+                  {t('activePlayers', { count: activeCount })}
+                </p>
+              )}
+              <LanguageSwitcher className="h-12" />
+              <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm font-semibold text-ink/80">
+                <Link href="/legal/cgu" onClick={() => setDrawerOpen(false)} className="py-1 hover:text-pop">
+                  {t('legal.cgu')}
+                </Link>
+                <Link href="/legal/confidentialite" onClick={() => setDrawerOpen(false)} className="py-1 hover:text-pop">
+                  {t('legal.confidentialite')}
+                </Link>
+                <Link href="/legal/mentions-legales" onClick={() => setDrawerOpen(false)} className="py-1 hover:text-pop">
+                  {t('legal.mentionsLegales')}
+                </Link>
+                {/* Retrait du consentement aussi simple que l'accord : rouvre le
+                    bandeau statistiques, sans effacer ses cookies. */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false)
+                    openAnalyticsConsent()
+                  }}
+                  className="py-1 hover:text-pop"
+                >
+                  {t('legal.analytics')}
+                </button>
+              </div>
+            </div>
+          </BistroCard>
         </div>
       </aside>
 

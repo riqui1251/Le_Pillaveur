@@ -4,7 +4,7 @@ import { reportProfanityIfNeeded } from '@/lib/name-moderation-attempt-client'
 
 /**
  * Création d'un compte INVITÉ (un pseudo, lié à ce navigateur) — une seule
- * porte pour le guichet de table (JoinGate) et la feuille de connexion
+ * porte pour les écrans de table (FirstName) et la feuille de connexion
  * (AuthSheet) : le jour où la route ou ses codes bougent, il n'y a qu'un
  * endroit à suivre. Chaque écran dit le résultat avec ses propres phrases.
  */

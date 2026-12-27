@@ -18,8 +18,9 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog'
+import { SectionTitle } from '@/components/layout/PageTitle'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { tileClass } from '@/components/ui/chip'
 
 interface PlayerCustomizerProps {
   player: Player | null
@@ -96,42 +97,40 @@ export function PlayerCustomizer({ player, open, onOpenChange, onSave, progressi
   return (
     <Dialog open={open && player !== null} onOpenChange={onOpenChange}>
       {player && previewPlayer && (
-        <DialogContent className="max-h-[90vh] overflow-y-auto border-white/10 bg-[#0f0e14] text-white sm:max-w-lg">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-white">{t('title', { name: player.name })}</DialogTitle>
+            <DialogTitle className="pr-12">{t('title', { name: player.name })}</DialogTitle>
           </DialogHeader>
 
-          <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+          <div className="mt-1 flex items-center gap-4 rounded-[18px] border-[2.5px] border-line bg-paper p-4">
             <PlayerIcon player={previewPlayer} size="lg" />
-            <div>
-              <p className="text-xs text-white/50">{t('preview')}</p>
-              <p className="text-lg">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">{t('preview')}</p>
+              <p className="truncate text-xl leading-tight">
                 <PlayerName player={previewPlayer} />
               </p>
             </div>
           </div>
 
-          <div>
-            <p className="mb-2 text-sm font-medium text-white/70">{t('icon')}</p>
-            <div className="grid max-h-40 grid-cols-8 gap-1 overflow-y-auto rounded-xl border border-white/10 bg-white/[0.02] p-2 sm:grid-cols-10">
+          <section className="mt-3 space-y-3">
+            <SectionTitle>{t('icon')}</SectionTitle>
+            <div className="grid max-h-56 grid-cols-6 gap-1.5 overflow-y-auto p-1 sm:grid-cols-8">
               {PLAYER_ICONS.map((icon) => (
                 <button
                   key={icon}
                   type="button"
+                  aria-pressed={selectedIcon === icon}
                   onClick={() => setSelectedIcon(icon)}
-                  className={cn(
-                    'flex h-9 w-9 items-center justify-center rounded-lg text-lg transition-colors hover:bg-white/10',
-                    selectedIcon === icon && 'bg-amber-500/25 ring-2 ring-amber-400/70'
-                  )}
+                  className={tileClass(selectedIcon === icon, 'grid aspect-square place-items-center text-2xl')}
                 >
                   {icon}
                 </button>
               ))}
             </div>
-          </div>
+          </section>
 
-          <div>
-            <p className="mb-2 text-sm font-medium text-white/70">{t('effect')}</p>
+          <section className="mt-3 space-y-3">
+            <SectionTitle>{t('effect')}</SectionTitle>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {effectLabels.map((effect) => {
                 const effectPreview: Player = {
@@ -147,35 +146,33 @@ export function PlayerCustomizer({ player, open, onOpenChange, onSave, progressi
                   <button
                     key={effect.id ?? 'classic'}
                     type="button"
+                    aria-pressed={selectedEffect === effect.id}
                     disabled={locked !== null}
                     onClick={() => setSelectedEffect(effect.id)}
-                    className={cn(
-                      'rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-left transition-colors hover:bg-white/[0.06]',
-                      selectedEffect === effect.id && 'border-amber-400/50 bg-amber-500/10 ring-1 ring-amber-400/50',
-                      locked !== null && 'opacity-45 hover:bg-white/[0.03]'
+                    className={tileClass(
+                      selectedEffect === effect.id,
+                      'flex min-h-[3rem] items-center justify-between gap-2 px-3 py-2 text-left text-base leading-tight'
                     )}
                   >
-                    <span className="flex items-center justify-between gap-1 text-sm">
-                      <PlayerName player={effectPreview} />
-                      {locked !== null && (
-                        <span className="flex shrink-0 items-center gap-0.5 text-[10px] text-white/40">
-                          <Lock className="h-3 w-3" />
-                          {t('lockedLevel', { level: locked })}
-                        </span>
-                      )}
-                    </span>
+                    <PlayerName player={effectPreview} />
+                    {locked !== null && (
+                      <span className="flex shrink-0 items-center gap-1 text-sm font-semibold">
+                        <Lock className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden />
+                        {t('lockedLevel', { level: locked })}
+                      </span>
+                    )}
                   </button>
                 )
               })}
             </div>
-          </div>
+          </section>
 
           {canSetFrame && (
-            <div>
-              <p className="mb-1 text-sm font-medium text-white/70">{t('frame')}</p>
-              {!progression && (
-                <p className="mb-2 text-xs text-emerald-300/70">{t('frameStaffOnly')}</p>
-              )}
+            <section className="mt-3 space-y-3">
+              <div>
+                <SectionTitle>{t('frame')}</SectionTitle>
+                {!progression && <p className="mt-1 text-[15px] font-medium leading-snug">{t('frameStaffOnly')}</p>}
+              </div>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {frameLabels.filter((f) => frameVisible(f.id)).map((frame) => {
                   const framePreview: Player = {
@@ -191,41 +188,34 @@ export function PlayerCustomizer({ player, open, onOpenChange, onSave, progressi
                     <button
                       key={frame.id ?? 'none'}
                       type="button"
+                      aria-pressed={selectedFrame === frame.id}
                       disabled={locked !== null}
                       onClick={() => setSelectedFrame(frame.id)}
-                      className={cn(
-                        'flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2.5 transition-colors hover:bg-white/[0.06]',
-                        selectedFrame === frame.id && 'border-amber-400/50 bg-amber-500/10 ring-1 ring-amber-400/50',
-                        locked !== null && 'opacity-45 hover:bg-white/[0.03]'
+                      className={tileClass(
+                        selectedFrame === frame.id,
+                        'flex flex-col items-center gap-1.5 px-1.5 pb-2 pt-3'
                       )}
                     >
                       <PlayerIcon player={framePreview} size="md" />
-                      <span className="flex items-center gap-0.5 text-[10px] text-white/60">
-                        {locked !== null && <Lock className="h-3 w-3 text-white/40" />}
+                      <span className="flex items-center gap-1 text-center text-sm font-semibold leading-tight">
+                        {locked !== null && <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.6} aria-hidden />}
                         {locked !== null ? t('lockedLevel', { level: locked }) : frame.label}
                       </span>
                     </button>
                   )
                 })}
               </div>
-            </div>
+            </section>
           )}
 
           {/* Le pion se choisit sur son propre écran : la grille des pièces ne tient pas dans cette feuille. */}
           {!progression && <LocalPlayerPawnLink player={player} onNavigate={() => onOpenChange(false)} />}
 
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-              className="text-white/70 hover:bg-white/10 hover:text-white"
-            >
+          <DialogFooter className="mt-3">
+            <Button variant="quiet" size="gameLg" onClick={() => onOpenChange(false)}>
               {tCommon('cancel')}
             </Button>
-            <Button
-              onClick={handleSave}
-              className="bg-amber-500 text-black hover:bg-amber-400"
-            >
+            <Button variant="primary" size="gameLg" onClick={handleSave}>
               {tCommon('save')}
             </Button>
           </DialogFooter>

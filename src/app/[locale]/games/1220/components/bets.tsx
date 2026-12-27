@@ -2,7 +2,7 @@
 
 import { useId, useMemo, type ReactNode } from "react"
 import { useTranslations } from "next-intl"
-import { AlertTriangle, Beer, Check, ChevronDown, Gift } from "lucide-react"
+import { AlertTriangle, Beer, ChevronDown, Gift } from "lucide-react"
 import {
   Select,
   SelectContent,
@@ -28,16 +28,17 @@ import { cn } from "@/lib/utils"
 
 const PARITIES: readonly Parity1220[] = ["pair", "impair"]
 
-const LABEL = "font-display text-xs font-semibold uppercase tracking-[0.2em]"
+const LABEL = "text-[15px] font-bold"
 
 function choiceClass(selected: boolean) {
   return cn(
-    "flex h-12 items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-semibold transition-colors [touch-action:manipulation] disabled:cursor-not-allowed disabled:opacity-50",
-    selected
-      ? "border-gold/70 bg-gold/[0.15] text-cream"
-      : "border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-cream"
+    "flex min-h-[3.25rem] items-center justify-center rounded-xl border-2 border-line px-2 font-poster text-[28px] leading-none transition-colors [touch-action:manipulation] disabled:cursor-not-allowed disabled:opacity-60",
+    selected ? "bg-gold text-coal" : "bg-sheet text-ink hover:bg-gold/40"
   )
 }
+
+const NUMBER_TRIGGER = "h-[5.25rem] justify-center gap-2 bg-sheet font-poster text-[58px] font-normal leading-none"
+const NUMBER_ITEM = "min-h-[44px] font-poster text-[26px] leading-none"
 
 export interface BetsEditorProps {
   value: Choices1220
@@ -57,7 +58,7 @@ export function BetsEditor({ value, onChange, disabled = false }: BetsEditorProp
   return (
     <div className="space-y-4">
       <div className="space-y-2" role="group" aria-labelledby={`${id}-parity`}>
-        <p id={`${id}-parity`} className={cn(LABEL, "text-gold")}>{t("parityLabel")}</p>
+        <p id={`${id}-parity`} className={cn(LABEL, "text-pop")}>{t("parityLabel")}</p>
         <div className="grid grid-cols-2 gap-2">
           {PARITIES.map((v) => (
             <button
@@ -68,7 +69,6 @@ export function BetsEditor({ value, onChange, disabled = false }: BetsEditorProp
               onClick={() => onChange({ parity: v })}
               className={choiceClass(value.parity === v)}
             >
-              {value.parity === v && <Check className="h-4 w-4 text-gold" aria-hidden />}
               {t(v)}
             </button>
           ))}
@@ -76,7 +76,7 @@ export function BetsEditor({ value, onChange, disabled = false }: BetsEditorProp
       </div>
 
       <div className="space-y-2" role="group" aria-labelledby={`${id}-band`}>
-        <p id={`${id}-band`} className={cn(LABEL, "text-gold")}>{t("bandLabel")}</p>
+        <p id={`${id}-band`} className={cn(LABEL, "text-pop")}>{t("bandLabel")}</p>
         <div className="grid grid-cols-3 gap-2">
           {BANDS_1220.map((b) => (
             <button
@@ -87,7 +87,6 @@ export function BetsEditor({ value, onChange, disabled = false }: BetsEditorProp
               onClick={() => onChange({ band: b })}
               className={choiceClass(value.band === b)}
             >
-              {value.band === b && <Check className="h-4 w-4 shrink-0 text-gold" aria-hidden />}
               {t(`bands.${b}`)}
             </button>
           ))}
@@ -109,13 +108,13 @@ export function BetsEditor({ value, onChange, disabled = false }: BetsEditorProp
           >
             <SelectTrigger
               aria-labelledby={`${id}-drink`}
-              className="h-12 rounded-xl border-suit-red/50 bg-suit-red/20 text-base font-bold text-cream focus:ring-red-300/50"
+              className={cn(NUMBER_TRIGGER, "text-red-300")}
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {numberOptions.map((n) => (
-                <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+                <SelectItem key={n} value={String(n)} className={NUMBER_ITEM}>{n}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -132,13 +131,13 @@ export function BetsEditor({ value, onChange, disabled = false }: BetsEditorProp
           >
             <SelectTrigger
               aria-labelledby={`${id}-give`}
-              className="h-12 rounded-xl border-emerald-700/50 bg-emerald-700/20 text-base font-bold text-cream focus:ring-emerald-400/50"
+              className={cn(NUMBER_TRIGGER, "text-emerald-300")}
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {numberOptions.map((n) => (
-                <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+                <SelectItem key={n} value={String(n)} className={NUMBER_ITEM}>{n}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -146,33 +145,11 @@ export function BetsEditor({ value, onChange, disabled = false }: BetsEditorProp
       </div>
 
       {clash && (
-        <p className="flex items-center gap-2 text-sm font-semibold text-red-300" role="alert">
+        <p className="flex items-center gap-2 text-[15px] font-semibold text-red-300" role="alert">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
           {t("clashWarning")}
         </p>
       )}
-    </div>
-  )
-}
-
-/** Rappel compact des quatre paris d'un joueur. */
-export function BetChips({ choices }: { choices: Choices1220 }) {
-  const t = useTranslations("games.1220")
-  const chip = "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-bold"
-  return (
-    <div className="flex flex-wrap gap-1">
-      <span className={cn(chip, "border-gold/40 bg-gold/10 text-gold")}>{t(choices.parity)}</span>
-      <span className={cn(chip, "border-gold/40 bg-gold/10 text-gold")}>{t(`bands.${choices.band}`)}</span>
-      <span className={cn(chip, "border-suit-red/50 bg-suit-red/20 text-red-300")}>
-        <Beer className="h-3.5 w-3.5" aria-hidden />
-        <span className="sr-only">{`${t("drinkNumber")} `}</span>
-        {choices.drinkNumber}
-      </span>
-      <span className={cn(chip, "border-emerald-700/50 bg-emerald-700/20 text-emerald-300")}>
-        <Gift className="h-3.5 w-3.5" aria-hidden />
-        <span className="sr-only">{`${t("giveNumber")} `}</span>
-        {choices.giveNumber}
-      </span>
     </div>
   )
 }
@@ -202,22 +179,34 @@ export function TableBets({
     <details
       open={open}
       onToggle={(e) => onOpenChange(e.currentTarget.open)}
-      className="group overflow-hidden rounded-2xl border border-gold/20 bg-felt-deep/70"
+      className="group rounded-[18px] border-[2.5px] border-line bg-sheet"
     >
-      <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 px-4 py-2 font-display text-xs font-semibold uppercase tracking-[0.2em] text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold [&::-webkit-details-marker]:hidden">
-        <span>{t("tableBets")}</span>
-        <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+      <summary className="flex min-h-[3.25rem] cursor-pointer list-none items-center justify-between gap-3 rounded-[16px] px-4 py-2 [&::-webkit-details-marker]:hidden">
+        <span className="font-poster text-[28px] leading-none text-pop">{t("tableBets")}</span>
+        <ChevronDown className="h-6 w-6 shrink-0 transition-transform group-open:rotate-180" strokeWidth={3} aria-hidden />
       </summary>
-      <ul className="grid grid-cols-2 gap-2 border-t border-gold/20 p-3 sm:grid-cols-3">
+      <ul className="border-t-2 border-dashed border-line/40 px-4">
         {rows.map((row) => (
-          <li key={row.key} className="min-w-0 space-y-1.5 rounded-xl border border-gold/20 bg-black/20 px-2.5 py-2">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center text-base leading-none" aria-hidden>
-                {row.avatar}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-cream">{row.name}</span>
+          <li key={row.key} className="flex items-center gap-3 border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center text-[26px] leading-none" aria-hidden>
+              {row.avatar}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-poster text-[26px] leading-[1.15]">{row.name}</p>
+              <p className="text-[15px] font-semibold leading-snug">
+                {t(row.choices.parity)}, {t(`bands.${row.choices.band}`)}
+              </p>
             </div>
-            <BetChips choices={row.choices} />
+            <p className="flex shrink-0 items-center gap-1 text-red-300">
+              <Beer className="h-4 w-4" aria-hidden />
+              <span className="sr-only">{`${t("drinkNumber")} `}</span>
+              <span className="min-w-[1.75rem] font-poster text-[34px] leading-none">{row.choices.drinkNumber}</span>
+            </p>
+            <p className="flex shrink-0 items-center gap-1 text-emerald-300">
+              <Gift className="h-4 w-4" aria-hidden />
+              <span className="sr-only">{`${t("giveNumber")} `}</span>
+              <span className="min-w-[1.75rem] font-poster text-[34px] leading-none">{row.choices.giveNumber}</span>
+            </p>
           </li>
         ))}
       </ul>

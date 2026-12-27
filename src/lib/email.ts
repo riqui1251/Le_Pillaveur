@@ -45,12 +45,12 @@ export async function sendPasswordResetEmail(to: string, token: string): Promise
   const resetUrl = `${getAppUrl()}/compte/reinitialiser?token=${encodeURIComponent(token)}`
 
   const html = `
-    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; color: #1a1a1a;">
-      <h1 style="color: #d97706;">Le Pillaveur</h1>
+    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; color: #1a100b;">
+      <h1 style="color: #bd2c37;">Le Pillaveur</h1>
       <p>Bonjour,</p>
       <p>Vous avez demandé la réinitialisation de votre mot de passe.</p>
       <p>
-        <a href="${resetUrl}" style="display: inline-block; background: #f59e0b; color: #000; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;">
+        <a href="${resetUrl}" style="display: inline-block; background: #bd2c37; color: #fdeccb; border: 2px solid #1a100b; padding: 12px 24px; border-radius: 14px; text-decoration: none; font-weight: bold;">
           Réinitialiser mon mot de passe
         </a>
       </p>
@@ -184,12 +184,12 @@ export async function renderFridayReminderEmail(
   const unsubscribe = escapeHtml(links.unsubscribe)
 
   const html = `
-    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; color: #1a1a1a;">
-      <h1 style="color: #d97706;">Le Pillaveur</h1>
+    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; color: #1a100b;">
+      <h1 style="color: #bd2c37;">Le Pillaveur</h1>
       <p style="font-size: 18px; font-weight: bold;">${escapeHtml(t('title'))}</p>
       <p>${escapeHtml(t('body'))}</p>
       <p>
-        <a href="${games}" style="display: inline-block; background: #f59e0b; color: #000; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;">
+        <a href="${games}" style="display: inline-block; background: #bd2c37; color: #fdeccb; border: 2px solid #1a100b; padding: 12px 24px; border-radius: 14px; text-decoration: none; font-weight: bold;">
           ${escapeHtml(t('cta'))}
         </a>
       </p>
@@ -274,12 +274,12 @@ export async function renderReminderConfirmEmail(
   const link = escapeHtml(confirmUrl)
 
   const html = `
-    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; color: #1a1a1a;">
-      <h1 style="color: #d97706;">Le Pillaveur</h1>
+    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; color: #1a100b;">
+      <h1 style="color: #bd2c37;">Le Pillaveur</h1>
       <p style="font-size: 18px; font-weight: bold;">${escapeHtml(t('title'))}</p>
       <p>${escapeHtml(t('body'))}</p>
       <p>
-        <a href="${link}" style="display: inline-block; background: #f59e0b; color: #000; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;">
+        <a href="${link}" style="display: inline-block; background: #bd2c37; color: #fdeccb; border: 2px solid #1a100b; padding: 12px 24px; border-radius: 14px; text-decoration: none; font-weight: bold;">
           ${escapeHtml(t('cta'))}
         </a>
       </p>

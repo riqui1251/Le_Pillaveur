@@ -1,9 +1,10 @@
 "use client"
 
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Pencil, Skull, Trophy, UserX } from 'lucide-react'
+import { Check, Pencil, Skull } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { TvRoomDto } from '@/lib/online-room'
+import { textWidth } from '@/lib/moods/lettering'
 import { botAvatarFromName } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import {
@@ -21,7 +22,7 @@ import { PhaseCountdown } from '@/components/online/PhaseCountdown'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import { BotSpeechFeed } from '@/components/online/bot-speech/BotSpeechFeed'
 import { genreOf, genreOfId, type LineTranslator } from '@/components/online/bot-speech/bot-speech-feed'
-import { TvBigCountdown, TvTimeBar } from './tv-shared'
+import { TvClock, TvCountdown, TvNotice, TvPill, TvRematch, tvFit, tvFitBox } from './tv-shared'
 
 /** Au-delà, la liste des indices passe sur deux colonnes pour tenir en hauteur (16 joueurs max). */
 const ONE_COLUMN_MAX = 8
@@ -72,7 +73,7 @@ export function TvImposteur({ room, state }: { room: TvRoomDto; state: Imposteur
     p.isBot ? botAvatarFromName(p.name) : room.members.find((m) => m.userId === p.id)?.preferences?.icon ?? '👤'
 
   if (state.phase === 'finished') {
-    return <Finished state={state} soft={soft} iconOf={iconOf} />
+    return <Finished room={room} state={state} soft={soft} iconOf={iconOf} />
   }
 
   const leftPlayer = state.players.find((p) => !p.isBot && p.leftAt)
@@ -80,21 +81,15 @@ export function TvImposteur({ room, state }: { room: TvRoomDto; state: Imposteur
 
   if (state.phase === 'countdown') {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-6 p-6 text-center">
-        <p className="font-display text-4xl font-black uppercase tracking-widest text-gold/90">
-          {t('countdown.title')}
-        </p>
-        <PhaseCountdown endsAt={state.phaseEndsAt}>
-          {({ seconds }) => <TvBigCountdown seconds={Math.max(1, seconds)} colorClass="text-gold" />}
-        </PhaseCountdown>
-        <p className="text-3xl text-white/80">{t('countdown.hint')}</p>
-        <div className="w-[48rem] max-w-full">{banners}</div>
-      </div>
+      <TvCountdown title={t('countdown.title')} hint={t('countdown.hint')} endsAt={state.phaseEndsAt}>
+        {banners}
+      </TvCountdown>
     )
   }
 
   const reveal = state.lastReveal
   const activeId = state.phase === 'clue' ? state.clueOrder[state.clueTurnIdx] ?? null : null
+  const active = state.players.find((p) => p.id === activeId)
   const totalPhaseMs =
     state.phase === 'clue' ? IMPOSTEUR_CLUE_MS : state.phase === 'vote' ? IMPOSTEUR_VOTE_MS : IMPOSTEUR_REVEAL_MS
   const alive = state.players.filter((p) => !p.eliminated)
@@ -109,92 +104,52 @@ export function TvImposteur({ room, state }: { room: TvRoomDto; state: Imposteur
   const speechValues = (sp: ImposteurSpeech) => ({
     clue: imposteurCitedClue(state.clues, sp.targetId, sp.round),
   })
-
-  const votePill = (
-    <p className="flex shrink-0 items-center gap-2 rounded-full border border-emerald-400/50 bg-emerald-500/20 px-5 py-1 text-3xl font-black tabular-nums text-emerald-100">
-      <CheckCircle2 aria-hidden className="h-8 w-8" />
-      {votedCount}/{alive.length}
-    </p>
-  )
+  const prompt = state.phase === 'vote' ? t('votePrompt') : t('turnOf', { name: nameOf(activeId) })
 
   return (
-    <div className="flex h-full w-full flex-col gap-3 p-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 px-6 pb-5 pt-3">
       {/* Manche + phase + chrono */}
       <div className="flex shrink-0 items-center gap-5">
-        <span className="text-2xl font-black text-white/90">{t('round', { n: state.round })}</span>
-        <span className="text-xl font-semibold uppercase tracking-widest text-gold">
+        <span className="shrink-0 font-poster text-[3rem] leading-none tabular-nums">{t('round', { n: state.round })}</span>
+        <TvPill>
           {state.phase === 'clue' && t('phaseClue')}
           {state.phase === 'vote' && t('phaseVote')}
           {state.phase === 'reveal' && t('phaseReveal')}
-        </span>
-        {state.phaseEndsAt !== null && (
-          <PhaseCountdown endsAt={state.phaseEndsAt} tickMs={400}>
-            {({ leftMs, seconds }) => (
-              <>
-                <TvTimeBar
-                  timeLeftMs={leftMs}
-                  totalMs={totalPhaseMs}
-                  dangerMs={10_000}
-                  colorClass="bg-gold"
-                  dangerClass="bg-red-400"
-                />
-                <span
-                  className={cn(
-                    'w-20 shrink-0 text-right font-display text-3xl font-black tabular-nums',
-                    leftMs < 10_000 ? 'text-red-300' : 'text-gold'
-                  )}
-                >
-                  {seconds}s
-                </span>
-              </>
-            )}
-          </PhaseCountdown>
+        </TvPill>
+        <TvClock endsAt={state.phaseEndsAt} totalMs={totalPhaseMs} dangerMs={10_000} />
+        {state.phase === 'vote' && (
+          <span className="flex shrink-0 items-center gap-2 font-poster text-[2.5rem] leading-none tabular-nums text-emerald-600">
+            <Check aria-hidden className="h-8 w-8" strokeWidth={4} />
+            {votedCount}/{alive.length}
+          </span>
         )}
       </div>
 
       {state.phase === 'reveal' && reveal ? (
         <>
-          <div className="flex shrink-0 justify-center">
-            <div className="w-[48rem] max-w-full">{banners}</div>
-          </div>
+          {banners}
           <RevealHero state={state} soft={soft} nameOf={nameOf} />
         </>
       ) : (
         <>
           {/* La seule chose à lire d'un coup d'œil : qui parle, ou le vote en cours. */}
           {!twoCols && (
-            <div className="flex shrink-0 items-center justify-center gap-6 text-center">
-              {state.phase === 'vote' ? (
-                <>
-                  <p className="min-w-0 truncate text-4xl font-black text-white">{t('votePrompt')}</p>
-                  {votePill}
-                </>
-              ) : (
-                <p className="min-w-0 truncate text-5xl font-black text-gold">
-                  {t('turnOf', { name: nameOf(activeId) })}
-                </p>
-              )}
-            </div>
+            <p className="flex shrink-0 items-center justify-center gap-4 text-center font-poster leading-none" style={{ fontSize: `${tvFit(prompt, 68, 4.5, 2.5)}rem` }}>
+              {active && <span className="shrink-0" aria-hidden><PlayerAvatarGlyph value={iconOf(active)} /></span>}
+              <span className="min-w-0">{prompt}</span>
+            </p>
           )}
 
           <div className="flex min-h-0 flex-1 gap-6">
             <ClueBoard state={state} activeId={activeId} iconOf={iconOf} twoCols={twoCols} />
-            <aside className="flex min-h-0 w-[26rem] shrink-0 flex-col gap-3">
-              {twoCols &&
-                (state.phase === 'vote' ? (
-                  <div className="flex shrink-0 flex-col items-start gap-2">
-                    <p className="line-clamp-2 text-3xl font-black leading-tight text-white">{t('votePrompt')}</p>
-                    {votePill}
-                  </div>
-                ) : (
-                  <p className="line-clamp-2 shrink-0 text-4xl font-black leading-tight text-gold">
-                    {t('turnOf', { name: nameOf(activeId) })}
-                  </p>
-                ))}
-              {banners}
-              {state.phase === 'vote' && (
-                <p className="shrink-0 text-center text-xl text-white/80">{t('spectatorVote')}</p>
+            <aside className="flex min-h-0 w-[26rem] shrink-0 flex-col gap-4">
+              {twoCols && (
+                <p className="shrink-0 text-balance break-words font-poster leading-[0.95]" style={{ fontSize: `${tvFitBox(prompt, 26, 8, 3.5, 2, 0.95)}rem` }}>
+                  {prompt}
+                </p>
               )}
+              {banners}
+              {state.phase === 'vote' && <p className="shrink-0 text-center text-2xl font-bold">{t('spectatorVote')}</p>}
               {/* Seul le fil est rogné, par le haut : les plus vieilles bulles partent d'abord. */}
               <div className="flex min-h-0 flex-1 flex-col justify-end overflow-hidden">
                 <BotSpeechFeed
@@ -227,20 +182,20 @@ function Banners({
   const t = useTranslations('games.imposteur.game')
   if (!leftPlayer?.leftAt && !afk) return null
   return (
-    <div className="flex shrink-0 flex-col gap-2 text-center">
+    <div className="flex shrink-0 flex-col items-center gap-2">
       {leftPlayer?.leftAt && (
-        <p className="rounded-2xl border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-xl font-semibold text-amber-100">
+        <TvNotice>
           <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
             {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
           </PhaseCountdown>
-        </p>
+        </TvNotice>
       )}
       {afk && (
-        <p className="rounded-2xl border border-red-300/40 bg-red-500/10 px-4 py-2 text-xl font-semibold text-red-100">
+        <TvNotice>
           <PhaseCountdown endsAt={afk.endsAt}>
             {({ seconds }) => t('afkWarning', { name: afk.name, seconds })}
           </PhaseCountdown>
-        </p>
+        </TvNotice>
       )}
     </div>
   )
@@ -263,68 +218,70 @@ function ClueBoard({
     .filter((p): p is ImposteurPlayerView => Boolean(p))
   const rowCount = twoCols ? Math.ceil(rows.length / 2) : rows.length
   const currentClues = state.clues.filter((c) => c.round === state.round)
+  const nameRem = tvFit(rows.map((p) => p.name), 13, 2.25, 1.5)
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col justify-center">
-      <div
-        className={cn('grid gap-x-4', twoCols ? 'grid-cols-2 gap-y-1' : 'grid-cols-1 gap-y-2')}
+      <ul
+        className={cn(
+          'grid grid-flow-col rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-4 py-2',
+          twoCols ? 'grid-cols-2 gap-x-6' : 'grid-cols-1'
+        )}
         // Remplissage par colonne : l'ordre de parole se lit de haut en bas.
-        style={{ gridTemplateRows: `repeat(${rowCount}, auto)`, gridAutoFlow: 'column' }}
+        style={{ gridTemplateRows: `repeat(${rowCount}, auto)` }}
       >
-        {rows.map((p) => {
+        {rows.map((p, idx) => {
           const clue = currentClues.find((c) => c.playerId === p.id)
           const past = twoCols
             ? []
             : state.clues.filter((c) => c.playerId === p.id && c.round < state.round)
           const isActive = p.id === activeId
           const voted = state.phase === 'vote' && p.hasVoted
+          const text = clue ? `« ${clue.text} »` : ''
+          const memo = past.map((c) => `« ${c.text} »`).join(', ')
           const clueContent = clue ? (
-            `« ${clue.text} »`
+            text
           ) : isActive ? (
-            <Pencil aria-hidden className="inline h-7 w-7 animate-pulse text-gold" />
+            <Pencil aria-hidden className="inline h-7 w-7 motion-safe:animate-pulse" strokeWidth={2.6} />
           ) : (
-            ' '
+            ' '
           )
           return (
-            <div
+            <li
               key={p.id}
               className={cn(
-                'flex min-w-0 items-center rounded-2xl border',
-                twoCols ? 'gap-3 px-4 py-0.5' : 'gap-4 px-5 py-1.5',
+                'flex min-w-0 items-center',
+                twoCols ? 'h-[3.6rem] gap-3 px-2' : 'h-[3.4rem] gap-4 px-3',
                 isActive
-                  ? 'border-gold/60 bg-gold/20'
-                  : voted
-                    ? 'border-emerald-400/50 bg-emerald-500/10'
-                    : 'border-white/10 bg-white/5',
-                p.eliminated && 'opacity-70'
+                  ? 'rounded-xl bg-gold text-coal'
+                  : idx % rowCount > 0 && 'border-t-[0.125rem] border-dashed border-line/40',
+                p.eliminated && 'text-ink/60'
               )}
             >
-              <span className="shrink-0 text-3xl leading-none" aria-hidden>
+              <span className="w-9 shrink-0 text-center text-3xl leading-none" aria-hidden>
                 <PlayerAvatarGlyph value={iconOf(p)} />
               </span>
               {twoCols ? (
                 // Nom au-dessus de l'indice : l'indice garde toute la largeur de la carte.
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xl font-bold leading-tight text-white/90">{p.name}</p>
-                  <p className="truncate text-2xl font-black leading-tight text-white">{clueContent}</p>
+                  <p className="truncate text-xl font-semibold leading-[1.15]">{p.name}</p>
+                  <p className="truncate font-poster leading-[1.1]" style={{ fontSize: `${tvFit(text, 17, 1.875, 1.375)}rem` }}>{clueContent}</p>
                 </div>
               ) : (
                 <>
-                  <span className="w-[13rem] shrink-0 truncate text-2xl font-bold text-white/90">{p.name}</span>
-                  {/* L'indice de la manche prend sa largeur d'abord ; l'aide-mémoire, le reste. */}
-                  <span className="min-w-0 truncate text-3xl font-black text-white">{clueContent}</span>
-                  {past.length > 0 && (
-                    <span className="min-w-0 flex-1 truncate text-lg text-white/70">
-                      {past.map((c) => `« ${c.text} »`).join(' · ')}
-                    </span>
+                  <span className="w-[13rem] shrink-0 truncate font-poster leading-[1.1]" style={{ fontSize: `${nameRem}rem` }}>{p.name}</span>
+                  {/* L'aide-mémoire ne s'affiche qu'entier : trois lettres et « … » n'aident personne. */}
+                  <span className={cn('min-w-0 truncate font-poster text-[2.25rem] leading-[1.1]', !isActive && 'text-pop')}>{clueContent}</span>
+                  {memo && textWidth(text) * 2.25 + memo.length * 0.62 <= 27 && (
+                    <span className="min-w-0 truncate text-xl font-medium">{memo}</span>
                   )}
                 </>
               )}
-              {voted && <CheckCircle2 aria-hidden className="ml-auto h-7 w-7 shrink-0 text-emerald-300" />}
-            </div>
+              {voted && <Check aria-hidden className="ml-auto h-8 w-8 shrink-0 text-emerald-600" strokeWidth={4} />}
+            </li>
           )
         })}
-      </div>
+      </ul>
     </section>
   )
 }
@@ -344,55 +301,54 @@ function RevealHero({
   if (!reveal) return null
   const genre = genreOfId(state.players, reveal.eliminatedId)
   const tally = Object.entries(reveal.tally).sort((a, b) => b[1] - a[1])
+  const title = reveal.eliminatedId
+    ? t('reveal.outTitle', { name: nameOf(reveal.eliminatedId), genre })
+    : reveal.tie
+      ? t('reveal.tieTitle')
+      : t('reveal.noVote')
 
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 text-center">
+      <h2 className="text-balance break-words font-poster leading-[0.9]" style={{ fontSize: `${tvFitBox(title, 74, 11, 6.5, 3, 0.9)}rem` }}>
+        {title}
+      </h2>
       {reveal.eliminatedId ? (
         <>
-          <UserX aria-hidden className="h-16 w-16 text-red-300" />
-          <p className="max-w-full truncate text-6xl font-black text-gold">
-            {t('reveal.outTitle', { name: nameOf(reveal.eliminatedId), genre })}
-          </p>
-          <p className="max-w-full truncate text-4xl font-semibold text-white/90">
+          <p className="max-w-full truncate text-4xl font-bold">
             {t('reveal.outWord', { word: reveal.word ?? '—', genre })}
           </p>
           <p
             className={cn(
-              'rounded-full px-8 py-2 text-4xl font-black uppercase',
-              reveal.team === 'imposteur' ? 'bg-suit-red/30 text-red-100' : 'bg-emerald-500/20 text-emerald-100'
+              'max-w-full text-balance rounded-[1.75rem] border-[0.1875rem] px-9 pb-3.5 pt-2.5 font-poster text-[3.5rem] leading-none',
+              reveal.team === 'imposteur' ? 'border-coal bg-emerald-600 text-cream' : 'border-line bg-sheet'
             )}
           >
             {reveal.team === 'imposteur' ? t('reveal.wasImposteur', { genre }) : t('reveal.wasCivil', { genre })}
           </p>
           {!soft && reveal.sips > 0 && (
-            <p className="text-3xl font-bold text-amber-200">
+            <p className="font-poster text-[2.75rem] leading-none text-pop">
               {t('reveal.sips', { name: nameOf(reveal.eliminatedId), sips: reveal.sips })}
             </p>
           )}
         </>
       ) : (
-        <>
-          <p className="text-7xl font-black text-gold">{reveal.tie ? t('reveal.tieTitle') : t('reveal.noVote')}</p>
-          <p className="text-3xl text-white/80">{t('reveal.tieMsg')}</p>
-        </>
+        <p className="text-balance text-3xl font-bold">{t('reveal.tieMsg')}</p>
       )}
       {tally.length > 0 && (
-        <div className="flex max-w-full flex-wrap justify-center gap-3">
+        <ul className="flex max-w-full flex-wrap justify-center gap-3">
           {tally.map(([id, count]) => (
-            <span
+            <li
               key={id}
               className={cn(
-                'flex min-w-0 max-w-[18rem] items-center gap-2 rounded-full border px-4 py-1 text-xl font-bold',
-                id === reveal.eliminatedId
-                  ? 'border-red-300/50 bg-suit-red/20 text-red-100'
-                  : 'border-white/10 bg-white/10 text-white/90'
+                'flex min-w-0 max-w-[20rem] items-center gap-3 rounded-full border-[0.1875rem] px-4 py-0.5 text-xl font-bold',
+                id === reveal.eliminatedId ? 'border-coal bg-gold text-coal' : 'border-line bg-sheet'
               )}
             >
               <span className="min-w-0 truncate">{nameOf(id)}</span>
-              <span className="shrink-0 font-black tabular-nums text-gold">{count}</span>
-            </span>
+              <span className="shrink-0 font-poster text-[1.75rem] leading-none tabular-nums">{count}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   )
@@ -400,10 +356,12 @@ function RevealHero({
 
 /** Fin de partie : vainqueurs, les deux mots, et le camp de chacun. */
 function Finished({
+  room,
   state,
   soft,
   iconOf,
 }: {
+  room: TvRoomDto
   state: ImposteurClientView
   soft: boolean
   iconOf: (p: ImposteurPlayerView) => string
@@ -412,74 +370,71 @@ function Finished({
   const civilWon = state.winnerTeam === 'civil'
   // Un bot ne boit pas : la ligne des gorgées ne vise que des perdants humains (comme le téléphone).
   const humanLosers = state.players.some((p) => !p.isBot && p.team !== state.winnerTeam)
-  const civilWord = state.players.find((p) => p.team === 'civil')?.word
-  const imposteurWord = state.players.find((p) => p.team === 'imposteur')?.word
+  const words = [
+    { key: 'civil', label: t('victory.teamCivil', { genre: 'other' }), word: state.players.find((p) => p.team === 'civil')?.word },
+    { key: 'imposteur', label: t('victory.teamImposteur', { genre: 'other' }), word: state.players.find((p) => p.team === 'imposteur')?.word },
+  ]
   const players = [...state.players].sort(
     (a, b) => Number(b.team === 'imposteur') - Number(a.team === 'imposteur')
   )
-  const n = players.length
-  const cols = n <= 4 ? n : n <= 6 ? 3 : 4
+  const title = civilWon ? t('victory.civilWin') : t('victory.imposteurWin')
+  const cols = players.length <= 4 ? 1 : players.length <= 10 ? 2 : 3
+  const perCol = Math.ceil(players.length / cols)
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-5">
-      <p className={cn('flex max-w-full items-center gap-4 text-5xl font-black', civilWon ? 'text-emerald-200' : 'text-red-200')}>
-        <Trophy aria-hidden className="h-14 w-14 shrink-0 text-gold" />
-        <span className="min-w-0 truncate">{civilWon ? t('victory.civilWin') : t('victory.imposteurWin')}</span>
-      </p>
-      {!soft && humanLosers && (
-        <p className="text-2xl text-white/80">{civilWon ? t('victory.civilDrinks') : t('victory.imposteurDrinks')}</p>
-      )}
-      {/* Une paire longue (« contratto a tempo indeterminato ») passe à la ligne au lieu de déborder. */}
-      <div className="flex max-w-full flex-wrap items-center justify-center gap-x-5 gap-y-2">
-        <span className="text-base font-semibold uppercase tracking-widest text-gold/90">{t('victory.fullReveal')}</span>
-        {civilWord && (
-          <span className="min-w-0 max-w-full truncate rounded-full bg-emerald-500/20 px-5 py-1 text-3xl font-black text-emerald-100">
-            {t('victory.teamCivil', { genre: 'other' })} « {civilWord} »
-          </span>
-        )}
-        {imposteurWord && (
-          <span className="min-w-0 max-w-full truncate rounded-full bg-suit-red/30 px-5 py-1 text-3xl font-black text-red-100">
-            {t('victory.teamImposteur', { genre: 'other' })} « {imposteurWord} »
-          </span>
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-8 py-4">
+      <div className="w-full text-center">
+        <h2 className="text-balance break-words font-poster leading-[0.9]" style={{ fontSize: `${tvFitBox(title, 72, 6, 5.5, 3, 0.9)}rem` }}>{title}</h2>
+        {!soft && humanLosers && (
+          <p className="mt-2 text-3xl font-bold text-pop">{civilWon ? t('victory.civilDrinks') : t('victory.imposteurDrinks')}</p>
         )}
       </div>
-      <div
-        className="grid w-full gap-3"
-        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+      {/* Les deux mots de la partie, côte à côte : une paire longue (« contratto a tempo indeterminato ») se resserre. */}
+      <div className="grid w-full max-w-[64rem] grid-cols-2 gap-5">
+        {words.map(({ key, label, word }) =>
+          word ? (
+            <div
+              key={key}
+              className={cn(
+                'min-w-0 rounded-[1.75rem] border-[0.1875rem] border-coal px-6 pb-4 pt-3 text-center',
+                key === 'civil' ? 'bg-chip-blue text-cream' : 'bg-suit-red text-cream'
+              )}
+            >
+              <p className="text-xl font-bold leading-tight">{label}</p>
+              <p className="text-balance break-words font-poster leading-none" style={{ fontSize: `${tvFitBox(word, 27, 5, 3.75, 1.75)}rem` }}>{word}</p>
+            </div>
+          ) : null
+        )}
+      </div>
+      <ul
+        className={cn(
+          'grid grid-flow-col gap-x-10 rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-6 py-2',
+          cols === 1 ? 'w-[44rem]' : 'w-full'
+        )}
+        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${perCol}, auto)` }}
       >
-        {players.map((p) => (
-          <div
+        {players.map((p, idx) => (
+          <li
             key={p.id}
             className={cn(
-              'flex min-w-0 items-center gap-3 rounded-2xl border px-4 py-2',
-              p.team === 'imposteur' ? 'border-red-300/50 bg-suit-red/20' : 'border-white/10 bg-white/5'
+              'flex h-[2.9rem] min-w-0 items-center gap-3 font-poster text-[1.875rem] leading-none',
+              idx % perCol > 0 && 'border-t-[0.125rem] border-dashed border-line/40'
             )}
           >
-            <span className="shrink-0 text-4xl leading-none" aria-hidden>
+            <span className="w-9 shrink-0 text-center" aria-hidden>
               <PlayerAvatarGlyph value={iconOf(p)} />
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="flex min-w-0 items-center gap-2 text-2xl font-bold text-white">
-                <span className="min-w-0 truncate">{p.name}</span>
-                {p.eliminated && <Skull aria-hidden className="h-6 w-6 shrink-0 text-white/70" />}
-              </p>
-              <p className="flex min-w-0 items-center gap-2">
-                <span className="min-w-0 truncate text-xl text-white/80">« {p.word} »</span>
-                <span
-                  className={cn(
-                    'shrink-0 rounded-full px-2 text-lg font-black uppercase',
-                    p.team === 'imposteur' ? 'bg-suit-red/30 text-red-100' : 'bg-emerald-500/20 text-emerald-100'
-                  )}
-                >
-                  {p.team === 'imposteur'
-                    ? t('victory.teamImposteur', { genre: genreOf(p) })
-                    : t('victory.teamCivil', { genre: genreOf(p) })}
-                </span>
-              </p>
-            </div>
-          </div>
+            <span className="min-w-0 truncate py-[0.08em]">{p.name}</span>
+            {p.eliminated && <Skull aria-hidden className="h-6 w-6 shrink-0" strokeWidth={2.4} />}
+            <span className={cn('ml-auto shrink-0 text-[1.5rem]', p.team === 'imposteur' ? 'text-red-300' : 'text-blue-600')}>
+              {p.team === 'imposteur'
+                ? t('victory.teamImposteur', { genre: genreOf(p) })
+                : t('victory.teamCivil', { genre: genreOf(p) })}
+            </span>
+          </li>
         ))}
-      </div>
+      </ul>
+      <TvRematch room={room} votes={state.rematchVotes} />
     </div>
   )
 }

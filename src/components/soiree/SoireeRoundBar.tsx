@@ -1,8 +1,8 @@
 "use client"
 
 import { useTranslations } from 'next-intl'
-import { ArrowRight, Wine } from 'lucide-react'
 import { useRouter } from '@/i18n/navigation'
+import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { closeCurrentRound } from '@/lib/soiree/actions'
 import { isRoundComplete, playingRoundOf } from '@/lib/soiree/state'
@@ -40,24 +40,17 @@ export function SoireeRoundBar({ pathname }: { pathname: string }) {
     <div
       role="status"
       className={cn(
-        'flex items-center gap-3 rounded-xl border px-3 py-2 text-sm',
-        complete ? 'border-gold/60 bg-gold/20' : 'border-gold/20 bg-felt-deep/60'
+        'flex items-center gap-3 rounded-2xl border-[2.5px] border-line py-2 pl-4 pr-2',
+        complete ? 'bg-gold text-coal' : 'bg-sheet'
       )}
     >
-      <Wine aria-hidden className="h-4 w-4 shrink-0 text-gold" />
-      <span className="min-w-0 flex-1 truncate font-semibold text-cream/90">
-        {complete ? t('complete') : label}
-      </span>
+      <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{complete ? t('complete') : label}</span>
       <button
         type="button"
         onClick={goBack}
-        className={cn(
-          'inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg px-3 font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream',
-          complete ? 'soiree-glow bg-amber-500 text-[#24201A] hover:bg-amber-400' : 'border border-gold/30 text-cream hover:bg-gold/10'
-        )}
+        className={buttonVariants({ variant: complete ? 'primary' : 'quiet', size: 'game', className: 'h-11 shrink-0' })}
       >
         {complete ? t('continue') : t('back')}
-        <ArrowRight aria-hidden className="h-4 w-4" />
       </button>
     </div>
   )

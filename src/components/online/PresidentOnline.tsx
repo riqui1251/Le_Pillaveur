@@ -13,7 +13,6 @@ import {
   Medal,
   SkipForward,
   WifiOff,
-  Zap,
   type LucideIcon,
 } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
@@ -25,6 +24,10 @@ import { PhaseHeader } from './PhaseHeader'
 import { OnlineActionBar, onlineActionBarPadding } from './OnlineActionBar'
 import { TurnBanner } from '@/components/game/TurnBanner'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
+import { PlayingCard } from '@/components/ui/PlayingCard'
+import { JokerFace } from '@/components/president/JokerFace'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
 import { cn } from '@/lib/utils'
 import {
   preCloseNeeded,
@@ -71,17 +74,12 @@ function parseView(json: string | null | undefined): PreClientView | null {
   }
 }
 
-/** Libellé court d'une carte (échange, bouton fermer, historique) — joker inclus. */
-function cardLabel(card: number): string {
-  return preIsJoker(card) ? '🃏' : `${PRE_RANKS[preRankOf(card)]}${PRE_SUITS[preSuitOf(card)]}`
-}
-
 type PreRole = NonNullable<PrePlayerView['role']>
 
 /** Insignes des rôles : couronne et médaille en or, le Trou et son vice en rouge. */
 const ROLE_ICONS: Record<PreRole, { Icon: LucideIcon; tone: string }> = {
-  president: { Icon: Crown, tone: 'text-gold' },
-  vicePresident: { Icon: Medal, tone: 'text-gold' },
+  president: { Icon: Crown, tone: 'text-pop' },
+  vicePresident: { Icon: Medal, tone: 'text-pop' },
   viceTrou: { Icon: ChevronDown, tone: 'text-red-300' },
   trou: { Icon: ChevronsDown, tone: 'text-red-300' },
 }
@@ -101,9 +99,12 @@ function rankRole(i: number, len: number): PreRole | null {
 }
 
 const CARD_SIZES = {
-  md: { box: 'h-16 w-11 rounded-lg', rank: 'text-base', suit: 'text-lg', joker: 'text-2xl' },
-  lg: { box: 'h-20 w-14 rounded-xl', rank: 'text-xl', suit: 'text-2xl', joker: 'text-3xl' },
+  md: { box: 'h-16 w-11 rounded-lg', rank: 'text-[30px]', suit: 'text-[18px]', joker: 'h-9 w-9' },
+  lg: { box: 'h-[6.5rem] w-[4.25rem] rounded-xl', rank: 'text-[48px]', suit: 'text-[30px]', joker: 'h-14 w-14' },
 } as const
+
+/** Cerne de la carte choisie : jaune épais, fermé d'un filet d'encre pour tenir sur le carton de la barre. */
+const SELECTED_RING = { boxShadow: '0 0 0 4px var(--gold), 0 0 0 6px var(--coal)' }
 
 function CardFace({
   card,
@@ -122,27 +123,32 @@ function CardFace({
 }) {
   const joker = preIsJoker(card)
   const suit = PRE_SUITS[preSuitOf(card)]
-  const ink = !joker && (suit === '♥' || suit === '♦') ? 'text-suit-red' : 'text-[#24201A]'
+  const ink = !joker && (suit === '♥' || suit === '♦') ? 'text-suit-red' : 'text-coal'
   const s = CARD_SIZES[size]
-  const face = joker ? (
-    // Joker caméléon : il remplace n'importe quelle carte.
-    <span aria-hidden className={cn('leading-none', s.joker)}>🃏</span>
-  ) : (
-    <>
-      <span aria-hidden className={cn('font-display font-black leading-none', s.rank, ink)}>
-        {PRE_RANKS[preRankOf(card)]}
-      </span>
-      <span aria-hidden className={cn('leading-none', s.suit, ink)}>{suit}</span>
-    </>
-  )
-  const base = cn(
-    'flex shrink-0 flex-col items-center justify-center border border-[#D8CCAE] bg-cream shadow-[0_6px_12px_-6px_rgba(0,0,0,0.7)]',
-    s.box,
-    joker && 'border-violet-400/70 bg-gradient-to-b from-cream to-violet-100'
+  const face = (
+    <PlayingCard
+      corners={false}
+      className={cn(
+        'flex h-full w-full flex-col items-center justify-center',
+        size === 'md' && 'rounded-lg',
+        selected && 'bg-[#fee1a0]'
+      )}
+    >
+      {joker ? (
+        <JokerFace className={s.joker} />
+      ) : (
+        <>
+          <span aria-hidden className={cn('font-poster', s.rank, 'leading-[0.95]', ink)}>
+            {PRE_RANKS[preRankOf(card)]}
+          </span>
+          <span aria-hidden className={cn(s.suit, 'leading-none', ink)}>{suit}</span>
+        </>
+      )}
+    </PlayingCard>
   )
   if (!onToggle) {
     return (
-      <span role="img" aria-label={label} className={base}>
+      <span role="img" aria-label={label} className={cn('block shrink-0', s.box)}>
         {face}
       </span>
     )
@@ -154,18 +160,20 @@ function CardFace({
       aria-pressed={selected}
       aria-label={label}
       className={cn(
-        base,
-        'motion-safe:transition-transform motion-safe:active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep',
+        'relative block shrink-0',
+        s.box,
+        'motion-safe:transition-transform motion-safe:active:scale-95',
         // Carte levée : décalée vers le haut (signe lisible sans la couleur) et cerclée d'or.
-        selected && '-translate-y-2 shadow-[0_0_0_4px_rgba(217,164,65,0.35)] ring-2 ring-gold'
+        selected && 'z-10 -translate-y-2.5'
       )}
+      style={selected ? SELECTED_RING : undefined}
     >
       {face}
     </button>
   )
 }
 
-/** Classement d'une manche close (interlude et fin de partie). */
+/** Classement d'une manche close (interlude et fin de partie) : des lignes de carte de bistrot, le rang en lettres d'affiche. */
 function RankingRows({
   ranking,
   players,
@@ -180,42 +188,41 @@ function RankingRows({
   labelOf: (role: PreRole, p: PrePlayerView) => string
 }) {
   return (
-    <ol className="w-full max-w-sm space-y-1.5">
+    <>
       {ranking.map((id, i) => {
         const p = players.find((x) => x.id === id)
         if (!p) return null
         const role = rankRole(i, ranking.length)
+        const bad = role === 'trou' || role === 'viceTrou'
         return (
           <li
             key={id}
             className={cn(
-              'flex items-center gap-3 rounded-2xl border px-4 py-2.5',
-              role === 'president'
-                ? 'border-gold/50 bg-gold/10'
-                : role === 'trou'
-                  ? 'border-suit-red/50 bg-suit-red/20'
-                  : 'border-gold/20 bg-felt-deep/70'
+              'flex items-center gap-2.5 border-t-2 border-dashed border-line/40 py-2 first:border-t-0',
+              p.id === selfId && '-mx-2 rounded-xl bg-[#fee1a0] px-2'
             )}
           >
-            <span className="w-5 shrink-0 text-center font-display text-sm font-black tabular-nums text-cream/80">
+            <span
+              className={cn('w-7 shrink-0 text-center font-poster text-[40px] leading-none', i === 0 && 'text-pop')}
+            >
               {i + 1}
             </span>
-            <span aria-hidden className="shrink-0 text-lg leading-none">
+            <span aria-hidden className="flex shrink-0 text-2xl leading-none">
               <PlayerAvatarGlyph value={iconOf(p)} />
             </span>
-            <span className={cn('min-w-0 flex-1 truncate text-sm font-bold', p.id === selfId ? 'text-gold' : 'text-cream')}>
-              {p.name}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-poster text-[28px] leading-[1.1]">{p.name}</span>
+              {role && (
+                <span className={cn('block font-poster text-[21px] leading-none', bad ? 'text-red-300' : 'text-pop')}>
+                  {labelOf(role, p)}
+                </span>
+              )}
             </span>
-            {role && (
-              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold uppercase tracking-wide text-cream/80">
-                <RoleIcon role={role} />
-                {labelOf(role, p)}
-              </span>
-            )}
+            {role && <RoleIcon role={role} className="h-7 w-7" />}
           </li>
         )
       })}
-    </ol>
+    </>
   )
 }
 
@@ -329,7 +336,7 @@ export function PresidentOnline() {
   if (!view || !user || !room) {
     return (
       <div className="flex flex-1 items-center justify-center p-6">
-        <Loader2 aria-hidden className="h-8 w-8 text-gold motion-safe:animate-spin" />
+        <Loader2 aria-hidden className="h-8 w-8 text-pop motion-safe:animate-spin" />
       </div>
     )
   }
@@ -347,7 +354,8 @@ export function PresidentOnline() {
           ? t('roles.vicePresident', { genre })
           : t('roles.viceTrou')
   const rankingLabel = (role: PreRole, p: PrePlayerView) => roleLabel(role, genreOf(p))
-  const cardName = (card: number) => (preIsJoker(card) ? t('joker') : cardLabel(card))
+  const cardName = (card: number) =>
+    preIsJoker(card) ? t('joker') : `${PRE_RANKS[preRankOf(card)]}${PRE_SUITS[preSuitOf(card)]}`
   const tutorialButton = <TutorialReopenButton onClick={tutorial.reopen} className="h-11 w-11" />
   const tutorialModal = (
     <AnimatePresence>
@@ -369,30 +377,23 @@ export function PresidentOnline() {
         onRematch={voteRematch}
         onLeave={leaveRoom}
         header={
-          <motion.div
-            initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
-            <Crown aria-hidden className="h-14 w-14 text-gold" />
-            <h2 className="font-display text-3xl font-bold text-gold">{t('finished.title')}</h2>
-            <p className="max-w-xs text-sm text-cream/80">
-              {t('finished.subtitle', { name: nameOf(ranking[0] ?? null), genre: genreOfId(view.players, ranking[0]) })}
-            </p>
-          </motion.div>
+          <EndHeading title={t('finished.title')} className="soiree-pop">
+            <p>{t('finished.subtitle', { name: nameOf(ranking[0] ?? null), genre: genreOfId(view.players, ranking[0]) })}</p>
+          </EndHeading>
         }
         ranking={
           <>
-            <RankingRows
-              ranking={ranking}
-              players={view.players}
-              selfId={user.id}
-              iconOf={iconOf}
-              labelOf={rankingLabel}
-            />
+            <EndScores title={t('finished.ranking')}>
+              <RankingRows
+                ranking={ranking}
+                players={view.players}
+                selfId={user.id}
+                iconOf={iconOf}
+                labelOf={rankingLabel}
+              />
+            </EndScores>
             {!isSoft && ranking.length > 1 && (
-              <p className="font-display text-lg font-bold text-gold">{t('trouDrinks')}</p>
+              <p className="text-center font-poster text-[34px] leading-[0.95] text-red-300">{t('trouDrinks')}</p>
             )}
           </>
         }
@@ -406,13 +407,13 @@ export function PresidentOnline() {
   // ── Compte à rebours ─────────────────────────────────────────────────────
   if (view.phase === 'countdown') {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center text-cream">
-        <p className="font-display text-2xl font-bold text-gold">{t('countdown.title')}</p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center text-ink">
+        <p className="text-balance font-poster text-[30px] leading-[0.95]">{t('countdown.title')}</p>
         <PhaseCountdownLaunch
           endsAt={view.phaseEndsAt}
-          className="font-display text-8xl font-black tabular-nums text-cream"
+          className="block font-poster text-[140px] leading-[0.8] text-pop"
         />
-        <p className="max-w-xs text-sm font-semibold text-cream/80">{t('countdown.hint')}</p>
+        <p className="max-w-xs text-balance text-base font-semibold leading-snug">{t('countdown.hint')}</p>
       </div>
     )
   }
@@ -423,7 +424,7 @@ export function PresidentOnline() {
     return (
       <>
         <div
-          className={cn('flex flex-1 flex-col items-center gap-3 p-3 text-cream sm:mx-auto sm:w-full sm:max-w-lg', flowReserve)}
+          className={cn('flex flex-1 flex-col items-center gap-3 p-3 text-ink sm:mx-auto sm:w-full sm:max-w-lg', flowReserve)}
           style={flowStyle}
         >
           <PhaseHeader
@@ -433,18 +434,20 @@ export function PresidentOnline() {
             total={PRE_INTERLUDE_MS}
             right={tutorialButton}
           />
-          <RankingRows
-            ranking={ranking}
-            players={view.players}
-            selfId={user.id}
-            iconOf={iconOf}
-            labelOf={rankingLabel}
-          />
-          <p className="max-w-sm text-center text-sm text-cream/80">{t('exchangeInfo')}</p>
           {/* Un seul classé (les autres absents à la donne) : personne n'est Trou. */}
           {!isSoft && ranking.length > 1 && (
-            <p className="font-display text-lg font-bold text-gold">{t('trouDrinks')}</p>
+            <p className="text-center font-poster text-[34px] leading-[0.95] text-red-300">{t('trouDrinks')}</p>
           )}
+          <ol className="w-full rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-1">
+            <RankingRows
+              ranking={ranking}
+              players={view.players}
+              selfId={user.id}
+              iconOf={iconOf}
+              labelOf={rankingLabel}
+            />
+          </ol>
+          <p className="max-w-sm text-pretty text-center text-[15px] font-medium leading-snug">{t('exchangeInfo')}</p>
         </div>
         {barMode === 'interlude' && (
           <OnlineActionBar status={actionError ?? t('interludeHint')} maxWidthClass="max-w-lg">
@@ -484,13 +487,13 @@ export function PresidentOnline() {
   const exchange = view.lastExchange
   const myExchangeMsg = exchange
     ? user.id === exchange.trouId && exchange.fromPresident.length > 0
-      ? t('exchangeAsTrou', { cards: exchange.fromPresident.map(cardLabel).join(' ') })
+      ? t('exchangeAsTrou', { cards: exchange.fromPresident.map(cardName).join(' ') })
       : user.id === exchange.presidentId && exchange.fromTrou.length > 0
-        ? t('exchangeAsPresident', { cards: exchange.fromTrou.map(cardLabel).join(' ') })
+        ? t('exchangeAsPresident', { cards: exchange.fromTrou.map(cardName).join(' ') })
         : user.id === exchange.viceTrouId && (exchange.fromVicePresident?.length ?? 0) > 0
-          ? t('exchangeAsViceTrou', { cards: (exchange.fromVicePresident ?? []).map(cardLabel).join(' ') })
+          ? t('exchangeAsViceTrou', { cards: (exchange.fromVicePresident ?? []).map(cardName).join(' ') })
           : user.id === exchange.vicePresidentId && (exchange.fromViceTrou?.length ?? 0) > 0
-            ? t('exchangeAsVicePresident', { cards: (exchange.fromViceTrou ?? []).map(cardLabel).join(' ') })
+            ? t('exchangeAsVicePresident', { cards: (exchange.fromViceTrou ?? []).map(cardName).join(' ') })
             : null
     : null
 
@@ -581,7 +584,7 @@ export function PresidentOnline() {
   return (
     <>
     <div
-      className={cn('flex flex-1 flex-col gap-3 p-3 text-cream sm:mx-auto sm:w-full sm:max-w-lg', flowReserve)}
+      className={cn('flex flex-1 flex-col gap-3 p-3 text-ink sm:mx-auto sm:w-full sm:max-w-lg', flowReserve)}
       style={flowStyle}
     >
       <PhaseHeader
@@ -602,161 +605,162 @@ export function PresidentOnline() {
       />
 
       {leftPlayer?.leftAt && (
-        <div className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
+        <Notice className="text-center">
           <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
             {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
           </PhaseCountdown>
-        </div>
+        </Notice>
       )}
 
       {/* Coup refusé hors barre (spectateur, joueur sorti) — 3 s. En course,
           la ligne d'état de la barre l'annonce. */}
       {actionError && !barMode && (
-        <div role="alert" className="rounded-2xl border border-red-300/40 bg-suit-red/20 px-4 py-2 text-center text-sm font-semibold text-red-300">
+        <Notice tone="error" role="alert" className="text-center">
           {actionError}
-        </div>
+        </Notice>
       )}
 
       {/* Échange (visible seulement de la paire concernée) */}
-      {myExchangeMsg && (
-        <div className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
-          {myExchangeMsg}
-        </div>
-      )}
+      {myExchangeMsg && <Notice className="text-center font-semibold">{myExchangeMsg}</Notice>}
 
       {iAmOut && (
-        <p className="flex items-center justify-center gap-2 rounded-2xl border border-emerald-300/40 bg-felt-deep/70 px-4 py-3 text-center text-base font-bold text-emerald-300">
-          <Flag aria-hidden className="h-5 w-5 shrink-0" />
+        <Notice tone="success" icon={Flag} className="text-base">
           {t('out', { rank: myOutRank })}
-        </p>
+        </Notice>
       )}
 
       {/* Revenu après la donne : ni main ni barre, il faut dire pourquoi. */}
       {seated && preSitsOut(view, user.id, view.myHand.length) && (
-        <p className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-3 text-center text-sm font-semibold text-cream">
+        <Notice tone="plain" className="text-center font-semibold">
           {t('sittingOut', { last: String(view.manche + 1 >= view.totalManches) })}
-        </p>
+        </Notice>
       )}
 
-      {/* Tapis : dernier combo posé, en grandes cartes. Juste sous le tour :
-          à 667 px de haut, sous une main de deux rangées, il restait
-          caché derrière la liste des joueurs. */}
-      <section className="flex min-h-[8.5rem] flex-col items-center justify-center gap-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-4 shadow-inner">
-        {lastPlay ? (
-          <>
-            <div className="flex flex-wrap justify-center gap-2">
-              {lastPlay.cards.map((card) => (
-                <CardFace key={card} card={card} label={cardName(card)} size="lg" />
-              ))}
-            </div>
-            <p className="text-sm font-semibold text-cream/80">
-              {t('lastPlayBy', { name: nameOf(lastPlay.playerId) })}
-            </p>
-            {lockedRank !== null && (
-              <motion.p
-                initial={reduceMotion ? false : { scale: 0.7, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                className="rounded-full border border-gold/60 bg-gold/[0.15] px-3 py-1 font-display text-sm font-bold text-gold"
-              >
-                {t('ouRien', { rank: PRE_RANKS[lockedRank] })}
-              </motion.p>
-            )}
-          </>
-        ) : (
-          <p className="text-center font-display text-base font-bold text-cream/80">{t('freeTrick')}</p>
-        )}
-      </section>
+      {/* Tapis : dernier combo posé, en grandes cartes, puis les places.
+          Juste sous le tour : à 667 px de haut, sous une main de deux rangées,
+          le pli restait caché derrière la liste des joueurs. */}
+      <section
+        className="on-felt flex flex-col items-center gap-3 rounded-[28px] border-[3px] border-coal bg-felt px-4 py-4 text-cream"
+        style={{ boxShadow: 'inset 0 0 0 6px var(--gold), inset 0 0 0 8.5px var(--coal)' }}
+      >
+        <div className="flex min-h-[8.5rem] flex-col items-center justify-center gap-2 pt-1">
+          {lastPlay ? (
+            <>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {lastPlay.cards.map((card) => (
+                  <CardFace key={card} card={card} label={cardName(card)} size="lg" />
+                ))}
+              </div>
+              <p className="text-center text-[15px] font-bold">{t('lastPlayBy', { name: nameOf(lastPlay.playerId) })}</p>
+              {lockedRank !== null && (
+                <motion.p
+                  initial={reduceMotion ? false : { scale: 0.7, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="rounded-full border-2 border-coal bg-gold px-4 py-1 font-poster text-[26px] leading-none text-coal"
+                >
+                  {t('ouRien', { rank: PRE_RANKS[lockedRank] })}
+                </motion.p>
+              )}
+            </>
+          ) : (
+            <>
+              <span aria-hidden className="h-[6.5rem] w-[4.25rem] rounded-xl border-[2.5px] border-dashed border-cream/50" />
+              <p className="text-balance text-center font-poster text-[30px] leading-[0.95]">{t('freeTrick')}</p>
+            </>
+          )}
+        </div>
 
-      {/* Joueurs : rôle, cartes en main ou place de sortie, passe et départ
-          signés d'une icône (pas seulement d'une teinte). */}
-      <ul className="flex flex-wrap justify-center gap-1.5">
-        {view.players.map((p) => {
-          const outIdx = view.outOrder.indexOf(p.id)
-          const isTurn = view.currentTurnId === p.id
-          const passed = !isTurn && outIdx === -1 && view.passedIds.includes(p.id)
-          const left = !p.isBot && Boolean(p.leftAt)
-          return (
-            <li
-              key={p.id}
-              className={cn(
-                'inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold',
-                isTurn
-                  ? 'border-gold bg-gold/20 text-amber-200'
-                  : outIdx !== -1
-                    ? 'border-emerald-300/40 bg-emerald-500/10 text-emerald-300'
-                    : 'border-gold/20 bg-felt-deep/70 text-cream',
-                (passed || left) && 'opacity-60'
-              )}
-            >
-              <span aria-hidden className="text-base leading-none">
-                <PlayerAvatarGlyph value={iconOf(p)} />
-              </span>
-              <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
-              {p.role && (
-                <>
-                  <RoleIcon role={p.role} />
-                  <span className="sr-only">{roleLabel(p.role, genreOf(p))}</span>
-                </>
-              )}
-              {left && (
-                <>
-                  <WifiOff aria-hidden className="h-4 w-4 shrink-0" />
-                  <span className="sr-only">{t('playerLeft')}</span>
-                </>
-              )}
-              {passed && (
-                <>
-                  <SkipForward aria-hidden className="h-4 w-4 shrink-0" />
-                  <span className="sr-only">{t('passed')}</span>
-                </>
-              )}
-              {outIdx !== -1 ? (
-                <span className="inline-flex items-center gap-0.5 tabular-nums">
-                  <Flag aria-hidden className="h-4 w-4 shrink-0" />
-                  <span aria-hidden>{outIdx + 1}</span>
-                  <span className="sr-only">{t('outPosition', { rank: outIdx + 1 })}</span>
+        {/* Joueurs : rôle, cartes en main ou place de sortie, passe et départ
+            signés d'une icône (pas seulement d'une teinte). */}
+        <ul className="flex w-full flex-wrap justify-center gap-1.5 border-t-2 border-dashed border-cream/30 pt-3">
+          {view.players.map((p) => {
+            const outIdx = view.outOrder.indexOf(p.id)
+            const isTurn = view.currentTurnId === p.id
+            const passed = !isTurn && outIdx === -1 && view.passedIds.includes(p.id)
+            const left = !p.isBot && Boolean(p.leftAt)
+            return (
+              <li
+                key={p.id}
+                className={cn(
+                  'inline-flex min-h-[2.25rem] max-w-full items-center gap-1.5 rounded-full border-2 py-0.5 pl-2 pr-2.5 text-[15px] font-bold',
+                  isTurn
+                    ? 'border-coal bg-gold text-coal'
+                    : outIdx !== -1
+                      ? 'border-coal bg-emerald-700 text-cream'
+                      : 'border-transparent bg-felt-deep text-cream',
+                  (passed || left) && 'opacity-60'
+                )}
+              >
+                <span aria-hidden className="flex text-base leading-none">
+                  <PlayerAvatarGlyph value={iconOf(p)} />
                 </span>
-              ) : (
-                <span className="inline-flex items-center gap-0.5 tabular-nums">
-                  <Layers aria-hidden className="h-4 w-4 shrink-0" />
-                  <span aria-hidden>{p.handCount}</span>
-                  <span className="sr-only">{t('handCount', { count: p.handCount })}</span>
-                </span>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+                <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="truncate" />
+                {p.role && (
+                  <>
+                    <RoleIcon role={p.role} className={isTurn ? 'text-coal' : outIdx !== -1 ? 'text-cream' : undefined} />
+                    <span className="sr-only">{roleLabel(p.role, genreOf(p))}</span>
+                  </>
+                )}
+                {left && (
+                  <>
+                    <WifiOff aria-hidden className="h-4 w-4 shrink-0" />
+                    <span className="sr-only">{t('playerLeft')}</span>
+                  </>
+                )}
+                {passed && (
+                  <>
+                    <SkipForward aria-hidden className="h-4 w-4 shrink-0" />
+                    <span className="sr-only">{t('passed')}</span>
+                  </>
+                )}
+                {outIdx !== -1 ? (
+                  <span className="inline-flex shrink-0 items-center gap-0.5 font-poster text-[21px] leading-none">
+                    <Flag aria-hidden className="h-4 w-4 shrink-0" />
+                    <span aria-hidden>{outIdx + 1}</span>
+                    <span className="sr-only">{t('outPosition', { rank: outIdx + 1 })}</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex shrink-0 items-center gap-0.5 font-poster text-[21px] leading-none">
+                    <Layers aria-hidden className="h-4 w-4 shrink-0" />
+                    <span aria-hidden>{p.handCount}</span>
+                    <span className="sr-only">{t('handCount', { count: p.handCount })}</span>
+                  </span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
 
       {/* Historique des plis de la manche (le plus récent en premier) */}
       {trickHistory.length > 0 && (
-        <details className="rounded-2xl border border-gold/20 bg-felt-deep/70 px-4">
-          <summary className="cursor-pointer select-none py-3 text-sm font-bold text-cream/80">
+        <details className="rounded-[18px] border-[2.5px] border-line bg-sheet px-4">
+          <summary className="cursor-pointer select-none py-3 font-poster text-[23px] leading-none">
             {t('history.title', { count: trickHistory.length })}
           </summary>
           {/* max-h-[11rem] et non max-h-44 : Tailwind 3.3 ne génère pas l'échelle sur max-height. */}
-          <div className="max-h-[11rem] space-y-1.5 overflow-y-auto pb-3">
+          <div className="max-h-[11rem] overflow-y-auto pb-2">
             {[...trickHistory].reverse().map((entry, i) => {
               const n = trickHistory.length - i
               return (
                 <div
                   key={n}
-                  className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold text-cream/80"
+                  className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t-2 border-dashed border-line/40 py-1.5 text-base font-semibold"
                 >
-                  <span className="w-5 shrink-0 text-right tabular-nums text-cream/70">{n}</span>
+                  <span className="w-5 shrink-0 text-right font-poster text-[20px] leading-none">{n}</span>
                   {entry.plays.map((pl, j) => {
                     const p = view.players.find((x) => x.id === pl.playerId)
                     return (
                       <span key={j} className="inline-flex items-center gap-0.5" title={p?.name}>
                         {p && <PlayerAvatarGlyph value={iconOf(p)} />}
-                        <span className={cn(pl.playerId === entry.winnerId && 'text-gold')}>
-                          {pl.cards.map(cardLabel).join(' ')}
+                        <span className={cn(pl.playerId === entry.winnerId && 'text-pop')}>
+                          {pl.cards.map(cardName).join(' ')}
                         </span>
                       </span>
                     )
                   })}
                   {entry.winnerId && (
-                    <span className="text-gold">→ {nameOf(entry.winnerId)}</span>
+                    <span className="text-pop">→ {nameOf(entry.winnerId)}</span>
                   )}
                 </div>
               )
@@ -800,12 +804,12 @@ export function PresidentOnline() {
             <Button
               variant={myTurn ? 'quiet' : 'primary'}
               size={myTurn ? 'game' : 'gameLg'}
-              className="w-full gap-2 whitespace-normal leading-tight"
+              className="w-full gap-2 whitespace-normal leading-[0.95]"
               disabled={busy}
               onClick={() => void closeTrick()}
             >
-              {pending === 'close' ? spinner : <Zap aria-hidden className="h-5 w-5 shrink-0" />}
-              {t('closeTrick', { cards: myCloseCards.map(cardLabel).join(' ') })}
+              {pending === 'close' && spinner}
+              {t('closeTrick', { cards: myCloseCards.map(cardName).join(' ') })}
             </Button>
           )}
 
@@ -827,13 +831,13 @@ export function PresidentOnline() {
               <Button
                 variant="primary"
                 size="gameLg"
-                className="min-w-0 flex-[2] gap-2 whitespace-normal leading-tight"
+                className="min-w-0 flex-[2] gap-2 whitespace-normal leading-[0.95]"
                 disabled={!canPlaySelection || busy}
                 onClick={() => void play()}
               >
                 {pending === 'play' && spinner}
                 {selected.length > 0
-                  ? t('playCards', { cards: [...selected].sort((a, b) => a - b).map(cardLabel).join(' ') })
+                  ? t('playCards', { cards: [...selected].sort((a, b) => a - b).map(cardName).join(' ') })
                   : t('pickCards')}
               </Button>
             </div>

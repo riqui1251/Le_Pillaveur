@@ -1,9 +1,9 @@
 /**
  * Ce que la page affichée demande au fond animé du site (SiteBackdrop) : la
- * teinte d'un jeu, la version renforcée. Une seule page à la fois en a la
+ * teinte d'un jeu. Une seule page à la fois en a la
  * main ; sans page qui la prend, le fond garde ses couleurs par défaut.
  */
-export type BackdropOptions = { accent?: string; strong?: boolean }
+export type BackdropOptions = { accent?: string }
 
 export const DEFAULT_BACKDROP: BackdropOptions = {}
 

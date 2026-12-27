@@ -71,14 +71,7 @@ export type EndActionDockProps = {
   className?: string
 }
 
-const SURFACE =
-  'border-t border-gold/30 bg-felt-deep/95 backdrop-blur-md shadow-[0_-14px_30px_-20px_rgba(0,0,0,0.9)]'
-
-// Focus clavier de TOUT bouton ou lien du dock, quel que soit l'écran qui
-// le remplit : l'anneau par défaut du Button (1 px d'or, sans décalage) se
-// fondait dans le fond or de « Rejouer » — focus invisible.
-const DOCK_FOCUS =
-  '[&_:is(button,a):focus-visible]:outline-none [&_:is(button,a):focus-visible]:ring-2 [&_:is(button,a):focus-visible]:ring-cream [&_:is(button,a):focus-visible]:ring-offset-2 [&_:is(button,a):focus-visible]:ring-offset-felt-deep'
+const SURFACE = 'border-t-[2.5px] border-line bg-sheet'
 
 export function EndActionDock({
   feedback,
@@ -134,7 +127,7 @@ export function EndActionDock({
   }, [fixed])
 
   const inner = (
-    <div className={cn('mx-auto flex w-full max-w-sm flex-col gap-2', DOCK_FOCUS)}>
+    <div className="mx-auto flex w-full max-w-md flex-col gap-2.5">
       {feedback ? <div className="empty:hidden">{feedback}</div> : null}
       {override ?? children}
     </div>

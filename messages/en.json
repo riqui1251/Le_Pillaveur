@@ -80,6 +80,7 @@
     "loading": "Loading…",
     "navigation": "Navigation",
     "menuLabel": "Navigation menu",
+    "menuTitle": "The menu",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "fullscreen": "Fullscreen",
@@ -134,7 +135,7 @@
       },
       "decouvrir": {
         "title": "Le Pillaveur",
-        "subtitle": "The house of party games"
+        "subtitle": "The house of games with friends"
       },
       "joueurs": {
         "title": "Players",
@@ -179,7 +180,7 @@
       },
       "idees": {
         "title": "Ideas",
-        "subtitle": "Questions for the party"
+        "subtitle": "Questions to ask your friends"
       },
       "default": {
         "subtitle": "Drinking games with friends"
@@ -276,30 +277,25 @@
         "1": "Light",
         "2": "Medium",
         "3": "Heavy"
+      },
+      "short": {
+        "1": "Light drinking",
+        "2": "Steady drinking",
+        "3": "Heavy drinking"
       }
     }
   },
   "hub": {
     "brand": "Le Pillaveur",
     "joueurs": {
-      "title": "Who's playing tonight?",
-      "subtitle": "Add your friends, select the team and go to the next step to choose the game.",
-      "guestPrompt": "Create an account to find your players on all your devices (phone, tablet, computer).",
+      "title": "Who’s playing?",
+      "subtitle": "Tap who is playing, add whoever is missing.",
+      "guestPrompt": "With an account, your players follow you on every device.",
       "guestCta": "Log in / Create an account",
       "playGame": "Play {game}"
     },
     "jeux": {
-      "title": "Choose your game",
-      "subtitle": "From classics to new releases — find the perfect ambiance for your evening.",
       "searchPlaceholder": "Search for a game…",
-      "families": {
-        "label": "Game families",
-        "all": "All",
-        "spade": "Hidden roles",
-        "heart": "Trivia",
-        "diamond": "Luck & dice",
-        "club": "Creative"
-      },
       "emptyTitle": "No games found",
       "emptyHint": "Try another keyword.",
       "botsBadge": "Playable with bots",
@@ -309,29 +305,13 @@
       "frOnlyHint": "Cards in French only",
       "h1": "Free party games, with friends or with bots",
       "intro": "Pick a game and start playing in seconds: all on one phone passed around the table, or everyone on their own with a table code.",
-      "featured": "Must-plays",
-      "popular": "Most played right now",
       "soloBanner": {
         "title": "Playing solo with bots.",
         "text": "Only the games you can play alone with bots are shown.",
         "showAll": "See all games"
       },
       "soloFit": {
-        "greatTitle": "Great on your own",
-        "greatHint": "The bots really play these: a good way to discover the game, even alone.",
-        "othersTitle": "Also playable with bots",
-        "groupBadge": "Better with friends",
-        "soloBadge": "Solo"
-      },
-      "onlineOnly": {
-        "hint": "These games need one phone per player: open an online table with a free account, or try them solo against bots.",
-        "sectionTitle": "One phone each · {count, plural, one {# game} other {# games}}"
-      },
-      "opening": "Opening…",
-      "playersBadge": "{range} players",
-      "localSection": {
-        "title": "On this phone · {count, plural, one {# game} other {# games}}",
-        "hint": "One phone passed from hand to hand, no account needed."
+        "groupBadge": "Better with friends"
       },
       "categories": {
         "label": "Game categories",
@@ -344,9 +324,6 @@
       "replay": "Play again"
     },
     "jeuxOnline": {
-      "title": "Online games",
-      "subtitle": "Join an open lobby or pick a game to create a new one.",
-      "connectedAs": "Signed-in player",
       "recent": {
         "title": "Your latest tables",
         "replay": "Play again",
@@ -359,9 +336,7 @@
       }
     },
     "playMode": {
-      "label": "Play mode",
       "local": "Local",
-      "online": "Online",
       "onlineNeedsAccount": "Sign in required to play online"
     },
     "ambianceMode": {
@@ -369,24 +344,16 @@
       "alcool": "With alcohol",
       "soft": "Alcohol-free",
       "hintAlcool": "Sips and shots. Tap “Alcohol-free” to swap them for dares.",
-      "hintSoft": "Sips become dares, and the site turns midnight blue.",
+      "hintSoft": "Sips become dares, and the site turns blue.",
       "moderation": "Alcohol abuse is dangerous for your health. Consume in moderation."
     },
     "selectedPlayers": {
       "bridge": {
-        "guestText": "A free account keeps your players and their stats from one night to the next.",
+        "guestText": "A free account keeps your players and their stats from one game to the next.",
         "guestCta": "Create an account",
-        "memberText": "Someone missing from the table?",
-        "memberCta": "Open an online table",
         "dismiss": "Don't show again"
       },
-      "editHint": "Tap a name to add or remove it.",
-      "noneSaved": "No players on this phone yet: add tonight’s names.",
-      "addLabel": "Add a player",
-      "addPlaceholder": "Name",
-      "add": "Add",
       "refused": "“{name}” isn’t accepted as a name.",
-      "manage": "Icons, colours and stats",
       "announceAdded": "{name} is playing.",
       "announceRemoved": "{name} is no longer playing."
     },
@@ -412,7 +379,7 @@
       }
     },
     "collections": {
-      "chipsLabel": "Find a game for your night",
+      "chipsLabel": "Find a game for your table",
       "jeux-a-boire": {
         "chip": "Drinking games"
       },
@@ -429,22 +396,105 @@
         "chip": "For big groups"
       }
     },
-    "partyBar": {
-      "title": "Tonight's settings",
-      "mode": {
-        "local": "One phone",
-        "online": "Online"
+    "moods": {
+      "title": "We want to…",
+      "names": {
+        "bluffer": "Bluff",
+        "deviner": "Guess",
+        "parier": "Bet",
+        "oser": "Dare",
+        "foncer": "Rush",
+        "cogiter": "Think"
       },
-      "players": "{count, plural, =0 {Who's in?} one {# player} other {# players}}",
-      "modeHint": {
-        "local": "A single phone passed around the table.",
-        "online": "Everyone plays on their own phone, joined by a table code."
+      "hints": {
+        "bluffer": "Lie, accuse, unmask",
+        "deviner": "Draw, mime, make them guess",
+        "parier": "Cards, dice and lucky breaks",
+        "oser": "Dares, truths and bad faith",
+        "foncer": "Reflexes, timers and panic",
+        "cogiter": "Quizzes, words and strategy"
       },
-      "playersTitle": "Who’s playing?"
+      "random": "Surprise us",
+      "code": "I have a code",
+      "again": "Draw another one",
+      "all": "All games",
+      "closeMood": "Back to the six moods",
+      "phoneEach": "A phone each",
+      "play": "Play",
+      "go": "Here we go!",
+      "facts": {
+        "range": "{min} to {max} players",
+        "from": "{min}+ players",
+        "exact": "{count, plural, one {# player} other {# players}}"
+      }
+    },
+    "table": {
+      "opening": "Opening the table…",
+      "one": {
+        "phone": "one phone",
+        "screen": "one screen"
+      },
+      "ways": {
+        "label": "How to play",
+        "alone": "Solo",
+        "here": {
+          "phone": "On this phone",
+          "screen": "On this screen"
+        },
+        "each": "A phone each"
+      },
+      "why": {
+        "bots": "You against the bots: they’re already seated.",
+        "soft": "Alcohol-free, it plays on {one}."
+      },
+      "set": {
+        "here": "{who}, on {one}",
+        "each": "{who}, a phone each",
+        "many": "{count} players",
+        "change": "Change",
+        "play": "{count, plural, one {Play} other {Play with #}}"
+      },
+      "who": {
+        "title": "Who’s playing?",
+        "titleOne": "Who else?",
+        "titleMany": "{count} of us",
+        "hint": "{game} takes {min, plural, one {# player} other {# players}} or more, on {one}.",
+        "touchFirst": {
+          "phone": "Tap whoever’s playing, they hop onto the phone.",
+          "screen": "Tap whoever’s playing, they hop onto the screen."
+        },
+        "touch": "Tap a pawn to seat it, or to stand it up.",
+        "add": "Add",
+        "addLong": "Add someone",
+        "edit": "Edit",
+        "editLong": "Edit icons and pawns",
+        "name": "Name",
+        "done": "Everyone’s here",
+        "need": "{min, plural, one {We need someone} other {We need #}}",
+        "more": "{count, plural, one {# more player} other {# more players}}",
+        "go": "{count, plural, one {Here we go!} other {Here we go, all #!}}"
+      },
+      "name": {
+        "title": "Your name?",
+        "hint": "{game}, a phone each. A name is enough to open the table.",
+        "placeholder": "Your name",
+        "open": "Open the table",
+        "account": "I have an account"
+      },
+      "code": {
+        "title": "Your code?",
+        "field": "Table code",
+        "hint": "Six letters or numbers, shown on the phone of whoever opened the table.",
+        "searching": "Looking for the table…",
+        "host": "{host} opened this table.",
+        "free": "No account needed: a name is enough.",
+        "sit": "Take a seat",
+        "sitting": "Taking a seat…",
+        "unknown": "No table has this code. Check it with whoever opened the table."
+      }
     }
   },
   "collections": {
-    "kicker": "Collection",
     "playersOnline": "{min} to {max} players online",
     "playersOnlineOpen": "From {min} players online",
     "playersLocal": "From {min} players, one phone",
@@ -462,12 +512,12 @@
     "sans-alcool": {
       "title": "Alcohol-free party games",
       "description": "Party games without a drop: with the alcohol-free setting, sips become dares. Werewolf, quiz, drawing, bluffing… Free, with friends or with bots.",
-      "intro": "Not everyone at the table drinks, or nobody does tonight: Le Pillaveur has an alcohol-free setting, switched on from the games hub. Once chosen, the sips and chugs of the games in this selection become dares or points, and the site turns midnight blue so everyone can see the night is soft. Rules, roles and scores stay the same: Werewolf keeps its wolves and its seer, The Big Pillaveur Quiz is still a buzzer quiz, Crobard a live drawing game, Sans Filtre a contest of bad faith, and Mots Codés, Petit Bac or Président play exactly as usual. Liar's Dice, The Impostor, Who's the Spy?, The Big Bluff, Dilemmes, Hit & Sunk and Drawn Telephone round out the online selection, everyone on their own phone with a table code. On a single phone in the middle of the table, King’s Cup, Truth or Dare?, Front Collé, Pile Poil, Draw! and Finger of Fate also have their alcohol-free version: penalties are counted in points, and the loser takes a dare chosen by the table. Purple, 1220 and The Little Drinker stay in drinking mode, like Monsieur 3, Pyramid or Hi/Lo. And since most of the online games accept bots, an alcohol-free night can also be played by two, or even alone.",
+      "intro": "Not everyone at the table drinks, or nobody does today: Le Pillaveur has an alcohol-free setting, switched on from the games hub. Once chosen, the sips and chugs of the games in this selection become dares or points, and the site turns blue so everyone can see the table is soft. Rules, roles and scores stay the same: Werewolf keeps its wolves and its seer, The Big Pillaveur Quiz is still a buzzer quiz, Crobard a live drawing game, Sans Filtre a contest of bad faith, and Mots Codés, Petit Bac or Président play exactly as usual. Liar's Dice, The Impostor, Who's the Spy?, The Big Bluff, Dilemmes, Hit & Sunk and Drawn Telephone round out the online selection, everyone on their own phone with a table code. On a single phone in the middle of the table, King’s Cup, Truth or Dare?, Front Collé, Pile Poil, Draw! and Finger of Fate also have their alcohol-free version: penalties are counted in points, and the loser takes a dare chosen by the table. Purple, 1220 and The Little Drinker stay in drinking mode, like Monsieur 3, Pyramid or Hi/Lo. And since most of the online games accept bots, an alcohol-free night can also be played by two, or even alone.",
       "dryJanuary": "Dry January, the alcohol-free month, doesn't mean putting game nights on hold: here, you play without drinking. With the alcohol-free setting, every sip becomes a dare chosen by the table or points on the scoreboard, depending on the game; the rules and the rankings stay the same, and everyone fills their glass with whatever they like. It works in January, and the rest of the year too."
     },
     "seul-avec-des-bots": {
       "title": "Play solo: games with bots",
-      "description": "Nobody around tonight? Open a table and the bots fill the seats: Werewolf, quiz, Président, Purple… Free, online, alone or as a pair.",
+      "description": "Nobody around? Open a table and the bots fill the seats: Werewolf, quiz, Président, Purple… Free, online, alone or as a pair.",
       "intro": "Nobody free, or just the wish to practise before the next party: on these games the table host can fill the empty seats with bots from the lobby, and the game starts even below the minimum player count — on your own, then. Each bot has its own name and personality, and they hold their seat: they answer at The Big Pillaveur Quiz, the buzzer quiz, play their cards at Président, vote and accuse at Werewolf, bet at Purple and 1220, roll the dice at The Little Drinker. Those are the games you can truly play alone. At The Impostor, bots give real clues drawn from their word and vote against whoever's clue doesn't fit: a table of five works solo, even if the bluffing is at its best among friends. At Who's the Spy?, Crobard, The Big Bluff, Sans Filtre, Dilemmes or Liar's Dice, bots fill a table without bringing it to life: a bot doesn't draw, makes up no bluffs, tells no stories and leads no investigation, and at Liar's Dice it does bid, but with no face to read, the bluffing falls flat. Those games want real players. If someone drops out mid-game, a bot steps in so the table keeps going. It is the same list as the “Play solo with bots” shortcut on the home page. Everything happens online, on your phone, and once you have the hang of a game, sharing the table code is all it takes for your friends to take the seats in turn. Rapid Fire plays both ways: at a table with the bots, or with no table at all, eight lightning mini-games and the same series for everyone each week."
     },
     "en-grand-groupe": {
@@ -549,7 +599,6 @@
     },
     "joinByCode": {
       "label": "Join with a code",
-      "placeholder": "CODE",
       "submit": "Join"
     },
     "invites": {
@@ -560,13 +609,8 @@
       "invited": "Invited",
       "pending": "Invite sent",
       "noFriendsToInvite": "Add friends to invite them",
-      "qrHint": "Have them scan this QR code: your guest joins the table directly, in their own language.",
-      "friendsTitle": "Or invite your friends"
-    },
-    "botsCallout": {
-      "title": "{count, plural, one {1 more player needed to start} other {# more players needed to start}}",
-      "hint": "Fill the seats with bots — you can even play solo!",
-      "fill": "Fill with bots"
+      "invite": "Invite",
+      "inviteNamed": "Invite {name}"
     },
     "rejoin": {
       "title": "You have a game in progress!",
@@ -582,7 +626,6 @@
     "top5Badge": "Top {rank} in this game",
     "back": "Back",
     "quit": "Leave",
-    "onlineBadge": "Online",
     "join": "Join",
     "close": "Close",
     "playersCount": "{count, plural, one {# player} other {# players}}",
@@ -602,23 +645,30 @@
       "copyFailed": "Couldn’t copy"
     },
     "openTables": {
-      "title": "Open tables · {count}"
+      "title": "{count, plural, one {# open table} other {# open tables}}"
     },
     "create": {
       "cta": "Open a table",
       "creating": "Creating…",
       "whoCanJoin": "Who can join your table?",
       "openLabel": "Open",
-      "openDesc": "Visible in the open lobbies list",
+      "openDesc": "Anyone can join",
       "privateLabel": "Private",
       "privateDesc": "By code, QR or invite",
       "cancel": "Cancel"
     },
     "table": {
-      "label": "Table",
-      "copied": "copied!",
-      "tapToCopy": "tap to copy",
-      "copyFailed": "couldn’t copy"
+      "alone": "Who’s coming?",
+      "hint": "{game} takes {min, plural, one {# player} other {# players}} or more, each on their own phone.",
+      "scan": "The others scan this, or type",
+      "copyCode": "Copy the code {code}",
+      "copied": "Code copied",
+      "copyFailed": "Couldn’t copy",
+      "send": "Send the link",
+      "emptySeat": "Free seat: send the link",
+      "addBots": "Fill up with {count, plural, one {a bot} other {# bots}}",
+      "oneMoreBot": "One more bot",
+      "removeBot": "Remove this bot"
     },
     "seat": {
       "you": "You",
@@ -628,14 +678,15 @@
       "kick": "Remove {name} from the table",
       "kickConfirm": "Remove?",
       "kickConfirmLabel": "Tap again to remove {name}",
-      "customize": "Change your icon, name effect and frame",
-      "customizeHint": "Tap your seat to change your look",
+      "customize": "Change your pawn, icon and frame",
+      "customizeHint": "Tap your pawn to change it",
+      "icon": "My icon",
       "kickAction": "Remove"
     },
     "settings": {
       "title": "Settings",
       "botsSummary": "{count, plural, one {# bot} other {# bots}}",
-      "hostOnly": "Set by {name} — only the host can change these settings"
+      "hostOnly": "{name} sets up the table."
     },
     "gameSwitch": {
       "cta": "Change game",
@@ -650,17 +701,13 @@
       "off": "I'm ready"
     },
     "launch": {
-      "cta": "Start the game",
-      "withBots": "Start with bots",
       "force": "Start without {count, plural, one {the latecomer} other {the # latecomers}}",
       "forceBlocked": "Not enough players ready: {count} more needed",
       "status": {
-        "allReady": "Everyone's ready ({ready}/{total})",
         "waitingYou": "{ready}/{total} ready — just waiting for you",
         "waitingNames": "{ready}/{total} ready — waiting for {names}",
         "waitingCount": "{ready}/{total} ready — waiting for {count, plural, one {# player} other {# players}}"
       },
-      "needPlayers": "{count, plural, one {1 more player needed to start} other {# more players needed to start}}",
       "waitingFor": "Waiting for {names} ({ready}/{total})",
       "waitingForCount": "Waiting for {count, plural, one {# player} other {# players}} ({ready}/{total})",
       "guestReady": "Ready — {name} will start soon ({ready}/{total})",
@@ -680,13 +727,13 @@
       "title": "Open lobbies ({count})"
     },
     "live": {
-      "title": "Games in progress · {count}",
+      "title": "{count, plural, one {# game in progress} other {# games in progress}}",
       "tables": "{count, plural, one {# table} other {# tables}}",
       "openedAgo": "opened {minutes} min ago",
       "justOpened": "just opened",
       "more": "{count, plural, one {+ # more game in progress} other {+ # more games in progress}}",
       "elsewhere": "{count, plural, one {# other game in progress on the site} other {# other games in progress on the site}}",
-      "notJoinable": "A game that has started cannot be joined — open your own table to play."
+      "notJoinable": "You can’t join a game that has started: open your own table to play."
     },
     "recentLaunches": {
       "title": "Last games launched",
@@ -921,7 +968,7 @@
     },
     "register": {
       "title": "Create an account",
-      "subtitle": "Synchronize your player list between phone, tablet and computer.",
+      "subtitle": "Your list of players follows you on phone, tablet and computer.",
       "tab": "Registration",
       "submit": "Create my account",
       "displayNameLabel": "Pseudo",
@@ -938,7 +985,7 @@
     "passwordLabel": "Password",
     "passwordPlaceholderLogin": "••••••••",
     "localPlay": {
-      "hint": "Without an account, your players remain registered only on this device.",
+      "hint": "Without an account, your players stay on this device.",
       "termsPrefix": "By playing locally, you accept the",
       "termsAnd": "and the",
       "termsSuffix": ".",
@@ -1031,8 +1078,8 @@
     "playersList": {
       "title": "Registered players",
       "empty": "No registered players",
-      "gamesPlayed": "{count} parts",
-      "wins": "{count} victories",
+      "gamesPlayed": "{count, plural, one {# game} other {# games}}",
+      "wins": "{count, plural, one {# win} other {# wins}}",
       "customize": "Personalize",
       "rename": "Rename",
       "renamePlaceholder": "New name",
@@ -1241,7 +1288,7 @@
       "healthWarning": "Alcohol abuse is dangerous for your health.",
       "moderation": "Consume in moderation.",
       "analyticsLabel": "I accept visit statistics: browser identifier (1 year), IP address, country, device type, names of my local players and length of my visits, linked to my account when I'm signed in, viewable by the site's administrators, not shared with third parties.",
-      "enterAdult": "I am 18 or older — Enter",
+      "enterAdult": "I am 18 or older",
       "validating": "Validation…",
       "termsPrefix": "By entering, you accept the",
       "termsAnd": "and the",
@@ -1278,12 +1325,12 @@
     "namePlaceholder": "Player Name",
     "addButton": "Add",
     "removePlayer": "Remove {name}",
-    "selectTitle": "Select players",
-    "wins": "{count} victories",
+    "selectTitle": "Around the table",
+    "wins": "{count, plural, one {# win} other {# wins}}",
     "customize": "Personalize",
     "selectionStatus": {
       "ready": "{count, plural, one {# player selected} other {# players selected}}",
-      "needMore": "Select at least {min} players ({current}/{min})"
+      "needMore": "Pick at least {min} players ({current}/{min})"
     },
     "startGame": "Start the game",
     "effects": {
@@ -1355,12 +1402,9 @@
       "lockedLevel": "Lv. {level}"
     },
     "loadError": "Could not load the players",
-    "selectedTitle": "Selected players",
-    "gamesPlayedCount": "{count, plural, one {# game} other {# games}}",
     "namesPlaceholder": "Lea, Tom, Max…",
-    "emptyHint": "Add at least {min} names, separated by commas",
+    "emptyHint": "Type at least {min} names, separated by commas.",
     "rejectedNames": "Not added: {names} — {reason}",
-    "onlineNeedsAccount": "Sign in to play online.",
     "goOnline": "Go to online games"
   },
   "games": {
@@ -1382,7 +1426,7 @@
           }
         ]
       },
-      "titleBets": "1220 — Bets",
+      "titleBets": "The bets",
       "backToGames": "Back to games",
       "reconfigure": "Change the bets",
       "setupInfo": "Each player picks a parity, a range, a number that makes them drink and a number that lets them hand out drinks. The two numbers must be different.",
@@ -1408,13 +1452,12 @@
         "waitingSetup": "Everyone sets their bets, then marks themselves ready.",
         "myBets": "My bets",
         "ready": "I'm ready",
-        "readyDone": "Ready — waiting for the others…",
+        "readyDone": "Ready! Waiting for the others…",
         "anyoneRolls": "Anyone can roll the dice.",
         "endGame": "End game",
         "finishedTitle": "Game over",
         "totalRolls": "{count, plural, one {# roll in total} other {# rolls in total}}",
-        "waitingReturn": "{name} left — replaced in {seconds}s if they don't return",
-        "setupDeadline": "Setup: {seconds}s — after that, anyone not ready is marked ready",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
         "phaseSetup": "Placing bets",
         "phasePlay": "Dice rolls",
         "readyCount": "{ready}/{total} ready",
@@ -1453,8 +1496,8 @@
       },
       "tally": {
         "title": "Game summary",
-        "drank": "{count, plural, one {Drank # sip} other {Drank # sips}}",
-        "gave": "{count, plural, one {Handed out # sip} other {Handed out # sips}}"
+        "gave": "{count, plural, one {Handed out # sip} other {Handed out # sips}}",
+        "drunkTitle": "Sips taken"
       },
       "endConfirm": {
         "title": "End the game?",
@@ -1608,74 +1651,115 @@
     "catalog": {
       "1220": {
         "title": "1220",
-        "description": "A 12 die and a 20 die: bet on parity, a sum range, and two key numbers to drink or make people drink."
+        "description": "A 12 die and a 20 die: bet on parity, a sum range, and two key numbers to drink or make people drink.",
+        "softDescription": "A 12 die and a 20 die: bet on parity, a sum range, and two key numbers.",
+        "hook": "Two dice, some bets, some sips.",
+        "softHook": "Two dice, and bets all over."
       },
       "monsieur-3": {
         "title": "Monsieur 3",
-        "description": "Dodge the 3 like the plague: every roll can make you drink."
+        "description": "Dodge the 3 like the plague: every roll can make you drink.",
+        "softDescription": "Dodge the 3 like the plague: every roll could land on you.",
+        "hook": "Roll a 3? Somebody drinks.",
+        "softHook": "Dodge the 3 like the plague.",
+        "why": "The dice go from hand to hand: {one} is enough."
       },
       "pmu": {
         "title": "PMU Race",
-        "description": "Bet on your horse and scream at the finish line — the loser buys the round."
+        "description": "Bet on your horse and scream at the finish line — the loser buys the round.",
+        "hook": "Back your horse and scream.",
+        "why": "One race, everybody watching: {one} is enough."
       },
       "petit-buveur": {
         "title": "The Little Drinker",
-        "description": "The party board game: move, draw dares, hand out sips."
+        "description": "The party board game: move, draw dares, hand out sips.",
+        "softDescription": "The party board game: move, draw dares, hand out forfeits.",
+        "hook": "The party board game.",
+        "softHook": "Move, draw, take the dare."
       },
       "toucher-coule": {
         "title": "Hit & Sunk",
         "description": "Team battleship, drinking edition: get hit, drink — get sunk, drink up!",
-        "softDescription": "Team battleship: spot and sink the enemy fleet!"
+        "softDescription": "Team battleship: spot and sink the enemy fleet!",
+        "hook": "Hit, you drink. Sunk, drink up.",
+        "softHook": "Spot the enemy fleet and sink it.",
+        "why": "Everyone hides their own ships: a phone each."
       },
       "menteur": {
         "title": "Liar's Dice",
         "description": "Hidden dice, bids and bluff: shout \"Liar!\" at the right moment or drink up!",
-        "softDescription": "Hidden dice, bids and bluff: shout \"Liar!\" at the right moment!"
+        "softDescription": "Hidden dice, bids and bluff: shout \"Liar!\" at the right moment!",
+        "hook": "Shout “Liar!” at the right moment.",
+        "why": "Everyone keeps their dice secret: a phone each."
       },
       "imposteur": {
         "title": "The Impostor",
-        "description": "A secret word, one intruder among you: clues, votes and top-level bluffing!"
+        "description": "A secret word, one intruder among you: clues, votes and top-level bluffing!",
+        "hook": "One secret word, one intruder.",
+        "why": "Everyone gets a secret word: a phone each."
       },
       "bluff": {
         "title": "The Big Bluff",
-        "description": "A question, a fake answer to invent, and a vote among the bluffs: find the real one or fool everyone!"
+        "description": "A question, a fake answer to invent, and a vote among the bluffs: find the real one or fool everyone!",
+        "hook": "Invent the answer they’ll all believe.",
+        "why": "Everyone makes up a fake answer in secret: a phone each."
       },
       "espion": {
         "title": "Who's the Spy?",
-        "description": "A secret location, a spy who knows nothing: ask questions, accuse, or guess the location before time runs out!"
+        "description": "A secret location, a spy who knows nothing: ask questions, accuse, or guess the location before time runs out!",
+        "hook": "The spy is here, and has no clue.",
+        "why": "Everyone sees the secret location, except the spy: a phone each."
       },
       "tabou": {
         "title": "Taboo Voice",
-        "description": "Describe a word out loud without saying the 4 forbidden words: your team guesses, the opponents listen for a slip!"
+        "description": "Describe a word out loud without saying the 4 forbidden words: your team guesses, the opponents listen for a slip!",
+        "hook": "Make them guess, minus the taboo words.",
+        "why": "Your team mustn’t see the forbidden words: a phone each."
       },
       "crobard": {
         "title": "Crobard",
-        "description": "Pick a word, draw it live on screen: the first to guess scores big, the artist too!"
+        "description": "Pick a word, draw it live on screen: the first to guess scores big, the artist too!",
+        "hook": "You draw, they guess.",
+        "why": "You draw, the others guess on theirs: a phone each."
       },
       "telephone-dessine": {
         "title": "Drawn Telephone",
-        "description": "Write a sentence, the next player draws it, the next one guesses it... until the final collective laugh!"
+        "description": "Write a sentence, the next player draws it, the next one guesses it... until the final collective laugh!",
+        "hook": "A sentence, a drawing, a laughing fit.",
+        "why": "The drawings travel from player to player: a phone each."
       },
       "hi-lo": {
         "title": "Hi/Lo",
-        "description": "Higher or lower? The dumbest bet in the house — and the sips add up fast."
+        "description": "Higher or lower? The dumbest bet in the house — and the sips add up fast.",
+        "softDescription": "Higher or lower? The dumbest bet in the house — and the pressure climbs fast.",
+        "hook": "Higher or lower?",
+        "why": "One card, everybody watching: {one} is enough."
       },
       "purple": {
         "title": "Purple",
-        "description": "Red, black… or Purple? The most treacherous bet at the bar."
+        "description": "Red, black… or Purple? The most treacherous bet at the bar.",
+        "hook": "Red, black… or Purple?"
       },
       "blackjack": {
         "title": "Blackjack",
         "description": "Everyone against the dealer: get close to 21 without going over, or drink your bet.",
-        "softDescription": "Everyone against the dealer: get close to 21 without going over and score points."
+        "softDescription": "Everyone against the dealer: get close to 21 without going over and score points.",
+        "hook": "Get close to 21, never over."
       },
       "pyramide": {
         "title": "Pyramid",
-        "description": "Climb the pyramid: the sips double on every floor."
+        "description": "Climb the pyramid: the sips double on every floor.",
+        "softDescription": "Climb the pyramid: the stakes double on every floor.",
+        "hook": "The sips double on every floor.",
+        "softHook": "The stakes double on every floor.",
+        "why": "The pyramid flips over in front of everyone: {one} is enough."
       },
       "plinko": {
         "title": "Plinko",
-        "description": "Drop the ball, hold your breath: wherever it lands, someone drinks."
+        "description": "Drop the ball, hold your breath: wherever it lands, someone drinks.",
+        "softDescription": "Drop the ball, hold your breath: the slot it lands in decides what comes next.",
+        "hook": "Drop the ball, hold your breath.",
+        "why": "One ball, all eyes on it: {one} is enough."
       },
       "roue-des-gorgees": {
         "title": "Wheel of Sips",
@@ -1701,77 +1785,113 @@
         "title": "The Big Pillaveur Quiz",
         "description": "The party quiz: answer fast and right, or drink! Phone buzzers and a final podium.",
         "softTitle": "Quiz Party",
-        "softDescription": "The party quiz: answer fast and right! Phone buzzers and a final podium."
+        "softDescription": "The party quiz: answer fast and right! Phone buzzers and a final podium.",
+        "hook": "Answer fast and right, or drink.",
+        "softHook": "Answer fast, answer right.",
+        "why": "Everyone answers at the same time: a phone each."
       },
       "loup-garou": {
         "title": "Werewolf",
         "description": "The party classic, drinking edition: wolves, seer, debates and lynchings that drink!",
-        "softDescription": "The party classic: wolves, seer, debates and lynchings!"
+        "softDescription": "The party classic: wolves, seer, debates and lynchings!",
+        "hook": "The village sleeps. The wolves don’t.",
+        "why": "Everyone gets a secret role: a phone each."
       },
       "sans-filtre": {
         "title": "Sans Filtre",
-        "description": "A fill-in-the-blank card and shameless answers: the round judge crowns the funniest. Content in French."
+        "description": "A fill-in-the-blank card and shameless answers: the round judge crowns the funniest. Content in French.",
+        "hook": "The funniest one wins.",
+        "why": "Everyone hides their hand of cards: a phone each."
       },
       "mots-codes": {
         "title": "Mots Codés",
-        "description": "Two teams, 25 words, one Spymaster per side: one clue, one number, and beware the assassin!"
+        "description": "Two teams, 25 words, one Spymaster per side: one clue, one number, and beware the assassin!",
+        "hook": "One clue, one number, one assassin.",
+        "why": "Only the Spymasters see the secret grid: a phone each."
       },
       "dilemmes": {
         "title": "Dilemmes",
-        "description": "Would you rather, Never have I ever, Who at the table: secret votes revealed at once — the minority drinks! Content in French."
+        "description": "Would you rather, Never have I ever, Who at the table: secret votes revealed at once — the minority drinks! Content in French.",
+        "softDescription": "Would you rather, Never have I ever, Who at the table: secret votes revealed at once — the minority owns it! Content in French.",
+        "hook": "The minority drinks.",
+        "softHook": "Vote in secret, own it out loud.",
+        "why": "Everyone votes in secret: a phone each."
       },
       "petit-bac": {
         "title": "Petit Bac",
-        "description": "One letter, five categories: first to fill everything yells STOP. Unique answers 2 pts, duplicates 1 pt — contest at the reveal!"
+        "description": "One letter, five categories: first to fill everything yells STOP. Unique answers 2 pts, duplicates 1 pt — contest at the reveal!",
+        "hook": "One letter, five categories, STOP!",
+        "why": "Everyone writes at the same time: a phone each."
       },
       "president": {
         "title": "Président",
-        "description": "Empty your hand, cut with the 2, make someone else the Trou. Automatic exchange between rounds — 4 to 8 players."
+        "description": "Empty your hand, cut with the 2, make someone else the Trou. Automatic exchange between rounds — 4 to 8 players.",
+        "hook": "Empty your hand before the others.",
+        "why": "Everyone hides their hand of cards: a phone each."
       },
       "chiffre-piege": {
         "title": "The Trap Number",
         "description": "A trap number hides between 1 and 100: every guess tightens the net, and whoever lands on it drinks.",
-        "softDescription": "A trap number hides between 1 and 100: every guess tightens the net, and whoever lands on it loses points."
+        "softDescription": "A trap number hides between 1 and 100: every guess tightens the net, and whoever lands on it loses points.",
+        "hook": "Every guess tightens the net."
       },
       "cap-ou-pas-cap": {
         "title": "Truth or Dare?",
         "description": "Truth or dare, bar-style: every card shows its price. Take it on, or drink.",
-        "softDescription": "Truth or dare, bar-style: every card shows its price. Take it on, or lose points."
+        "softDescription": "Truth or dare, bar-style: every card shows its price. Take it on, or lose points.",
+        "hook": "Take it on, or drink.",
+        "softHook": "Take it on, or lose points.",
+        "why": "The cards go from hand to hand: {one} is enough."
       },
       "vue-de-nez": {
         "title": "Ballpark",
         "description": "A question with a number for an answer. Everyone guesses in secret: closest hands out sips, furthest drinks.",
-        "softDescription": "A question with a number for an answer. Everyone guesses in secret: closest scores, furthest loses a point."
+        "softDescription": "A question with a number for an answer. Everyone guesses in secret: closest scores, furthest loses a point.",
+        "hook": "The furthest guess drinks.",
+        "softHook": "The furthest guess loses a point."
       },
       "front-colle": {
         "title": "Front Collé",
-        "description": "Phone on your forehead, the table makes you guess the word: by describing it, miming it or humming it."
+        "description": "Phone on your forehead, the table makes you guess the word: by describing it, miming it or humming it.",
+        "hook": "The word is on your forehead.",
+        "why": "The word is on your forehead, the others can see it: {one} is enough."
       },
       "coupe-du-roi": {
         "title": "King’s Cup",
         "description": "The great drinking-card classic: every card you draw triggers a rule, and the fourth king drinks the cup.",
-        "softDescription": "The great rule-card classic: every card you draw triggers a rule, and the fourth king takes a dare."
+        "softDescription": "The great rule-card classic: every card you draw triggers a rule, and the fourth king takes a dare.",
+        "hook": "The fourth king drinks the cup.",
+        "softHook": "The fourth king does a forfeit.",
+        "why": "Everyone draws from the same deck: {one} is enough."
       },
       "patate-chaude": {
         "title": "Hot Potato",
-        "description": "A bomb with a secret fuse goes round the table: say a word on the theme and pass it on fast before it blows."
+        "description": "A bomb with a secret fuse goes round the table: say a word on the theme and pass it on fast before it blows.",
+        "hook": "Pass it on before it blows."
       },
       "pile-poil": {
         "title": "Pile Poil",
-        "description": "Stop the clock at exactly 10 seconds… without seeing the digits."
+        "description": "Stop the clock at exactly 10 seconds… without seeing the digits.",
+        "hook": "Ten seconds, blindfolded.",
+        "why": "The same clock for everyone: {one} is enough."
       },
       "degaine": {
         "title": "Draw!",
         "description": "A western duel on a single screen: at the signal, the fastest wins; shoot too soon and you drink.",
-        "softDescription": "A western duel on a single screen: at the signal, the fastest wins; shoot too soon and you lose the round."
+        "softDescription": "A western duel on a single screen: at the signal, the fastest wins; shoot too soon and you lose the round.",
+        "hook": "On the signal, the fastest wins.",
+        "why": "A duel, face to face: {one} is enough."
       },
       "doigt-du-destin": {
         "title": "Finger of Fate",
-        "description": "Everyone puts a finger on the screen. Fate picks one."
+        "description": "Everyone puts a finger on the screen. Fate picks one.",
+        "hook": "Fate picks one of you.",
+        "why": "Everyone puts a finger on it: {one} is enough."
       },
       "rafale": {
         "title": "Rapid Fire",
-        "description": "Eight lightning mini-games in a row: with friends online, each on their own phone, or solo, with a weekly leaderboard."
+        "description": "Eight lightning mini-games in a row: with friends online, each on their own phone, or solo, with a weekly leaderboard.",
+        "hook": "Eight mini-games, zero breathers."
       }
     },
     "ballon-surprise": {
@@ -1821,7 +1941,7 @@
       "revealing": "Revealing…",
       "lastCards": "Latest cards",
       "wrongCombo": "Bad combination!",
-      "mustDrink": "{name} must drink {count, plural, one {# sip} other {# sips}} 🍺",
+      "mustDrink": "{name} must drink {count, plural, one {# sip} other {# sips}}",
       "bets": {
         "rouge": "Red",
         "doubleRouge": "Double red",
@@ -1837,9 +1957,9 @@
         "finishedTitle": "Game over",
         "totalCards": "{count, plural, one {# card drawn in total} other {# cards drawn in total}}",
         "rematchWaiting": "Waiting ({count}/{total})",
-        "waitingReturn": "{name} left — replaced in {seconds}s if not back",
-        "afkWarning": "{name} is inactive — kicked and replaced by a bot in {seconds}s",
-        "afkWarningSelf": "Your turn! Play within {seconds}s or you will be kicked and replaced by a bot",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
+        "afkWarning": "{name} is inactive. A bot takes over in {seconds}s.",
+        "afkWarningSelf": "Your turn! If you do not play, a bot takes your seat in {seconds}s.",
         "phaseBet": "Place your bets",
         "phaseDecision": "Keep going or pass?",
         "endConfirm": {
@@ -1847,14 +1967,14 @@
           "description": "The game stops on every phone and the sip tally appears.",
           "confirm": "End for everyone",
           "cancel": "Keep playing"
-        }
+        },
+        "you": "you"
       },
       "about": {
         "p1": "On your turn, you bet on the colour of the next cards in the deck. Red or black, one card: the pot of sips takes 1. Double red or double black, two cards: it takes 2. Purple, one red and one black in any order: 2 as well. Double purple, four cards in two mismatched pairs: 4. Right call, the pot grows; wrong call, you drink the whole thing.",
         "p2": "The active player picks a bet on their phone, and the cards flip on every screen at once. Right call: you keep going, new bet, same pot, or you pass the hand, and the pot follows the next player like a hot potato. Wrong call: you drink the entire pot, bet included, it drops back to zero and the turn moves on. No podium: the table stops whenever it likes.",
         "p3": "Cards have no memory: a run of reds does not make black any likelier. Pass the hand when the pot gets heavy; try purple on an empty pot, not on a pot of six. A bot bets, keeps going and passes like a player. With two, passing becomes a real poker move; with sixteen, pity whoever receives it full."
       },
-      "chooseBetFor": "{name}, pick your bet",
       "counterReset": "The counter goes back to zero.",
       "nextTurn": "Got it, {name}'s turn",
       "tallyTitle": "Who drank how much",
@@ -1867,12 +1987,13 @@
       "decision": {
         "stake": "{name} has {count, plural, one {# sip} other {# sips}} at stake",
         "continue": "{name}, bet again",
-        "pass": "Pass to {name} · {count, plural, one {# sip} other {# sips}} handed over",
-        "stakeSelf": "Counter: {count, plural, one {# sip} other {# sips}} · miss once and you drink it all",
+        "pass": "Pass to {name} with {count, plural, one {# sip} other {# sips}}",
+        "stakeSelf": "Counter: {count, plural, one {# sip} other {# sips}}. Miss once and you drink it all",
         "waiting": "{name} is deciding: keep going or pass?",
         "hint": "Nice! Bet again or pass it on.",
         "continueSelf": "Bet again"
-      }
+      },
+      "potUnit": "{count, plural, one {sip} other {sips}} on the counter"
     },
     "blackjack": {
       "title": "Blackjack",
@@ -1923,14 +2044,14 @@
         "split": "Split"
       },
       "turnOf": "{name}'s turn",
-      "turnHand": "{name}'s turn · hand {index}/{count}",
+      "turnHand": "{name}'s turn, hand {index}/{count}",
       "nextRound": "Next round",
       "round": "Round {count}",
       "roundsPlayed": "{count, plural, =0 {No round played} one {# round played} other {# rounds played}}",
       "shoe": "{count, plural, one {# card in the shoe} other {# cards in the shoe}}",
       "finishedTitle": "Game over",
       "tallyTitle": "The tally",
-      "tallyLine": "{wins, plural, one {# hand won} other {# hands won}} out of {hands} · {given, plural, one {# sip given} other {# sips given}}",
+      "tallyLine": "{wins, plural, one {# hand won} other {# hands won}} out of {hands}, {given, plural, one {# sip given} other {# sips given}}",
       "drunk": "{count, plural, one {# drunk} other {# drunk}}",
       "table": {
         "pays": "Blackjack pays 3 to 2",
@@ -1961,13 +2082,12 @@
       },
       "online": {
         "waitingBets": "Waiting for bets…",
-        "yourHand": "Your move: hit, stand, double or split",
         "yourHandHint": "Get close to 21 without going over.",
         "left": "Left",
         "endGame": "End the game",
-        "waitingReturn": "{name} left — replaced in {seconds}s unless they come back",
-        "afkWarning": "{name} is idle — kicked and replaced by a bot in {seconds}s",
-        "afkWarningSelf": "Your turn! Play within {seconds}s or you'll be kicked and replaced by a bot",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
+        "afkWarning": "{name} is inactive. A bot takes over in {seconds}s.",
+        "afkWarningSelf": "Your turn! If you do not play, a bot takes your seat in {seconds}s.",
         "rematchWaiting": "Waiting ({count}/{total})",
         "endConfirm": {
           "title": "End it for the whole table?",
@@ -1988,18 +2108,16 @@
       "spin": "Spin the wheel",
       "finish": "To end",
       "restartRound": "Start a round again",
-      "turnOf": "Tower of",
+      "turnOf": "Now playing",
       "legend": "Legend",
       "summary": "Summary",
-      "wheelInfo": "Auto-generated wheel — Risk: {risk}, Segments: {count}",
+      "wheelInfo": "Random wheel. Risk: {risk}. Segments: {count}.",
       "wheelHint": "Content: SAFE and sips 1 to 12, with repetitions. The higher the value, the smaller the segment.",
       "segmentSips": "{count} sips",
       "settings": {
         "tab": "Settings",
-        "gameTab": "Game",
         "title": "Wheel settings",
         "riskLabel": "Risk level",
-        "riskPlaceholder": "Choose a risk level",
         "risks": {
           "faible": "Low (more SAFE and small sips)",
           "moyen": "Medium",
@@ -2012,7 +2130,7 @@
     "monsieur-3": {
       "title": "Monsieur 3",
       "newGame": "New game",
-      "phaseSetup": "Looking for Monsieur 3",
+      "phaseSetup": "Who rolls a 3?",
       "phasePlay": "In play",
       "m3Label": "Monsieur 3",
       "sum": "Sum",
@@ -2024,11 +2142,11 @@
       "replay": "Play again",
       "menu": "Back to games",
       "messages": {
-        "setupStart": "Roll the die — the first to roll a 3 becomes Monsieur 3!",
+        "setupStart": "First to roll a 3 becomes Monsieur 3!",
         "foundM3": "{name} rolled a 3 and becomes Monsieur 3!",
         "foundSpecial": "Monsieur 3 found!",
         "rollResult": "{name} rolled a {roll}.",
-        "turnNext": "It's {name}'s turn to roll the dice."
+        "turnNext": "It’s {name}’s turn to roll the dice."
       },
       "rollSetupNamed": "{name}, roll the die",
       "rollPlayNamed": "{name}, roll the dice",
@@ -2056,7 +2174,6 @@
       "titleBetting": "Bets",
       "titleRacing": "The race",
       "titlePayout": "The payout",
-      "chooseMode": "Choose your game mode",
       "modes": {
         "libre": {
           "title": "Free play",
@@ -2068,7 +2185,7 @@
         }
       },
       "setup": {
-        "selectedHint": "Selected player: {name} — tap a horse",
+        "selectedHint": "Tap a horse for {name}",
         "defaultHint": "Tap a player, then a horse to assign them",
         "unassigned": "Unassigned",
         "allAssigned": "All players are assigned",
@@ -2089,8 +2206,8 @@
         "ouragan": "Hurricane"
       },
       "betting": {
-        "info": "🍺 Each player bets some sips and drinks them now. If they win, they hand out double to whoever they choose.",
-        "drinkWin": "Drinks {bet} → wins {payout}",
+        "info": "Each player bets some sips and drinks them now. If they win, they hand out double to whoever they choose.",
+        "drinkWin": "Drinks {bet}, wins {payout}",
         "confirm": "Confirm bets and start",
         "less": "One sip less for {name}",
         "more": "One more sip for {name}"
@@ -2115,7 +2232,8 @@
         "deadHeat": "Dead heat",
         "libreWinMany": "{names} win! Hand out {count} sips.",
         "noRiders": "No players on these horses.",
-        "quit": "Quit"
+        "quit": "Quit",
+        "sipUnit": "{count, plural, one {sip} other {sips}}"
       },
       "quitRace": {
         "title": "Abandon the race?",
@@ -2124,8 +2242,11 @@
       },
       "payout": {
         "pickFor": "Who does {name} give to?",
-        "toGive": "{count, plural, one {# sip to hand out} other {# sips to hand out}}"
-      }
+        "toGive": "{count, plural, one {sip to hand out} other {sips to hand out}}"
+      },
+      "titleMode": "Which mode?",
+      "titleSetup": "The horses",
+      "titleResults": "The finish"
     },
     "hi-lo": {
       "title": "Hi/Lo",
@@ -2143,8 +2264,6 @@
       "correctNext": "Nice one! {name}'s turn",
       "traverseeMode": "Crossing mode",
       "traverseeGoal": "Objective: {current}/{target} correct answers",
-      "cardsPlayedLabel": "{count} played",
-      "cardsLeftLabel": "{count} left",
       "gameOver": {
         "congrats": "Congratulations!",
         "fiveCards": "5 identical cards! Game over",
@@ -2202,7 +2321,8 @@
         "everyone": "Everyone drinks {count, plural, one {# sip} other {# sips}}!",
         "group": "{names} drink {count, plural, one {# sip} other {# sips}}!",
         "streakReset": "Streak back to 0"
-      }
+      },
+      "cardsLeft": "{count, plural, one {# card left} other {# cards left}}"
     },
     "pyramide": {
       "title": "Pyramid",
@@ -2231,7 +2351,7 @@
         "cardsPerPlayer": "Cards per player",
         "cardsCount": "{n} cards",
         "height": "Height",
-        "rowsCards": "{rows} rows · {cards} cards",
+        "rowsCards": "{rows} rows, {cards} cards",
         "rulesTitle": "Game rules",
         "heightLess": "One row fewer",
         "heightMore": "One more row",
@@ -2242,7 +2362,7 @@
             "summit": "The top card is bottoms up."
           },
           "classic": {
-            "prelude": "Prelude: 4 calls each (color → higher/lower → inside/outside → suit). A miss costs 1, 2, 3, then 4 sips.",
+            "prelude": "Prelude: 4 calls each (color, then higher or lower, then inside or outside, then suit). A miss costs 1, 2, 3, then 4 sips.",
             "memorize": "Everyone gets cards in secret and memorizes them.",
             "give": "Then flip the pyramid: whoever holds the card's value hands out as many sips as its level, and a bottoms up at the top."
           }
@@ -2299,14 +2419,13 @@
         "preludePassTo": "Pass the phone to {name}",
         "preludeSeeSummary": "See the prelude results",
         "preludeStep": "Step {n} of 4",
-        "progress": "{flipped} / {total} cards flipped",
         "tallyTitle": "Who drank what",
         "verdict": {
           "classicBottomsUp": "If you have it, pick who drinks bottoms up",
           "classicGive": "If you have it, hand out {count, plural, one {# sip} other {# sips}}",
           "classicWho": "Who's holding the {rank}?",
-          "floor": "Level {floor} · {card}",
-          "summit": "Top · {card}",
+          "floor": "Level {floor}, {card}",
+          "summit": "Top, {card}",
           "funBottomsUp": "{name}: bottoms up!",
           "funDrinks": "{name} drinks {count, plural, one {# sip} other {# sips}}",
           "preludeFail": "Missed: {name} drinks {count, plural, one {# sip} other {# sips}}",
@@ -2315,7 +2434,9 @@
           "startFun": "{name} kicks things off",
           "startRule": "One sip per level from the bottom up, bottoms up at the top.",
           "startRuleClassic": "Whoever holds that value hands out one sip per level, bottoms up at the top."
-        }
+        },
+        "header": "{flipped}/{total} cards",
+        "prelude": "Warm-up"
       }
     },
     "petits-points": {
@@ -2323,7 +2444,6 @@
       "tagline": "A precision and speed game where every point counts!",
       "page": {
         "back": "Back",
-        "backHome": "Back to home",
         "tabs": {
           "players": "Players",
           "settings": "Settings",
@@ -2331,8 +2451,6 @@
         },
         "start": "Start",
         "difficulty": "Difficulty",
-        "selectDifficulty": "Select difficulty",
-        "difficultyDescriptionsTitle": "Difficulty descriptions:",
         "difficulties": {
           "facile": {
             "label": "🌱 Easy",
@@ -2379,9 +2497,9 @@
         "allPlaced": "All pawns are placed",
         "zoneSize": "Zone size: {size}px",
         "configureGame": "Configure game",
-        "configTitle": "⚙️ Game configuration",
+        "configTitle": "Game configuration",
         "configSubtitle": "Adjust settings to your preferences",
-        "previewTitle": "👁️ Live preview",
+        "previewTitle": "Live preview",
         "zoneVisible": "Zone visible: {seconds}s",
         "testZone": "Test a zone",
         "testInProgress": "Test in progress...",
@@ -2401,25 +2519,25 @@
         "spawnDelay": "Delay between zones",
         "spawnDelayLabel": "Delay: {seconds}s",
         "spawnDelayHint": "Shorter = faster zones",
-        "configSummary": "📊 Configuration summary",
+        "configSummary": "Configuration summary",
         "summaryZones": "Zones",
         "summarySize": "Size",
         "summarySipsPerZone": "Sips/zone",
         "summaryTotalDuration": "Total duration",
         "backToPlacing": "Back to placement",
         "launchGame": "Start game",
-        "finishedTitle": "🎉 Game over!",
-        "winner": "🏆 Winner: {name}",
+        "finishedTitle": "Game over!",
+        "winner": "Winner: {name}",
         "winnerSips": "with {count} sips",
-        "summaryTitle": "📊 Game summary",
+        "summaryTitle": "Game summary",
         "zonesPlayed": "Zones played",
         "totalSips": "Total sips",
         "averagePerPlayer": "Average/player",
         "zoneSizeLabel": "Zone size",
-        "finalRanking": "🏆 Final ranking",
+        "finalRanking": "Final ranking",
         "sipsCount": "{count} sips",
         "percentOfTotal": "{percent}% of total",
-        "statsTitle": "📈 Detailed statistics",
+        "statsTitle": "Detailed statistics",
         "configUsed": "Configuration used:",
         "configUsedZones": "• {count} zones total",
         "configUsedSips": "• {count} sip per zone",
@@ -2434,7 +2552,7 @@
         "perfEfficiency": "• Efficiency: {percent}%",
         "replay": "Play again",
         "backToMenu": "Back to menu",
-        "playersInZone": "🎯 Players in the zone:",
+        "playersInZone": "Players in the zone:",
         "playerSips": "{name}: {count} sip",
         "playerSipsPlural": "{name}: {count} sips",
         "totalSipsTitle": "Total sips"
@@ -2491,7 +2609,7 @@
         "addSip": "Adds 1 sip to the ball's result.",
         "subtractSip": "Takes 1 sip off the ball's result (never below 0).",
         "cancellation": "Wipes every effect on the ball: only its slot counts.",
-        "colorSwap": "The ball switches color on the spot: red (drink) ↔ green (give).",
+        "colorSwap": "The ball switches color on the spot: red (drink) turns green (give), and vice versa.",
         "mystery": "A surprise effect: an extra ball… or nothing at all.",
         "shake": "Redraws the sips of the bottom slots.",
         "roundDrinks": "The whole table drinks one sip at the end of the game.",
@@ -2500,12 +2618,11 @@
         "gravityFlip": "Flips gravity for a moment: the ball goes back up.",
         "slowMotion": "Slows the ball's fall for a moment.",
         "split": "Splits the ball in two; the copy keeps its effects.",
-        "scoreSwap": "On landing, the ball counts the other way: drink ↔ give.",
+        "scoreSwap": "On landing, the ball counts the other way: “drink” becomes “give”, and vice versa.",
         "doubleEffect": "The next special pin the ball hits works twice.",
         "magnetLeft": "Pulls the ball to the left for a moment.",
         "magnetRight": "Pulls the ball to the right for a moment."
       },
-      "roundDrinksBanner": "{label} — each player drinks {count, plural, one {# sip} other {# sips}}!",
       "roundDrinksSingular": "Round for all",
       "roundDrinksPlural": "Rounds for all",
       "noRoundDrinks": "No round for all this game.",
@@ -2514,11 +2631,8 @@
         "gives": "Gives",
         "roundDrinksShort": "Round",
         "inGame": "Falling…",
-        "next": "next",
         "specialPins": "Special pins",
         "results": {
-          "roundDrinksPhase": "Rounds for all",
-          "detailsPhase": "Turn details",
           "finalPhase": "Final results",
           "seeDetails": "See details",
           "seeResults": "See results",
@@ -2527,8 +2641,12 @@
           "nextPlayer": "Next",
           "totals": "Totals",
           "back": "Back",
-          "roundDrinksAll": "🥂 {count, plural, one {# round} other {# rounds}} for all — everyone drinks!",
-          "seeAllHint": "Go through every player to reveal the totals"
+          "roundDrinksAll": "{count, plural, one {# round} other {# rounds}} for all: everyone drinks!",
+          "seeAllHint": "Go through every player to reveal the totals",
+          "over": "Game over",
+          "tally": "The sips",
+          "roundDrinksEach": "Each player drinks {count, plural, one {# sip} other {# sips}}!",
+          "detailsTitle": "Details"
         },
         "nextUp": "Next up",
         "live": {
@@ -2589,12 +2707,10 @@
     "trial-poursuite": {
       "title": "Trial Poursuite",
       "page": {
-        "title": "Trial Poursuite 🏍️",
-        "configTab": "Configuration",
-        "gameTab": "Game",
+        "title": "Trial Poursuite",
         "configTitle": "Game setup",
         "difficulty": "Difficulty",
-        "startRace": "🏍️ Start the race",
+        "startRace": "Start the race",
         "difficulties": {
           "facile": {
             "name": "Easy",
@@ -2625,24 +2741,23 @@
       "willDrink": "Time to drink!",
       "playerTokens": "Player tokens",
       "progression": "Progress:",
-      "categoriesCount": "{current}/{total} categories",
       "tokens": "Tokens:",
       "noTokens": "No tokens",
-      "sips": "🍺 {count} sips",
+      "sips": "{count} sips",
       "playerProgressTitle": "Progress for {name}:",
-      "headerStatus": "{name} — Category {current}/{total} — {icon} {category} — Difficulty: {difficulty}",
-      "dialogSuccessTitle": "🎉 Well done!",
-      "dialogFailTitle": "💀 Failed!",
+      "headerStatus": "Challenge {current}/{total}",
+      "dialogSuccessTitle": "Well done!",
+      "dialogFailTitle": "Failed!",
       "nextPlayer": "Next player",
-      "gameCompletedTitle": "🏆 Trial Completed!",
-      "championLabel": "🥇 Trial Champion:",
+      "gameCompletedTitle": "Trial Completed!",
+      "championLabel": "Trial Champion:",
       "tokensCount": "{count} tokens",
-      "finalResults": "Final results:",
+      "finalResults": "Final results",
       "backToMenu": "Back to menu",
       "restart": "Restart",
-      "successMessage": "🎉 Well done {name}! Category {category} completed! Your turn is over, next player's turn!",
-      "failMessage": "💀 {name} failed the challenge! Drink {count} sips! Your turn is over, next player's turn!",
-      "victoryMessage": "🏆 {name} completed all categories! TOTAL VICTORY!",
+      "successMessage": "Well done {name}! Category {category} completed! Your turn is over, next player's turn!",
+      "failMessage": "{name} failed the challenge! Drink {count} sips! Your turn is over, next player's turn!",
+      "victoryMessage": "{name} completed all categories! TOTAL VICTORY!",
       "difficulties": {
         "facile": "Easy",
         "normal": "Normal",
@@ -2713,19 +2828,19 @@
           "Invent an impossible water sport"
         ]
       },
-      "timeout": "⏰ Time up! {name} drinks {count} sips! Your turn is over, it's the next player's turn!"
+      "timeout": "Time up! {name} drinks {count} sips! Your turn is over, it's the next player's turn!"
     },
     "pendu": {
       "title": "Hangman Sips",
       "tagline": "Guess the word before you're hanged!",
       "themes": {
-        "default": "🎯 Classic",
-        "ocean": "🌊 Ocean",
-        "sunset": "🌅 Sunset",
-        "forest": "🌲 Forest",
-        "galaxy": "🌌 Galaxy",
-        "fire": "🔥 Fire",
-        "ice": "❄️ Ice"
+        "default": "Classic",
+        "ocean": "Ocean",
+        "sunset": "Sunset",
+        "forest": "Forest",
+        "galaxy": "Galaxy",
+        "fire": "Fire",
+        "ice": "Ice"
       },
       "categories": {
         "animaux": "Animals",
@@ -2745,12 +2860,10 @@
         "extreme": "Extreme"
       },
       "page": {
-        "tabConfig": "Setup",
         "tabGame": "🎯 Game",
         "selectedPlayers": "Selected players",
         "needPlayers": "⚠️ Select at least 2 players to start the game",
         "difficulty": "Difficulty",
-        "selectDifficulty": "Select difficulty",
         "difficultyDescriptions": {
           "facile": "8 max errors, short words, few sips",
           "normal": "6 max errors, medium words, moderate sips",
@@ -2763,66 +2876,66 @@
           "difficile": "🔥",
           "extreme": "💀"
         },
-        "rulesTitle": "📋 Rules of the game",
+        "rulesTitle": "Rules of the game",
         "rules": [
           "Each player takes turns guessing a mystery word",
           "Suggest letters one by one to discover the word",
-          "💡 Use hints (cost: -10 seconds) to reveal letters",
-          "🎨 Change the hangman style during the game",
-          "⏰ Watch the timer! Time's up = defeat",
+          "Use hints (cost: -10 seconds) to reveal letters",
+          "Change the hangman style during the game",
+          "Watch the timer! Time's up = defeat",
           "The player with the most points at the end wins!"
         ],
-        "start": "🎯 Start game"
+        "start": "Start game"
       },
       "game": {
-        "title": "Hangman Sips 🎯",
-        "roundInfo": "Round {round}/{max} - Difficulty: {difficulty}",
-        "themesButton": "🎨 Themes & Styles",
-        "themesMenuTitle": "🎨 Themes & Styles",
+        "title": "Hangman Sips",
+        "roundInfo": "Round {round}/{max}",
+        "themesButton": "Themes & Styles",
+        "themesMenuTitle": "Themes & Styles",
         "hangmanStyleLabel": "Hangman style:",
         "colorThemeLabel": "Color theme:",
-        "closeMenu": "✕ Close",
+        "closeMenu": "Close",
         "yourTurn": "Your turn",
         "categoryLabel": "Category: {category}",
         "errors": "Errors: {count}/{max}",
         "robotError": "ERROR",
-        "hint": "💡 Hint ({used}/{max})",
+        "hint": "Hint ({used}/{max})",
         "hintCost": "Cost: -10s",
         "wrongLetters": "Wrong letters: {letters}",
-        "timeExpired": "Time's up ⏰",
+        "timeExpired": "Time's up",
         "keyboard": "Keyboard",
         "scoreboard": "Scoreboard",
         "points": "{count} pts",
         "wins": "{count} wins",
-        "drinks": "🍺 {count} sips",
+        "drinks": "{count} sips",
         "quit": "Quit",
         "newGame": "New game",
         "styles": {
-          "classic": "🏛️ Classic",
-          "modern": "🏢 Modern",
-          "space": "🚀 Space"
+          "classic": "Classic",
+          "modern": "Modern",
+          "space": "Space"
         },
         "roundDialog": {
-          "wonTitle": "🎉 Well done!",
-          "lostTitle": "💀 Hanged!",
+          "wonTitle": "Well done!",
+          "lostTitle": "Hanged!",
           "bonusPoints": "+{count} points!",
-          "drinks": "🍺 {count} sips to drink!",
+          "drinks": "{count} sips to drink!",
           "seeResults": "See results",
           "nextPlayer": "Next player"
         },
         "roundResult": {
-          "simWon": "🎉 {compliment} found the word!",
-          "won": "🎉 {name} found the word \"{word}\"!",
-          "debTimeout": "⏰ {message} - Time's up! The word was \"{word}\"",
-          "timeout": "⏰ {name} didn't find it in time! The word was \"{word}\"",
-          "debLost": "💀 {message} - The word was \"{word}\"",
-          "lost": "💀 {name} was hanged! The word was \"{word}\""
+          "simWon": "{compliment} found the word!",
+          "won": "{name} found the word \"{word}\"!",
+          "debTimeout": "{message} - Time's up! The word was \"{word}\"",
+          "timeout": "{name} didn't find it in time! The word was \"{word}\"",
+          "debLost": "{message} - The word was \"{word}\"",
+          "lost": "{name} was hanged! The word was \"{word}\""
         },
         "endDialog": {
-          "title": "🏆 Game over!",
-          "winner": "🥇 Winner:",
+          "title": "Game over!",
+          "winner": "Winner:",
           "points": "{count} points",
-          "finalRanking": "Final ranking:",
+          "finalRanking": "Final standings",
           "replay": "Play again",
           "backToMenu": "Back to menu"
         }
@@ -2862,26 +2975,26 @@
         "modes": {
           "1v1": {
             "label": "1 vs 1",
-            "desc": "3 ships each · 8×8 grid"
+            "desc": "3 ships each, 8×8 grid"
           },
           "2v2": {
             "label": "2 vs 2",
-            "desc": "2 ships each · 10×10 grid"
+            "desc": "2 ships each, 10×10 grid"
           },
           "3v3": {
             "label": "3 vs 3",
-            "desc": "2 ships each · 12×12 grid"
+            "desc": "2 ships each, 12×12 grid"
           },
           "4v4": {
             "label": "4 vs 4",
-            "desc": "2 ships each · 14×14 grid"
+            "desc": "2 ships each, 14×14 grid"
           }
         },
         "teams": "Teams",
         "teamA": "Team A",
         "teamB": "Team B",
         "joinTeam": "Join",
-        "botSlot": "Bot 🤖",
+        "botSlot": "Bot",
         "botsFill": "Empty seats will be filled by bots.",
         "variants": "Variants",
         "powerups": "Bomb (2×2 shot)",
@@ -2902,18 +3015,18 @@
         "hitReplay": "Hit = shoot again!",
         "enemyWaters": "Enemy waters",
         "yourFleet": "Your fleet",
-        "feedMiss": "💦 Splash! {shooter} drinks 1 sip",
-        "feedMissSoft": "💦 Splash!",
-        "feedHit": "🎯 Hit! {owner}'s ship is taking water — 1 sip",
-        "feedHitSoft": "🎯 Hit! {owner}'s ship is taking water",
-        "feedSunk": "💥 SUNK! {owner} drinks up: +3 sips",
-        "feedSunkSoft": "💥 SUNK!",
-        "feedBomb": "💣 Bomb! {hits}/{total} cells hit",
+        "feedMiss": "Splash! {shooter} drinks 1 sip",
+        "feedMissSoft": "Splash!",
+        "feedHit": "Hit! {owner} drinks 1 sip",
+        "feedHitSoft": "Hit! {owner}'s ship is taking water",
+        "feedSunk": "Sunk! {owner} drinks 3 sips",
+        "feedSunkSoft": "Sunk!",
+        "feedBomb": "Bomb! {hits}/{total} cells hit",
         "bombButton": "Bomb",
         "bombHint": "Aim the top-left corner: the bomb hits a 4-cell square.",
         "team": "Team {team}",
         "victoryTitle": "Team {team} wins!",
-        "defeatDrinks": "Team {team} finishes their drinks: +3 sips each 🍻",
+        "defeatDrinks": "Team {team} finishes their drinks: +3 sips each",
         "statTurns": "Turns",
         "statAccuracy": "Accuracy",
         "statDrinks": "Sips",
@@ -2923,12 +3036,9 @@
         "legendHit": "Hit",
         "legendMiss": "Miss",
         "legendSunk": "Sunk",
-        "waitingReturn": "Waiting for {name} to come back — bot in {seconds}s",
-        "afkWarning": "{name} is inactive — kicked and replaced by a bot in {seconds}s",
-        "afkWarningSelf": "Your turn! Play within {seconds}s or you will be kicked and replaced by a bot",
-        "phasePlacement": "Fleet placement",
-        "phaseBattle": "Naval battle",
-        "boardInfo": "{mode} · {size} × {size} grid",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
+        "afkWarning": "{name} is inactive. A bot takes over in {seconds}s.",
+        "afkWarningSelf": "Your turn! If you do not fire, a bot takes your seat in {seconds}s.",
         "leaveConfirm": {
           "title": "Leave the game?",
           "description": "Your team plays on without you: a bot takes your seat if you're not back within {minutes} min.",
@@ -2937,12 +3047,12 @@
         },
         "turnHintMate": "Your team is firing at enemy waters.",
         "turnHintEnemy": "The other team is firing at your fleet.",
-        "aimPrompt": "Tap a cell in enemy waters to aim.",
+        "aimPrompt": "Tap a cell to aim",
         "aimTarget": "Target: {cell}",
         "bombZone": "Bomb zone: {from} to {to}",
         "fireAt": "Fire at {cell}",
         "bombAt": "Bomb at {cell}",
-        "pickCell": "Pick a cell",
+        "pickCell": "Fire",
         "firing": "Firing…",
         "tapAlreadyShot": "Already fired there: pick a fresh cell.",
         "bombNoFit": "The bomb doesn't fit here: aim at the top-left corner of a clear 2 × 2 square.",
@@ -2961,7 +3071,10 @@
         "legendMine": "Your ship",
         "playerReadySr": "fleet ready",
         "playerPlacingSr": "still placing their fleet",
-        "playerLeftSr": "left the game"
+        "playerLeftSr": "left the game",
+        "boardOf": "Team {team}, {size} × {size} grid",
+        "placeShip": "Place your {size}-cell ship",
+        "fleetReady": "Your fleet is ready"
       },
       "tutorial": {
         "steps": [
@@ -2971,7 +3084,7 @@
           },
           {
             "title": "Hit or miss…",
-            "body": "Take turns firing at a tile on the enemy grid. Hit, miss, or sunk — the grid is revealed bit by bit."
+            "body": "Take turns firing at a tile on the enemy grid. Hit, miss, or sunk: the grid is revealed bit by bit."
           },
           {
             "title": "Losers drink",
@@ -3001,21 +3114,21 @@
         "round": "Round {n}",
         "diceOnTable": "{n} dice on the table",
         "you": "(you)",
-        "eliminated": "{genre, select, f {Eliminated} m {Eliminated} other {Eliminated}} 💀",
-        "spectator": "No dice left — enjoy the show 👀",
+        "eliminated": "{genre, select, f {Eliminated} m {Eliminated} other {Eliminated}}",
+        "spectator": "No dice left: enjoy the show",
         "currentBid": "Current bid",
         "bidBy": "by {name}",
-        "noBid": "No bid yet — open the round!",
+        "noBid": "No bid yet: open the round!",
         "pillaveurHint": "Ones are wild: they count for every face.",
-        "palificoBadge": "🔒 Palifico round: no wilds, face locked on {face}",
-        "palificoBadgeOpen": "🔒 Palifico round: no wilds, the first bid sets the face",
+        "palificoBadge": "Palifico round: no wilds, face locked on {face}",
+        "palificoBadgeOpen": "Palifico round: no wilds, the first bid sets the face",
         "turnOf": "{name}'s turn…",
         "yourDice": "Your dice",
         "hideDice": "Hide my dice",
         "showDice": "Show my dice",
         "bid": "Bid",
-        "dudo": "LIAR!",
-        "calza": "CALZA!",
+        "dudo": "Liar!",
+        "calza": "Calza!",
         "illegalBid": "Bid too low: raise the quantity or the face.",
         "bidsTitle": "Bids this round",
         "bidsAria": "Bids this round, first to last",
@@ -3026,25 +3139,25 @@
           "title": "Cups up!",
           "bidHeld": "The bid held: {count} dice (called {qty} ×)",
           "bidFailed": "Liar exposed: only {count} dice (called {qty} ×)",
-          "loser": "{name} loses a die and drinks {sips} sip{sips, plural, one {} other {s}} 🍺",
+          "loser": "{name} loses a die and drinks {sips} sip{sips, plural, one {} other {s}}",
           "loserSoft": "{name} loses a die",
-          "calzaWon": "🎯 Calza landed: {name} wins back a die!",
-          "calzaWonCapped": "🎯 Calza landed: {name} already has the max dice, nothing to win back.",
-          "calzaLost": "{name} tried Calza and missed: loses a die and drinks {sips} sip{sips, plural, one {} other {s}} 🍺",
+          "calzaWon": "Calza landed: {name} wins back a die!",
+          "calzaWonCapped": "Calza landed: {name} already has the max dice, nothing to win back.",
+          "calzaLost": "{name} tried Calza and missed: loses a die and drinks {sips} sip{sips, plural, one {} other {s}}",
           "calzaLostSoft": "{name} tried Calza and missed: loses a die",
-          "eliminatedMsg": "💀 {name} has no dice left — bottoms up, {genre, select, f {eliminated} m {eliminated} other {eliminated}}!",
+          "eliminatedMsg": "{name} has no dice left: bottoms up, {genre, select, f {eliminated} m {eliminated} other {eliminated}}!",
           "continue": "Next round"
         },
         "victoryTitle": "{name} wins the table!",
-        "victoryDrinks": "Exposed liars finish their drinks 🍻",
+        "victoryDrinks": "Exposed liars finish their drinks",
         "replay": "Play again",
         "rematchWaiting": "Waiting for the others ({count}/{total})",
         "backToMenu": "Back to menu",
-        "waitingReturn": "Waiting for {name} to come back — bot in {seconds}s",
-        "afkWarning": "{name} is inactive — kicked and replaced by a bot in {seconds}s",
-        "afkWarningSelf": "⚠️ Your turn! Play within {seconds}s or you will be kicked and replaced by a bot",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
+        "afkWarning": "{name} is inactive. A bot takes over in {seconds}s.",
+        "afkWarningSelf": "Your turn! If you do not play, a bot takes your seat in {seconds}s.",
         "feedAria": "Table chatter",
-        "speechAimedYou": "⚡ You’re challenged!",
+        "speechAimedYou": "You’re challenged!",
         "botSay": {
           "sure": "Easy, {name}.",
           "sure_2": "Got a good feeling about this one. Your turn, {name}.",
@@ -3138,7 +3251,7 @@
         },
         "hiddenBluffs": "{count, plural, one {+ # earlier bid with “not a single one”} other {+ # earlier bids with “not a single one”}}",
         "phaseBidding": "Bidding",
-        "turnHint": "Beat {qty} × {face} or shout LIAR!",
+        "turnHint": "Beat {qty} × {face} or shout “Liar!”",
         "turnHintOpen": "Make the opening bid of the round",
         "bidAria": "Bid {qty, plural, one {# die} other {# dice}} showing {face}",
         "qtyLabel": "Quantity",
@@ -3154,7 +3267,8 @@
           "title": "Call “Calza!”?",
           "description": "You bet there are exactly {qty} × {face} on the table. Right: you win back a die. Wrong: you lose one."
         },
-        "diceLeft": "{count, plural, one {# die left} other {# dice left}}"
+        "diceLeft": "{count, plural, one {# die left} other {# dice left}}",
+        "finalRanking": "Final standings"
       },
       "tutorial": {
         "steps": [
@@ -3199,36 +3313,36 @@
         "phaseReveal": "Reveal",
         "you": "(you)",
         "yourWord": "Your secret word",
-        "wordHint": "Describe it without saying it — the impostor has a different word…",
+        "wordHint": "Describe it without saying it: the impostor has a different word…",
         "hideWord": "Hide my word",
         "showWord": "Show my word",
-        "eliminatedYou": "Eliminated — spectator",
-        "cluesTitle": "Clues — round {n}",
+        "eliminatedYou": "Eliminated, you watch",
+        "cluesTitle": "The clues",
         "turnOf": "{name} is thinking of a clue…",
         "pastClues": "Previous rounds",
         "cluePlaceholder": "Your clue (a word, an idea…)",
         "clueSend": "Send clue",
         "clueInvalid": "Invalid clue: not your word (nor a telling piece of it)!",
         "votePrompt": "Who is the impostor? Vote in secret!",
-        "voted": "Vote saved — waiting for the others…",
+        "voted": "Vote saved, waiting for the others…",
         "spectatorVote": "The living are voting…",
         "reveal": {
           "outTitle": "{name} {genre, select, f {is eliminated} m {is eliminated} other {is eliminated}}!",
           "outWord": "{genre, select, f {Her word} m {His word} other {Their word}} was \"{word}\"",
-          "wasImposteur": "{genre, select, f {She was} m {He was} other {They were}} the IMPOSTOR!",
+          "wasImposteur": "{genre, select, f {She was} m {He was} other {They were}} the impostor!",
           "wasCivil": "{genre, select, f {She was} m {He was} other {They were}} innocent…",
-          "sips": "{name} drinks {sips} sip{sips, plural, one {} other {s}} 🍺",
+          "sips": "{name} drinks {sips} sip{sips, plural, one {} other {s}}",
           "tieTitle": "It's a tie!",
           "noVote": "Nobody voted!",
-          "tieMsg": "Nobody is out — the impostor lives on…",
+          "tieMsg": "Nobody is out: the impostor lives on…",
           "continue": "Next round",
           "seeResult": "See the verdict"
         },
         "victory": {
           "civilWin": "The village unmasked the impostor!",
           "imposteurWin": "The impostor wins!",
-          "civilDrinks": "The impostor finishes their drink 🍻",
-          "imposteurDrinks": "The civilians drink: 3 sips each 🍺",
+          "civilDrinks": "The impostor finishes their drink",
+          "imposteurDrinks": "The civilians drink: 3 sips each",
           "fullReveal": "The words were…",
           "teamCivil": "{genre, select, f {Civilian} m {Civilian} other {Civilian}}",
           "teamImposteur": "{genre, select, f {Impostor} m {Impostor} other {Impostor}}",
@@ -3236,15 +3350,15 @@
           "rematchWaiting": "Waiting for the others ({count}/{total})",
           "backToMenu": "Back to menu"
         },
-        "waitingReturn": "Waiting for {name} to come back — bot in {seconds}s",
-        "afkWarning": "{name} is inactive — kicked and replaced by a bot in {seconds}s",
-        "afkWarningSelf": "Your turn! Play within {seconds}s or you will be kicked and replaced by a bot",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
+        "afkWarning": "{name} is inactive. A bot takes over in {seconds}s.",
+        "afkWarningSelf": "Your turn! If you do not play, a bot takes your seat in {seconds}s.",
         "countdown": {
           "title": "Get ready!",
-          "hint": "Memorise your secret word — clues are coming…"
+          "hint": "Memorise your secret word, clues are coming…"
         },
         "feedAria": "Table talk",
-        "accusedYou": "⚡ Defend yourself!",
+        "accusedYou": "Defend yourself!",
         "speakAccuse": "Accuse",
         "speakDefend": "Defend myself",
         "speakPickAccuse": "Who do you accuse?",
@@ -3344,7 +3458,7 @@
         "clueHintMine": "Type ONE clue about your word in the bar below.",
         "clueSendShort": "Send",
         "voteProgress": "{n}/{total} have voted",
-        "votedStatus": "Vote sent · {n}/{total} have voted",
+        "votedStatus": "Vote sent, {n}/{total} have voted",
         "votePickHint": "Tap a name, then confirm below. Your vote is secret and final.",
         "voteFor": "Vote against {name}",
         "votePickFirst": "Pick a suspect",
@@ -3392,9 +3506,7 @@
         "submitPrompt": "Invent a plausible fake answer!",
         "submitPlaceholder": "Your fake answer…",
         "submitSend": "Send the bluff",
-        "submitted": "Bluff sent — waiting for the others… ({count}/{total})",
         "votePrompt": "Which one is the REAL answer?",
-        "voted": "Vote registered — waiting for the others… ({count}/{total})",
         "reveal": {
           "realAnswer": "The real answer: \"{answer}\"",
           "continue": "Next round",
@@ -3405,7 +3517,8 @@
           "bluffBy": "Bluff by {name}",
           "votedBy": "Picked by {names}",
           "noVotes": "Nobody picked it",
-          "pointsTitle": "Points this round"
+          "pointsTitle": "Points this round",
+          "bluffsTitle": "The bluffs"
         },
         "victory": {
           "winnerIs": "{name} wins the game!",
@@ -3415,7 +3528,7 @@
           "rematchWaiting": "Waiting for the others ({count}/{total})",
           "backToMenu": "Back to menu"
         },
-        "waitingReturn": "Waiting for {name} to return — bot in {seconds}s",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
         "countdown": {
           "title": "Get ready!",
           "hint": "First question in a few seconds…"
@@ -3473,7 +3586,7 @@
         "yourLocation": "The location",
         "youAreSpy": "You are the spy",
         "spyHint": "You don’t know the location: listen, ask, and guess it without getting caught.",
-        "waitingReturn": "Waiting for {name} to return — bot in {seconds}s",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
         "accuseButton": "I accuse someone!",
         "accuseWho": "Who do you accuse?",
         "cancel": "Cancel",
@@ -3483,10 +3596,10 @@
           "title": "{accuser} accuses {target}!",
           "support": "{count}/{needed} supporters needed",
           "supportButton": "I support this accusation",
-          "supported": "Support registered — waiting for the others…",
+          "supported": "Support registered, waiting for the others…",
           "youAreAccused": "You've been accused! Defend yourself out loud…",
           "declineButton": "I don’t agree",
-          "declined": "Objection noted — you’re not following.",
+          "declined": "Objection noted: you’re not following.",
           "for": "For",
           "against": "Against",
           "confirmTitle": "Back the accusation against {target}?",
@@ -3498,24 +3611,24 @@
           "seeResult": "See the result",
           "continue": "Next round",
           "outcome": {
-            "spyCaught": "{name} was the spy — {genre, select, f {caught} m {caught} other {caught}}!",
+            "spyCaught": "{name} was the spy: {genre, select, f {caught} m {caught} other {caught}}!",
             "accusationFailed": "Wrong target… the spy gets away!",
             "spyGuessedRight": "{name} guessed the location!",
             "spyGuessedWrong": "Wrong guess from the spy!",
-            "timeout": "Time's up — {name} gets away with it!"
+            "timeout": "Time’s up, {name} gets away with it!"
           }
         },
         "victory": {
           "crewWin": "The crew unmasked the spy!",
           "spyWin": "The spy wins!",
-          "score": "Spy {spy} · Crew {crew}",
+          "score": "Spy {spy}, crew {crew}",
           "replay": "Play again",
           "rematchWaiting": "Waiting for the others ({count}/{total})",
           "backToMenu": "Back to menu"
         },
         "countdown": {
           "title": "Get ready!",
-          "hint": "Discover your role — discussion starts now…"
+          "hint": "Discover your role, the discussion starts now…"
         },
         "tvDiscussionHint": "Discussion in full swing…",
         "qa": {
@@ -3795,7 +3908,7 @@
           "germaine": "…chop-chop!",
           "bricole": "…that should hold."
         },
-        "roundScore": "Round {n} · Spy {spy} – Crew {crew}",
+        "roundScore": "Round {n}, spy {spy}, crew {crew}",
         "phaseAccusation": "Accusation under way",
         "unknownLocation": "? ? ?",
         "crewRole": "You’re on the crew",
@@ -3852,22 +3965,21 @@
         "points": "pts"
       },
       "game": {
-        "score": "Team A {a} · Team B {b}",
+        "score": "Team A {a}, team B {b}",
         "phaseDescribing": "Round in progress",
         "describerIs": "{name} is describing…",
         "teamA": "Team A",
         "teamB": "Team B",
-        "yourWord": "THE WORD",
+        "yourWord": "The word",
         "tabooWords": "Forbidden words",
         "passButton": "Pass",
-        "foundButton": "GOT IT!",
-        "tabooButton": "TABOO!",
-        "teammateHint": "{name} is describing a word out loud: tap GOT IT as soon as your team guesses it!",
+        "foundButton": "Got it!",
+        "tabooButton": "Taboo!",
+        "teammateHint": "{name} is describing a word out loud: tap “Got it!” as soon as your team guesses it!",
         "opponentHint": "Listen closely: if {name} says a forbidden word, {genre, select, f {call it out} m {call it out} other {call it out}}!",
-        "waitingReturn": "Waiting for {name} to return — bot in {seconds}s",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
         "roundEnd": {
           "title": "Round summary",
-          "wordWas": "The word was: {word}",
           "found": "guessed",
           "passed": "passed",
           "taboo": "taboos",
@@ -3877,7 +3989,7 @@
           "nextHintMine": "You describe the next round: get ready!",
           "nextHint": "Describes the next round.",
           "startMyRound": "Start my round",
-          "startRoundOf": "Start {name}'s round"
+          "startNextRound": "Start the next round"
         },
         "victory": {
           "teamAWin": "Team A wins the game!",
@@ -3892,7 +4004,7 @@
           "title": "Get ready!",
           "hint": "The first round starts now…"
         },
-        "roundLabel": "Round {n} · first to {target} points",
+        "roundLabel": "Round {n}, first to {target} points",
         "phaseDescribingTitle": "Describing",
         "shortRound": "Short round: this team is missing someone to describe or to guess.",
         "describerHint": "Get your team to guess the word without saying a single forbidden word.",
@@ -3902,7 +4014,8 @@
         "yourTeam": "Your team",
         "you": "(you)",
         "describerTag": "describing",
-        "leftTag": "offline"
+        "leftTag": "offline",
+        "finalScores": "Scores"
       },
       "tutorial": {
         "steps": [
@@ -3938,9 +4051,9 @@
       "game": {
         "round": "Round {round}/{total}",
         "foundCount": "{found}/{total} found it",
-        "yourWord": "THE WORD",
-        "waitingReturn": "Waiting for {name} to return — bot in {seconds}s",
-        "youFoundIt": "You found it! 🎉",
+        "yourWord": "Your word to draw",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
+        "youFoundIt": "You found it!",
         "guessPlaceholder": "Your guess…",
         "feedback": {
           "close": "Close!",
@@ -3954,7 +4067,6 @@
         },
         "roundEnd": {
           "title": "Round summary",
-          "wordWas": "The word was: {word}",
           "continue": "Next round",
           "seeResult": "See the result",
           "wordLabel": "The word was"
@@ -3963,7 +4075,8 @@
           "title": "{name} wins the game!",
           "replay": "Play again",
           "rematchWaiting": "Waiting for the others ({count}/{total})",
-          "backToMenu": "Back to menu"
+          "backToMenu": "Back to menu",
+          "finalScore": "Final scores"
         },
         "countdown": {
           "title": "Get ready!",
@@ -3983,7 +4096,8 @@
           "drawing": "drawing",
           "found": "found it",
           "away": "offline"
-        }
+        },
+        "you": "you"
       },
       "tutorial": {
         "steps": [
@@ -4014,7 +4128,7 @@
       },
       "game": {
         "submittedCount": "{count}/{total} submitted",
-        "waitingReturn": "Waiting for {name} to return — bot in {seconds}s",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
         "waitingOthers": "Waiting for the others…",
         "writeInitial": "Write a starting sentence",
         "writePlaceholder": "Your sentence…",
@@ -4034,7 +4148,6 @@
           "nextLink": "Reveal next",
           "progress": "{current} of {total} links revealed",
           "leaderHint": "You're revealing: wait until everyone has seen it.",
-          "linkCounter": "{current}/{total}",
           "finishConfirm": {
             "title": "Go to the end screen?",
             "description": "The whole table leaves the chains, and they can't be shown again."
@@ -4042,7 +4155,7 @@
         },
         "victory": {
           "title": "All chains revealed!",
-          "subtitle": "Thanks for playing — do it again with friends 😄",
+          "subtitle": "Thanks for playing, do it again with friends!",
           "backToMenu": "Back to menu"
         },
         "countdown": {
@@ -4062,7 +4175,7 @@
         },
         "writeHint": "A scene, a saying, a silly idea: someone will have to draw it.",
         "sentTitle": "Sent!",
-        "sentStatus": "Sent · {count}/{total} submitted",
+        "sentStatus": "Sent, {count}/{total} have submitted",
         "sendShort": "Send",
         "sendPhrase": "Send my sentence",
         "playersLabel": "Where everyone is",
@@ -4100,40 +4213,40 @@
         "difficulty": "Difficulty",
         "difficulties": {
           "facile": {
-            "label": "🌱 Easy",
+            "label": "Easy",
             "desc": "Fewer sips, ideal for getting started"
           },
           "normal": {
-            "label": "🌟 Normal",
-            "desc": "Balanced for a pleasant evening"
+            "label": "Normal",
+            "desc": "Balanced, for the whole table"
           },
           "difficile": {
-            "label": "🔥 Difficult",
+            "label": "Difficult",
             "desc": "More challenges and sips"
           },
           "extreme": {
-            "label": "💀 Extreme",
-            "desc": "Dry ass possible — reserved for experts"
+            "label": "Extreme",
+            "desc": "Bottoms up possible, for experts only"
           }
         },
         "rulesTitle": "Rules of the game",
         "rules": [
-          "🎲 Roll the dice on your turn and move forward the number of squares.",
-          "🍺 Depending on the box landed, take sips or take on a challenge.",
-          "⚡ Special boxes trigger effects: exchanges, curses, protections...",
-          "🏆 The first to reach square 30 wins the game!",
-          "⚔️ Duel: if you stop on an occupied square, you can challenge a player there; the loser moves back one square, unless protected.",
-          "⚠️ Consume in moderation."
+          "Roll the dice on your turn and move forward the number of squares.",
+          "Depending on the box landed, take sips or take on a challenge.",
+          "Special boxes trigger effects: exchanges, curses, protections...",
+          "The first to reach square 30 wins the game!",
+          "Duel: if you stop on an occupied square, you can challenge a player there; the loser moves back one square, unless protected.",
+          "Consume in moderation."
         ],
         "resume": "Resume the current game",
         "soft": {
           "rules": [
-            "🎲 Roll the dice on your turn and move forward that many squares.",
-            "🌿 Depending on the square, take forfeits or take on a challenge.",
-            "⚡ Special squares trigger effects: swaps, curses, protections…",
-            "🏆 The first to reach square 30 wins the game!",
-            "⚔️ Duel: if you stop on an occupied square, you can challenge a player there; the loser moves back one square, unless protected.",
-            "🌿 Soft mode: same games, not a single drop."
+            "Roll the dice on your turn and move forward that many squares.",
+            "Depending on the square, take forfeits or take on a challenge.",
+            "Special squares trigger effects: swaps, curses, protections…",
+            "The first to reach square 30 wins the game!",
+            "Duel: if you stop on an occupied square, you can challenge a player there; the loser moves back one square, unless protected.",
+            "Soft mode: same games, not a single drop."
           ],
           "difficulties": {
             "facile": {
@@ -4143,7 +4256,7 @@
               "desc": "More challenges and forfeits"
             },
             "extreme": {
-              "desc": "Mega forfeit possible — for experts only"
+              "desc": "Mega forfeit possible, for experts only"
             }
           },
           "tagline": "Move across the board, one forfeit at a time!"
@@ -4208,26 +4321,26 @@
         "rollDice": "Roll the die",
         "continueCase": "Continue",
         "chooseTarget": "Choose a target for {case}",
-        "teleportPrompt": "Teleport — swap your position with…",
+        "teleportPrompt": "Swap your position with:",
         "teleportLeader": "The leader",
         "teleportLast": "The last player",
-        "you": "(you)",
+        "you": "you",
         "waitingFor": "Waiting for {name}…",
         "winner": "{name} won!",
         "gameOver": "Game over",
         "rematch": "Rematch",
         "rematchWaiting": "Waiting… ({count}/{total})",
         "loading": "Loading the game…",
-        "waitingReturn": "Waiting for {name} to come back — bot in {seconds}s",
-        "afkWarning": "{name} is inactive — kicked and replaced by a bot in {seconds}s",
-        "afkWarningSelf": "⚠️ Your turn! Play within {seconds}s or you will be kicked and replaced by a bot",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
+        "afkWarning": "{name} is inactive. A bot takes over in {seconds}s.",
+        "afkWarningSelf": "Your turn! If you do not play, a bot takes your seat in {seconds}s.",
         "spectacle": {
-          "wheelSafe": "SAFE — nothing to drink!",
-          "wheelDrinks": "{count} sip(s)!",
-          "pfWin": "Bet won — nobody drinks",
-          "pfLose": "{name} drinks {count} sip(s)!",
-          "pile": "HEADS",
-          "face": "TAILS",
+          "wheelSafe": "Safe, nothing to drink!",
+          "wheelDrinks": "{count, plural, one {# sip} other {# sips}}!",
+          "pfWin": "Good call, nobody drinks",
+          "pfLose": "{name} drinks {count, plural, one {# sip} other {# sips}}!",
+          "pile": "Heads",
+          "face": "Tails",
           "deHonteSafe": "Safe!",
           "deHonteDrink": "2 sips!",
           "deHonteForward": "Move forward one square!",
@@ -4236,16 +4349,16 @@
           "wheelLegendDrink": "Sips",
           "deHonteCannotBack": "Already on square 1: no moving back!"
         },
-        "outcomeNothing": "No damage — safe!",
+        "outcomeNothing": "No damage, safe!",
         "history": {
           "title": "Effect history",
           "empty": "No effects yet"
         },
         "effectsLegend": "Effects legend",
         "notes": {
-          "bridgeForward": "🌉 Bridge (square {case}): everyone who was on it moves forward one square!",
-          "bridgeBack": "🌉 Bridge (square {case}): everyone who was on it moves back one square!",
-          "nothingToReplay": "Nothing to replay: no square played yet — {player} is safe!",
+          "bridgeForward": "Bridge (square {case}): everyone who was on it moves forward one square!",
+          "bridgeBack": "Bridge (square {case}): everyone who was on it moves back one square!",
+          "nothingToReplay": "No square played yet, nothing to replay: {player} is safe!",
           "noEffect": "Nobody is affected: the square has no effect.",
           "positionsUnchanged": "Every pawn lands back on its own square: nothing moves."
         },
@@ -4262,7 +4375,8 @@
           "description": "Your seat stays open for 3 minutes. After that, a bot takes over.",
           "confirm": "Leave",
           "cancel": "Stay"
-        }
+        },
+        "caseVia": "{via}: {case}"
       },
       "defis": [
         {
@@ -4465,132 +4579,131 @@
       ],
       "caseDescriptions": {
         "normal": "Case safe",
-        "gorgée": "Drink {count} sip(s)!",
-        "gorgéeCulSec": "Dry ass! 🍺",
-        "defi": "Challenge: {challenge} or drink {count} sip(s)!",
+        "gorgée": "Drink {count, plural, one {# sip} other {# sips}}!",
+        "gorgéeCulSec": "Bottoms up!",
+        "defi": "Challenge: {challenge} or drink {count, plural, one {# sip} other {# sips}}!",
         "recul": "Move back 1 space!",
-        "avance": "Advance by {count} square(s)!",
-        "tous": "Everyone drinks {count} sip(s) except the targeted person! 🍻",
-        "roue": "🎯 Special square: Sip Wheel!",
-        "roue-defis": "🎭 Wheel of Challenges!",
-        "de-honte": "🎲 Dice of shame! Roll the dice of destiny.",
-        "pile-face": "🪙 Heads or tails! The target chooses and tries his luck.",
-        "echange": "🔄 Swap your position with another player!",
-        "bombe": "💣 Bomb! Everyone drinks, the target drinks double!",
-        "protection": "🛡️ Protection: Immune for a full round of the table!",
-        "malediction": "👻 Curse! 1 sip per round for 3 rounds!",
-        "chance": "🍀 Luck! Roll the dice again or move forward 2 spaces!",
-        "repetition": "🔄 Repeat the action from the previous box!",
-        "miroir": "🪞 Mirror! The positions are reversed!",
-        "defi-chaine": "🔗 Chain challenge! Linked 5 turns to a partner!",
-        "piege": "🕳️ Trap! Drink as many sips as your position!",
-        "melange": "🔀 Mix! Positions are mixed!",
-        "passe-tour": "⏭️ Skip a turn! The target won't roll next turn.",
-        "double-peine": "💥 Double penalty! The target drinks {count} sips × 2!",
-        "solo": "🎯 Solo! Everyone is safe, you drink 1 sip.",
-        "copie": "👯 Copy! The target undergoes the same movement as you this turn.",
-        "roulette-russe": "🔫 Russian Roulette! 1 chance in 3: 6 sips or safe.",
-        "teleport": "🌀 Teleport! Exchange with the 1st or last in the ranking.",
-        "grappin": "🪝 Grapple! You reach the player's square right in front of you.",
-        "ancre": "⚓ Anchor! The target cannot advance to the next turn.",
-        "case-bonus": "✨ Bonus box! +1 box immediately.",
-        "recul-groupe": "⬅️ Group retreat! Everyone behind you moves back 1 space.",
-        "pont": "🌉 Bridge! On your square: everyone +1 or −1 (heads or tails).",
-        "question": "❓ Question! Answer out loud or drink {count} sips.",
-        "questionAsked": "❓ {question} Answer or drink {count} sips.",
-        "vote": "🗳️ Vote! Designate who drinks {count} sips.",
-        "miroir-inverse": "🪞 Reverse mirror! When you drink, the target drinks too (1 turn).",
-        "rewind": "⏪ Rewind! Replays the last recorded square.",
-        "loterie": "🎰 Lottery! 2 players drawn: one drinks, the other advances.",
-        "inversion": "🔃 Inversion! The bottom of the ranking drinks {count} sips instead.",
-        "double-case": "🎲 Double box! Two effects in a row after targeting."
+        "avance": "Advance by {count, plural, one {# square} other {# squares}}!",
+        "tous": "Everyone drinks {count, plural, one {# sip} other {# sips}} except the targeted person!",
+        "roue": "Special square: Sip Wheel!",
+        "roue-defis": "Wheel of Challenges!",
+        "de-honte": "Dice of shame! Roll the dice of destiny.",
+        "pile-face": "Heads or tails! The target chooses and tries his luck.",
+        "echange": "Swap your position with another player!",
+        "bombe": "Bomb! Everyone drinks, the target drinks double!",
+        "protection": "Protection: Immune for a full round of the table!",
+        "malediction": "Curse! 1 sip per round for 3 rounds!",
+        "chance": "Luck! Roll the dice again or move forward 2 spaces!",
+        "repetition": "Repeat the action from the previous box!",
+        "miroir": "Mirror! The positions are reversed!",
+        "defi-chaine": "Chain challenge! Linked 5 turns to a partner!",
+        "piege": "Trap! Drink as many sips as your position!",
+        "melange": "Mix! Positions are mixed!",
+        "passe-tour": "Skip a turn! The target won't roll next turn.",
+        "double-peine": "Double penalty! The target drinks {count} sips × 2!",
+        "solo": "Solo! Everyone is safe, you drink 1 sip.",
+        "copie": "Copy! The target undergoes the same movement as you this turn.",
+        "roulette-russe": "Russian Roulette! 1 chance in 3: 6 sips or safe.",
+        "teleport": "Teleport! Exchange with the 1st or last in the ranking.",
+        "grappin": "Grapple! You reach the player's square right in front of you.",
+        "ancre": "Anchor! The target cannot advance to the next turn.",
+        "case-bonus": "Bonus box! +1 box immediately.",
+        "recul-groupe": "Group retreat! Everyone behind you moves back 1 space.",
+        "pont": "Bridge! On your square: everyone +1 or −1 (heads or tails).",
+        "question": "Question! Answer out loud or drink {count} sips.",
+        "questionAsked": "{question} Answer or drink {count} sips.",
+        "vote": "Vote! Designate who drinks {count} sips.",
+        "miroir-inverse": "Reverse mirror! When you drink, the target drinks too (1 turn).",
+        "rewind": "Rewind! Replays the last recorded square.",
+        "loterie": "Lottery! 2 players drawn: one drinks, the other advances.",
+        "inversion": "Inversion! The bottom of the ranking drinks {count} sips instead.",
+        "double-case": "Double box! Two effects in a row after targeting."
       },
       "resolveCase": {
-        "solo": "🎯 {actor} drinks 1 sip, the others are safe!",
-        "bonus": "✨ {actor} advances from box {from} to {to}!",
-        "reculGroupe": "⬅️ Group retreat! All players behind {actor} move back one space.",
-        "grappinLeader": "🪝 {actor} is already in the lead, no grappling possible.",
-        "grappinJoin": "🪝 Grapple! {actor} joins {target} (box {case}).",
-        "pont": "🌉 Bridge ({side})! {count} player(s) on square {case} {direction} of a square.",
+        "solo": "{actor} drinks 1 sip, the others are safe!",
+        "bonus": "{actor} advances from box {from} to {to}!",
+        "reculGroupe": "Group retreat! All players behind {actor} move back one space.",
+        "grappinLeader": "{actor} is already in the lead, no grappling possible.",
+        "grappinJoin": "Grapple! {actor} joins {target} (box {case}).",
+        "pont": "Bridge ({side})! {count, plural, one {# player} other {# players}} on square {case} {direction} of a square.",
         "pontPile": "stack",
         "pontFace": "face",
         "pontAdvance": "advance",
         "pontBack": "steps back",
-        "loterieCancelled": "🎰 Lottery canceled (not enough players).",
-        "loterieResult": "🎰 Lottery! {drinker} drinks 2 sips, {mover} moves forward one space.",
-        "reculGroupeNobody": "⬅️ Group retreat! Nobody is behind {actor}: nobody moves back.",
-        "pontNoBack": "🌉 Bridge ({side})! Square {case}: no way back, nobody moves.",
-        "loterieProtected": "🎰 Lottery! {drinker} should have drunk 2 sips but {protected} — {mover} moves forward one square."
+        "loterieCancelled": "Lottery canceled (not enough players).",
+        "loterieResult": "Lottery! {drinker} drinks 2 sips, {mover} moves forward one space.",
+        "reculGroupeNobody": "Group retreat! Nobody is behind {actor}: nobody moves back.",
+        "pontNoBack": "Bridge ({side})! Square {case}: no way back, nobody moves.",
+        "loterieProtected": "Lottery! {drinker} should have drunk 2 sips but {protected}. {mover} moves forward one square."
       },
       "shameDice": {
         "safe": "Safe",
         "twoSips": "2 sips",
-        "advance": "Advance +1",
-        "back": "Backward −1",
-        "outcomeSafe": "🎲 Dice of shame ({roll}): {player} is safe!",
-        "outcomeDrink": "🎲 Dice of shame ({roll}): {player} drinks 2 sips!",
-        "outcomeAdvance": "🎲 Dice of shame (5): {player} moves forward one space!",
-        "outcomeBack": "🎲 Dice of shame (6): {player} moves back one space!",
+        "advance": "Move forward one square",
+        "back": "Move back one square",
+        "outcomeSafe": "Dice of shame ({roll}): {player} is safe!",
+        "outcomeDrink": "Dice of shame ({roll}): {player} drinks 2 sips!",
+        "outcomeAdvance": "Dice of shame (5): {player} moves forward one space!",
+        "outcomeBack": "Dice of shame (6): {player} moves back one space!",
         "diceLabel": "Dice: {value}"
       },
       "coinFlip": {
-        "pile": "Stack",
-        "face": "Face",
-        "won": "Draw: {result} — the target wins!",
-        "lost": "Draw: {result} — the target loses and drinks."
+        "pile": "Heads",
+        "face": "Tails",
+        "won": "{result}! Good call, nothing to drink.",
+        "lost": "{result}! Wrong call."
       },
       "game": {
         "rollDice": "Roll the dice",
         "rolling": "Launch…",
         "actionInProgress": "Action in progress…",
         "effectTitle": "Box effect",
-        "challengeQuestion": "Did the player complete the challenge?",
+        "challengeQuestion": "Challenge completed?",
         "challengeSuccess": "Successful challenge",
         "challengeDrink": "{count, plural, one {Drank # sip} other {Drank # sips}}",
         "finalRanking": "Final ranking",
         "backToMenu": "Back to menu",
         "duel": {
-          "title": "Duel on the box",
+          "title": "Duel on the square",
           "caseInfo": "Box {number} · {player}",
-          "rules": "Winner: does not move · Loser: moves back one space",
-          "pickOpponent": "Choose an opponent on this space",
+          "rules": "The winner stays, the loser moves back one square.",
+          "pickOpponent": "Choose your opponent",
           "skip": "Skip the duel",
           "vs": "{a} vs {b}",
           "spin": "Start the duel",
           "spinning": "The wheel turns…",
           "result": "Result",
-          "applyCase": "Apply box effect",
+          "applyCase": "Apply the square’s effect",
           "changeOpponent": "Change opponent",
-          "winnerStays": "{winner} wins and stays · {loser} moves back one square",
-          "opponentWins": "{winner} wins · {loser} moves back one square",
-          "loserProtected": "{winner} wins · {loser} is protected and does not move back"
+          "winnerStays": "{winner} wins and stays. {loser} moves back one square.",
+          "opponentWins": "{winner} wins. {loser} moves back one square.",
+          "loserProtected": "{winner} wins. {loser} is protected and does not move back."
         },
         "dialogs": {
-          "teleport": "🌀 Teleport",
-          "vote": "🗳️ Vote",
-          "shameDice": "🎲 Dice of shame",
-          "coinFlip": "🪙 Heads or tails",
-          "chance": "🍀 Case Luck",
-          "exchange": "🔄 Exchange box",
-          "saveGame": "💾 Game in progress",
+          "teleport": "Teleport",
+          "vote": "Vote",
+          "shameDice": "Dice of shame",
+          "coinFlip": "Heads or tails",
+          "chance": "Luck",
+          "exchange": "Swap",
+          "saveGame": "Game in progress",
           "teleportPrompt": "Swap your position with:",
-          "teleportLeader": "🏆 1st in ranking ({name})",
-          "teleportLast": "🐢 Last place ({name})",
-          "votePrompt": "Hands up — who drinks {count} sips?",
-          "shameDiceRules": "1–2 safe · 3–4 sips · 5 advance · 6 back",
-          "rollD6": "Roll the D6",
+          "teleportLeader": "1st in ranking ({name})",
+          "teleportLast": "Last place ({name})",
+          "votePrompt": "Show of hands: who drinks {count} sips?",
+          "rollD6": "Roll the dice",
           "diceRolling": "The dice are rolling…",
-          "coinChooses": "chooses heads or tails",
           "coinChoice": "Choice: {choice}",
-          "drinksToTake": "{count} sip(s) to drink",
+          "drinksToTake": "{count, plural, one {# sip} other {# sips}} to drink",
           "coinSpinning": "The coin is spinning…",
-          "chancePrompt": "Choose your action:",
-          "chanceReroll": "🎲 Roll the dice again",
-          "chanceAdvance": "➡️ Move forward 2 squares",
+          "chancePrompt": "Pick your lucky break.",
+          "chanceReroll": "Roll the dice again",
+          "chanceAdvance": "Move forward 2 squares",
           "chainTitle": "Chain challenge",
           "chainPrompt": "Choose your partner for {count} linked turns",
           "chainChooser": "{player} chooses",
-          "exchangePrompt": "Choose a player to swap positions with:"
+          "exchangePrompt": "Choose a player to swap positions with:",
+          "coinChoosesFull": "{player} calls heads or tails"
         },
         "save": {
           "prompt": "A game is in progress. Do you want to resume it or start a new game?",
@@ -4608,7 +4721,7 @@
           "chain": "Chain Challenge",
           "chainDesc": "Linked to a partner: suffer the same effects (sips)",
           "mirror": "Reverse mirror",
-          "protected": "WAS PROTECTED!",
+          "protected": "was protected",
           "skipTurn": "Skip your turn",
           "skipTurnDesc": "Will automatically skip next turn",
           "anchor": "Anchor",
@@ -4683,31 +4796,32 @@
         "targetLabel": "Targeted player: {player}",
         "sparedLabel": "Player spared: {player}",
         "resultLabel": "Result: {outcome}",
-        "resultHeading": "Result",
         "title": "The Little Drinker",
         "turn": "Turn {count}",
-        "turnOf": "Turn of",
+        "turnOf": "Now playing",
         "ranking": "Ranking",
         "caseLabel": "Square {number}",
         "loading": "Loading game…",
-        "drinksShort": "{count} sip(s)",
-        "turnsRemaining": "{count} turn(s)",
+        "drinksShort": "{count, plural, one {# sip} other {# sips}}",
+        "turnsRemaining": "{count, plural, one {# turn} other {# turns}}",
         "next": "Next",
         "continue": "Continue",
         "close": "Close",
         "replay": "Play again",
         "victory": {
           "winner": "Winner!",
-          "wonGame": "won the game 🎉",
           "turns": "Turns",
           "players": "Players",
-          "difficulty": "Difficulty"
+          "difficulty": "Difficulty",
+          "title": "{name} wins!",
+          "summary": "In {count, plural, one {# turn} other {# turns}}, {difficulty} level."
         },
         "target": {
           "title": "Who to target?",
-          "hint": "The square effect will be revealed after your choice",
-          "random": "Random player",
-          "me": "Me —"
+          "hint": "The square’s effect is revealed after you choose.",
+          "random": "Random",
+          "me": "Me —",
+          "meShort": "Me"
         },
         "history": {
           "title": "Previous action"
@@ -4721,63 +4835,63 @@
           "legend": "Legend"
         },
         "outcomes": {
-          "skipTurn": "⏭️ {player} automatically skips this turn.",
-          "teleport": "🌀 {actor} swaps place with {partner} ({rank} in ranking)!",
+          "skipTurn": "{player} automatically skips this turn.",
+          "teleport": "{actor} swaps place with {partner} ({rank} in ranking)!",
           "teleportLeader": "1st",
           "teleportLast": "last",
-          "voteProtected": "🗳️ Vote: {player} {protected}",
-          "voteDrink": "🗳️ Vote: {player} drinks {count} sip(s)!",
-          "pileFaceWin": "🪙 Heads or tails: {player} chose {choice}, draw {result} — safe!",
-          "pileFaceLose": "🪙 Heads or tails: draw {result}, {player} drinks {count} sip(s)!",
-          "duelChallengerWins": "⚔️ Duel over: {challenger} wins (stays), {opponent} moves back one square.",
-          "duelOpponentWins": "⚔️ Duel over: {opponent} wins, {challenger} moves back one square.",
-          "challengeSuccess": "✅ {player} completed the challenge!",
-          "challengeDrink": "🍺 {player} drank {count} sip(s)!",
+          "voteProtected": "Vote: {player} {protected}.",
+          "voteDrink": "Vote: {player} drinks {count, plural, one {# sip} other {# sips}}!",
+          "pileFaceWin": "Heads or tails: {player} chose {choice}, draw {result}, safe!",
+          "pileFaceLose": "Heads or tails: draw {result}, {player} drinks {count, plural, one {# sip} other {# sips}}!",
+          "duelChallengerWins": "Duel over: {challenger} wins (stays), {opponent} moves back one square.",
+          "duelOpponentWins": "Duel over: {opponent} wins, {challenger} moves back one square.",
+          "challengeSuccess": "{player} completed the challenge!",
+          "challengeDrink": "{player} drank {count, plural, one {# sip} other {# sips}}!",
           "noPreviousCase": "No previous square, you are safe!",
           "safeCase": "Safe square! Player {player} is safe this turn.",
-          "trap": "🕳️ Trap! {player} drinks {count} sip(s) (position {position})!",
-          "trapWithMessage": "🕳️ Trap! {player} drinks {count} sip(s) (position {position}) {message}",
-          "move": "{arrow} {player} moves from square {from} to square {to}!",
-          "drinks": "{player} drinks {count} sip(s)!",
-          "bombe": "💣 {player} triggered a bomb! Everyone drinks {count} sip(s), but {name} drinks double!",
-          "protectionApplied": "🛡️ {player} is protected for a full round (everyone else plays once)!",
-          "miroirSwap": "🪞 {player} swapped all positions! (first ↔ last)",
-          "trapProtected": "🕳️ Trap! {player} should have drunk {count} sip(s) (position {position}) but {protected}",
-          "doublePeine": "💥 {player} drinks {count} sips (double penalty)!",
-          "copie": "👯 {player} copies the die ({delta}): square {from} → {to}!",
-          "rouletteProtected": "🔫 {player} {protected}",
-          "rouletteMiss": "🔫 Miss! {player} drinks {count} sips!",
-          "inversion": "🔃 Inversion! {last} (last) drinks {count} sip(s) instead of {player}!",
-          "mirrorLink": "🪞 {actor} is linked to {target}: when one drinks, the other too ({count} turn(s) from {actor})!",
-          "rewindSafe": "⏪ No previous square — {player} is safe!",
-          "melange": "🔀 {player} shuffled all positions!",
+          "trap": "Trap! {player} drinks {count, plural, one {# sip} other {# sips}} (position {position})!",
+          "trapWithMessage": "Trap! {player} drinks {count, plural, one {# sip} other {# sips}} (position {position}) {message}",
+          "move": "{player} moves from square {from} to square {to}!",
+          "drinks": "{player} drinks {count, plural, one {# sip} other {# sips}}!",
+          "bombe": "{player} triggered a bomb! Everyone drinks {count, plural, one {# sip} other {# sips}}, but {name} drinks double!",
+          "protectionApplied": "{player} is protected for a full round (everyone else plays once)!",
+          "miroirSwap": "{player} swapped all positions! First is now last.",
+          "trapProtected": "Trap! {player} should have drunk {count, plural, one {# sip} other {# sips}} (position {position}) but {protected}",
+          "doublePeine": "{player} drinks {count} sips (double penalty)!",
+          "copie": "{player} copies the die ({delta}): from square {from} to square {to}!",
+          "rouletteProtected": "{player} {protected}",
+          "rouletteMiss": "Miss! {player} drinks {count} sips!",
+          "inversion": "Inversion! {last} (last) drinks {count, plural, one {# sip} other {# sips}} instead of {player}!",
+          "mirrorLink": "{actor} is linked to {target}: when one drinks, the other too ({count, plural, one {# turn} other {# turns}} from {actor})!",
+          "rewindSafe": "No previous square, {player} is safe!",
+          "melange": "{player} shuffled all positions!",
           "genericApplied": "Square {type} applied to {player}",
-          "chainLinked": "🔗 {actor} → {target} — linked for {count} turns!",
-          "chanceAdvance": "🍀 Luck: {player} moves forward 2 squares (square {case})!",
-          "exchange": "🔄 {a} and {b} swapped positions!",
-          "everyoneDrinksHonor": "Everyone drinks {count} sip(s) to honor \"{compliment}\"",
-          "everyoneDrinksExcept": "Everyone drinks {count} sip(s) except",
-          "wheelDefi": "🎭 Challenge: {label}!",
+          "chainLinked": "{actor} and {target} are linked for {count} turns!",
+          "chanceAdvance": "Luck: {player} moves forward 2 squares (square {case})!",
+          "exchange": "{a} and {b} swapped positions!",
+          "everyoneDrinksHonor": "Everyone drinks {count, plural, one {# sip} other {# sips}} to honor \"{compliment}\"",
+          "everyoneDrinksExcept": "Everyone drinks {count, plural, one {# sip} other {# sips}} except",
+          "wheelDefi": "Challenge: {label}!",
           "wheelDefiDrink": "{player} drinks {count} sips.",
-          "wheelDefiPlay": "{player} — your turn to play!",
-          "wheelDefiOrDrink": "{player} — complete the challenge or drink 2 sips!",
-          "wheelResult": "🎯 Wheel result: {label}!",
+          "wheelDefiPlay": "{player}, your turn to play!",
+          "wheelDefiOrDrink": "{player}, complete the challenge or drink 2 sips!",
+          "wheelResult": "Wheel result: {label}!",
           "wheelDrink": "{player} drinks (player on turn).",
-          "cannotRecul": "❌ {player} is on square 1 and cannot move back!",
+          "cannotRecul": "{player} is on square 1 and cannot move back!",
           "wheelSafePlayer": "{player} is safe (player on turn).",
           "targetProtected": "Target: {player} {protected}",
-          "safeCaseBoard": "✅ {player} is on a safe square!",
-          "curseApplied": "👻 {player} is now cursed for {count} turns!",
-          "skipTurnNext": "⏭️ {player} will not roll on the next turn!",
-          "anchorApplied": "⚓ {player} cannot move forward on the next turn!",
-          "rouletteSafe": "🔫 Click… {player} is safe!",
-          "shielded": "🛡️ {player} {protected}",
-          "teleportSelf": "🌀 {actor} is already {rank} in the ranking: no swap.",
-          "replayedCase": "🔁 {via}: the “{case}” square is replayed.",
-          "doubleCaseStep": "🎲 Effect {index}: {case}",
-          "mirrorLinkOneWay": "🪞 Reverse mirror: when {actor} drinks, {target} drinks too, until the end of {actor}'s next turn!",
-          "replayNothing": "🔁 Nothing to replay: no square has been played yet.",
-          "duelLoserProtected": "⚔️ Duel over: {winner} wins, but {loser} is protected and does not move back."
+          "safeCaseBoard": "{player} is on a safe square!",
+          "curseApplied": "{player} is now cursed for {count} turns!",
+          "skipTurnNext": "{player} will not roll on the next turn!",
+          "anchorApplied": "{player} cannot move forward on the next turn!",
+          "rouletteSafe": "Click… {player} is safe!",
+          "shielded": "{player} {protected}",
+          "teleportSelf": "{actor} is already {rank} in the ranking: no swap.",
+          "replayedCase": "{via}: the “{case}” square is replayed.",
+          "doubleCaseStep": "Effect {index}: {case}",
+          "mirrorLinkOneWay": "Reverse mirror: when {actor} drinks, {target} drinks too, until the end of {actor}'s next turn!",
+          "replayNothing": "Nothing to replay: no square has been played yet.",
+          "duelLoserProtected": "Duel over: {winner} wins, but {loser} is protected and does not move back."
         },
         "yourTurn": "Your turn!",
         "soundOn": "Turn sound on",
@@ -4787,7 +4901,13 @@
         "notEnoughPlayers": "You need at least 2 players to start a game!",
         "rollDiceFor": "{name}, roll the dice",
         "verdict": {
-          "drinks": "{count, plural, one {drinks # sip} other {drinks # sips}}"
+          "drinks": "{count, plural, one {drinks # sip} other {drinks # sips}}",
+          "who": "{name} drinks",
+          "unit": "{count, plural, one {sip} other {sips}}"
+        },
+        "column": {
+          "square": "Square",
+          "drinks": "Sips"
         }
       },
       "tutorial": {
@@ -4812,35 +4932,36 @@
           "roue": "Forfeit wheel"
         },
         "caseDescriptions": {
-          "gorgée": "Take {count} forfeit(s)!",
-          "gorgéeCulSec": "Mega forfeit! 🌿",
-          "defi": "Challenge: {challenge} or take {count} forfeit(s)!",
-          "tous": "Everyone takes {count} forfeit(s) except the targeted person! 🌿",
-          "roue": "🎯 Special square: forfeit wheel!",
-          "bombe": "💣 Bomb! Everyone takes a forfeit, the target takes double!",
-          "malediction": "👻 Curse! 1 forfeit per round for 3 rounds!",
-          "piege": "🕳️ Trap! Take as many forfeits as your position!",
-          "double-peine": "💥 Double penalty! The target takes {count} forfeits × 2!",
-          "solo": "🎯 Solo! Everyone is safe, you take 1 forfeit.",
-          "roulette-russe": "🔫 Russian roulette! 1 chance in 3: 6 forfeits or safe.",
-          "question": "❓ Question! Answer out loud or take {count} forfeits.",
-          "questionAsked": "❓ {question} Answer or take {count} forfeits.",
-          "vote": "🗳️ Vote! Decide who takes {count} forfeits.",
-          "miroir-inverse": "🪞 Reverse mirror! When you take a forfeit, the target does too (1 turn).",
-          "loterie": "🎰 Lottery! 2 players drawn: one takes a forfeit, the other advances.",
-          "inversion": "🔃 Inversion! The last in the ranking takes {count} forfeits instead."
+          "gorgée": "Take {count, plural, one {# forfeit} other {# forfeits}}!",
+          "gorgéeCulSec": "Mega forfeit!",
+          "defi": "Challenge: {challenge} or take {count, plural, one {# forfeit} other {# forfeits}}!",
+          "tous": "Everyone takes {count, plural, one {# forfeit} other {# forfeits}} except the targeted person!",
+          "roue": "Special square: forfeit wheel!",
+          "bombe": "Bomb! Everyone takes a forfeit, the target takes double!",
+          "malediction": "Curse! 1 forfeit per round for 3 rounds!",
+          "piege": "Trap! Take as many forfeits as your position!",
+          "double-peine": "Double penalty! The target takes {count} forfeits × 2!",
+          "solo": "Solo! Everyone is safe, you take 1 forfeit.",
+          "roulette-russe": "Russian roulette! 1 chance in 3: 6 forfeits or safe.",
+          "question": "Question! Answer out loud or take {count} forfeits.",
+          "questionAsked": "{question} Answer or take {count} forfeits.",
+          "vote": "Vote! Decide who takes {count} forfeits.",
+          "miroir-inverse": "Reverse mirror! When you take a forfeit, the target does too (1 turn).",
+          "loterie": "Lottery! 2 players drawn: one takes a forfeit, the other advances.",
+          "inversion": "Inversion! The last in the ranking takes {count} forfeits instead."
         },
         "resolveCase": {
-          "solo": "🎯 {actor} takes 1 forfeit, the others are safe!",
-          "loterieResult": "🎰 Lottery! {drinker} takes 2 forfeits, {mover} moves forward one space.",
-          "loterieProtected": "🎰 Lottery! {drinker} should have taken 2 forfeits but {protected} — {mover} moves forward one square."
+          "solo": "{actor} takes 1 forfeit, the others are safe!",
+          "loterieResult": "Lottery! {drinker} takes 2 forfeits, {mover} moves forward one space.",
+          "loterieProtected": "Lottery! {drinker} should have taken 2 forfeits but {protected}. {mover} moves forward one square."
         },
         "shameDice": {
           "twoSips": "2 forfeits",
-          "outcomeDrink": "🎲 Dice of shame ({roll}): {player} takes 2 forfeits!"
+          "outcomeDrink": "Dice of shame ({roll}): {player} takes 2 forfeits!"
         },
         "coinFlip": {
-          "lost": "Draw: {result} — the target loses and takes a forfeit."
+          "lost": "{result}! Wrong call.",
+          "won": "{result}! Good call, no forfeit."
         },
         "wheel": {
           "sips": "{count, plural, one {# forfeit} other {# forfeits}}"
@@ -4857,15 +4978,14 @@
           }
         ],
         "game": {
-          "drinksShort": "{count} forfeit(s)",
+          "drinksShort": "{count, plural, one {# forfeit} other {# forfeits}}",
           "challengeDrink": "{count, plural, one {Took # forfeit} other {Took # forfeits}}",
           "wheel": {
             "drinks": "Forfeit wheel"
           },
           "dialogs": {
-            "votePrompt": "Hands up — who takes {count} forfeits?",
-            "shameDiceRules": "1–2 safe · 3–4 forfeits · 5 advance · 6 back",
-            "drinksToTake": "{count} forfeit(s) to do"
+            "votePrompt": "Show of hands: who takes {count} forfeits?",
+            "drinksToTake": "{count, plural, one {# forfeit} other {# forfeits}} to do"
           },
           "effects": {
             "curseDesc": "Takes 1 extra forfeit each round",
@@ -4876,21 +4996,21 @@
             "mirrorDescShortOneWay": "When the initiator takes a forfeit, their target takes one too"
           },
           "outcomes": {
-            "pileFaceLose": "🪙 Heads or tails: draw {result}, {player} takes {count} forfeit(s)!",
-            "challengeDrink": "🌿 {player} took {count} forfeit(s)!",
-            "trap": "🕳️ Trap! {player} takes {count} forfeit(s) (position {position})!",
-            "drinks": "{player} takes {count} forfeit(s)!",
-            "bombe": "💣 {player} triggered a bomb! Everyone takes {count} forfeit(s), but {name} takes double!",
-            "trapProtected": "🕳️ Trap! {player} should have taken {count} forfeit(s) (position {position}) but {protected}",
-            "doublePeine": "💥 {player} takes {count} forfeits (double penalty)!",
-            "rouletteMiss": "🔫 Miss! {player} takes {count} forfeits!",
-            "inversion": "🔃 Inversion! {last} (last) takes {count} forfeit(s) instead of {player}!",
-            "mirrorLink": "🪞 {actor} is linked to {target}: when one takes a forfeit, so does the other ({count} turn(s) from {actor})!",
-            "everyoneDrinksHonor": "Everyone takes {count} forfeit(s) to honor \"{compliment}\"",
-            "everyoneDrinksExcept": "Everyone takes {count} forfeit(s) except",
-            "wheelDefiOrDrink": "{player} — take on the challenge or take 2 forfeits!",
+            "pileFaceLose": "Heads or tails: draw {result}, {player} takes {count, plural, one {# forfeit} other {# forfeits}}!",
+            "challengeDrink": "{player} took {count, plural, one {# forfeit} other {# forfeits}}!",
+            "trap": "Trap! {player} takes {count, plural, one {# forfeit} other {# forfeits}} (position {position})!",
+            "drinks": "{player} takes {count, plural, one {# forfeit} other {# forfeits}}!",
+            "bombe": "{player} triggered a bomb! Everyone takes {count, plural, one {# forfeit} other {# forfeits}}, but {name} takes double!",
+            "trapProtected": "Trap! {player} should have taken {count, plural, one {# forfeit} other {# forfeits}} (position {position}) but {protected}",
+            "doublePeine": "{player} takes {count} forfeits (double penalty)!",
+            "rouletteMiss": "Miss! {player} takes {count} forfeits!",
+            "inversion": "Inversion! {last} (last) takes {count, plural, one {# forfeit} other {# forfeits}} instead of {player}!",
+            "mirrorLink": "{actor} is linked to {target}: when one takes a forfeit, so does the other ({count, plural, one {# turn} other {# turns}} from {actor})!",
+            "everyoneDrinksHonor": "Everyone takes {count, plural, one {# forfeit} other {# forfeits}} to honor \"{compliment}\"",
+            "everyoneDrinksExcept": "Everyone takes {count, plural, one {# forfeit} other {# forfeits}} except",
+            "wheelDefiOrDrink": "{player}, take on the challenge or take 2 forfeits!",
             "wheelDrink": "{player} takes a forfeit (player on turn).",
-            "mirrorLinkOneWay": "🪞 Reverse mirror: when {actor} takes a forfeit, {target} takes one too, until the end of {actor}'s next turn!"
+            "mirrorLinkOneWay": "Reverse mirror: when {actor} takes a forfeit, {target} takes one too, until the end of {actor}'s next turn!"
           },
           "messages": {
             "drinking": [
@@ -4917,15 +5037,20 @@
             ]
           },
           "verdict": {
-            "drinks": "{count, plural, one {takes # forfeit} other {takes # forfeits}}"
+            "drinks": "{count, plural, one {takes # forfeit} other {takes # forfeits}}",
+            "who": "{name} takes",
+            "unit": "{count, plural, one {forfeit} other {forfeits}}"
+          },
+          "column": {
+            "drinks": "Forfeits"
           }
         },
         "online": {
           "spectacle": {
-            "wheelSafe": "SAFE — no forfeit!",
-            "wheelDrinks": "{count} forfeit(s)!",
-            "pfWin": "Bet won — nobody takes a forfeit",
-            "pfLose": "{name} takes {count} forfeit(s)!",
+            "wheelSafe": "Safe, no forfeit!",
+            "wheelDrinks": "{count, plural, one {# forfeit} other {# forfeits}}!",
+            "pfWin": "Good call, no forfeit",
+            "pfLose": "{name} takes {count, plural, one {# forfeit} other {# forfeits}}!",
             "deHonteDrink": "2 forfeits!",
             "wheelLegendDrink": "Forfeits"
           }
@@ -4961,13 +5086,13 @@
           "fete": "Party world"
         },
         "answerPrompt": "Answer fast: the quicker you are, the more you score!",
-        "answerSent": "Answer sent — waiting for the others…",
+        "answerSent": "Answer sent, waiting for the others…",
         "correct": "Correct: +{points} points!",
-        "wrong": "Wrong… {sips} sips 🍺",
+        "wrong": "{sips, plural, one {Missed… # sip} other {Missed… # sips}}",
         "wrongSoft": "Wrong…",
         "skipReveal": "Next question",
         "victoryTitle": "{name} wins the quiz!",
-        "lastDrinks": "{name} finishes their drink 🍻",
+        "lastDrinks": "{name} finishes their drink",
         "replay": "Play again",
         "rematchWaiting": "Waiting for the others ({count}/{total})",
         "backToMenu": "Back to menu",
@@ -5056,7 +5181,7 @@
           },
           "sorciere": {
             "name": "Witch",
-            "desc": "One life potion, one death potion — once each. Every potion costs you a sip."
+            "desc": "One life potion, one death potion, once each. Every potion costs you a sip."
           },
           "chasseur": {
             "name": "Hunter",
@@ -5064,7 +5189,7 @@
           },
           "salvateur": {
             "name": "Bodyguard",
-            "desc": "Each night, shields one player from the wolves — never the same player twice in a row."
+            "desc": "Each night, shields one player from the wolves, never the same player twice in a row."
           },
           "corbeau": {
             "name": "Raven",
@@ -5081,60 +5206,57 @@
         },
         "revealPrompt": "Memorise your role!",
         "revealHint": "Night falls in a few seconds…",
-        "mayorPrompt": "Who do you elect as mayor? Their vote will count double at the lynching.",
-        "mayorVoted": "Vote recorded — waiting for the others…",
-        "mayorBadge": "Mayor — {genre, select, f {her} m {his} other {their}} vote counts double at the lynching",
+        "mayorVoted": "Vote recorded, waiting for the others…",
+        "mayorBadge": "Mayor, {genre, select, f {her} m {his} other {their}} vote counts double at the lynching",
         "youAreMayor": "You are the mayor! Your vote counts double at the lynching.",
-        "mayorBanner": "{name} is the mayor — {genre, select, f {her} m {his} other {their}} vote counts double at the lynching.",
+        "mayorBanner": "{name} is the mayor, {genre, select, f {her} m {his} other {their}} vote counts double at the lynching.",
         "wolfChatTitle": "Wolves' chat (private)",
         "seerPrompt": "Who do you probe tonight?",
-        "seerDone": "Vision received — the village still sleeps…",
+        "seerDone": "Vision received, the village still sleeps…",
         "seerResult": "{name} is on the {team} side!",
-        "teamLoups": "WOLVES 🐺",
-        "teamVillage": "village 🧑‍🌾",
-        "wolfPrompt": "Pick your prey (changeable until the end)",
-        "wolfPack": "The pack: {votes}",
+        "teamLoups": "wolf",
+        "teamVillage": "village",
+        "wolfPrompt": "Pick your prey",
+        "wolfPack": "The pack is after",
         "witchVictim": "The wolves attacked {name}…",
         "witchNoVictim": "The wolves bit no one tonight.",
-        "witchDone": "Choice sealed — the night goes on…",
+        "witchDone": "Choice sealed, the night goes on…",
         "witchKillPrompt": "Who gets poisoned?",
         "witchSave": "Save {name} (life potion)",
-        "witchKill": "Death potion…",
+        "witchKill": "Death potion",
         "witchNone": "Do nothing",
-        "dawnNobody": "Nobody died tonight! 🎉",
-        "dawnDeath": "💀 {name} is dead — {genre, select, f {she was} m {he was} other {they were}} {role} (+3 🍺)",
-        "dawnDeathSoft": "💀 {name} is dead — {genre, select, f {she was} m {he was} other {they were}} {role}",
+        "dawnNobody": "Nobody died tonight!",
         "hunterPrompt": "Last breath: take someone with you!",
         "hunterWaiting": "{name} is loading {genre, select, f {her} m {his} other {their}} rifle…",
-        "debatePrompt": "Debate: who is the wolf?",
-        "debateHint": "Accuse, defend yourself, team up — or on voice.",
+        "debatePrompt": "Who is the wolf?",
+        "debateHint": "Accuse, defend yourself, team up, or use voice chat.",
         "speakAccuse": "Accuse",
         "speakAlly": "Team up",
         "speakPickAccuse": "Who do you accuse?",
         "speakPickAlly": "Who do you team up with?",
         "speakCancel": "Cancel",
         "speechLeft": "Speeches left: {n}/{max}",
-        "accusedYou": "⚡ Defend yourself!",
+        "accusedYou": "Defend yourself!",
         "askedBy": "{name} asks you: who do you vote for?",
         "feedAria": "Debate feed",
         "skipToVote": "Skip to the vote ({n}/{total})",
         "skipWaiting": "Waiting for the others ({n}/{total})",
         "votePrompt": "Who gets lynched? Secret vote!",
         "revotePrompt": "Tie! Break it between the tied players.",
-        "voted": "Vote sealed — waiting for the others…",
+        "voted": "Vote sealed, waiting for the others…",
         "spectatorVote": "The living are voting…",
-        "voteBanner": "{name} was lynched — {genre, select, f {she was} m {he was} other {they were}} {role}",
-        "voteTieBanner": "Tied vote — nobody was banished",
+        "voteTieBanner": "Tied vote, nobody was banished",
         "village": "The village ({alive}/{total} alive)",
         "victory": {
           "village": "The village wins!",
           "loups": "The Werewolves win!",
-          "villageDrinks": "The wolves down their drinks 🍻",
-          "loupsDrinks": "The village finishes their drinks 🍺",
+          "villageDrinks": "The wolves down their drinks",
+          "loupsDrinks": "The village finishes their drinks",
           "fullReveal": "The roles were…",
           "replay": "Play again",
           "rematchWaiting": "Waiting for the others ({count}/{total})",
-          "backToMenu": "Back to menu"
+          "backToMenu": "Back to menu",
+          "you": "you"
         },
         "sleep": "The village sleeps…",
         "sleepHint": "Some dream, others scheme…",
@@ -5235,14 +5357,13 @@
         "elderAttackedBanner": "The Elder was attacked by the wolves tonight… and survived.",
         "dayChatTitle": "Village chat",
         "ravenRevoteNotice": "The Raven's mark (+2 votes) no longer counts in the revote.",
-        "hunterMoment": "The Hunter draws his rifle!",
         "votedCount": "{n}/{total} have voted",
         "roundNight": "Night {n}",
         "roundDay": "Day {n}",
         "lynch": "Lynch {name}",
         "pickSuspect": "Pick a suspect",
         "pickPlayer": "Pick a player",
-        "votedStatus": "Vote sealed · {n}/{total}",
+        "votedStatus": "Vote sealed: {n}/{total}",
         "accusedTimes": "{count, plural, one {# accusation} other {# accusations}}",
         "hasVotedMeta": "voted",
         "reviewDebate": "Review the debate",
@@ -5259,7 +5380,17 @@
         "speakDefendAgainst": "Defend myself against {name}",
         "wolfChatUnread": "Wolves’ chat (private), new message",
         "roleHidden": "Role hidden",
-        "roleDetails": "My role details"
+        "roleDetails": "My role details",
+        "wolfHint": "You can change it until the end",
+        "mayorTitle": "Who do you elect as mayor?",
+        "mayorNote": "Their vote will count double at the lynching.",
+        "hideRoleShort": "Hide",
+        "showRoleShort": "Show",
+        "deathTitle": "{name} {genre, select, f {is dead} m {is dead} other {is dead}}",
+        "lynchTitle": "{name} {genre, select, f {was lynched} m {was lynched} other {was lynched}}",
+        "roleWas": "Role: {role}",
+        "mayorLabel": "{genre, select, f {Mayor} m {Mayor} other {Mayor}}",
+        "ravenMarkLine": "{name}: +2 votes against"
       },
       "tutorial": {
         "steps": [
@@ -5273,7 +5404,7 @@
           },
           {
             "title": "Who wins?",
-            "body": "The village wins by eliminating every wolf; the wolves win once they equal (or outnumber) the rest of the village. The dead become ghosts 👻 and watch the rest of the game."
+            "body": "The village wins by eliminating every wolf; the wolves win once they equal (or outnumber) the rest of the village. The dead become ghosts and watch the rest of the game."
           }
         ]
       },
@@ -5297,7 +5428,7 @@
         "phaseSubmit": "Play your cards",
         "phaseJudging": "The judge deliberates",
         "phaseReveal": "Crowning",
-        "youAreJudge": "You are this round’s judge — you don’t play a card.",
+        "youAreJudge": "You’re the judge: you don’t play a card.",
         "judgeIs": "Round judge: {name}",
         "blackLabel": "Black card",
         "playPrompt": "Pick the funniest answer in your hand, then confirm below.",
@@ -5309,7 +5440,7 @@
         "judgeOwnCard": "You had already played: your card stays on the table, but you can’t crown it.",
         "crowned": {
           "title": "Crowned card!",
-          "by": "By {name} — +1 crown",
+          "by": "By {name}, +1 crown",
           "nobody": "Nobody played this round… the crown stays on the table."
         },
         "reveal": {
@@ -5317,10 +5448,10 @@
           "seeResult": "See the podium",
           "everyone": "One tap moves the whole table on."
         },
-        "waitingReturn": "Waiting for {name} to return — bot in {seconds}s",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
         "victory": {
-          "winnerIs": "{name} wins the night!",
-          "tie": "Tie — the crown is shared",
+          "winnerIs": "{name} wins the game!",
+          "tie": "It’s a tie, the crown is shared",
           "finalScore": "Final crowns"
         },
         "playedStatus": "{count}/{total} cards played",
@@ -5333,8 +5464,9 @@
         "crownsCount": "{count, plural, one {# crown} other {# crowns}}",
         "playCard": "Play this card",
         "pickCard": "Pick a card",
-        "crownCard": "Crown this answer",
-        "pickAnswer": "Pick an answer"
+        "crownCard": "Crown it",
+        "pickAnswer": "Pick an answer",
+        "you": "you"
       },
       "tutorial": {
         "steps": [
@@ -5389,22 +5521,22 @@
         "teamRed": "Red",
         "phaseClue": "{team} team’s clue",
         "phaseGuess": "{team} team is guessing",
-        "youAreMaster": "You are the Spymaster — you see the solution, you don’t touch the grid.",
+        "youAreMaster": "You are the Spymaster: you see the solution, you don’t touch the grid.",
         "masterIs": "Your team’s Spymaster: {name}",
         "cluePrompt": "Give your clue: ONE word + a number",
         "cluePlaceholder": "Your clue word",
         "clueCountAria": "Number of targeted words",
         "clueSend": "Give the clue",
-        "clueHint": "Say it out loud on voice chat too — the field locks it in for the table.",
+        "clueHint": "Say it out loud on voice chat too: the field locks it in for the table.",
         "waitingClue": "{name} ({team}) is thinking of a clue…",
         "waitingGuess": "The {team} team is debating and tapping tiles…",
-        "guessesLeft": "{count} guess(es) left",
+        "guessesLeft": "{count, plural, one {# guess left} other {# guesses left}}",
         "pass": "Pass the turn",
-        "waitingReturn": "Waiting for {name} to return — bot in {seconds}s",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
         "victory": {
           "teamWins": "The {team} team wins!",
           "tie": "No winner",
-          "assassin": "The assassin was hit — instant defeat.",
+          "assassin": "The assassin was hit: instant defeat.",
           "replay": "Play again",
           "rematchWaiting": "Rematch {count}/{total}…",
           "backToMenu": "Back to menu"
@@ -5414,7 +5546,7 @@
         "roleMaster": "Spymaster",
         "you": "(you)",
         "clueLabel": "Clue:",
-        "clueSendWith": "Give “{word} · {count}”",
+        "clueSendWith": "Give “{word}” for {count}",
         "clueOneWord": "One word only, no spaces",
         "clueOnGrid": "That word is on the grid: pick another one",
         "reveal": "Reveal “{word}”",
@@ -5427,7 +5559,6 @@
         "turn": {
           "clueTeam": "Your Spymaster is thinking of a clue: listen on voice chat",
           "clueOther": "Opposing Spymaster ({team}): wait for your turn",
-          "guessMine": "Tap a word on the grid, then confirm below",
           "guessMaster": "Your team is guessing: not a word, not a gesture!"
         },
         "legend": {
@@ -5438,7 +5569,8 @@
         },
         "tileNeutral": "neutral",
         "tileAssassin": "assassin",
-        "tileRevealed": "revealed"
+        "tileRevealed": "revealed",
+        "myTeam": "Your team"
       },
       "tutorial": {
         "steps": [
@@ -5494,23 +5626,23 @@
         "preferPrompt": "Would you rather…",
         "or": "or",
         "neverPrompt": "Never have I ever…",
-        "neverDid": "I’ve done it 😏",
+        "neverDid": "I’ve done it",
         "neverNever": "Never ever",
         "whoPrompt": "Who at the table…",
         "votePrompt": "Vote in secret!",
-        "voted": "Vote sent · {count}/{total}",
-        "minorityDrinks": "The minority drinks 🍺",
+        "voted": "Vote sent, {count}/{total} have voted",
+        "minorityDrinks": "The minority drinks",
         "nextCard": "Next card",
         "seeEnd": "Finish",
-        "waitingReturn": "Waiting for {name} to return — bot in {seconds}s",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
         "finished": {
           "title": "Dilemmas over!",
-          "subtitle": "No winner here — just revelations. The table is warmed up: start a real game!",
+          "subtitle": "No winner here, just revelations. The table is warmed up: start a real game!",
           "replay": "Play again",
           "rematchWaiting": "Rematch {count}/{total}…",
           "backToMenu": "Back to menu"
         },
-        "whoDrinks": "The most-voted player drinks 🍺",
+        "whoDrinks": "The most-voted player drinks",
         "phaseVote": "Secret vote",
         "voteProgress": "{count}/{total} have voted",
         "pickChoice": "Pick your answer",
@@ -5525,7 +5657,7 @@
         "awayTag": "away",
         "who": {
           "topTitle": "{count, plural, one {Most voted} other {Tied for most votes}}",
-          "topDrinks": "{count, plural, one {The most-voted player drinks 🍺} other {The most-voted players drink 🍺}}",
+          "topDrinks": "{count, plural, one {The most-voted player drinks} other {The most-voted players drink}}",
           "itsYou": "That’s you!",
           "votes": "{count, plural, one {# vote} other {# votes}}",
           "nobody": "Nobody got a vote",
@@ -5604,15 +5736,15 @@
         "contest": "Contest",
         "nextRound": "Next round",
         "seeEnd": "See scores",
-        "waitingReturn": "Waiting for {name} to return — bot in {seconds}s",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
         "finished": {
-          "title": "Petit Bac over!",
+          "title": "All done!",
           "subtitle": "Unique answers paid off. Rematch?",
           "replay": "Play again",
           "rematchWaiting": "Rematch {count}/{total}…",
           "backToMenu": "Back to menu"
         },
-        "leftTable": "{name} left the table — they can come back at any time.",
+        "leftTable": "{name} left the table and can come back at any time.",
         "stopLocked": "STOP in {seconds}s",
         "nextRoundLocked": "{seconds}s left to read",
         "contestTooFewPlayers": "Too few players to contest: two other players are needed.",
@@ -5632,7 +5764,8 @@
         "pointsSr": "{count, plural, one {# point} other {# points}}",
         "handedIn": "paper handed in",
         "playerLeft": "left the table",
-        "contestTargetSr": "{name}’s answer “{answer}”"
+        "contestTargetSr": "{name}’s answer “{answer}”",
+        "scores": "Scores"
       },
       "tutorial": {
         "steps": [
@@ -5663,7 +5796,7 @@
       },
       "lobby": {
         "manchesCount": "Number of rounds",
-        "manches": "rounds"
+        "manches": "{count, plural, one {round} other {rounds}}"
       },
       "game": {
         "countdown": {
@@ -5672,11 +5805,11 @@
         },
         "manche": "Round {n}/{total}",
         "turnOf": "{name}'s turn",
-        "freeTrick": "Free trick — play anything",
+        "freeTrick": "Anything goes",
         "lastPlayBy": "played by {name}",
         "pass": "Pass",
-        "leadHint": "You lead: single, pair, triple or quad — your choice.",
-        "out": "You are out! Position {rank} — watch the others sweat.",
+        "leadHint": "You lead: single, pair, triple or quad, your choice.",
+        "out": "You are out! Position {rank}. Watch the others sweat.",
         "sittingOut": "This round was dealt without you: {last, select, true {you watch it and are not ranked.} other {you are back in at the next deal.}}",
         "roles": {
           "president": "{genre, select, f {President} m {President} other {President}}",
@@ -5689,14 +5822,15 @@
         "exchangeAsPresident": "The Trou gave you: {cards}",
         "mancheEnd": "End of round {n}",
         "nextManche": "Next round",
-        "trouDrinks": "The Trou drinks 🍺",
-        "waitingReturn": "Waiting for {name} to return — bot in {seconds}s",
+        "trouDrinks": "The Trou drinks",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
         "finished": {
           "title": "Game over!",
-          "subtitle": "{name} {genre, select, f {is President} m {is President} other {is President}} — bow down.",
+          "subtitle": "{name} {genre, select, f {is President} m {is President} other {is President}}. Bow down.",
           "replay": "Play again",
           "rematchWaiting": "Rematch {count}/{total}…",
-          "backToMenu": "Back to menu"
+          "backToMenu": "Back to menu",
+          "ranking": "Ranking"
         },
         "ouRien": "{rank} or nothing!",
         "closeTrick": "Slam the trick ({cards})",
@@ -5710,7 +5844,7 @@
           "trick": "{count, plural, one {Playing singles} =2 {Playing pairs} =3 {Playing triples} other {Playing quads}}"
         },
         "hint": {
-          "follow": "{count, plural, one {A single card} =2 {A pair} =3 {A triple} other {A quad}}, {rank} or higher — or pass.",
+          "follow": "{count, plural, one {A single card} =2 {A pair} =3 {A triple} other {A quad}}, {rank} or higher, or pass.",
           "ouRien": "{rank} or nothing: match it, or pass."
         },
         "need": {
@@ -5724,7 +5858,7 @@
         "playCards": "Play {cards}",
         "pickCards": "Pick your cards",
         "handCount": "{count, plural, one {# card in hand} other {# cards in hand}}",
-        "outPosition": "Hand empty · position {rank}",
+        "outPosition": "Hand empty, position {rank}",
         "passed": "passed",
         "playerLeft": "left the table"
       },
@@ -5769,7 +5903,7 @@
         }
       },
       "game": {
-        "progress": "Round {round}/{total} · guess #{attempt}",
+        "progress": "Round {round}/{total}",
         "yourTurn": "Your turn",
         "rangeLead": "The trap hides between",
         "rangeAnd": "and",
@@ -5780,19 +5914,19 @@
         "risk": "Risk",
         "riskValue": "{count, plural, =1 {Certain} other {1 in #}}",
         "historyTitle": "Already tried",
-        "historyLegend": "↓ lower · ↑ higher",
+        "historyLegend": "↓ lower, ↑ higher",
         "historyEmpty": "No guesses this round yet.",
         "higher": "the trap is higher",
         "lower": "the trap is lower",
         "jokerChip": "joker",
-        "inputHint": "Pick a number between {low} and {high}",
+        "inputHint": "Pick your number",
         "outOfRange": "Out of range: pick between {low} and {high}",
         "inputLabel": "Your number, between {low} and {high}",
         "inputPlaceholder": "{low} to {high}",
         "try": "Try",
         "tryValue": "Try {value}",
-        "jokerButton": "I pass (joker) · {count, plural, one {# sip} other {# sips}}",
-        "forcedTitle": "Only {value} is left: it’s the trap!",
+        "jokerButton": "Pass with the joker ({count, plural, one {# sip} other {# sips}})",
+        "forcedTitle": "{value} is the trap!",
         "forcedWithJoker": "Play it… or burn your joker.",
         "forcedNoJoker": "No joker left: you have to play it.",
         "forcedPlay": "Play {value}",
@@ -5817,7 +5951,7 @@
         "winner": "{name} gets off lightest",
         "tie": "{count, plural, other {# players tied for first}}",
         "results": "From fewest to most penalties",
-        "details": "{booms, plural, =0 {Never trapped} one {Trapped once} other {Trapped # times}}{joker, select, used { · joker burned} other {}}",
+        "details": "{booms, plural, =0 {Never trapped} one {Trapped once} other {Trapped # times}}{joker, select, used {, joker burned} other {}}",
         "penalty": "{count, plural, =0 {0 sips} one {# sip} other {# sips}}"
       },
       "soft": {
@@ -5830,7 +5964,7 @@
         },
         "game": {
           "stakeValue": "{count, plural, one {−# point} other {−# points}}",
-          "jokerButton": "I pass (joker) · {count, plural, one {−# point} other {−# points}}"
+          "jokerButton": "Pass with the joker (−{count, plural, one {# point} other {# points}})"
         },
         "boom": {
           "penalty": "{name} loses {count, plural, one {# point} other {# points}}",
@@ -5856,14 +5990,14 @@
       },
       "online": {
         "waitingTurn": "{name} is picking a number…",
-        "autoTurn": "{name} left — their turn is played automatically…",
+        "autoTurn": "{name} left, their turn is played automatically…",
         "tableTitle": "The table",
         "jokerReady": "joker in hand",
         "nextRoundIn": "Next round in {seconds}s",
         "rankingIn": "Ranking in {seconds}s",
-        "waitingReturn": "{name} left — a bot takes their seat in {seconds}s unless they come back",
-        "afkWarning": "{name} has stopped playing — a bot takes their seat in {seconds}s",
-        "afkWarningSelf": "Your turn! Play within {seconds}s, or a bot takes your seat"
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
+        "afkWarning": "{name} is inactive. A bot takes over in {seconds}s.",
+        "afkWarningSelf": "Your turn! If you do not play, a bot takes your seat in {seconds}s."
       },
       "tv": {
         "tally": "Sips taken"
@@ -5987,9 +6121,9 @@
         "done": "{count, plural, one {# taken on} other {# taken on}}",
         "refused": "{count, plural, one {# refused} other {# refused}}",
         "given": "{count, plural, one {# sip handed out} other {# sips handed out}}",
-        "drunkUnit": "{count, plural, one {sip drunk} other {sips drunk}}",
         "boldness": "boldness {score}",
-        "pointsUnit": "{count, plural, one {point} other {points}}"
+        "drunk": "Sips taken",
+        "points": "Points"
       },
       "soft": {
         "page": {
@@ -6080,7 +6214,7 @@
           "answer": "Answer",
           "source": "Source: {source}",
           "logScale": "Logarithmic scale",
-          "row": "{estimate} · off by {gap}",
+          "row": "{estimate}, off by {gap}",
           "bullseye": "Bullseye!",
           "next": "Next question",
           "toRanking": "See the ranking",
@@ -6101,8 +6235,8 @@
         "subtitle": "{count, plural, one {# question played} other {# questions played}}",
         "ranking": "Ranking",
         "points": "{count, plural, one {{score} pt} other {{score} pts}}",
-        "tally": "Closest: {closest} · Bullseye: {bullseye} · Furthest: {farthest}",
-        "sips": "{given, plural, one {# sip handed out} other {# sips handed out}} · {drunk, plural, one {# sip drunk} other {# sips drunk}}"
+        "tally": "Closest: {closest}, bullseye: {bullseye}, furthest: {farthest}",
+        "sips": "{given, plural, one {# sip handed out} other {# sips handed out}}, {drunk, plural, one {# sip drunk} other {# sips drunk}}"
       },
       "soft": {
         "page": {
@@ -6150,11 +6284,20 @@
         "noAnswer": "No answer",
         "nobodyAnswered": "Nobody answered: this question is skipped.",
         "singleAnswer": "Only one guess: nothing is at stake on this question.",
-        "you": "(you)",
         "awayTag": "away",
-        "waitingReturn": "Waiting for {name} to return — bot in {seconds}s",
+        "waitingReturn": "Waiting for {name}. A bot takes over in {seconds}s.",
         "autoNext": "The game moves on by itself when the clock runs out.",
-        "leaderNext": "{name} moves the game on, or it moves on by itself when the clock runs out."
+        "leaderNext": "{name} moves the game on, or it moves on by itself when the clock runs out.",
+        "mine": {
+          "closest": "Hand out 3 sips!",
+          "bullseye": "Hand out 6 sips!",
+          "farthest": "Drink 3 sips!"
+        },
+        "mineWhy": {
+          "closest": "You are the closest",
+          "bullseye": "Right on the bullseye",
+          "farthest": "You are the furthest"
+        }
       },
       "tv": {
         "unit": "Unit: {unit}",
@@ -6318,7 +6461,7 @@
         "title": "Ranking",
         "results": "Results",
         "foundCount": "{count, plural, one {# found} other {# found}}",
-        "detail": "{found, plural, one {# found} other {# found}} · {passed, plural, one {# passed} other {# passed}}",
+        "detail": "{found, plural, one {# found} other {# found}}, {passed, plural, one {# passed} other {# passed}}",
         "saidCount": "{count, plural, one {# word said} other {# words said}}",
         "drinks": "{count, plural, one {# sip drunk} other {# sips drunk}}",
         "bestLine": "{winners, plural, one {Best score: {names} hands out {count} sips!} other {Best scores: {names} hand out {count} sips each!}}",
@@ -6375,7 +6518,7 @@
         "customize": "Customise the rules",
         "customizeCount": "{count, plural, one {Customise the rules · # changed} other {Customise the rules · # changed}}",
         "customizeHint": "Every table has its own version: write yours and it replaces the original rule, along with its role. Everything stays on this device.",
-        "rankRule": "{rank} · {title}",
+        "rankRule": "{title} ({rank})",
         "customPlaceholder": "Your version (optional)",
         "reset": "Original rules",
         "resetConfirm": {
@@ -6479,7 +6622,7 @@
         "cardName": "{rank} of {suit}",
         "kings": "Kings out",
         "kingsCount": "{count}/{total}",
-        "cardsLeft": "{count, plural, one {# card left} other {# cards left}}",
+        "cardsLeft": "{count, plural, one {# card} other {# cards}}",
         "tapToDraw": "Tap to draw",
         "draw": "Draw a card",
         "turnOf": "{name}’s turn",
@@ -6540,9 +6683,9 @@
         "soft": "The table picks {name}’s dare.",
         "summary": "Summary",
         "cardsDrawn": "{count, plural, one {# card drawn} other {# cards drawn}}",
-        "playerLine": "{cards, plural, one {# card} other {# cards}} · {kings, plural, one {# king} other {# kings}}",
         "cupBadge": "The cup",
-        "inForce": "In play at the end"
+        "inForce": "In play at the end",
+        "playerKings": "{count, plural, =0 {No king} one {# king} other {# kings}}"
       }
     },
     "patate-chaude": {
@@ -6802,13 +6945,12 @@
         "start": "Start",
         "stop": "STOP",
         "cancelled": "Attempt cancelled: the screen was left while timing. Go again.",
-        "resultLine": "{time} · {delta}",
         "next": "Next up: {name}",
         "showRanking": "Round ranking",
         "provisional": "Standings so far"
       },
       "round": {
-        "title": "End of round {current}/{total}",
+        "title": "The verdict",
         "target": "Target {target}",
         "ranking": "Round ranking",
         "general": "Overall",
@@ -6819,8 +6961,8 @@
         "provisional": "For now, {names} {people, plural, one {would drink} other {would each drink}} {count, plural, one {# sip} other {# sips}}.",
         "furthestLine": "{names} {people, plural, one {drinks} other {drink}} {count, plural, one {# sip} other {# sips}}.",
         "bullseyeLine": "Dead on! {names} {people, plural, one {hands out} other {each hand out}} {count, plural, one {# sip} other {# sips}}.",
-        "bullseyeBadge": "dead on · hands out {count}",
-        "furthestBadge": "{delta} · drinks {count}"
+        "bullseyeBadge": "spot on, hands out {count}",
+        "furthestBadge": "{delta}, drinks {count}"
       },
       "list": {
         "and": "{head} and {last}"
@@ -6832,7 +6974,7 @@
       "end": {
         "winner": "{name} wins!",
         "tie": "Tied for first!",
-        "subtitle": "{count, plural, one {# round played} other {# rounds played}} · ranked by total gap",
+        "subtitle": "{count, plural, one {# round played} other {# rounds played}}, ranked by total gap",
         "results": "Final ranking",
         "gap": "{gap} total gap",
         "bullseyes": "{count, plural, one {# bullseye} other {# bullseyes}}"
@@ -6849,8 +6991,8 @@
           "provisional": "For now, {names} {people, plural, one {would lose} other {would each lose}} {count, plural, one {# point} other {# points}}.",
           "furthestLine": "{names} {people, plural, one {loses} other {lose}} {count, plural, one {# point} other {# points}}.",
           "bullseyeLine": "Dead on! {names} {people, plural, one {scores} other {each score}} {count, plural, one {# point} other {# points}}.",
-          "bullseyeBadge": "dead on · +{count, plural, one {# pt} other {# pts}}",
-          "furthestBadge": "{delta} · −{count, plural, one {# pt} other {# pts}}"
+          "bullseyeBadge": "spot on, +{count, plural, one {# pt} other {# pts}}",
+          "furthestBadge": "{delta}, −{count, plural, one {# pt} other {# pts}}"
         },
         "end": {
           "points": "{points} {count, plural, one {point} other {points}}"
@@ -6930,7 +7072,7 @@
           "other": "Round {round}"
         },
         "subtitle": {
-          "tournament": "Tournament · {count, plural, one {# player} other {# players}}",
+          "tournament": "Bracket of {count}",
           "free": "Free duel",
           "bestOf3": "best of 3"
         },
@@ -6973,11 +7115,11 @@
         "verdict": {
           "won": "Won!",
           "advance": {
-            "final": "Won · into the final",
-            "semi": "Won · into the semis",
-            "quarter": "Won · into the quarters",
-            "eighth": "Won · into the round of 16",
-            "other": "Won · on to the next round"
+            "final": "Won, into the final",
+            "semi": "Won, into the semis",
+            "quarter": "Won, into the quarters",
+            "eighth": "Won, into the round of 16",
+            "other": "Won, on to the next round"
           },
           "champion": "Tournament won!",
           "roundWon": "Round won",
@@ -7636,29 +7778,23 @@
       "rafale": "Rapid Fire"
     },
     "drinks": {
-      "subtitle": "Which game makes you drink most? Average sips per player per game, across the whole site, then on your phone.",
       "playersTitle": "The biggest drinkers online",
       "playersLead": "Sips drunk by each account in online games, game by game.",
-      "accounts": "{count, plural, one {# account} other {# accounts}}",
       "loginForNames": "Log in to see nicknames and your position.",
       "empty": "No sips recorded online yet: the leaderboard fills up with the next games.",
       "error": "Couldn’t load the players leaderboard. Check your connection and try again.",
-      "legend": "Columns: sips drunk · games played. A game with an “Alcohol-free” account at the table doesn’t count."
+      "legend": "A game with an “Alcohol-free” account at the table doesn’t count.",
+      "games": "{count, plural, one {in # game} other {in # games}}"
     },
     "online": {
       "you": "you",
-      "winsShort": "W",
-      "lossesShort": "L",
       "minGamesHint": "Win rate becomes meaningful after {min} games.",
       "empty": "No ranked online games yet — play a game with friends!",
       "loginRequired": "Log in to see the online leaderboard.",
       "myTitle": "My online stats",
       "myEmpty": "No ranked online games yet. Games with 2+ accounts count towards the leaderboard.",
-      "subtitle": "Online games leaderboard — wins, losses and win rate (sips don’t count).",
-      "generalTitle": "Overall ranking",
       "filterAll": "All",
       "emptyGame": "No ranked games yet.",
-      "legend": "Columns: wins · losses · games · win rate",
       "showFull": "View full leaderboard",
       "showLess": "Show less",
       "loadingMore": "Loading…",
@@ -7666,7 +7802,9 @@
       "periodWeek": "This week",
       "periodWeekHint": "Counts games finished since Monday 00:00 (Paris time). Resets every Monday — for bragging rights only, no prize.",
       "hiddenName": "Ranked player",
-      "loginForNames": "Log in to see nicknames, your position and this week's leaderboard."
+      "loginForNames": "Log in to see nicknames, your position and this week's leaderboard.",
+      "record": "{wins, plural, one {# win} other {# wins}}, {losses, plural, one {# loss} other {# losses}}",
+      "rate": "{value}%"
     },
     "rafale": {
       "title": "Rapid Fire",
@@ -7692,7 +7830,6 @@
   },
   "feedback": {
     "menuTitle": "Report / Suggest",
-    "menuSubtitle": "Bug, idea or comment",
     "dialogTitle": "Your opinion counts!",
     "dialogDescription": "Report a bug, suggest an improvement, or leave a comment. Thanks for helping us improve Le Pillaveur.",
     "success": "Thank you for your feedback! The team takes note of it.",
@@ -7747,11 +7884,11 @@
     "loadStats": "Error loading statistics:",
     "updateStats": "Error updating statistics:",
     "page": {
-      "title": "Oops! Something went wrong",
-      "description": "We encountered a technical issue while loading this page. Sorry for the inconvenience.",
+      "title": "Oops, something went wrong",
+      "description": "The page couldn't load. Try again, or start from another page.",
       "retry": "Try again",
       "home": "Back to home",
-      "tipsTitle": "You can also try:",
+      "tipsTitle": "You can also",
       "tipRefresh": "Refresh the page",
       "tipCache": "Clear your browser cache",
       "tipConnection": "Check your internet connection",
@@ -8257,7 +8394,7 @@
       }
     },
     "geo": {
-      "onlineByCountry":"Active browsers by country",
+      "onlineByCountry": "Active browsers by country",
       "onlineByCountryWindowDesc": "Browsers active in the last {minutes} minutes.",
       "todayByCountry": "Connected today by country",
       "todayByCountryDesc": "Browsers (statistics accepted, staff included) seen since midnight, Paris time.",
@@ -9078,7 +9215,7 @@
     "on": "On",
     "off": "Earpiece",
     "prompt": {
-      "title": "Enable your mic for this game?",
+      "title": "Turn your mic on?",
       "hint": "Talk with the other players in the room.",
       "enable": "Enable",
       "later": "Later",
@@ -9106,7 +9243,7 @@
     "players": "Players",
     "ready": "Ready",
     "notReady": "Not ready",
-    "turnOf": "Turn of",
+    "turnOf": "Now playing",
     "winner": "Winner",
     "winners": "Winners",
     "winnerTeam": "Winning team",
@@ -9147,7 +9284,7 @@
     "doHint": "Your turn: do it on the screen",
     "demoBadge": "Demo",
     "dialogLabel": "New players tutorial",
-    "chapterLabel": "{n}/{total} · {name}",
+    "chapterLabel": "{n}/{total} {name}",
     "progressAria": "Chapter {n} of {total}, step {step} of {steps}",
     "chapters": {
       "players": "The players",
@@ -9160,8 +9297,8 @@
     },
     "welcome": {
       "kicker": "Welcome to the table",
-      "title": "First night on Le Pillaveur?",
-      "body": "We’ll walk you through the essentials: adding players, starting a game, finding the rules. Two minutes, no more.",
+      "title": "First time at Le Pillaveur?",
+      "body": "We’ll show you the essentials step by step: pick a game, say who’s playing, find the rules. Two minutes, no more.",
       "start": "Start the tutorial",
       "foot": "You can replay it from the menu."
     },
@@ -9175,11 +9312,11 @@
     "end": {
       "kicker": "Tutorial complete",
       "title": "Your turn to play",
-      "itemPlayers": "Add players and choose who plays",
-      "itemGame": "Open a game and start the table",
+      "itemPlayers": "Say who’s playing, one pawn each",
+      "itemGame": "Pick a mood, then a game",
       "itemRules": "Find the rules before starting and in the menu",
       "itemOnline": "Friends, voice chat, text chat and the rules bulb of an online table",
-      "onlineLater": "Online play needs a free account. Its demo stays in the tutorial.",
+      "onlineLater": "To play each on your own phone, a first name is all you need. The demo stays in the tutorial.",
       "play": "Play now",
       "again": "Replay the tutorial"
     },
@@ -9191,35 +9328,35 @@
       "no": "Keep going"
     },
     "nudge": {
-      "needPlayers": "Add a name first.",
-      "needTwo": "You need at least two selected players.",
+      "needPlayers": "This game still needs more players.",
       "pickGame": "Tap the game you fancy.",
-      "notReady": "This button isn’t available yet."
+      "notReady": "This button isn’t available yet.",
+      "pickMood": "Tap the colour you fancy."
     },
     "local": {
-      "addRow": {
-        "title": "Type the names",
-        "body": "Type the names of everyone at the table, separated by commas, then tap “Add”. On a single phone, no account is needed."
-      },
-      "cards": {
-        "title": "A gold card plays tonight",
-        "body": "Added players are already selected. Tap a card to set someone aside, tap it again to bring them back."
-      },
-      "start": {
-        "title": "Everyone here?",
-        "body": "The bottom of the screen counts the players who are ready. You need at least two, then tap the button."
-      },
-      "partyBar": {
-        "title": "Tonight’s settings",
-        "body": "One phone or online, with or without alcohol, who’s playing: set it all here, once for the night."
-      },
-      "localSection": {
-        "title": "Two families of games",
-        "body": "“On this phone”: a single device goes from hand to hand. Further down, “One phone each”: the online games."
+      "pickMood": {
+        "title": "Pick a mood",
+        "body": "Each colour hides a few games; for now, the ones played on a single phone. Tap the one you fancy."
       },
       "pickGame": {
         "title": "Pick your first game",
-        "body": "Each card sums up the game in two lines. Tap the one you fancy."
+        "body": "Tap the one you fancy: its poster opens."
+      },
+      "play": {
+        "title": "It’s all on the poster",
+        "body": "How many players, easy or not, and how you play it. Good for you? Tap the gold frame."
+      },
+      "names": {
+        "title": "Say who’s playing",
+        "body": "Type a first name and confirm: their pawn joins the table. Add everyone, no account needed."
+      },
+      "bench": {
+        "title": "Say who’s playing",
+        "body": "The people this device knows are waiting here. Tap the ones playing: they jump to the table."
+      },
+      "go": {
+        "title": "Is everyone here?",
+        "body": "The button counts the players. Tap it and off you go."
       },
       "rules": {
         "title": "The rules are here",
@@ -9247,29 +9384,17 @@
       }
     },
     "demo": {
-      "mode": {
-        "title": "One phone each",
-        "body": "To play remotely, or each on your own phone, open tonight’s settings. You need a free account."
-      },
-      "goOnline": {
-        "title": "Go online",
-        "body": "Everyone plays on their own phone, brought together by a table code. Switch back to “Local” whenever you like."
-      },
       "pickOnline": {
-        "title": "The online games",
-        "body": "The number is the player count. The little robot: bots can fill the table."
+        "title": "Pick a game",
+        "body": "A mood, then a game: here, “Who’s the Spy?”. This one is played each on your own phone."
       },
       "openTable": {
         "title": "Open your table",
-        "body": "You become the host. To join a friend’s table, type their code just above."
-      },
-      "privacy": {
-        "title": "Who can join?",
-        "body": "Private: by code, QR or invite. Open: visible to everyone in the lobby list."
+        "body": "Tap “Play”: the table is yours, and you’ll be the one to start. A first name is enough; a free account keeps your friends."
       },
       "code": {
-        "title": "Your table code",
-        "body": "Your friends type it to sit with you. Tap it to copy."
+        "title": "Let the others in",
+        "body": "They scan the square, or type this code under “I have a code” on the games page. Without it, nobody gets in."
       },
       "friendsMenu": {
         "title": "Your friends list",
@@ -9289,7 +9414,7 @@
       },
       "inviteOpen": {
         "title": "Invite them to your table",
-        "body": "From the table, “Invite a friend” shows the QR code and your friends."
+        "body": "From the table, “Invite a friend” shows your list, and who’s online."
       },
       "invite": {
         "title": "One tap and it’s sent",
@@ -9309,11 +9434,11 @@
       },
       "bots": {
         "title": "Not enough people?",
-        "body": "Bots fill the table. You can even play alone against them."
+        "body": "Bots fill the table: one tap brings them in, one tap on a bot sends it away."
       },
       "launch": {
         "title": "The host starts the game",
-        "body": "Guests tap “I’m ready”. Once the table is full, you start."
+        "body": "The button counts the table. As soon as there are enough of you and everyone is ready, you start."
       },
       "briefing": {
         "title": "The rules before every game",
@@ -9333,7 +9458,7 @@
       },
       "menuChat": {
         "title": "Menu, then Chat",
-        "body": "The red badge counts the messages you haven’t read."
+        "body": "The yellow badge counts the messages you haven’t read."
       },
       "write": {
         "title": "Write to the table",
@@ -9358,7 +9483,7 @@
       "autoStart": "Auto start in 43 s",
       "rulesTitle": "A secret location, a spy",
       "rulesBody": "Everyone knows the location… except the spy, who knows nothing! Ask each other questions to unmask the intruder without giving the place away: out loud, and with buttons as soon as a bot is at the table.",
-      "round": "Round {n} · Spy {spy} – Crew {crew}",
+      "round": "Round {n}",
       "phase": "Discussion",
       "locationLabel": "The location",
       "crewRole": "You’re on the crew",
@@ -9381,7 +9506,7 @@
     "next": "Next",
     "prev": "Previous",
     "ready": "I'm ready!",
-    "skip": "I already know the rules — ready!",
+    "skip": "I know the rules, I’m ready",
     "youAreReady": "Got it! Waiting for the others…",
     "waitingCount": "{n}/{total} have read the rules",
     "autoStart": "Auto-start in {s}s",
@@ -9419,11 +9544,11 @@
   },
   "landing": {
     "hero": {
-      "title": "The house of party games — come in, we're open",
-      "subtitle": "Werewolf with voice chat, quizzes, drawing, bluffing and party games: up to 16 players online, or one phone passed around the table — with your friends, or solo against our bots.",
-      "ctaPlay": "Open a table with friends",
+      "title": "The house of games with friends",
+      "subtitle": "Werewolf with voice chat, quizzes, drawing, bluffing and party games: up to 16 players online, or one phone passed around the table. With your friends, or solo against our bots.",
+      "ctaPlay": "Open a table",
       "ctaSolo": "Play solo with bots",
-      "trust": "100% free · nothing to install · no sign-up — pick a nickname and the table is yours",
+      "trust": "100% free, nothing to install, no sign-up: pick a nickname and the table is yours.",
       "live": "{count, plural, one {# player online right now} other {# players online right now}}",
       "launchesWeek": "{count, plural, one {# game started this week} other {# games started this week}}",
       "launchesTotal": "Over {count} games started since we opened"
@@ -9439,11 +9564,11 @@
       "seatBot": "Bot",
       "phoneLabel": "Your role",
       "phoneHint": "Only you can see it.",
-      "caption": "Illustration — the shared screen and one player's phone during a game of {game}."
+      "caption": "Illustration: the shared screen and one player's phone during a game of {game}."
     },
     "solo": {
-      "title": "Nobody free tonight? Play anyway.",
-      "body": "Our bots never bail: start a Grand Pillaveur quiz, a game of Président or a Werewolf round solo — they fill the table in one click. And if a friend shows up mid-game, they scan the QR and grab a seat.",
+      "title": "Nobody around? Play anyway.",
+      "body": "Our bots never bail: start a Grand Pillaveur quiz, a game of Président or a Werewolf round solo, and they fill the table in one click. And if a friend shows up mid-game, they scan the QR and grab a seat.",
       "cta": "Start a game with bots",
       "hint": "Only games where bots can fill the table are shown."
     },
@@ -9452,7 +9577,7 @@
       "step1Title": "Pick a game",
       "step1Body": "{count} ready-to-play games: hidden roles, quiz, drawing, dice and bets.",
       "step2Title": "Open a table",
-      "step2Body": "Online with your friends — or locally, passing the phone around.",
+      "step2Body": "Online with your friends, or locally: the phone goes around.",
       "step3Title": "Invite the crew",
       "step3Body": "A code, a QR or a share link. Short on players? Bots fill the seats."
     },
@@ -9463,9 +9588,9 @@
       "tv": "TV mode",
       "tvDesc": "The game shows big on a screen; scan the QR to join.",
       "bots": "Table bots",
-      "botsDesc": "They fill the empty seats — or all of them: you can play solo.",
-      "soft": "Soft mode",
-      "softDesc": "Same games, not a single drop — your table, your vibe.",
+      "botsDesc": "They fill the empty seats, or all of them: you can play solo.",
+      "soft": "Alcohol-free",
+      "softDesc": "Same games, not a single drop.",
       "languages": "4 languages",
       "languagesDesc": "French, English, Spanish, Italian.",
       "free": "Free, zero install",
@@ -9473,18 +9598,19 @@
     },
     "catalog": {
       "title": "The house games",
-      "subtitle": "♠ hidden roles · ♥ trivia · ♦ luck & dice · ♣ creative",
+      "subtitle": "Sorted by mood: open the one you feel like.",
       "online": "Online",
-      "local": "Local",
-      "players": "{min}-{max} players",
+      "local": "On one phone",
+      "players": "{min} to {max} players",
       "featured": "Must-play",
       "popular": "Popular",
-      "teamFeatured": "Featured"
+      "teamFeatured": "Featured",
+      "count": "{count, plural, one {# game} other {# games}}"
     },
     "rules": {
       "title": "Learn the rules",
       "subtitle": "Full rules for every game, explained in two minutes.",
-      "linkLabel": "{game} rules"
+      "linkPrefix": "Rules of"
     },
     "finalCta": {
       "title": "The table is open.",
@@ -9509,24 +9635,22 @@
       "title": "Party game rules",
       "description": "Rules of party and drinking games: Pyramid, King’s Cup, Werewolf, President… Player counts, how to play and FAQ. Free, online or on a single phone."
     },
-    "kicker": "Cards on the table",
-    "title": "Party game rules",
+    "title": "Rules of the games",
     "intro": "Every Le Pillaveur game explained in two minutes, whether it's played online or on a single phone passed around the table: the idea, how a round goes, how you win, the sips when there are any, and the questions we get asked most. The player count shown is the online table's, or the shared phone's for games played in the same room — and when a game can be played solo with bots, it says so.",
     "count": "{count, plural, one {# game explained} other {# games explained}}",
     "players": "{min} to {max} players",
     "playersFrom": "From {min} players",
-    "oneDevice": "on a single phone",
+    "oneDevice": "On a single phone",
     "botsBadge": "Playable with bots",
-    "readRules": "Read the rules",
     "allGames": "See all games",
     "breadcrumb": {
       "home": "Home",
       "rules": "Rules"
     },
     "backToRules": "All the rules",
-    "showcaseFacts": "free · nothing to install",
-    "voiceChat": "voice chat",
-    "playNow": "Play now — it's free",
+    "showcaseFacts": "Free, nothing to install",
+    "voiceChat": "Voice chat",
+    "playNow": "Play now",
     "otherRules": "Rules of the other games"
   },
   "ideas": {
@@ -9534,9 +9658,8 @@
       "title": "Party question ideas",
       "description": "Never have I ever, Would you rather, Truth or dare: question lists taken from the cards of our games, with or without alcohol, free to play."
     },
-    "kicker": "Cards on the table",
-    "title": "Party question ideas",
-    "intro": "The questions people look for before a party, taken word for word from the real cards of our games: “Never have I ever”, “Would you rather” and truth or dare ideas. We only kept the mild or moderate cards, to read, to copy, or to play straight away on Le Pillaveur, with or without alcohol.",
+    "title": "Question ideas",
+    "intro": "The questions people look for among friends, taken word for word from the real cards of our games: “Never have I ever”, “Would you rather” and truth or dare ideas. We only kept the mild or moderate cards, to read, to copy, or to play straight away on Le Pillaveur, with or without alcohol.",
     "breadcrumb": {
       "home": "Home",
       "ideas": "Question ideas"
@@ -9546,9 +9669,9 @@
     "cardsFrom": "The cards of {game}",
     "players": "{min} to {max} players",
     "playersFrom": "From {min} players",
-    "showcaseFacts": "free · no install",
-    "online": "online, voice chat",
-    "oneDevice": "on a single phone",
+    "showcaseFacts": "Free, nothing to install",
+    "online": "Online, voice chat",
+    "oneDevice": "On a single phone",
     "playWithCards": "Play with these cards",
     "readRules": "The rules of {game}",
     "otherLists": "The other lists",
@@ -9560,7 +9683,7 @@
       },
       "tu-preferes": {
         "name": "Would you rather",
-        "blurb": "60 absurd or impossible dilemmas to argue about all night, taken from the cards of Dilemmes."
+        "blurb": "60 absurd or impossible dilemmas to argue about forever, taken from the cards of Dilemmes."
       },
       "action-ou-verite": {
         "name": "Truth or dare",
@@ -9575,7 +9698,7 @@
     "hint": "No account needed: a nickname, a private table, bots fill the seats — friends can join mid-game.",
     "guestHintDevice": "Guest account tied to this browser: deleted after 90 days without activity, lost if you disconnect. You can save it afterwards.",
     "loginCta": "Sign in or create an account",
-    "pseudoPlaceholder": "Your nickname for tonight",
+    "pseudoPlaceholder": "Your nickname",
     "error": "Can't start right now. Try again.",
     "rateLimited": "Too many attempts from this network. Try again in {seconds, plural, one {# second} other {# seconds}}.",
     "groupFit": {
@@ -9587,25 +9710,20 @@
     }
   },
   "joinGate": {
-    "title": "Join the table",
-    "subtitle": "You scanned a table code. Pick a name to play right away, or sign in to your account.",
-    "pseudoPlaceholder": "Your name for tonight",
+    "pseudoPlaceholder": "Your name",
     "guestCta": "Play as guest",
     "guestHintDevice": "Guest account tied to this browser: deleted after 90 days without activity, lost if you disconnect. You can save it afterwards.",
-    "or": "or",
-    "loginCta": "Sign in or create an account",
-    "dismiss": "No thanks, just browsing",
     "error": "Can’t join right now. Try again.",
     "ageGateRequired": "First confirm that you are 18 or older. If the check doesn’t appear, reload the page.",
     "rateLimited": "Too many attempts from this network. Try again in {seconds, plural, one {# second} other {# seconds}}."
   },
   "og": {
-    "siteTagline": "The home of party games",
-    "gameSubtitle": "Free, no install — with friends or with bots",
+    "siteTagline": "The house of games with friends",
+    "gameSubtitle": "Free, no install",
     "inviteTitle": "{host} is inviting you to a game of {game}",
     "inviteTitleAnon": "A {game} table is waiting for you",
     "inviteTitleBare": "A table is waiting for you",
-    "inviteFooter": "Just pick a nickname — free, no install",
+    "inviteFooter": "Just pick a nickname. Free, no install.",
     "inviteDescription": "Join table {code}: just pick a nickname. Free, no install."
   },
   "offline": {
@@ -9613,7 +9731,6 @@
     "lead": "No network right now.",
     "body": "Games played on a single phone are still available, with the players saved on this device. Online tables will wait for the network to come back.",
     "gamesTitle": "Playable without network",
-    "players": "Manage players",
     "retry": "Try again",
     "backToGames": "Back to games",
     "hubBanner": "Offline: single-phone games are still playable, online tables will wait for the network.",
@@ -9663,77 +9780,41 @@
     },
     "home": {
       "eyebrow": "Party Mode",
-      "title": "How many of you tonight?",
-      "lead": "Say who’s playing. Le Pillaveur plans the night, chains the games and keeps the tab until the bill.",
+      "draw": "Draw a card from the hand",
+      "free": "Free, no install. Drink responsibly.",
+      "title": "How many of you?",
       "countLabel": "Number of players",
       "players": "{count, plural, one {player} other {players}}",
       "less": "One player fewer",
       "more": "One more player",
-      "start": "Plan our night",
-      "stats": "Which game makes you drink most?",
+      "start": "Let’s go",
       "resume": {
-        "eyebrow": "Party in progress",
-        "title": "Resume at round {round} of {total}",
-        "cta": "Resume"
+        "title": "Resume at round {round} of {total}"
       },
       "revenge": {
         "eyebrow": "Same again?",
-        "title": "{name} · night #{number}",
+        "title": "{name}, no. {number}",
         "lastPayer": "Last time, {name} paid the bill.",
         "lastTie": "Last time: a tie at the top.",
         "ready": "The crew is ready."
       },
-      "stepsLabel": "How a party night works",
-      "steps": {
-        "bande": {
-          "title": "The crew",
-          "text": "Everyone’s name, once for the whole night."
-        },
-        "programme": {
-          "title": "The lineup",
-          "text": "Rounds that build up, in the order you want."
-        },
-        "addition": {
-          "title": "The bill",
-          "text": "The night’s awards, ready to send to the group chat."
-        }
-      },
-      "health": "Drink responsibly. Without alcohol, the tab counts wins.",
-      "ask": "What are we playing tonight?",
       "modes": {
         "label": "Choose a game mode",
-        "hint": "Tap a card to <b>pick your mode</b>.",
-        "range": "{min} to {max}",
         "libre": {
           "title": "Free play",
-          "subtitle": "Local or online",
-          "alcoholOptional": "With or without alcohol"
+          "subtitle": "{count, plural, one {# game to pick from} other {# games to pick from}}"
         },
         "picked": {
           "soiree": "Party Mode selected. Set the number of players below.",
-          "libre": "Free play selected. Choose this phone or online below.",
+          "libre": "Free play selected. The button to see the games is below.",
           "none": "No mode selected."
         }
       },
       "libre": {
         "title": "Just one game, your pick",
-        "lead": "Party games and board games, with or without alcohol. Choose where to play, then the game.",
-        "whereLabel": "Where the game is played",
-        "local": "On this phone",
-        "localCount": "{count, plural, one {# game} other {# games}} · pass it around",
-        "onlineCount": "{count, plural, one {# game} other {# games}} · one phone each",
-        "note": {
-          "local": "One phone passed from hand to hand around the table, no account needed. Works offline too.",
-          "online": "Signed in as <b>{name}</b>. Create a table and share its code, or join a friend’s.",
-          "visitor": "To play online you need a free account, or a guest nickname. We’ll ask on the next step."
-        },
-        "cta": {
-          "local": "{count, plural, one {See the game} other {See all # games}}",
-          "online": "{count, plural, one {See the online game} other {See all # online games}}",
-          "visitor": "Play online"
-        }
-      },
-      "footer": "Free · no install · {count, plural, one {# party game} other {# party games}}, on one phone or one each"
+        "lead": "Pick the game first. It tells you whether it plays on one phone or on one each.",
+        "cta": "{count, plural, one {See the game} other {See all # games}}"
+      }
     },
     "units": {
       "drinks": "{count, plural, one {# sip} other {# sips}}",
@@ -9744,7 +9825,7 @@
       "title": "The crew",
       "lead": "One name per player. A name you already know picks up that player and their stats.",
       "bandes": "Crews who came before",
-      "listLabel": "Tonight’s players",
+      "listLabel": "Players",
       "nameLabel": "Name of player {number}",
       "placeholder": "Player {number}",
       "remove": "Remove player {number}",
@@ -9756,7 +9837,7 @@
         "duplicate": "Two players are called {name}: add an initial.",
         "refused": "This name isn’t allowed: {name}."
       },
-      "leadKnown": "Tick tonight’s players. A new name creates the player.",
+      "leadKnown": "Tap whoever’s playing. A new name creates the player.",
       "newLabel": "New player’s name",
       "newPlaceholder": "New player",
       "pickMore": "Pick at least {min} players"
@@ -9801,13 +9882,13 @@
       "title": "Your lineup",
       "lead": "Swap a game, move it up or down: it’s your night.",
       "curve": "Intensity curve of the night, from warm-up to finale",
-      "warm": "WARM-UP",
-      "final": "FINALE",
-      "summary": "{count, plural, one {# round} other {# rounds}} · about {minutes} min",
+      "warm": "Warm-up",
+      "final": "Finale",
+      "summary": "{count, plural, one {# round} other {# rounds}}, about {minutes} min",
       "empty": "No games yet: add one, or several.",
       "listLabel": "Lineup of the night",
       "roundNumber": "Round {number}",
-      "minutes": "~{minutes} min",
+      "minutes": "{minutes} min",
       "counting": {
         "partial": "Check the tab",
         "manual": "Enter the tab"
@@ -9827,11 +9908,6 @@
     },
     "picker": {
       "lead": "From the calmest to the wildest. Games count sips by themselves unless stated.",
-      "minutes": "~{minutes} min",
-      "counting": {
-        "partial": "Check the tab",
-        "manual": "Enter the tab"
-      },
       "inProgram": "Already in the lineup",
       "minPlayers": "From {count} players"
     },
@@ -9851,7 +9927,7 @@
       "howTo": "How to play?"
     },
     "entracte": {
-      "eyebrow": "Break · {done} of {total}",
+      "eyebrow": "Break: {done, plural, one {# round played} other {# rounds played}} out of {total}",
       "title": "The tab",
       "leadDrinks": "Sips drunk since the start of the night.",
       "leadWins": "Rounds won since the start of the night.",
@@ -9870,14 +9946,12 @@
       "water": "A glass of water between rounds: the night lasts longer.",
       "nextLabel": "Next round",
       "nextEyebrow": "Round {number}",
-      "minutes": "~{minutes} min",
       "editProgram": "Edit the rest of the lineup",
       "closeProgram": "Close the lineup",
       "confirmTitle": "End the night now?",
       "confirmBody": "The bill will count {count, plural, one {the # round played} other {the # rounds played}}.",
       "confirmOk": "See the bill",
       "confirmCancel": "Keep going",
-      "next": "Round {number}: {game}",
       "skip": "Skip",
       "finish": "End here",
       "addition": "See the bill"
@@ -9894,19 +9968,20 @@
       "new": "New party",
       "home": "Home",
       "receipt": {
-        "brand": "LE PILLAVEUR",
-        "counter": "BAR · PARTY MODE",
-        "table": "Tonight’s table",
-        "night": "{bande} · night #{number}",
+        "brand": "Le Pillaveur",
+        "counter": "The Party Mode bar",
+        "table": "The table",
+        "night": "{bande}, night #{number}",
         "short": {
           "drinks": "{count} sips",
           "wins": "{count} wins"
         },
-        "total": "TOTAL",
+        "total": "Total",
         "rounds": "rounds played",
-        "payer": "{name} PAYS THE BILL",
-        "tie": "TIE AT THE TOP: BILL SPLIT",
-        "thanks": "THANKS FOR COMING · SEE YOU AT THE REMATCH"
+        "payer": "{name} pays the bill",
+        "tie": "Tie at the top: bill split",
+        "thanks": "Thanks for coming, see you at the rematch",
+        "date": "{date} at {time}"
       },
       "awards": {
         "pilier": {
@@ -9935,7 +10010,7 @@
         },
         "arrose": {
           "title": "The wettest game",
-          "why": "{count, plural, one {# sip} other {# sips}} tonight"
+          "why": "{count, plural, one {# sip} other {# sips}} on its own"
         }
       },
       "moments": {
@@ -9946,7 +10021,7 @@
         "roundDrinksAll": "{game} made you drink {total} sips, all of them for {name}."
       },
       "recap": {
-        "title": "The bill · {bande} · night #{number}",
+        "title": "The bill for {bande}, night #{number}",
         "payer": "{name} pays the bill.",
         "footer": "Rematch at lepillaveur.fr"
       },
@@ -9971,7 +10046,8 @@
             "label": "Story",
             "hint": "Full screen, for Instagram or Snapchat"
           }
-        }
+        },
+        "award": "{title}: {who}"
       },
       "keep": {
         "title": "Keep the crew",
@@ -9981,14 +10057,14 @@
         "save": "Keep the crew",
         "known": "Night #{count} added to {name}’s history."
       },
-      "gameTopAll": "all for {name}"
+      "gameTopAll": "all for {name}",
+      "quote": "“{text}”"
     },
     "stats": {
       "title": "Which game makes you drink most?",
       "empty": "Not enough games on this phone yet to rank them. Start a party!",
       "rankingLabel": "Games ranked from wettest to driest",
-      "perPlayUnit": "sips / player",
-      "rowDetail": "{drinks, plural, one {# sip} other {# sips}} · {plays, plural, one {# play} other {# plays}}",
+      "rowDetail": "{drinks, plural, one {# sip} other {# sips}} in {plays, plural, one {# play} other {# plays}}",
       "rowTop": "record: {name} ({count})",
       "drinkersTitle": "The biggest drinkers",
       "drinkerDetail": "{drinks, plural, one {# sip} other {# sips}} in {plays, plural, one {# game} other {# games}}",
@@ -9998,7 +10074,6 @@
       "soireesRecord": "Record: {count} sips, on {date}.",
       "soireesFavorite": "Most scheduled game: {game} ({count, plural, one {# round} other {# rounds}}).",
       "cta": "Plan a party",
-      "pageEyebrow": "Game ranking",
       "pageLead": "Average sips per player per game: across the whole site, then on your phone.",
       "site": {
         "title": "Across all of Le Pillaveur",

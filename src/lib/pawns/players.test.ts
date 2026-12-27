@@ -45,6 +45,14 @@ describe('seatPawns', () => {
     expect([...duplicates].sort()).toEqual(['a', 'b'])
   })
 
+  it('style donné par la table : gardé, même quand il faut retirer un pion en double', () => {
+    const base = seatPawns([{ id: 'bot', look: null, parts: { style: 'bois' } }]).looks.get('bot')!
+    expect(base.style).toBe('bois')
+    const { looks } = seatPawns([{ id: 'a', look: base }, { id: 'bot', look: null, parts: { style: 'bois' } }])
+    expect(looks.get('bot')!.style).toBe('bois')
+    expect(samePawnLook(looks.get('bot')!, base)).toBe(false)
+  })
+
   it('même table, même résultat', () => {
     const seats = [{ id: 'x', look: null }, { id: 'y', look: null }, { id: 'z', look: LOOK }]
     expect(seatPawns(seats).looks).toEqual(seatPawns(seats).looks)

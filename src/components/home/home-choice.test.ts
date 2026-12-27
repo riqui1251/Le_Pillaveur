@@ -1,21 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { GAMES } from '@/lib/games'
-import { homeGameCounts, initialHomeChoice, parseHomePick } from './home-choice'
+import { initialHomePick, parseHomePick } from './home-choice'
 
-describe('initialHomeChoice', () => {
-  it('un compte en mode en ligne arrive sur Jeu libre, en ligne, quel que soit le choix gardé', () => {
-    expect(initialHomeChoice({ playMode: 'online', stored: 'soiree' })).toEqual({ pick: 'libre', where: 'online' })
-    expect(initialHomeChoice({ playMode: 'online', stored: null })).toEqual({ pick: 'libre', where: 'online' })
+describe('initialHomePick', () => {
+  it('un compte qui jouait en ligne arrive sur Jeu libre, quel que soit le choix gardé', () => {
+    expect(initialHomePick({ playMode: 'online', stored: 'soiree' })).toBe('libre')
+    expect(initialHomePick({ playMode: 'online', stored: null })).toBe('libre')
   })
 
-  it('sinon le dernier choix de l’appareil, sur ce téléphone', () => {
-    expect(initialHomeChoice({ playMode: 'local', stored: 'soiree' })).toEqual({ pick: 'soiree', where: 'local' })
-    expect(initialHomeChoice({ playMode: null, stored: 'libre' })).toEqual({ pick: 'libre', where: 'local' })
+  it('sinon le dernier choix de l’appareil', () => {
+    expect(initialHomePick({ playMode: 'local', stored: 'soiree' })).toBe('soiree')
+    expect(initialHomePick({ playMode: null, stored: 'libre' })).toBe('libre')
   })
 
   it('sans choix gardé, aucune carte n’est choisie', () => {
-    expect(initialHomeChoice({ playMode: null, stored: null })).toEqual({ pick: null, where: 'local' })
-    expect(initialHomeChoice({ playMode: 'local', stored: null })).toEqual({ pick: null, where: 'local' })
+    expect(initialHomePick({ playMode: null, stored: null })).toBeNull()
+    expect(initialHomePick({ playMode: 'local', stored: null })).toBeNull()
   })
 })
 
@@ -25,34 +24,5 @@ describe('parseHomePick', () => {
     expect(parseHomePick('libre')).toBe('libre')
     expect(parseHomePick('online')).toBeNull()
     expect(parseHomePick(null)).toBeNull()
-  })
-})
-
-describe('homeGameCounts', () => {
-  const games = [
-    { id: 'a' },
-    { id: 'b', onlineReady: true },
-    { id: 'c', onlineReady: true, onlineOnly: true, softModeReady: true },
-    { id: 'd', hidden: true, onlineReady: true },
-    { id: 'e', onlineReady: true, onlineOnly: true },
-  ]
-
-  it('compte les jeux listés, ceux d’un seul téléphone et ceux d’une table en ligne', () => {
-    expect(homeGameCounts(games, [], false)).toEqual({ all: 4, local: 2, online: 3 })
-  })
-
-  it('retire les jeux cachés par l’équipe', () => {
-    expect(homeGameCounts(games, ['b', 'e'], false)).toEqual({ all: 2, local: 1, online: 1 })
-  })
-
-  it('sans alcool, en ligne, seuls les jeux qui ont leur variante comptent', () => {
-    expect(homeGameCounts(games, [], true)).toEqual({ all: 4, local: 2, online: 1 })
-  })
-
-  it('reste cohérent avec le catalogue réel', () => {
-    const counts = homeGameCounts(GAMES, [], false)
-    expect(counts.all).toBe(GAMES.filter((g) => !g.hidden).length)
-    expect(counts.local + GAMES.filter((g) => !g.hidden && g.onlineOnly).length).toBe(counts.all)
-    expect(counts.online).toBeGreaterThan(0)
   })
 })

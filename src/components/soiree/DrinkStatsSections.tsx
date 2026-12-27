@@ -2,14 +2,17 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
+import { PlayerPawn } from '@/components/pawns/PlayerPawn'
+import { RankingEmpty, RankingHeading, RankingRow } from '@/components/ranking/RankingRow'
 import { usePlayers } from '@/hooks/usePlayers'
 import { SOIREE_CANDIDATE_IDS } from '@/lib/soiree/catalog'
 import { useLocalizedGames } from '@/lib/games-i18n'
+import { defaultPawnLook } from '@/lib/pawns/look'
+import { localPlayerPawn } from '@/lib/pawns/players'
 import { gameDrinkStats, historyDrinks, historyStats, topDrinkers } from '@/lib/soiree/device-stats'
 import { readHistory } from '@/lib/soiree/storage'
 import type { SoireeHistoryEntry } from '@/lib/soiree/summary'
-import { DrinkRankingList, RankingSectionHeader, SiteDrinkRanking } from './SiteDrinkRanking'
+import { DrinkRankingList, SiteDrinkRanking } from './SiteDrinkRanking'
 
 /**
  * Le classement des gorgées sans habillage de page, le même sur /soiree/stats
@@ -39,17 +42,17 @@ export function DrinkStatsSections({ afterSite }: { afterSite?: ReactNode }) {
   const soirees = useMemo(() => historyStats(history), [history])
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="space-y-9 pt-5">
+      <p className="mx-auto -mb-3 max-w-md text-balance text-center text-[15px] font-semibold leading-snug text-ink/80">{t('pageLead')}</p>
+
       <SiteDrinkRanking />
 
       {afterSite}
 
       <section className="space-y-3" aria-labelledby="stats-home">
-        <RankingSectionHeader id="stats-home" title={t('home.title')} lead={t('home.lead')} />
+        <RankingHeading id="stats-home" title={t('home.title')} lead={t('home.lead')} />
 
-        {!loading && rows.length === 0 && (
-          <p className="rounded-2xl border border-gold/20 bg-felt-deep/50 p-4 text-cream/70">{t('empty')}</p>
-        )}
+        {!loading && rows.length === 0 && <RankingEmpty className="py-4">{t('empty')}</RankingEmpty>}
 
         {rows.length > 0 && (
           <DrinkRankingList
@@ -57,48 +60,51 @@ export function DrinkStatsSections({ afterSite }: { afterSite?: ReactNode }) {
             label={t('rankingLabel')}
             detail={(row) =>
               t('rowDetail', { drinks: row.drinks, plays: row.plays }) +
-              (row.topPlayerId && row.topDrinks > 0 ? ` · ${t('rowTop', { name: playerName(row.topPlayerId), count: row.topDrinks })}` : '')
+              (row.topPlayerId && row.topDrinks > 0 ? `, ${t('rowTop', { name: playerName(row.topPlayerId), count: row.topDrinks })}` : '')
             }
           />
         )}
       </section>
 
       {drinkers.length > 0 && (
-        <section className="space-y-2" aria-label={t('drinkersTitle')}>
-          <h3 className="font-display text-xl font-bold">{t('drinkersTitle')}</h3>
-          <ul className="space-y-1.5">
-            {drinkers.map((d) => {
+        <section className="space-y-2" aria-labelledby="stats-drinkers">
+          <RankingHeading id="stats-drinkers" as="h3" title={t('drinkersTitle')} />
+          <ol>
+            {drinkers.map((d, i) => {
               const player = players.find((p) => p.id === d.playerId)
               return (
-                <li key={d.playerId} className="flex items-center gap-2.5 rounded-xl border border-gold/20 bg-felt-deep/50 px-3 py-2">
-                  {player && <PlayerIcon player={player} size="sm" />}
-                  <span className="min-w-0 flex-1 truncate font-semibold">{player?.name ?? '?'}</span>
-                  <span className="text-sm tabular-nums text-cream/70">{t('drinkerDetail', { drinks: d.drinks, plays: d.plays })}</span>
-                </li>
+                <RankingRow
+                  key={d.playerId}
+                  position={i + 1}
+                  figure={player && <PlayerPawn look={localPlayerPawn(player.preferences, 'as-is') ?? defaultPawnLook(player.id)} height={52} />}
+                  name={player?.name ?? '?'}
+                  value={d.drinks}
+                  note={t('drinkerDetail', { drinks: d.drinks, plays: d.plays })}
+                />
               )
             })}
-          </ul>
+          </ol>
         </section>
       )}
 
       {soirees.count > 0 && (
-        <section className="space-y-2 rounded-2xl border border-gold/20 bg-felt-deep/50 p-4" aria-label={t('soireesTitle')}>
-          <h3 className="font-display text-xl font-bold">{t('soireesTitle')}</h3>
-          <p>{t('soireesCount', { count: soirees.count })}</p>
-          {soirees.drinkingCount > 0 && <p className="text-cream/80">{t('soireesAverage', { value: decimal.format(soirees.averageDrinks) })}</p>}
+        <section className="space-y-2 text-center" aria-labelledby="stats-soirees">
+          <RankingHeading id="stats-soirees" as="h3" title={t('soireesTitle')} />
+          <p className="font-semibold">{t('soireesCount', { count: soirees.count })}</p>
+          {soirees.drinkingCount > 0 && <p>{t('soireesAverage', { value: decimal.format(soirees.averageDrinks) })}</p>}
           {soirees.record && (
-            <p className="text-cream/80">
+            <p>
               {t('soireesRecord', {
                 count: historyDrinks(soirees.record),
                 date: new Date(soirees.record.date).toLocaleDateString(locale, { day: 'numeric', month: 'long' }),
               })}
             </p>
           )}
-          {soirees.favoriteGameId && <p className="text-cream/80">{t('soireesFavorite', { game: title(soirees.favoriteGameId), count: soirees.favoriteGameRounds })}</p>}
+          {soirees.favoriteGameId && <p>{t('soireesFavorite', { game: title(soirees.favoriteGameId), count: soirees.favoriteGameRounds })}</p>}
         </section>
       )}
 
-      <div className="space-y-1.5 text-xs text-cream/50">
+      <div className="dots-top space-y-2 pt-5 text-center text-sm leading-snug text-ink/75">
         <p>{t('footnoteSite')}</p>
         <p>{t('footnoteHome')}</p>
       </div>

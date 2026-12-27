@@ -8,11 +8,10 @@ import { useRafaleText } from '@/app/[locale]/games/rafale/components/use-rafale
 import { RafaleOnline } from '@/components/online/RafaleOnline'
 import { RevealStage } from '@/components/online/rafale/reveal-stage'
 import {
-  RAFALE_TV_END_BUDGET_REM,
+  RAFALE_TV_LANE_GAP_REM,
   RAFALE_TV_LANES_BUDGET_REM,
   RAFALE_TV_LIST_BUDGET_REM,
   TvRafale,
-  rafaleTvEndLayout,
   rafaleTvLaneRem,
   rafaleTvRowTier,
 } from '@/components/tv/TvRafale'
@@ -286,7 +285,7 @@ describe('téléphone', () => {
     const state = { ...finished(), scores: { u1: 500, u2: 300, u3: 100 }, sips: { u1: 1, u2: 2, u3: 5 } }
     const { html } = phone(state)
     expect(html).toContain('Joueur u1 gagne')
-    expect(html).toMatch(/500\spoints/)
+    expect(html).toContain('>500<')
     expect(html).toMatch(/5\sgorgées/)
     ctx.ambiance = 'soft'
     expect(phone(state).html).not.toMatch(/gorgée/)
@@ -327,14 +326,12 @@ describe('TV', () => {
   it('tient de deux à douze joueurs', () => {
     for (let count = RAFALE_ONLINE_MIN_PLAYERS; count <= RAFALE_ONLINE_MAX_PLAYERS; count += 1) {
       const row = rafaleTvRowTier(count)
-      expect(count * row.rowRem + (count - 1) * row.gapRem, `classement, ${count}`).toBeLessThanOrEqual(RAFALE_TV_LIST_BUDGET_REM)
+      expect(count * row.rowRem, `classement, ${count}`).toBeLessThanOrEqual(RAFALE_TV_LIST_BUDGET_REM)
       expect(row.pawnRem, `pion du classement, ${count}`).toBeLessThan(row.rowRem)
       const lane = rafaleTvLaneRem(count)
-      expect(count * lane + (count - 1) * 0.25, `couloirs, ${count}`).toBeLessThanOrEqual(RAFALE_TV_LANES_BUDGET_REM + 0.001)
-      // Un prénom en text-xl y tient encore.
+      expect(count * lane + (count - 1) * RAFALE_TV_LANE_GAP_REM, `couloirs, ${count}`).toBeLessThanOrEqual(RAFALE_TV_LANES_BUDGET_REM + 0.001)
+      // Un prénom d’un rem et quart y tient encore.
       expect(lane, `hauteur d’un couloir, ${count}`).toBeGreaterThanOrEqual(1.75)
-      const end = rafaleTvEndLayout(count)
-      expect(end.rows * end.rowRem + (end.rows - 1) * end.gapRem + end.chromeRem, `fin, ${count}`).toBeLessThanOrEqual(RAFALE_TV_END_BUDGET_REM)
     }
   })
 
@@ -342,9 +339,8 @@ describe('TV', () => {
     const ids = Array.from({ length: RAFALE_ONLINE_MAX_PLAYERS }, (_, i) => `u${i + 1}`)
     const { html } = tv(finished(ids))
     expect(html.match(/<li /g)).toHaveLength(RAFALE_ONLINE_MAX_PLAYERS)
-    expect(html).toContain('grid-cols-2')
-    expect(html).not.toContain('lucide-trophy')
-    expect(tv(finished()).html).toContain('lucide-trophy')
+    expect(html).toContain('grid-template-columns:repeat(2')
+    expect(tv(finished()).html).toContain('grid-template-columns:repeat(1')
   })
 })
 

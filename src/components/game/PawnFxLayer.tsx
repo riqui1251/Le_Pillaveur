@@ -176,7 +176,8 @@ export function PawnFxLayer({ tv = false, children }: { tv?: boolean; children: 
           // Plusieurs gagnants à bannière : les bannières s'empilent au lieu de se couvrir.
           const shown = host.childElementCount - 1
           const banner = showPawnBanner(host, translate(key), still)
-          banner.style.top = `${14 + shown * 9}%`
+          // Télé : le vainqueur et son nom tiennent le haut de l'écran, la bannière passe au pied.
+          banner.style.top = big ? `${88 - shown * 9}%` : `${14 + shown * 9}%`
           if (big) banner.style.fontSize = '3rem'
         }
         return stop

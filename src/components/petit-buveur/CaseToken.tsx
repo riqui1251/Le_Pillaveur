@@ -1,5 +1,14 @@
+import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import { cn } from '@/lib/utils'
 import { getCaseMeta, CASE_FAMILY_TOKEN_RING } from '@/lib/petit-buveur/case-families'
+import { drinkIcon } from './drink-feedback'
+
+/** Les cases dont l'icône est un verre : en « Sans alcool », elles prennent le picto du gage. */
+const DRINK_CASES = new Set(['gorgée', 'tous', 'solo'])
+
+export function caseIcon(caseType: string, soft: boolean): string {
+  return soft && DRINK_CASES.has(caseType) ? drinkIcon('soft') : getCaseMeta(caseType).icon
+}
 
 /**
  * Jeton d'une case — partagé local + en ligne (fenêtre d'effet, carte de la
@@ -14,26 +23,37 @@ import { getCaseMeta, CASE_FAMILY_TOKEN_RING } from '@/lib/petit-buveur/case-fam
 export function CaseToken({
   caseType,
   size = 48,
+  rem,
+  icon: forcedIcon,
   className,
 }: {
   caseType: string
   /** Diamètre en px, anneau compris. */
   size?: number
+  /** Diamètre en rem (écran TV, dont le rem suit la télé) ; prime sur `size`. */
+  rem?: number
+  /** À la place du dessin de la case, quand elle reste cachée. */
+  icon?: string
   className?: string
 }) {
-  const meta = getCaseMeta(caseType)
+  const { mode } = useAmbianceMode()
+  const icon = forcedIcon ?? caseIcon(caseType, mode === 'soft')
   return (
     <span
       aria-hidden
       className={cn(
-        'inline-flex shrink-0 select-none items-center justify-center rounded-full bg-cream leading-none shadow-[0_2px_8px_rgba(0,0,0,0.35)]',
-        size >= 36 ? 'border-[3px]' : 'border-2',
-        CASE_FAMILY_TOKEN_RING[meta.family],
+        'inline-flex shrink-0 select-none items-center justify-center rounded-full bg-carton leading-none',
+        rem !== undefined ? 'border-[0.1875rem]' : size >= 36 ? 'border-[3px]' : 'border-2',
+        CASE_FAMILY_TOKEN_RING[getCaseMeta(caseType).family],
         className
       )}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.5) }}
+      style={
+        rem !== undefined
+          ? { width: `${rem}rem`, height: `${rem}rem`, fontSize: `${rem * 0.5}rem` }
+          : { width: size, height: size, fontSize: Math.round(size * 0.5) }
+      }
     >
-      {meta.icon}
+      {icon}
     </span>
   )
 }

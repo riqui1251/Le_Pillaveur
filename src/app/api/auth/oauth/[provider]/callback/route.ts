@@ -24,7 +24,7 @@ import { linkVisitorNameModerationAttempts } from '@/lib/name-moderation-attempt
 import { readConsentedVisitorId } from '@/lib/auth-cookies'
 import { pickAvailableDisplayName } from '@/lib/social-display-name-server'
 import { deleteUserAccount } from '@/lib/user-activity-server'
-import { impliesOnlineMode } from '@/lib/auth-redirect'
+import { AUTH_HOME, impliesOnlineMode } from '@/lib/auth-redirect'
 import { isOAuthProvider, oauthErrorParam, type OAuthIntent, type OAuthProvider } from '@/lib/oauth'
 import type { OnlineErrorCode } from '@/lib/online-errors'
 import {
@@ -63,7 +63,7 @@ function redirectTo(path: string): NextResponse {
 /** /compte, en gardant la destination d'une connexion pour pouvoir réessayer. */
 function accountPath(locale: string, intent: OAuthIntent, saved: OAuthState | null, error?: OnlineErrorCode): string {
   const params = new URLSearchParams()
-  if (intent === 'login' && saved && saved.redirect !== '/joueurs') params.set('redirect', saved.redirect)
+  if (intent === 'login' && saved && saved.redirect !== AUTH_HOME) params.set('redirect', saved.redirect)
   if (error) params.set(oauthErrorParam(intent), error)
   const query = params.toString()
   return `/${locale}/compte${query ? `?${query}` : ''}`

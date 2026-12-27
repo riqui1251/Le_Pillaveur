@@ -9,12 +9,15 @@ import { tvColor } from '@/components/tv/tv-shared'
 /** Le pion debout est plus haut que l'ancien jeton rond, pour une largeur à peine moindre. */
 export const PB_PAWN_SCALE = 1.4
 
+/** Sur le plateau, `--pb-cell` agrandit les pions avec leur case (petit-buveur-board.css) ; ailleurs, il n'existe pas. */
+const cellPx = (px: number) => `calc(${px}px * var(--pb-cell, 1))`
+
 /**
  * Pion du plateau — partagé local + en ligne, cousin du pion TV (TvPbPawn).
  *
- * C'est le pion choisi par le joueur (ou son pion de base), debout sur un
- * anneau à sa couleur — la MÊME que sur la TV (palette TV, rang du joueur
- * dans la table) — avec, pour le joueur au tour, un halo or.
+ * C'est le pion choisi par le joueur (ou son pion de base), debout sur une
+ * rondelle à sa couleur — la MÊME que sur la TV (palette TV, rang du joueur
+ * dans la table) — cernée de jaune plein pour le joueur au tour.
  *
  * `size` reste le diamètre de l'ancien jeton (px) : le pion fait 1,4 fois
  * cette hauteur. Sur une case (`standing`), il garde la place du jeton dans
@@ -32,11 +35,11 @@ export function PbPawn({
   children,
 }: {
   look: PawnLook
-  /** Rang du joueur dans la table : choisit la couleur de son anneau. */
+  /** Rang du joueur dans la table : choisit la couleur de sa rondelle. */
   colorIndex: number
   /** Diamètre de l'ancien jeton, en px. */
   size: number
-  /** Joueur au tour : halo or autour de l'anneau. */
+  /** Joueur au tour : un cerne jaune autour de la rondelle. */
   active?: boolean
   /** Initiale, quand un autre joueur a choisi le même pion. */
   initial?: string
@@ -48,24 +51,36 @@ export function PbPawn({
 }) {
   const height = Math.round(size * PB_PAWN_SCALE)
   const width = Math.round(height * PAWN_RATIO)
+  const line = height >= 40 ? 2 : 1.5
   const pawn = (
     <>
-      <PlayerPawn look={look} height={height} ringColor={tvColor(colorIndex)} active={active} initial={initial} />
+      <span
+        aria-hidden
+        className="absolute left-1/2 top-[90%] h-[20%] w-[104%] -translate-x-1/2 -translate-y-1/2 rounded-[50%]"
+        style={{
+          background: tvColor(colorIndex),
+          border: `${line}px solid rgb(var(--coal-rgb))`,
+          boxShadow: active
+            ? `0 0 0 ${line * 1.5}px rgb(var(--gold-rgb)), 0 0 0 ${line * 2.5}px rgb(var(--coal-rgb))`
+            : undefined,
+        }}
+      />
+      <PlayerPawn look={look} height={height} initial={initial} className="!h-full !w-full" />
       {children}
     </>
   )
   if (!standing) {
     return (
-      <span className={cn('relative inline-flex shrink-0', className)} style={{ width, height }}>
+      <span className={cn('relative inline-flex shrink-0', className)} style={{ width: cellPx(width), height: cellPx(height) }}>
         {pawn}
       </span>
     )
   }
   return (
-    <span className={cn('relative inline-flex shrink-0', className)} style={{ width: size, height: size }}>
+    <span className={cn('relative inline-flex shrink-0', className)} style={{ width: cellPx(size), height: cellPx(size) }}>
       <span
-        className="absolute flex"
-        style={{ width, height, left: Math.round((size - width) / 2), top: Math.round((size - height) / 2) }}
+        className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2"
+        style={{ width: cellPx(width), height: cellPx(height) }}
       >
         {pawn}
       </span>

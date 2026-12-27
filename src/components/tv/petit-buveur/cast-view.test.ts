@@ -47,13 +47,13 @@ describe('castPending — la fenêtre du téléphone, sans ce qu’il cache', ()
   it('« Qui cibler ? » : aucune trace de la case tombée', () => {
     const pending = castPending({ ...state, stage: { kind: 'target' } }, castCues(state), texts)
     expect(pending).toMatchObject({ icon: '🎯', title: 'Qui cibler ?', waiting: { kind: 'choice', name: 'Jean-Baptiste' } })
-    expect(pending?.detail).toBe("L'effet de la case sera révélé après ton choix")
+    expect(pending?.detail).toBe('L’effet de la case se découvre après ton choix.')
     expect(JSON.stringify(pending)).not.toMatch(/gorg|défi|Malédiction/i)
   })
 
   it('duel : les règles, puis l’adversaire, puis l’issue une fois la roue arrêtée', () => {
     const pick = castPending({ ...state, stage: { kind: 'duel', caseNumber: 7 } }, castCues(state), texts)
-    expect(pick?.detail).toBe("Gagnant : ne bouge pas · Perdant : recule d'une case")
+    expect(pick?.detail).toBe('Le gagnant reste, le perdant recule d’une case.')
     expect(pick?.status).toBeNull()
     const spinning = castPending(
       { ...state, stage: { kind: 'duel', caseNumber: 7, opponentId: 'c', rolling: true } },
@@ -72,7 +72,7 @@ describe('castPending — la fenêtre du téléphone, sans ce qu’il cache', ()
 
   it('case visible : son titre, ce qu’elle fait, qui décide ; pile ou face : la cible choisit', () => {
     const vote = castPending({ ...state, stage: { kind: 'case', caseType: 'vote', effect: 3 } }, castCues(state), texts)
-    expect(vote).toMatchObject({ title: 'Vote', detail: '🗳️ Vote ! Désignez qui boit 3 gorgées.' })
+    expect(vote).toMatchObject({ title: 'Vote', detail: 'Vote ! Désignez qui boit 3 gorgées.' })
     const coin = castPending(
       { ...state, stage: { kind: 'case', caseType: 'pile-face', targetId: 'b' } },
       castCues(state),

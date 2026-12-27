@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import {
@@ -25,13 +25,15 @@ type ChronoDialProps = {
   formatDelta: (ms: number) => string
 }
 
-const RADIUS = 44
+const RADIUS = 42
+/** Largeur de la piste, entre ses deux cernes d'encre. */
+const TRACK = 11
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 const arc = (part: number) => `${Math.max(0, Math.min(part, 1)) * CIRCUMFERENCE} ${CIRCUMFERENCE}`
 
 /**
- * Le cadran du chrono : anneau or (la cible = un tour complet), chiffres au
+ * Le cadran du chrono : piste jaune (la cible = un tour complet), chiffres au
  * centre. Pendant la mesure, il ne sert qu'à l'œil : le temps vient des
  * horodatages des appuis, jamais de ce qui est affiché. Il ne bouge que
  * jusqu'à 3 s (chiffres en Normal, anneau dans les deux niveaux), puis se
@@ -72,94 +74,107 @@ export function ChronoDial({ view, targetMs, level, formatSeconds, formatDelta }
   const bullseye = view.kind === 'result' && view.bullseye
 
   return (
-    <div className="relative mx-auto aspect-square w-[min(15rem,68vw)]">
-      <svg
-        viewBox="0 0 100 100"
-        aria-hidden="true"
-        className={cn('h-full w-full', bullseye && 'drop-shadow-[0_0_18px_rgba(217,164,65,0.55)]')}
+    <div className="flex flex-col items-center gap-2">
+      {/* Sur un petit écran, le cadran rétrécit : il reste entier au-dessus du bouton. */}
+      <div
+        className="relative aspect-square w-[var(--dial)]"
+        style={{ '--dial': 'clamp(12.5rem, 100vh - 27rem, min(19rem, 80vw))' } as CSSProperties}
       >
-        <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="6" className="stroke-gold/20" />
-        <circle
-          cx="50"
-          cy="50"
-          r={RADIUS}
-          fill="none"
-          strokeWidth="6"
-          strokeLinecap={progress > 0 ? 'round' : 'butt'}
-          transform="rotate(-90 50 50)"
-          className={cn(
-            'stroke-gold',
-            view.kind === 'result' && 'motion-safe:transition-[stroke-dasharray] motion-safe:duration-700 motion-safe:ease-out'
-          )}
-          style={{ strokeDasharray: arc(progress) }}
-        />
-        {overshoot > 0 && (
+        <svg viewBox="0 0 100 100" aria-hidden="true" className="h-full w-full">
+          <circle
+            cx="50"
+            cy="50"
+            r={RADIUS - TRACK / 2}
+            className={bullseye ? 'fill-gold' : 'fill-sheet'}
+          />
+          <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth={TRACK} className="stroke-carton" />
           <circle
             cx="50"
             cy="50"
             r={RADIUS}
             fill="none"
-            strokeWidth="6"
-            strokeLinecap="round"
+            strokeWidth={TRACK}
             transform="rotate(-90 50 50)"
-            className="stroke-red-300"
-            style={{ strokeDasharray: arc(overshoot) }}
+            className={cn(
+              'stroke-gold',
+              view.kind === 'result' && 'motion-safe:transition-[stroke-dasharray] motion-safe:duration-700 motion-safe:ease-out'
+            )}
+            style={{ strokeDasharray: arc(progress) }}
           />
-        )}
-        {/* La cible : le haut du cadran, où l'anneau boucle son tour. */}
-        <line x1="50" y1="1.5" x2="50" y2="10.5" strokeWidth="2" strokeLinecap="round" className="stroke-cream" />
-      </svg>
+          {overshoot > 0 && (
+            <circle
+              cx="50"
+              cy="50"
+              r={RADIUS}
+              fill="none"
+              strokeWidth={TRACK}
+              transform="rotate(-90 50 50)"
+              className="stroke-suit-red"
+              style={{ strokeDasharray: arc(overshoot) }}
+            />
+          )}
+          <circle cx="50" cy="50" r={RADIUS + TRACK / 2} fill="none" strokeWidth="1" className="stroke-coal" />
+          <circle cx="50" cy="50" r={RADIUS - TRACK / 2} fill="none" strokeWidth="1" className="stroke-coal" />
+          {/* La cible : le haut du cadran, où la piste boucle son tour. */}
+          <line x1="50" y1="1" x2="50" y2="15" strokeWidth="2.4" strokeLinecap="round" className="stroke-coal" />
+        </svg>
 
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-6 text-center">
-        {view.kind === 'idle' ? (
-          <>
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('target')}</span>
-            <span className="font-display text-5xl font-bold leading-none tabular-nums text-cream">
-              {formatSeconds(targetMs)}
-              <small className="ml-1 text-xl font-semibold text-cream/80">{unit}</small>
-            </span>
-            <span className="mt-1 text-xs text-cream/70">{hint}</span>
-          </>
-        ) : view.kind === 'running' ? (
-          <>
-            <span className="text-xs font-semibold text-gold">{t('targetSmall', { target })}</span>
-            <span role="timer" className="font-display text-5xl font-bold leading-none tabular-nums text-cream">
-              {digitsVisible(level, shownMs) ? formatSeconds(shownMs) : t('hidden')}
-              <small className="ml-1 text-xl font-semibold text-cream/80">{unit}</small>
-            </span>
-            <span className="mt-1 text-xs text-cream/70">{hint}</span>
-          </>
-        ) : (
-          <>
-            <span className="text-xs font-semibold text-gold">{t('targetSmall', { target })}</span>
-            <span
-              className={cn(
-                'font-display text-5xl font-bold leading-none tabular-nums',
-                view.bullseye ? 'text-gold' : 'text-cream'
-              )}
-            >
-              {formatSeconds(view.elapsedMs)}
-              <small className="ml-1 text-xl font-semibold text-cream/80">{unit}</small>
-            </span>
-            <span
-              className={cn(
-                'font-display text-lg font-bold tabular-nums',
-                view.bullseye ? 'text-gold' : Math.abs(view.deltaMs) >= 1_000 ? 'text-red-300' : 'text-cream/80'
-              )}
-            >
-              {formatDelta(view.deltaMs)}
-            </span>
-            <span
-              className={cn(
-                'text-sm font-semibold',
-                view.bullseye ? 'text-gold motion-safe:animate-pulse' : 'text-cream/70'
-              )}
-            >
-              {view.bullseye ? t('exact') : view.deltaMs < 0 ? t('early') : t('late')}
-            </span>
-          </>
-        )}
+        <div
+          className={cn(
+            'absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-[13%] text-center',
+            bullseye && 'text-coal'
+          )}
+        >
+          {view.kind === 'idle' ? (
+            <>
+              <span className="text-[15px] font-bold text-pop">{t('target')}</span>
+              <span className="whitespace-nowrap font-poster text-[length:calc(var(--dial)*0.276)] leading-[0.8] tabular-nums">
+                {formatSeconds(targetMs)}
+                <small className="ml-1 text-[length:calc(var(--dial)*0.1)]">{unit}</small>
+              </span>
+              <span className="mt-1 max-w-[calc(var(--dial)*0.52)] text-balance text-[length:min(15px,calc(var(--dial)*0.068))] font-semibold leading-tight">{hint}</span>
+            </>
+          ) : view.kind === 'running' ? (
+            <>
+              <span className="text-[15px] font-bold text-pop">{t('targetSmall', { target })}</span>
+              <span role="timer" className="whitespace-nowrap font-poster text-[length:calc(var(--dial)*0.276)] leading-[0.8] tabular-nums">
+                {digitsVisible(level, shownMs) ? formatSeconds(shownMs) : t('hidden')}
+                <small className="ml-1 text-[length:calc(var(--dial)*0.1)]">{unit}</small>
+              </span>
+              <span className="mt-1 max-w-[calc(var(--dial)*0.52)] text-balance text-[length:min(15px,calc(var(--dial)*0.068))] font-semibold leading-tight">{hint}</span>
+            </>
+          ) : (
+            <>
+              <span className={cn('text-[15px] font-bold', !bullseye && 'text-pop')}>{t('targetSmall', { target })}</span>
+              <span className="whitespace-nowrap font-poster text-[length:calc(var(--dial)*0.276)] leading-[0.8] tabular-nums">
+                {formatSeconds(view.elapsedMs)}
+                <small className="ml-1 text-[length:calc(var(--dial)*0.1)]">{unit}</small>
+              </span>
+              <span
+                className={cn(
+                  'font-poster text-[length:calc(var(--dial)*0.1)] leading-none tabular-nums',
+                  !view.bullseye && Math.abs(view.deltaMs) >= 1_000 && 'text-red-300'
+                )}
+              >
+                {formatDelta(view.deltaMs)}
+              </span>
+            </>
+          )}
+        </div>
       </div>
+
+      {view.kind === 'result' && (
+        <p
+          className={cn(
+            'text-center font-poster leading-[0.95]',
+            view.bullseye
+              ? 'rounded-2xl border-2 border-coal bg-emerald-600 px-6 py-2 text-[44px] text-cream motion-safe:animate-pulse'
+              : 'text-[52px] text-red-300'
+          )}
+        >
+          {view.bullseye ? t('exact') : view.deltaMs < 0 ? t('early') : t('late')}
+        </p>
+      )}
     </div>
   )
 }

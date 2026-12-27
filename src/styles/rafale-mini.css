@@ -5,7 +5,7 @@
  */
 
 .rfm-stage {
-  --rfm-night: #061611;
+  --rfm-night: #1a100b;
   --rfm-line: #1a100b;
   --rfm-top: calc(var(--rf-bar) + env(safe-area-inset-top, 0px));
   --rfm-foot: env(safe-area-inset-bottom, 0px);
@@ -58,48 +58,44 @@
 
 /* ── Décors ── */
 .rfm-stage[data-game='rond'] > .rfm-decor {
-  background: linear-gradient(rgb(40 14 2 / 0.05), rgb(40 14 2 / 0.4)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='264' height='420'%3E%3Crect width='264' height='420' fill='%23b8743a'/%3E%3Cpath d='M88 0h88v420H88z' fill='%23ad6a33'/%3E%3Cg fill='none' stroke='%23935324' stroke-width='2.4' opacity='.62'%3E%3Cpath d='M16 0c10 90-8 170 4 260s-6 110-4 160M34 0c8 60-4 120 3 200s12 150-3 220M58 0c-9 120 12 150 4 240s-10 120-4 180M76 0c6 90-6 200 0 420M106 0c-8 100 10 180 0 250s8 120 0 170M126 0c10 80 14 110 6 190s-12 160-6 230M150 0c-10 120 6 200-2 300s4 80 2 120M166 0c4 100-5 260 0 420M194 0c8 110-9 190 2 270s-4 110-2 150M214 0c-8 70 9 170 0 240s4 130 0 180M236 0c10 90-6 160 2 250s-6 100-2 170M252 0c-5 130 6 270 0 420'/%3E%3C/g%3E%3Cg fill='none' stroke='%23935324' stroke-width='2.4' opacity='.7'%3E%3Cellipse cx='46' cy='300' rx='7' ry='15'/%3E%3Cellipse cx='132' cy='92' rx='6' ry='13'/%3E%3Cellipse cx='224' cy='214' rx='7' ry='14'/%3E%3C/g%3E%3Cpath d='M1.5 0v420M89.500 0v420M177.500 0v420' stroke='%236a3514' stroke-width='3'/%3E%3C/svg%3E")
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='264' height='420'%3E%3Crect width='264' height='420' fill='%23b8743a'/%3E%3Cpath d='M88 0h88v420H88z' fill='%23ad6a33'/%3E%3Cg fill='none' stroke='%23935324' stroke-width='2.4' opacity='.62'%3E%3Cpath d='M16 0c10 90-8 170 4 260s-6 110-4 160M34 0c8 60-4 120 3 200s12 150-3 220M58 0c-9 120 12 150 4 240s-10 120-4 180M76 0c6 90-6 200 0 420M106 0c-8 100 10 180 0 250s8 120 0 170M126 0c10 80 14 110 6 190s-12 160-6 230M150 0c-10 120 6 200-2 300s4 80 2 120M166 0c4 100-5 260 0 420M194 0c8 110-9 190 2 270s-4 110-2 150M214 0c-8 70 9 170 0 240s4 130 0 180M236 0c10 90-6 160 2 250s-6 100-2 170M252 0c-5 130 6 270 0 420'/%3E%3C/g%3E%3Cg fill='none' stroke='%23935324' stroke-width='2.4' opacity='.7'%3E%3Cellipse cx='46' cy='300' rx='7' ry='15'/%3E%3Cellipse cx='132' cy='92' rx='6' ry='13'/%3E%3Cellipse cx='224' cy='214' rx='7' ry='14'/%3E%3C/g%3E%3Cpath d='M1.5 0v420M89.500 0v420M177.500 0v420' stroke='%236a3514' stroke-width='3'/%3E%3C/svg%3E")
       50% 0;
 }
 .rfm-stage[data-game='zinc'] > .rfm-decor {
-  background: linear-gradient(rgb(0 0 0 / 0.32), transparent 45%), #1d5a49;
+  background: rgb(var(--felt-rgb));
 }
 .rfm-stage[data-game='photo'] > .rfm-decor {
-  background: linear-gradient(rgb(30 4 4 / 0.55), transparent 32%),
-    repeating-linear-gradient(90deg, #7a211c 0 7px, #9c3129 15px 25px, #7a211c 36px 40px, #641813 47px 50px);
+  background: repeating-linear-gradient(90deg, #a02530 0 22px, #8a1d27 22px 44px);
 }
 .rfm-stage[data-game='toc'] > .rfm-decor {
-  background: radial-gradient(70% 60% at 24% 46%, rgb(255 205 110 / 0.24), transparent),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='104'%3E%3Crect width='168' height='104' fill='%231c2444'/%3E%3Cg fill='%232f3c69'%3E%3Crect x='2' y='2' width='52' height='22' rx='4'/%3E%3Crect x='58' y='2' width='52' height='22' rx='4' fill='%23384779'/%3E%3Crect x='114' y='2' width='52' height='22' rx='4'/%3E%3Crect x='-26' y='28' width='52' height='22' rx='4'/%3E%3Crect x='30' y='28' width='52' height='22' rx='4'/%3E%3Crect x='86' y='28' width='52' height='22' rx='4' fill='%23293560'/%3E%3Crect x='142' y='28' width='52' height='22' rx='4'/%3E%3Crect x='2' y='54' width='52' height='22' rx='4' fill='%23384779'/%3E%3Crect x='58' y='54' width='52' height='22' rx='4'/%3E%3Crect x='114' y='54' width='52' height='22' rx='4' fill='%23293560'/%3E%3Crect x='-26' y='80' width='52' height='22' rx='4'/%3E%3Crect x='30' y='80' width='52' height='22' rx='4' fill='%23293560'/%3E%3Crect x='86' y='80' width='52' height='22' rx='4'/%3E%3Crect x='142' y='80' width='52' height='22' rx='4'/%3E%3C/g%3E%3C/svg%3E")
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='104'%3E%3Crect width='168' height='104' fill='%231c2444'/%3E%3Cg fill='%232f3c69'%3E%3Crect x='2' y='2' width='52' height='22' rx='4'/%3E%3Crect x='58' y='2' width='52' height='22' rx='4' fill='%23384779'/%3E%3Crect x='114' y='2' width='52' height='22' rx='4'/%3E%3Crect x='-26' y='28' width='52' height='22' rx='4'/%3E%3Crect x='30' y='28' width='52' height='22' rx='4'/%3E%3Crect x='86' y='28' width='52' height='22' rx='4' fill='%23293560'/%3E%3Crect x='142' y='28' width='52' height='22' rx='4'/%3E%3Crect x='2' y='54' width='52' height='22' rx='4' fill='%23384779'/%3E%3Crect x='58' y='54' width='52' height='22' rx='4'/%3E%3Crect x='114' y='54' width='52' height='22' rx='4' fill='%23293560'/%3E%3Crect x='-26' y='80' width='52' height='22' rx='4'/%3E%3Crect x='30' y='80' width='52' height='22' rx='4' fill='%23293560'/%3E%3Crect x='86' y='80' width='52' height='22' rx='4'/%3E%3Crect x='142' y='80' width='52' height='22' rx='4'/%3E%3C/g%3E%3C/svg%3E")
       50% 0;
 }
 .rfm-stage[data-game='glisse'] > .rfm-decor {
-  background: linear-gradient(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.5)), conic-gradient(#2f6f73 25%, #24595e 0 50%, #2f6f73 0 75%, #24595e 0) 50% 0 / 76px 76px;
+  background: conic-gradient(#1f5054 25%, #193f43 0 50%, #1f5054 0 75%, #193f43 0) 50% 0 / 76px 76px;
 }
 .rfm-stage[data-game='club'] > .rfm-decor {
-  background: linear-gradient(rgb(120 20 20 / 0.1), rgb(120 20 20 / 0.24)), repeating-linear-gradient(90deg, rgb(189 42 59 / 0.5) 0 26px, transparent 26px 52px),
+  background: repeating-linear-gradient(90deg, rgb(189 42 59 / 0.5) 0 26px, transparent 26px 52px),
     repeating-linear-gradient(rgb(189 42 59 / 0.5) 0 26px, transparent 26px 52px), #f6e3c4;
 }
 .rfm-stage[data-game='gobelets'] > .rfm-decor {
-  background: linear-gradient(#0d382b, #0a2a20);
+  background: rgb(var(--felt-deep-rgb));
 }
 .rfm-stage[data-game='foule'] > .rfm-decor {
   background: conic-gradient(from 130deg at 50% -12%, transparent 0 10deg, rgb(255 140 214 / 0.34) 11deg 23deg, transparent 24deg 40deg, rgb(255 220 130 / 0.32) 41deg 56deg, transparent 57deg 76deg, rgb(130 200 255 / 0.32) 77deg 89deg, transparent 90deg),
-    linear-gradient(#2a1540, #3c1d55);
+    #3c1d55;
 }
 .rfm-stage[data-game='cacahuetes'] > .rfm-decor {
   background: repeating-conic-gradient(from 0deg at 50% 86%, #20807c 0 9deg, #1a6c6b 9deg 18deg);
 }
 .rfm-stage[data-game='saute'] > .rfm-decor {
-  background: linear-gradient(rgb(60 20 0 / 0.42), transparent 40%), #a8622a;
+  background: #a8622a;
 }
 .rfm-stage[data-game='debout'] > .rfm-decor {
-  background: radial-gradient(56% 46% at 50% 58%, #b5495c, #7a2b3d 62%, #571c2b);
+  background: #7a2b3d;
 }
 .rfm-stage[data-game='pression'] > .rfm-decor {
-  background: linear-gradient(rgb(0 0 0 / 0.28), transparent 40%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='76'%3E%3Crect width='76' height='76' fill='%23164a39'/%3E%3Cg fill='%232b7a5c'%3E%3Crect x='2' y='2' width='72' height='34' rx='5'/%3E%3Crect x='-36' y='40' width='72' height='34' rx='5'/%3E%3Crect x='40' y='40' width='72' height='34' rx='5'/%3E%3C/g%3E%3Cg stroke='%2363ae8c' stroke-width='3' stroke-linecap='round' opacity='.7'%3E%3Cpath d='M9 8h26M47 46h22M-1 46h11'/%3E%3C/g%3E%3C/svg%3E")
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='76'%3E%3Crect width='76' height='76' fill='%23164a39'/%3E%3Cg fill='%232b7a5c'%3E%3Crect x='2' y='2' width='72' height='34' rx='5'/%3E%3Crect x='-36' y='40' width='72' height='34' rx='5'/%3E%3Crect x='40' y='40' width='72' height='34' rx='5'/%3E%3C/g%3E%3Cg stroke='%2363ae8c' stroke-width='3' stroke-linecap='round' opacity='.7'%3E%3Cpath d='M9 8h26M47 46h22M-1 46h11'/%3E%3C/g%3E%3C/svg%3E")
       50% 0;
 }
 
@@ -132,7 +128,7 @@
   width: fit-content;
   padding: 5px 18px 7px;
   margin: 0 auto;
-  font: 700 22px/1.2 var(--font-display), Georgia, serif;
+  font: 700 22px/1.2 var(--font-display);
   color: var(--rf-ink);
   white-space: nowrap;
   background: var(--rf-paper);
@@ -193,7 +189,7 @@
     linear-gradient(90deg, var(--c) 31%, var(--rf-paper) 31%, var(--rf-paper) 69%, var(--c) 69%) 0 100% / 58px 45% round no-repeat, var(--rfm-line);
   border: 3.5px solid var(--rfm-line);
   border-radius: 28px;
-  box-shadow: 0 0 0 3.5px var(--rf-paper), 0 13px 16px 3px rgb(0 0 0 / 0.42);
+  box-shadow: 0 0 0 3.5px var(--rf-paper);
   opacity: 0;
   transform: translate(var(--shift, 0), 130%);
   transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.25), opacity 0.1s;
@@ -235,7 +231,7 @@
   position: relative;
   z-index: 1;
   padding-bottom: 4px;
-  font: 900 min(46px, calc(var(--rfm-bench) * 0.34)) / 1 var(--font-display), Georgia, serif;
+  font: 900 min(46px, calc(var(--rfm-bench) * 0.34)) / 1 var(--font-display);
   color: var(--rf-paper);
   text-shadow: var(--rfm-inked);
 }
@@ -282,7 +278,6 @@
   max-width: none;
   height: var(--tall);
   margin-left: calc(var(--tall) * -0.3521);
-  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.35));
   transform-origin: 50% 97%;
   transition: transform 0.26s cubic-bezier(0.5, 0, 0.6, 1), opacity 0.12s 0.14s;
 }
@@ -318,7 +313,7 @@
   display: grid;
   place-content: center;
   padding: 10px 18px calc(var(--rfm-bench) + var(--rfm-foot) + 26px);
-  background: rgb(6 22 17 / 0.5);
+  background: rgb(26 16 11 / 0.5);
   transition: opacity 0.18s, visibility 0.18s;
 }
 .rfm-card {
@@ -332,8 +327,7 @@
   text-align: center;
   background: var(--rf-paper);
   border: 3px solid var(--rfm-line);
-  border-radius: 20px;
-  box-shadow: 0 6px 0 var(--rfm-line), 0 18px 30px rgb(0 0 0 / 0.4);
+  border-radius: 22px;
   transition: transform 0.18s;
   animation: rfm-deal 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -341,8 +335,8 @@
   position: absolute;
   inset: 5px;
   content: '';
-  border: 1.5px solid rgb(179 56 46 / 0.4);
-  border-radius: 13px;
+  border: 1.5px solid var(--rfm-line);
+  border-radius: 14px;
   pointer-events: none;
 }
 @keyframes rfm-deal {
@@ -359,7 +353,7 @@
   transform: translateY(-40px) rotate(3deg);
 }
 .rfm-title {
-  font: 900 calc(38px * var(--k, 1)) / 1.05 var(--font-display), Georgia, serif;
+  font: 900 calc(38px * var(--k, 1)) / 1.05 var(--font-display);
   text-wrap: balance;
 }
 .rfm-sub {
@@ -620,7 +614,7 @@
   font: 700 17px var(--font-sans), sans-serif;
 }
 .rfm-caption {
-  font: 900 34px var(--font-display), Georgia, serif;
+  font: 900 34px var(--font-display);
 }
 .rfm-float {
   font: 900 25px var(--font-sans), sans-serif;
@@ -640,10 +634,10 @@
   gap: 0 14px;
   align-items: center;
   padding: 14px max(18px, calc(50% - 250px)) calc(18px + var(--rfm-foot));
-  background: radial-gradient(90% 120% at 22% 20%, rgb(var(--felt-rgb)), rgb(var(--felt-deep-rgb)));
+  color: var(--rf-ink);
+  background: var(--rf-paper);
   border-top: 3px solid var(--rfm-line);
   border-radius: 26px 26px 0 0;
-  box-shadow: 0 -3px 0 rgb(var(--gold-rgb)), 0 -14px 34px rgb(0 0 0 / 0.45);
   animation: rfm-sheet 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @keyframes rfm-sheet {
@@ -669,7 +663,6 @@
   width: 96px;
   max-width: none;
   height: 136px;
-  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.35));
   transform-origin: 50% 97%;
 }
 .rfm-podium[data-mood='up'] > img {
@@ -699,14 +692,13 @@
   align-items: baseline;
 }
 .rfm-points b {
-  font: 900 76px/1 var(--font-display), Georgia, serif;
+  font: 900 76px/1 var(--font-display);
   font-variant-numeric: lining-nums;
-  color: var(--rf-sun);
-  text-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+  color: var(--rf-red);
 }
 .rfm-points span {
   font-size: 18px;
-  color: var(--rf-pale);
+  font-weight: 700;
   white-space: nowrap;
 }
 .rfm-word {
@@ -832,7 +824,6 @@
     border-top: 0;
     border-left: 3px solid var(--rfm-line);
     border-radius: 22px 0 0 22px;
-    box-shadow: -3px 0 0 rgb(var(--gold-rgb)), -14px 0 34px rgb(0 0 0 / 0.45);
     animation-name: rfm-sheet-side;
   }
   .rfm-podium {

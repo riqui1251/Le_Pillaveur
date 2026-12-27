@@ -15,12 +15,9 @@ import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence, useAnimationControls, useReducedMotion } from 'framer-motion'
 import {
-  Anchor,
   Bomb,
   Check,
   Crosshair,
-  Dices,
-  Eraser,
   Hourglass,
   Loader2,
   LogOut,
@@ -28,8 +25,6 @@ import {
   MoveVertical,
   Skull,
   TriangleAlert,
-  Trophy,
-  Waves,
   X,
 } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
@@ -41,7 +36,10 @@ import { PhaseHeader } from './PhaseHeader'
 import { OnlineActionBar, onlineActionBarPadding } from './OnlineActionBar'
 import { TurnBanner } from '@/components/game/TurnBanner'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
 import { cn } from '@/lib/utils'
 import {
   TC_MODES,
@@ -52,7 +50,7 @@ import {
   type TCClientView,
   type TeamId,
 } from '@/lib/toucher-coule/engine'
-import { tcBombCells, tcBombFits, tcCellPx, tcColumnLetter, tcCoord, tcShipCells } from '@/lib/toucher-coule/board'
+import { TC_MIN_CELL_PX, tcBombCells, tcBombFits, tcCellPx, tcColumnLetter, tcCoord, tcShipCells } from '@/lib/toucher-coule/board'
 import { botAvatarFromName, botTickDelayMs } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import { useAdvanceTick, useAfkTick, useBotReferee } from '@/hooks/useBotReferee'
@@ -97,16 +95,36 @@ const NOTICE_MS = 3000
 const REJECT_FLASH_MS = 900
 
 /** Géométrie de la grille : colonne des numéros, ligne des lettres, écart entre cases. */
-const BOARD_LABEL_PX = 16
+const BOARD_LABEL_PX = 14
 const BOARD_HEADER_PX = 18
 const BOARD_GAP_PX = 2
+/** Bord et marge du cadre, des deux côtés (`border-[2.5px] p-1`). */
+const BOARD_FRAME_PX = 13
+/** Ce que l'écran garde autour des cases : bandeau, tour, annonce, repères, barre du bas. */
+const BOARD_CHROME_PX = 430
+/** Bateau : retrait dans sa case en travers, et débord sur l'écart pour souder deux cases voisines. */
+const HULL_INSET_PX = 3
+const HULL_JOIN_PX = -BOARD_GAP_PX / 2
 
 // Le rendu serveur ne mesure rien ; côté client, la grille prend sa taille
 // AVANT la première peinture (pas d'image où elle saute de 30 px à 38 px).
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
-function teamAccent(team: TeamId): string {
-  return team === 'A' ? 'text-sky-300' : 'text-rose-300'
+/** Bleu contre rouge, comme sur les règles du jeu et la télé. */
+const TEAM_FILL: Record<TeamId, string> = { A: 'bg-chip-blue text-cream', B: 'bg-suit-red text-cream' }
+
+function TeamDot({ team }: { team: TeamId }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-coal pt-px font-poster text-[20px] leading-none',
+        TEAM_FILL[team]
+      )}
+    >
+      {TEAM_LABEL[team]}
+    </span>
+  )
 }
 
 function vibrate(ms: number) {
@@ -119,32 +137,80 @@ function vibrate(ms: number) {
 
 type ShotState = 'hit' | 'miss' | undefined
 
-/** Fond d'une case selon ce qu'elle a reçu : eau, raté, touché, coulé. */
-function shotTone(shot: ShotState, sunk: boolean, ship = false): string {
-  if (sunk) return 'bg-red-950 ring-1 ring-inset ring-red-400/60'
-  if (shot === 'hit') return 'bg-red-600'
-  if (ship) return 'bg-sky-500/80'
-  if (shot === 'miss') return 'bg-black/30'
-  return 'bg-sky-900/60'
-}
+const SEA = 'bg-chip-blue'
+/** Bateau d'un coéquipier pendant le placement : gris, on ne le déplace pas. */
+const MATE_TONE = 'bg-[#a9b4c9]'
 
 /**
  * Marque d'une case, doublée d'une forme (pas seulement d'une couleur) :
- * croix pour touché, crâne pour coulé, point pour raté. Les emojis de 11 px
- * (💥/💀) se confondaient à bout de bras.
+ * croix pour touché, crâne pour coulé, rond dans l'eau pour raté. Les emojis
+ * de 11 px (💥/💀) se confondaient à bout de bras.
  */
 function ShotMark({ shot, sunk }: { shot: ShotState; sunk: boolean }) {
-  if (sunk) return <Skull aria-hidden className="h-4 w-4 text-red-200" />
-  if (shot === 'hit') return <X aria-hidden strokeWidth={3} className="h-4 w-4 text-cream" />
-  if (shot === 'miss') return <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-cream/70" />
+  if (sunk) return <Skull aria-hidden strokeWidth={2.4} className="relative h-[58%] w-[58%] text-cream" />
+  if (shot === 'hit') return <X aria-hidden strokeWidth={4} className="relative h-[72%] w-[72%] text-cream" />
+  if (shot === 'miss') return <span aria-hidden className="relative aspect-square w-[50%] rounded-full border-[3px] border-cream" />
   return null
 }
 
-/** Pastille de légende : même fond et même marque que la case qu'elle explique. */
-function LegendSwatch({ tone, children }: { tone: string; children?: ReactNode }) {
+/** Ce qu'une case porte d'un bateau : son sens, et si c'en est la poupe ou la proue. */
+type HullPart = { horizontal: boolean; first: boolean; last: boolean }
+
+/** Cases → morceau de bateau, pour dessiner la coque d'un seul tenant. */
+function hullParts(ships: readonly (readonly number[] | undefined)[]): Map<number, HullPart> {
+  const parts = new Map<number, HullPart>()
+  for (const ship of ships) {
+    if (!ship) continue
+    const cells = [...ship].sort((a, b) => a - b)
+    const horizontal = cells.length < 2 || cells[1] - cells[0] === 1
+    cells.forEach((cell, i) => parts.set(cell, { horizontal, first: i === 0, last: i === cells.length - 1 }))
+  }
+  return parts
+}
+
+/** Un morceau de coque : poupe carrée, proue ronde, soudé aux cases voisines du même bateau. */
+function Hull({ part, tone, line = 'border-coal' }: { part: HullPart; tone: string; line?: string }) {
+  const { horizontal, first, last } = part
+  const start = first ? HULL_INSET_PX : HULL_JOIN_PX
+  const end = last ? HULL_INSET_PX : HULL_JOIN_PX
   return (
-    <span aria-hidden className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px]', tone)}>
-      {children}
+    <span
+      aria-hidden
+      className={cn(
+        'pointer-events-none absolute',
+        tone,
+        line,
+        horizontal ? 'border-y-2' : 'border-x-2',
+        first && (horizontal ? 'rounded-l-md border-l-2' : 'rounded-t-md border-t-2'),
+        last && (horizontal ? 'rounded-r-full border-r-2' : 'rounded-b-full border-b-2')
+      )}
+      style={
+        horizontal
+          ? { left: start, right: end, top: HULL_INSET_PX, bottom: HULL_INSET_PX }
+          : { top: start, bottom: end, left: HULL_INSET_PX, right: HULL_INSET_PX }
+      }
+    />
+  )
+}
+
+/** Un hublot par case : la taille du bateau se compte d'un coup d'œil. */
+function Porthole() {
+  return <span aria-hidden className="pointer-events-none relative aspect-square w-[30%] rounded-full border-2 border-coal bg-chip-blue" />
+}
+
+/** Le dernier tir, cerclé de jaune par-dessus la case et son bateau. */
+function LastShotRing() {
+  return <span aria-hidden className="pointer-events-none absolute inset-0 border-[3px] border-gold" />
+}
+
+/** Pastille de légende : même fond et même marque que la case qu'elle explique. */
+function LegendItem({ tone, label, children }: { tone: string; label: string; children?: ReactNode }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span aria-hidden className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px] border-2 border-coal', tone)}>
+        {children}
+      </span>
+      {label}
     </span>
   )
 }
@@ -167,19 +233,21 @@ function TcBoard({
 }: {
   size: number
   label: string
-  /** C'est à ce téléphone d'y viser : liseré or. */
+  /** C'est à ce téléphone d'y jouer : cadre jaune. */
   active?: boolean
   scrollHint: string
   renderCell: (cell: number, coord: string) => ReactNode
   onPointerLeave?: () => void
 }) {
-  const scrollerRef = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
+  const slotRef = useRef<HTMLDivElement>(null)
+  const [space, setSpace] = useState({ width: 0, height: 0 })
 
   useIsoLayoutEffect(() => {
-    const el = scrollerRef.current
+    const el = slotRef.current
     if (!el) return
-    const measure = () => setWidth(el.clientWidth)
+    // La hauteur se lit seulement quand la largeur bouge : la barre d'adresse d'un
+    // téléphone, qui se replie au défilement, ne doit pas faire respirer la grille.
+    const measure = () => setSpace({ width: el.clientWidth, height: window.innerHeight })
     measure()
     if (typeof ResizeObserver === 'undefined') {
       window.addEventListener('resize', measure)
@@ -190,63 +258,74 @@ function TcBoard({
     return () => observer.disconnect()
   }, [])
 
-  const { cellPx, overflows } = tcCellPx(width, size, BOARD_GAP_PX, BOARD_LABEL_PX)
+  const fit = tcCellPx(space.width - BOARD_FRAME_PX - BOARD_GAP_PX, size, BOARD_GAP_PX, BOARD_LABEL_PX)
+  const { overflows } = fit
+  const tallest = Math.max(TC_MIN_CELL_PX, Math.floor((space.height - BOARD_CHROME_PX) / size) - BOARD_GAP_PX)
+  const cellPx = Math.min(fit.cellPx, tallest)
   const indexes = Array.from({ length: size }, (_, i) => i)
 
+  const frame = active ? 'bg-gold text-coal' : 'bg-sheet'
+
   return (
-    <div
-      className={cn(
-        'rounded-2xl border bg-felt-deep p-1.5 transition-colors',
-        active ? 'border-gold/60 ring-1 ring-gold/40' : 'border-gold/20'
-      )}
-    >
-      <div ref={scrollerRef} role="group" aria-label={label} className="overflow-x-auto overscroll-x-contain">
-        <div
-          className="mx-auto grid w-max"
-          style={{
-            gap: BOARD_GAP_PX,
-            gridTemplateColumns: `${BOARD_LABEL_PX}px repeat(${size}, ${cellPx}px)`,
-            gridTemplateRows: `${BOARD_HEADER_PX}px repeat(${size}, ${cellPx}px)`,
-          }}
-          onPointerLeave={onPointerLeave}
-        >
-          <span aria-hidden className="sticky left-0 z-10 bg-felt-deep" />
-          {indexes.map((col) => (
+    // Petit téléphone : le plateau mord sur la marge de la page, ce qui laisse 30 px à une case en 10×10.
+    <div ref={slotRef} className="[@media(max-width:380px)]:-mx-2">
+      <div className={cn('mx-auto w-fit max-w-full rounded-[16px] border-[2.5px] border-line p-1 transition-colors', frame)}>
+        <div role="group" aria-label={label} className="overflow-x-auto overscroll-x-contain">
+          <div
+            className="relative mx-auto grid w-max"
+            style={{
+              gap: BOARD_GAP_PX,
+              gridTemplateColumns: `${BOARD_LABEL_PX}px repeat(${size}, ${cellPx}px)`,
+              gridTemplateRows: `${BOARD_HEADER_PX}px repeat(${size}, ${cellPx}px)`,
+              // Le trait d'encre qui ferme la grille à droite et en bas.
+              padding: `0 ${BOARD_GAP_PX}px ${BOARD_GAP_PX}px 0`,
+            }}
+            onPointerLeave={onPointerLeave}
+          >
+            {/* L'encre entre les cases : hors flux, le placement automatique des cases ne la voit pas. */}
             <span
-              key={`c${col}`}
               aria-hidden
-              className="flex items-end justify-center text-xs font-semibold leading-none text-cream/70"
-            >
-              {tcColumnLetter(col)}
-            </span>
-          ))}
-          {indexes.map((row) => (
-            <Fragment key={`r${row}`}>
+              className="absolute rounded-[3px] bg-coal"
+              style={{ left: BOARD_LABEL_PX, top: BOARD_HEADER_PX, right: 0, bottom: 0 }}
+            />
+            <span aria-hidden className={cn('sticky left-0 z-10', frame)} />
+            {indexes.map((col) => (
               <span
+                key={`c${col}`}
                 aria-hidden
-                className="sticky left-0 z-10 flex items-center justify-center bg-felt-deep text-xs font-semibold tabular-nums leading-none text-cream/70"
+                className="flex items-center justify-center font-poster text-[17px] leading-none"
               >
-                {row + 1}
+                {tcColumnLetter(col)}
               </span>
-              {indexes.map((col) => {
-                const cell = row * size + col
-                return <Fragment key={cell}>{renderCell(cell, tcCoord(cell, size))}</Fragment>
-              })}
-            </Fragment>
-          ))}
+            ))}
+            {indexes.map((row) => (
+              <Fragment key={`r${row}`}>
+                <span
+                  aria-hidden
+                  className={cn('sticky left-0 z-10 flex items-center justify-center font-poster text-[17px] leading-none', row >= 9 && 'text-[15px] leading-none', frame)}
+                >
+                  {row + 1}
+                </span>
+                {indexes.map((col) => {
+                  const cell = row * size + col
+                  return <Fragment key={cell}>{renderCell(cell, tcCoord(cell, size))}</Fragment>
+                })}
+              </Fragment>
+            ))}
+          </div>
         </div>
+        {overflows && (
+          <p className="mt-1.5 flex items-center justify-center gap-1.5 text-sm font-semibold">
+            <MoveHorizontal aria-hidden className="h-4 w-4 shrink-0" />
+            {scrollHint}
+          </p>
+        )}
       </div>
-      {overflows && (
-        <p className="mt-1.5 flex items-center justify-center gap-1.5 text-xs text-cream/70">
-          <MoveHorizontal aria-hidden className="h-4 w-4 shrink-0" />
-          {scrollHint}
-        </p>
-      )}
     </div>
   )
 }
 
-type Notice = { text: string; tone: 'error' | 'info' }
+type TableNotice = { text: string; tone: 'error' | 'info' }
 
 export function ToucherCouleOnline() {
   const { user } = useAuth()
@@ -254,6 +333,7 @@ export function ToucherCouleOnline() {
   const { room, voteRematch, leaveRoom } = useOnlineRoom()
   const t = useTranslations('games.toucher-coule.game')
   const tc = useTranslations('common')
+  const tr = useTranslations('ranking.online')
   const { busy, actionError, sendAction: postAction } = useGameAction(room?.id)
   const reduceMotion = useReducedMotion()
   const boardControls = useAnimationControls()
@@ -281,7 +361,7 @@ export function ToucherCouleOnline() {
 
   // Tap refusé (bord, chevauchement, case déjà jouée…) : dit dans la barre du
   // bas et montré en rouge sur la grille — le tap ne tombe plus dans le vide.
-  const [notice, setNotice] = useState<Notice | null>(null)
+  const [notice, setNotice] = useState<TableNotice | null>(null)
   const [rejectCells, setRejectCells] = useState<number[]>([])
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const rejectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -291,7 +371,7 @@ export function ToucherCouleOnline() {
       if (rejectTimerRef.current) clearTimeout(rejectTimerRef.current)
     }
   }, [])
-  const showNotice = useCallback((text: string, tone: Notice['tone'] = 'error') => {
+  const showNotice = useCallback((text: string, tone: TableNotice['tone'] = 'error') => {
     setNotice({ text, tone })
     if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current)
     noticeTimerRef.current = setTimeout(() => setNotice(null), NOTICE_MS)
@@ -418,7 +498,7 @@ export function ToucherCouleOnline() {
   if (!view || !user) {
     return (
       <div role="status" className="flex flex-1 items-center justify-center p-6">
-        <Loader2 aria-hidden className="h-8 w-8 animate-spin text-gold" />
+        <Loader2 aria-hidden className="h-8 w-8 animate-spin text-pop" />
         <span className="sr-only">{tc('loading')}</span>
       </div>
     )
@@ -539,6 +619,10 @@ export function ToucherCouleOnline() {
   const ghostFits = ghostCells.length > 0 && !isBlocked(ghostCells)
   const rejectSet = new Set(rejectCells)
 
+  const mineHull = hullParts(placedShips)
+  const teamHull = hullParts(view.ships.filter((ship) => ship.team === myTeam).map((ship) => ship.cells))
+  const ghostHull = hullParts([ghostCells])
+
   // ── Aides bataille ──────────────────────────────────────────────────────────
   const enemyShots = view.shotsAt[enemy] ?? {}
   const myShots = view.shotsAt[myTeam] ?? {}
@@ -546,6 +630,7 @@ export function ToucherCouleOnline() {
   for (const ship of view.ships) {
     if (ship.team === enemy && ship.sunk) for (const c of ship.cells) enemySunkCells.add(c)
   }
+  const enemyHull = hullParts(view.ships.filter((ship) => ship.team === enemy && ship.sunk).map((ship) => ship.cells))
   const mySunkCells = new Set<number>()
   const myShipCells = new Set<number>()
   for (const ship of view.ships) {
@@ -653,73 +738,63 @@ export function ToucherCouleOnline() {
   const feedTone = !lastShot
     ? ''
     : lastShot.bombResults
-      ? 'border-rose-400/50 bg-rose-500/20 text-rose-100'
+      ? 'bg-gold text-coal'
       : lastShot.result === 'miss'
-        ? 'border-sky-400/50 bg-sky-500/20 text-sky-100'
+        ? 'bg-chip-blue text-cream'
         : lastShot.result === 'hit'
-          ? 'border-gold/50 bg-gold/20 text-cream'
-          : 'border-red-400/50 bg-red-500/20 text-red-100'
+          ? 'bg-suit-red text-cream'
+          : 'bg-coal text-cream'
 
   const noticeLine = notice ? (
-    <span className={cn('font-semibold', notice.tone === 'error' ? 'text-red-300' : 'text-cream')}>{notice.text}</span>
+    <span className={cn('font-bold', notice.tone === 'error' ? 'text-red-300' : 'text-ink')}>{notice.text}</span>
   ) : actionError ? (
-    <span className="font-semibold text-red-300">{actionError}</span>
+    <span className="font-bold text-red-300">{actionError}</span>
   ) : null
+
+  /** La consigne de la barre, en lettres d'affiche. */
+  const order = (text: string) => <span className="block text-balance font-poster text-[26px] leading-[0.95]">{text}</span>
+  const nextShipSize = sizes[selectedShip]
 
   const barStatus =
     noticeLine ??
-    (barMode === 'placement'
-      ? clashSet.size > 0
-        ? <span className="font-semibold text-red-300">{t('shipClash')}</span>
-        : t('shipsPlacedCount', { placed: placedCount, total: sizes.length })
-      : barMode === 'fire'
-        ? aim !== null
-          ? bombArmed
+    (barMode === 'placement' ? (
+      clashSet.size > 0 ? (
+        <span className="font-bold text-red-300">{t('shipClash')}</span>
+      ) : (
+        <span className="flex items-baseline justify-between gap-3 text-left">
+          {order(allShipsPlaced || nextShipSize === undefined ? t('fleetReady') : t('placeShip', { size: nextShipSize }))}
+          <span aria-hidden className="shrink-0 font-poster text-[34px] leading-[0.8] text-pop">
+            {placedCount}/{sizes.length}
+          </span>
+          <span className="sr-only">{t('shipsPlacedCount', { placed: placedCount, total: sizes.length })}</span>
+        </span>
+      )
+    ) : barMode === 'fire' ? (
+      aim !== null ? (
+        order(
+          bombArmed
             ? t('bombZone', { from: coordOf(aim), to: coordOf(aimCells[aimCells.length - 1] ?? aim) })
             : t('aimTarget', { cell: coordOf(aim) })
-          : bombArmed
-            ? t('bombHint')
-            : t('aimPrompt')
-        : undefined)
+        )
+      ) : bombArmed ? (
+        <span className="block text-balance">{t('bombHint')}</span>
+      ) : (
+        order(t('aimPrompt'))
+      )
+    ) : undefined)
 
   const legend = (fleet: boolean) => (
-    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-cream/80">
-      {fleet && (
-        <span className="flex items-center gap-1.5">
-          <LegendSwatch tone="bg-sky-500/80" />
-          {t('legendShip')}
-        </span>
-      )}
-      <span className="flex items-center gap-1.5">
-        <LegendSwatch tone="bg-red-600">
-          <X strokeWidth={3} className="h-3.5 w-3.5 text-cream" />
-        </LegendSwatch>
-        {t('legendHit')}
-      </span>
-      <span className="flex items-center gap-1.5">
-        <LegendSwatch tone="bg-black/30">
-          <span className="h-1.5 w-1.5 rounded-full bg-cream/70" />
-        </LegendSwatch>
-        {t('legendMiss')}
-      </span>
-      <span className="flex items-center gap-1.5">
-        <LegendSwatch tone="bg-red-950 ring-1 ring-inset ring-red-400/60">
-          <Skull className="h-3.5 w-3.5 text-red-200" />
-        </LegendSwatch>
-        {t('legendSunk')}
-      </span>
-    </div>
-  )
-
-  const boardTitle = (icon: ReactNode, title: string, team: TeamId) => (
-    <div className="flex items-center justify-between gap-2 px-1">
-      <p className="flex items-center gap-1.5 font-display text-base font-bold text-gold">
-        {icon}
-        {title}
-      </p>
-      <span className={cn('shrink-0 text-sm font-bold', teamAccent(team))}>
-        {t('team', { team: TEAM_LABEL[team] })}
-      </span>
+    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[15px] font-semibold">
+      {fleet && <LegendItem tone="bg-carton" label={t('legendShip')} />}
+      <LegendItem tone="bg-suit-red" label={t('legendHit')}>
+        <ShotMark shot="hit" sunk={false} />
+      </LegendItem>
+      <LegendItem tone={SEA} label={t('legendMiss')}>
+        <ShotMark shot="miss" sunk={false} />
+      </LegendItem>
+      <LegendItem tone="bg-coal" label={t('legendSunk')}>
+        <ShotMark shot="hit" sunk />
+      </LegendItem>
     </div>
   )
 
@@ -729,27 +804,28 @@ export function ToucherCouleOnline() {
     <div
       ref={mainRef}
       className={cn(
-        'mx-auto flex w-full max-w-lg flex-col gap-3 px-3 pt-3 text-cream',
+        'mx-auto flex w-full max-w-lg flex-col gap-2 px-3 pt-3 text-ink',
         barMode ? onlineActionBarPadding('tall') : 'pb-8'
       )}
     >
       <PhaseHeader
-        round={t('boardInfo', { mode: view.mode, size })}
-        phase={placementPhase ? (placingNow ? t('phasePlacement') : t('waitingPlacement')) : t('phaseBattle')}
+        // Le titre dit quelle grille est à l'écran : la barre rouge du site porte déjà le nom du jeu.
+        round={
+          placementPhase
+            ? t('placedCount', { placed: view.players.filter((p) => p.placed).length, total: view.players.length })
+            : t('boardOf', { team: TEAM_LABEL[showEnemyBoard ? enemy : myTeam], size })
+        }
+        phase={
+          placementPhase
+            ? placingNow
+              ? t('placementTitle')
+              : t('waitingPlacement')
+            : showEnemyBoard
+              ? t('enemyWaters')
+              : t('yourFleet')
+        }
         endsAt={placementEndsAt}
         total={TC_PLACEMENT_MS}
-        status={
-          placementPhase ? (
-            <>
-              {t('placedCount', { placed: view.players.filter((p) => p.placed).length, total: view.players.length })}
-              {placingNow && placementEndsAt !== null && (
-                <PhaseCountdown endsAt={placementEndsAt}>
-                  {({ seconds }) => <span className="block">{t('placementAutoIn', { seconds })}</span>}
-                </PhaseCountdown>
-              )}
-            </>
-          ) : undefined
-        }
         right={
           <>
             <TutorialReopenButton onClick={tutorial.reopen} className="h-11 w-11" />
@@ -771,12 +847,9 @@ export function ToucherCouleOnline() {
       {/* Refus du serveur hors de la barre (le tour a filé entre-temps) : sans
           barre montée, c'est le seul endroit où il peut se dire. */}
       {!barMode && (notice?.tone === 'error' || actionError) && (
-        <p
-          role="alert"
-          className="rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-2 text-center text-sm font-semibold text-red-200"
-        >
+        <Notice tone="error" role="alert">
           {notice?.tone === 'error' ? notice.text : actionError}
-        </p>
+        </Notice>
       )}
 
       {view.phase === 'battle' && (
@@ -786,12 +859,15 @@ export function ToucherCouleOnline() {
           // Sans icône (compte sans avatar), pas de pastille : une case vide de
           // 36 px décalait le « Au tour de … ».
           avatar={activeIcon ? <PlayerAvatarGlyph value={activeIcon} /> : undefined}
+          // Téléphone court : dès le premier tir, l'annonce prend la place de la consigne et la grille reste entière.
           hint={
-            isMyTurn
-              ? t('hitReplay')
-              : activePlayer?.team === myTeam
-                ? t('turnHintMate')
-                : t('turnHintEnemy')
+            <span className={cn('block', isMyTurn && showFeed && '[@media(max-height:820px)]:hidden')}>
+              {isMyTurn
+                ? t('hitReplay')
+                : activePlayer?.team === myTeam
+                  ? t('turnHintMate')
+                  : t('turnHintEnemy')}
+            </span>
           }
           alertOnMine
         />
@@ -799,24 +875,23 @@ export function ToucherCouleOnline() {
 
       {/* Joueur(s) parti(s) : en attente de leur retour avant remplacement par un bot */}
       {someoneLeft && (
-        <div className="space-y-0.5 rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center">
+        <Notice className="font-semibold">
           {view.players
             .filter((p) => !p.isBot && p.leftAt)
             .map((p) => (
-              <p key={p.id} className="text-sm font-semibold text-cream">
+              <p key={p.id}>
                 <PhaseCountdown endsAt={(p.leftAt ?? 0) + TC_REJOIN_GRACE_MS}>
                   {({ seconds }) => t('waitingReturn', { name: p.name, seconds })}
                 </PhaseCountdown>
               </p>
             ))}
-        </div>
+        </Notice>
       )}
 
       {/* Avertissement AFK (60 dernières secondes avant expulsion) : message
           direct « joue ! » pour le joueur au tour, informatif pour les autres. */}
       {afkWatch && afkTarget && !afkTarget.isBot && !afkTarget.leftAt && (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-2 text-center text-sm font-semibold text-red-200">
-          {afkTarget.id === user.id && <TriangleAlert aria-hidden className="h-4 w-4 shrink-0" />}
+        <Notice tone="error" icon={afkTarget.id === user.id ? TriangleAlert : undefined}>
           <PhaseCountdown endsAt={turnStartedAt + ONLINE_REPLACE_GRACE_MS}>
             {({ seconds }) =>
               afkTarget.id === user.id
@@ -824,7 +899,7 @@ export function ToucherCouleOnline() {
                 : t('afkWarning', { name: afkTarget.name, seconds })
             }
           </PhaseCountdown>
-        </div>
+        </Notice>
       )}
 
       {/* Dernier tir — la région reste montée (hors écran tant qu'elle est
@@ -838,7 +913,7 @@ export function ToucherCouleOnline() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className={cn('rounded-2xl border px-4 py-2 text-center text-sm font-semibold', feedTone)}
+              className={cn('text-balance rounded-2xl border-[2.5px] border-coal px-3 py-2 text-center font-poster text-[26px]', feedTone, 'leading-[0.95]')}
             >
               {feedMessage}
             </motion.p>
@@ -848,11 +923,9 @@ export function ToucherCouleOnline() {
 
       {/* ── PHASE PLACEMENT ── */}
       {placingNow && (
-        <div className="flex flex-col gap-3">
-          <p className="text-center text-sm text-cream/80">{t('placementHint')}</p>
-
-          {/* Bateaux à poser */}
-          <div className="flex flex-wrap items-center justify-center gap-2">
+        <div className="flex flex-col gap-2.5">
+          {/* Bateaux à poser, et leur sens : une seule rangée, la grille entière tient au-dessus de la barre. */}
+          <div className="flex items-stretch gap-1.5">
             {sizes.map((shipSize, i) => {
               const isPlaced = Boolean(placedShips[i])
               const isSelected = selectedShip === i && !isPlaced
@@ -864,76 +937,45 @@ export function ToucherCouleOnline() {
                   disabled={isPlaced}
                   aria-pressed={isSelected}
                   className={cn(
-                    'flex h-12 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors',
-                    isPlaced
-                      ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-300'
-                      : isSelected
-                        ? 'border-gold bg-gold/20 text-cream ring-2 ring-gold'
-                        : 'border-gold/30 bg-felt-deep/60 text-cream/90 hover:bg-gold/10'
+                    'relative flex h-12 shrink-0 items-center rounded-xl border-2 border-line px-2 transition-colors',
+                    isPlaced ? 'bg-emerald-600' : isSelected ? 'bg-gold' : 'bg-sheet hover:bg-gold/40'
                   )}
                 >
-                  <span aria-hidden className="flex gap-0.5">
+                  <span aria-hidden className="flex overflow-hidden rounded-l-md rounded-r-full border-2 border-coal bg-carton">
                     {Array.from({ length: shipSize }).map((_, j) => (
-                      <span
-                        key={j}
-                        className={cn(
-                          'h-3.5 w-3.5 rounded-[3px]',
-                          isPlaced ? 'bg-emerald-400/60' : isSelected ? 'bg-gold' : 'bg-sky-400/70'
-                        )}
-                      />
+                      <span key={j} className={cn('h-4 w-3', j > 0 && 'border-l-2 border-coal')} />
                     ))}
                   </span>
-                  {isPlaced && <Check aria-hidden className="h-4 w-4 shrink-0" />}
-                  {t('shipLabel', { size: shipSize })}
+                  {isPlaced && (
+                    <span
+                      aria-hidden
+                      className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full border-2 border-coal bg-carton text-coal"
+                    >
+                      <Check className="h-3 w-3" strokeWidth={4} />
+                    </span>
+                  )}
+                  <span className="sr-only">{t('shipLabel', { size: shipSize })}</span>
                   {isPlaced && <span className="sr-only">{t('shipPlacedSr')}</span>}
                 </button>
               )
             })}
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
             <Button
               type="button"
               variant="quiet"
               size="game"
               onClick={() => setHorizontal((h) => !h)}
               aria-label={t('orientationAria', { orientation: horizontal ? t('horizontal') : t('vertical') })}
-              className="min-w-0 whitespace-normal px-2 leading-tight"
+              className="ml-auto min-w-0 flex-1 px-1.5 sm:max-w-[12rem]"
             >
               {horizontal ? (
-                <MoveHorizontal aria-hidden className="mr-1.5 h-4 w-4 shrink-0" />
+                <MoveHorizontal aria-hidden className="mr-1.5 h-4 w-4 shrink-0" strokeWidth={2.6} />
               ) : (
-                <MoveVertical aria-hidden className="mr-1.5 h-4 w-4 shrink-0" />
+                <MoveVertical aria-hidden className="mr-1.5 h-4 w-4 shrink-0" strokeWidth={2.6} />
               )}
               {horizontal ? t('horizontal') : t('vertical')}
             </Button>
-            <Button
-              type="button"
-              variant="quiet"
-              size="game"
-              onClick={randomizePlacement}
-              className="min-w-0 whitespace-normal px-2 leading-tight"
-            >
-              <Dices aria-hidden className="mr-1.5 h-4 w-4 shrink-0" />
-              {t('random')}
-            </Button>
-            <Button
-              type="button"
-              variant="quiet"
-              size="game"
-              onClick={() => {
-                setPlacedShips([])
-                setSelectedShip(0)
-              }}
-              disabled={placedCount === 0}
-              className="min-w-0 whitespace-normal px-2 leading-tight"
-            >
-              <Eraser aria-hidden className="mr-1.5 h-4 w-4 shrink-0" />
-              {t('clear')}
-            </Button>
           </div>
 
-          {boardTitle(<Waves aria-hidden className="h-4 w-4" />, t('yourFleet'), myTeam)}
           <motion.div animate={boardControls}>
             <TcBoard
               size={size}
@@ -946,6 +988,16 @@ export function ToucherCouleOnline() {
                 const mate = teammateCells.has(cell)
                 const ghost = ghostSet.has(cell)
                 const rejected = rejectSet.has(cell)
+                const hull = mineHull.get(cell) ?? teamHull.get(cell) ?? ghostHull.get(cell)
+                const hullTone = clashSet.has(cell)
+                  ? 'bg-suit-red'
+                  : mine
+                    ? 'bg-carton'
+                    : mate
+                      ? MATE_TONE
+                      : ghostFits
+                        ? 'bg-gold'
+                        : 'bg-suit-red'
                 return (
                   <button
                     type="button"
@@ -958,35 +1010,38 @@ export function ToucherCouleOnline() {
                     }}
                     aria-label={mine ? `${coord}, ${t('legendMine')}` : mate ? `${coord}, ${t('legendMate')}` : coord}
                     className={cn(
-                      'game-grid-cell rounded-[4px] transition-colors',
-                      rejected || clashSet.has(cell)
-                        ? 'bg-red-500/50 ring-2 ring-inset ring-red-300'
-                        : mine
-                          ? 'bg-sky-400'
-                          : mate
-                            ? 'bg-sky-700 ring-1 ring-inset ring-sky-200/50'
-                            : ghost
-                              ? ghostFits
-                                ? 'bg-gold/40 ring-1 ring-inset ring-gold'
-                                : 'bg-red-500/50'
-                              : 'bg-sky-900/60 hover:bg-sky-700/60'
+                      'game-grid-cell relative flex items-center justify-center',
+                      rejected ? 'bg-suit-red' : SEA,
+                      !mine && !mate && !ghost && 'hover:bg-[#5b76dd]'
                     )}
-                  />
+                  >
+                    {hull && <Hull part={hull} tone={hullTone} />}
+                    {hull && <Porthole />}
+                  </button>
                 )
               }}
             />
           </motion.div>
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-cream/80">
-            <span className="flex items-center gap-1.5">
-              <LegendSwatch tone="bg-sky-400" />
-              {t('legendMine')}
-            </span>
-            {teammateCells.size > 0 && (
-              <span className="flex items-center gap-1.5">
-                <LegendSwatch tone="bg-sky-700 ring-1 ring-inset ring-sky-200/50" />
-                {t('legendMate')}
-              </span>
-            )}
+          {placementEndsAt !== null && (
+            <PhaseCountdown endsAt={placementEndsAt}>
+              {({ seconds }) => <p className="text-center text-[15px] font-bold">{t('placementAutoIn', { seconds })}</p>}
+            </PhaseCountdown>
+          )}
+          <p className="text-pretty text-center text-[15px] font-medium leading-snug">{t('placementHint')}</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[15px] font-semibold">
+            <LegendItem tone="bg-carton" label={t('legendMine')} />
+            {teammateCells.size > 0 && <LegendItem tone={MATE_TONE} label={t('legendMate')} />}
+            <button
+              type="button"
+              onClick={() => {
+                setPlacedShips([])
+                setSelectedShip(0)
+              }}
+              disabled={placedCount === 0}
+              className="min-h-[44px] px-1 font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line disabled:opacity-40"
+            >
+              {t('clear')}
+            </button>
           </div>
         </div>
       )}
@@ -996,7 +1051,6 @@ export function ToucherCouleOnline() {
         <div className="flex flex-col gap-3">
           {showEnemyBoard ? (
             <>
-              {boardTitle(<Crosshair aria-hidden className="h-4 w-4" />, t('enemyWaters'), enemy)}
               <motion.div animate={boardControls}>
                 <TcBoard
                   size={size}
@@ -1009,6 +1063,7 @@ export function ToucherCouleOnline() {
                     const aimed = aimSet.has(cell)
                     const pending = pendingSet.has(cell)
                     const rejected = rejectSet.has(cell)
+                    const hull = enemyHull.get(cell)
                     const state = sunk ? t('legendSunk') : shot === 'hit' ? t('legendHit') : shot === 'miss' ? t('legendMiss') : null
                     return (
                       <button
@@ -1018,32 +1073,32 @@ export function ToucherCouleOnline() {
                         aria-label={state ? `${coord}, ${state}` : coord}
                         onClick={() => aimAt(cell)}
                         className={cn(
-                          'game-grid-cell relative flex items-center justify-center rounded-[4px] transition-colors',
+                          'game-grid-cell relative flex items-center justify-center',
                           rejected
-                            ? 'bg-red-500/50 ring-2 ring-inset ring-red-300'
+                            ? 'bg-suit-red'
                             : aimed
-                              ? 'bg-gold/40 ring-[3px] ring-inset ring-gold'
-                              : cn(
-                                  shotTone(shot, sunk),
-                                  canAim && shot === undefined && 'hover:bg-sky-700',
-                                  lastShotCells.has(cell) && lastShot?.targetTeam === enemy && 'ring-2 ring-inset ring-gold/80'
-                                ),
+                              ? 'bg-gold text-coal'
+                              : shot === 'hit' && !sunk
+                                ? 'bg-suit-red'
+                                : cn(SEA, canAim && shot === undefined && 'hover:bg-[#5b76dd]'),
                           pending && 'motion-safe:animate-pulse'
                         )}
                       >
+                        {sunk && hull && <Hull part={hull} tone="bg-coal" line="border-cream" />}
                         {pending ? (
-                          <Loader2 aria-hidden className="h-4 w-4 animate-spin text-cream" />
+                          <Loader2 aria-hidden className="h-[60%] w-[60%] animate-spin" />
                         ) : aimed ? (
                           cell === aim ? (
                             bombArmed ? (
-                              <Bomb aria-hidden className="h-4 w-4 text-cream" />
+                              <Bomb aria-hidden strokeWidth={2.4} className="h-[72%] w-[72%]" />
                             ) : (
-                              <Crosshair aria-hidden className="h-4 w-4 text-cream" />
+                              <Crosshair aria-hidden strokeWidth={2.4} className="h-[78%] w-[78%]" />
                             )
                           ) : null
                         ) : (
                           <ShotMark shot={shot} sunk={sunk} />
                         )}
+                        {!aimed && !rejected && lastShotCells.has(cell) && lastShot?.targetTeam === enemy && <LastShotRing />}
                       </button>
                     )
                   }}
@@ -1053,7 +1108,6 @@ export function ToucherCouleOnline() {
             </>
           ) : (
             <>
-              {boardTitle(<Waves aria-hidden className="h-4 w-4" />, t('yourFleet'), myTeam)}
               <TcBoard
                 size={size}
                 label={t('yourFleet')}
@@ -1061,6 +1115,7 @@ export function ToucherCouleOnline() {
                 renderCell={(cell, coord) => {
                   const isShip = myShipCells.has(cell)
                   const shot = myShots[cell]
+                  const hull = teamHull.get(cell)
                   const sunk = mySunkCells.has(cell)
                   const state = sunk
                     ? t('legendSunk')
@@ -1076,13 +1131,17 @@ export function ToucherCouleOnline() {
                   return (
                     <div
                       {...(state ? { role: 'img', 'aria-label': `${coord}, ${state}` } : { 'aria-hidden': true })}
-                      className={cn(
-                        'game-grid-cell flex items-center justify-center rounded-[4px]',
-                        shotTone(shot, sunk, isShip),
-                        lastShotCells.has(cell) && lastShot?.targetTeam === myTeam && 'ring-2 ring-inset ring-gold/80'
-                      )}
+                      className={cn('game-grid-cell relative flex items-center justify-center', SEA)}
                     >
-                      <ShotMark shot={shot} sunk={sunk} />
+                      {isShip && hull && (
+                        <Hull
+                          part={hull}
+                          tone={sunk ? 'bg-coal' : shot === 'hit' ? 'bg-suit-red' : 'bg-carton'}
+                          line={sunk ? 'border-cream' : undefined}
+                        />
+                      )}
+                      {isShip && shot === undefined ? <Porthole /> : <ShotMark shot={shot} sunk={sunk} />}
+                      {lastShotCells.has(cell) && lastShot?.targetTeam === myTeam && <LastShotRing />}
                     </div>
                   )
                 }}
@@ -1091,71 +1150,78 @@ export function ToucherCouleOnline() {
             </>
           )}
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-3">
             {(['A', 'B'] as const).map((team) => (
               <section
                 key={team}
                 aria-label={t('team', { team: TEAM_LABEL[team] })}
-                className={cn(
-                  'min-w-0 rounded-2xl border bg-felt-deep/70 p-2.5',
-                  team === 'A' ? 'border-sky-400/40' : 'border-rose-400/40'
-                )}
+                className="min-w-0 overflow-hidden rounded-[18px] border-[2.5px] border-line bg-sheet"
               >
-                <p className={cn('mb-1.5 flex flex-wrap items-center justify-between gap-1 text-sm font-bold', teamAccent(team))}>
+                <p
+                  className={cn(
+                    'flex items-center justify-between gap-2 border-b-[2.5px] border-coal px-4 py-1.5 font-poster text-[26px]',
+                    TEAM_FILL[team],
+                    'leading-[1.1]'
+                  )}
+                >
                   <span>{t('team', { team: TEAM_LABEL[team] })}</span>
                   {team === myTeam && (
-                    <span className="rounded-full bg-cream/10 px-2 py-0.5 text-xs font-semibold text-cream">
+                    <span className="rounded-full border-2 border-coal bg-gold px-3 pb-px font-sans text-[15px] font-bold leading-snug text-coal">
                       {t('yourTeam')}
                     </span>
                   )}
                 </p>
-                <ul className="space-y-1">
+                <ul className="px-4 py-1">
                   {teamPlayers(team).map((p) => {
                     const shooting = p.id === activeId
                     return (
                       <li
                         key={p.id}
-                        className={cn(
-                          'flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-sm',
-                          shooting ? 'bg-gold/20 text-cream ring-1 ring-gold/60' : 'text-cream/90',
-                          p.leftAt && 'opacity-60'
-                        )}
+                        className="flex min-h-[44px] items-center gap-2 border-t-2 border-dashed border-line/40 py-1 first:border-t-0"
                       >
-                        {shooting && <Crosshair aria-hidden className="h-3.5 w-3.5 shrink-0 text-gold" />}
-                        <span className="min-w-0 flex-1 truncate">
-                          <PlayerAvatarGlyph value={iconOf(p)} />
-                          {iconOf(p) ? ' ' : ''}
-                          <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
-                          {p.id === user.id && <span className="text-cream/70"> {t('you')}</span>}
+                        {iconOf(p) && (
+                          <span aria-hidden className="shrink-0 text-2xl leading-none">
+                            <PlayerAvatarGlyph value={iconOf(p)} />
+                          </span>
+                        )}
+                        <span className="flex min-w-0 flex-1 items-baseline gap-2 font-poster text-[24px] leading-[1.1]">
+                          <span className={cn('truncate', shooting && 'text-pop', p.leftAt && 'line-through')}>
+                            <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
+                          </span>
+                          {p.id === user.id && <span className="shrink-0 font-sans text-sm font-bold text-ink/75">{tr('you')}</span>}
+                          <span aria-hidden className="dots-leader" />
                         </span>
-                        <span className="flex shrink-0 items-center gap-1 text-xs text-cream/80">
+                        <span className="flex shrink-0 items-center gap-2 text-[15px] font-bold tabular-nums">
+                          {shooting && <Crosshair aria-hidden strokeWidth={2.6} className="h-5 w-5 shrink-0 text-pop" />}
                           {/* Attente du placement : on voit QUI place encore,
                               pas seulement « 2/4 joueurs prêts ». */}
                           {placementPhase &&
                             (p.placed ? (
                               <>
-                                <Check aria-hidden className="h-3.5 w-3.5 text-emerald-300" />
+                                <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full border-2 border-coal bg-emerald-600 text-cream">
+                                  <Check className="h-3.5 w-3.5" strokeWidth={4} />
+                                </span>
                                 <span className="sr-only">{t('playerReadySr')}</span>
                               </>
                             ) : (
                               <>
-                                <Hourglass aria-hidden className="h-3.5 w-3.5 text-cream/70" />
+                                <Hourglass aria-hidden strokeWidth={2.4} className="h-5 w-5" />
                                 <span className="sr-only">{t('playerPlacingSr')}</span>
                               </>
                             ))}
                           {p.leftAt ? (
                             <>
-                              <LogOut aria-hidden className="h-3.5 w-3.5" />
+                              <LogOut aria-hidden strokeWidth={2.4} className="h-5 w-5" />
                               <span className="sr-only">{t('playerLeftSr')}</span>
                             </>
                           ) : null}
                           {p.hasBomb && (
                             <>
-                              <Bomb aria-hidden className="h-3.5 w-3.5 text-gold" />
+                              <Bomb aria-hidden strokeWidth={2.4} className="h-5 w-5" />
                               <span className="sr-only">{t('bombButton')}</span>
                             </>
                           )}
-                          {!isSoft && <span>{p.drinks}🍺</span>}
+                          {!isSoft && !placementPhase && <span>{tc('sipsCount', { count: p.drinks })}</span>}
                         </span>
                       </li>
                     )
@@ -1171,21 +1237,22 @@ export function ToucherCouleOnline() {
     {barMode && !finished && (
       <OnlineActionBar status={barStatus} maxWidthClass="max-w-lg">
         {barMode === 'placement' ? (
-          <Button
-            type="button"
-            variant="primary"
-            size="gameLg"
-            className="w-full"
-            onClick={confirmPlacement}
-            disabled={!allShipsPlaced || busy || clashSet.size > 0}
-          >
-            {busy ? (
-              <Loader2 aria-hidden className="mr-2 h-5 w-5 animate-spin" />
-            ) : (
-              <Anchor aria-hidden className="mr-2 h-5 w-5" />
-            )}
-            {t('confirmPlacement')}
-          </Button>
+          <div className="flex gap-2">
+            <Button type="button" variant="quiet" size="gameLg" className="shrink-0 px-3.5 text-[22px]" onClick={randomizePlacement}>
+              {t('random')}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="gameLg"
+              className="min-w-0 flex-1 whitespace-normal px-2 leading-[0.95]"
+              onClick={confirmPlacement}
+              disabled={!allShipsPlaced || busy || clashSet.size > 0}
+            >
+              {busy && <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 animate-spin" />}
+              {t('confirmPlacement')}
+            </Button>
+          </div>
         ) : (
           <div className="flex gap-2">
             {canBomb && (
@@ -1196,7 +1263,7 @@ export function ToucherCouleOnline() {
                 aria-pressed={bombArmed}
                 onClick={toggleBomb}
                 disabled={firing}
-                className={cn('shrink-0 px-4', bombArmed && 'border-gold bg-gold/20 text-gold hover:bg-gold/20')}
+                className={cn('shrink-0 px-4', bombArmed && 'bg-gold text-coal hover:bg-gold')}
               >
                 <Bomb aria-hidden className="mr-2 h-5 w-5" />
                 {t('bombButton')}
@@ -1208,21 +1275,15 @@ export function ToucherCouleOnline() {
                 l'opacité. */}
             <Button
               type="button"
-              variant="danger"
+              variant="primary"
               size="gameLg"
-              className="min-w-0 flex-1 whitespace-normal leading-tight"
+              className="min-w-0 flex-1 whitespace-normal leading-[0.95]"
               disabled={aim === null && !firing}
               aria-disabled={busy || undefined}
               aria-busy={firing || undefined}
               onClick={() => void fireAtAim()}
             >
-              {firing ? (
-                <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 animate-spin" />
-              ) : bombArmed ? (
-                <Bomb aria-hidden className="mr-2 h-5 w-5 shrink-0" />
-              ) : (
-                <Crosshair aria-hidden className="mr-2 h-5 w-5 shrink-0" />
-              )}
+              {firing && <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 animate-spin" />}
               {firing
                 ? t('firing')
                 : aim === null
@@ -1249,7 +1310,7 @@ export function ToucherCouleOnline() {
               initial={reduceMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[110] flex items-end justify-center bg-black/80 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] text-cream sm:items-center sm:p-4"
+              className="fixed inset-0 z-[110] flex items-end justify-center bg-coal/80 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] text-ink sm:items-center sm:p-4"
             >
               {myTeam === winner && <EndConfetti rain pieces={200} />}
               {/* Colonne flex, pas grille : le dock « Rejouer » (sticky) ne colle
@@ -1263,53 +1324,27 @@ export function ToucherCouleOnline() {
                 initial={reduceMotion ? false : { scale: 0.92, y: 24 }}
                 animate={{ scale: 1, y: 0 }}
                 transition={{ type: 'spring', stiffness: 280, damping: 22, delay: 0.15 }}
-                className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-y-auto rounded-3xl border border-gold/30 bg-felt-deep shadow-2xl outline-none"
+                className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-y-auto rounded-[22px] border-[3px] border-line bg-paper text-ink outline-none"
               >
                 <OnlineEndScreen
                   variant="sheet"
-                  className="shrink-0 px-5 pt-6"
+                  // Le dock d'actions, dernier enfant, reprend toute la largeur de la carte.
+                  className="shrink-0 px-4 pt-7 [&>:last-child]:-mx-4 [&>:last-child]:!w-auto [&>:last-child]:px-4"
                   won={me?.team === winner}
                   rematchVotes={view.rematchVotes ?? []}
                   onRematch={voteRematch}
                   onLeave={leaveRoom}
                   header={
-                    <div className="mb-4 flex flex-col items-center gap-3 text-center">
-                      <motion.div
-                        animate={reduceMotion ? undefined : { scale: [1, 1.1, 1], rotate: [0, -8, 8, 0] }}
-                        transition={{ duration: 1.5, repeat: 1, repeatDelay: 1 }}
-                        className="flex h-20 w-20 items-center justify-center rounded-2xl border border-gold/40 bg-gold/[0.15]"
-                      >
-                        <Trophy aria-hidden className="h-10 w-10 text-gold" />
-                      </motion.div>
-                      <h2 id={victoryTitleId} className="font-display text-2xl font-bold text-gold">
-                        {t('victoryTitle', { team: TEAM_LABEL[winner] })}
-                      </h2>
-                      {!isSoft && (
-                        <p className="text-sm text-cream/80">
-                          {t('defeatDrinks', { team: TEAM_LABEL[otherTeam(winner)] })}
-                        </p>
-                      )}
-                    </div>
+                    <EndHeading
+                      title={<span id={victoryTitleId}>{t('victoryTitle', { team: TEAM_LABEL[winner] })}</span>}
+                      className="soiree-pop mb-5"
+                    >
+                      {!isSoft && <p>{t('defeatDrinks', { team: TEAM_LABEL[otherTeam(winner)] })}</p>}
+                    </EndHeading>
                   }
                   ranking={
                     <>
-                      <div className="mb-4 grid grid-cols-2 gap-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-                        <div className="text-center">
-                          <p className="text-lg font-bold tabular-nums text-gold">{view.turnCount}</p>
-                          <p className="text-xs text-cream/70">{t('statTurns')}</p>
-                        </div>
-                        <div className="text-center">
-                          <p className="text-lg font-bold tabular-nums text-gold">
-                            {me && me.shotsFired > 0 ? `${Math.round((me.shotsHit / me.shotsFired) * 100)}%` : '—'}
-                          </p>
-                          <p className="text-xs text-cream/70">{t('statAccuracy')}</p>
-                        </div>
-                      </div>
-
-                      <div className="mb-4 space-y-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-                        <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-gold">
-                          {t('finalBoard')}
-                        </p>
+                      <EndScores title={t(isSoft ? 'finalBoard' : 'statDrinks')} className="mb-4">
                         {[...view.players]
                           .sort((a, b) =>
                             isSoft
@@ -1317,28 +1352,42 @@ export function ToucherCouleOnline() {
                               : b.drinks - a.drinks
                           )
                           .map((p) => (
-                            <div
+                            <RankingRow
                               key={p.id}
-                              className={cn(
-                                'flex items-center justify-between gap-2 rounded-xl px-3 py-2',
-                                p.team === winner ? 'border border-gold/30 bg-gold/10' : 'bg-black/20'
-                              )}
-                            >
-                              <div className="flex min-w-0 items-center gap-2">
-                                <RankCrest role={cosmetics.get(p.id)?.role} />
-                                <span className={cn('shrink-0 text-sm font-bold', teamAccent(p.team))}>
-                                  {TEAM_LABEL[p.team]}
-                                </span>
-                                <span className="truncate text-sm font-semibold text-cream">
-                                  <PlayerAvatarGlyph value={iconOf(p)} />
-                                  {iconOf(p) ? ' ' : ''}
-                                  <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
-                                </span>
-                                {p.team === winner && <Trophy aria-hidden className="inline h-4 w-4 shrink-0 text-gold" />}
-                              </div>
-                              {!isSoft && <span className="shrink-0 text-sm text-cream/80">{p.drinks}🍺</span>}
-                            </div>
+                              figure={
+                                <>
+                                  <TeamDot team={p.team} />
+                                  <RankCrest role={cosmetics.get(p.id)?.role} />
+                                  {iconOf(p) && (
+                                    <span aria-hidden className="text-2xl leading-none">
+                                      <PlayerAvatarGlyph value={iconOf(p)} />
+                                    </span>
+                                  )}
+                                </>
+                              }
+                              name={<OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />}
+                              mark={p.id === user.id ? tr('you') : undefined}
+                              value={isSoft ? t('team', { team: TEAM_LABEL[p.team] }) : p.drinks}
+                              note={isSoft ? undefined : t('team', { team: TEAM_LABEL[p.team] })}
+                              mine={p.id === user.id}
+                              lead={p.team === winner}
+                            />
                           ))}
+                      </EndScores>
+
+                      <div className="mb-4 px-1">
+                        {[
+                          { label: t('statTurns'), value: String(view.turnCount) },
+                          ...(me && me.shotsFired > 0
+                            ? [{ label: t('statAccuracy'), value: `${Math.round((me.shotsHit / me.shotsFired) * 100)} %` }]
+                            : []),
+                        ].map((stat) => (
+                          <p key={stat.label} className="flex items-baseline gap-2 py-0.5">
+                            <span className="text-base font-semibold">{stat.label}</span>
+                            <span aria-hidden className="dots-leader" />
+                            <span className="font-poster text-[29px] leading-none">{stat.value}</span>
+                          </p>
+                        ))}
                       </div>
                     </>
                   }

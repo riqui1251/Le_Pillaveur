@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { LastInteraction } from '@/lib/petit-buveur/engine'
 import { interactionDrinks, outcomeText, type SpectacleLabels } from '@/components/petit-buveur/InteractionSpectacle'
@@ -48,24 +49,19 @@ export function TvPbDiceOverlay({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: reduced ? 0 : 0.15 }}
-          className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-black/70"
+          className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-coal/80 text-cream"
         >
-          <div className="flex flex-col items-center gap-6">
-            {player && (
-              <div className="flex max-w-[50rem] items-center gap-4 rounded-full border border-gold/30 bg-felt-deep/90 py-2 pl-2 pr-8">
-                <TvPbPawn player={player} size={4.5} active />
-                <span className="truncate text-4xl font-black text-cream">{player.name}</span>
-              </div>
-            )}
+          <div className="flex flex-col items-center gap-8">
+            {player && <OverlayPlayer player={player} active />}
             {phase === 'rolling' ? (
               reduced ? (
-                <TvPbBlankDie sizeRem={12} />
+                <TvPbBlankDie sizeRem={13} />
               ) : (
                 <motion.div
                   animate={{ rotate: [0, -14, 10, -8, 12, 0], y: ['0rem', '-0.75rem', '0rem', '-0.4rem', '0rem'] }}
                   transition={{ duration: 0.55, repeat: Infinity, ease: 'easeInOut' }}
                 >
-                  <TvPbDie value={spinFace} sizeRem={12} />
+                  <TvPbDie value={spinFace} sizeRem={13} />
                 </motion.div>
               )
             ) : (
@@ -75,16 +71,26 @@ export function TvPbDiceOverlay({
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 16 }}
               >
-                <TvPbDie value={value} accent sizeRem={12} />
+                <TvPbDie value={value} accent sizeRem={13} />
               </motion.div>
             )}
-            <p className="text-4xl font-black text-gold">
+            <p className="font-poster text-[4rem] leading-none text-gold">
               {phase !== 'result' ? '\u00a0' : player ? texts.t('diceOverlay.result', { name: player.name, value }) : value}
             </p>
           </div>
         </motion.div>
       )}
     </AnimatePresence>
+  )
+}
+
+/** Celui qui joue, en tête d'une superposition : son pion et son nom. */
+function OverlayPlayer({ player, active = false }: { player: TvPbPlayer; active?: boolean }) {
+  return (
+    <div className="flex max-w-[60rem] items-center gap-5">
+      <TvPbPawn player={player} size={5} active={active} />
+      <span className="min-w-0 truncate py-[0.08em] font-poster text-[4rem] leading-none">{player.name}</span>
+    </div>
   )
 }
 
@@ -104,13 +110,14 @@ function TvWheel({
   soft: boolean
   labels: SpectacleLabels
 }) {
+  const drinkGlyph = drinkIcon(soft ? 'soft' : 'alcool')
   const segAngle = 360 / WHEEL_SEGMENTS
   const finalRotation = 360 * 5 - (segment * segAngle + segAngle / 2)
   // Sans animation, la roue ne doit pas se poser sur son segment avant la fin du suspense : flèche entre deux segments.
   const stillRotation = showOutcome ? finalRotation % 360 : 0
   const gradient = useMemo(() => {
     const stops = Array.from({ length: WHEEL_SEGMENTS }, (_, i) => {
-      const color = isSafeSegment(i) ? '#059669' : i % 2 === 0 ? 'rgb(var(--suit-red-rgb))' : 'rgb(var(--suit-red-rgb) / 0.8)'
+      const color = isSafeSegment(i) ? '#047857' : i % 2 === 0 ? 'rgb(var(--suit-red-rgb))' : '#961f2b'
       return `${color} ${i * segAngle}deg ${(i + 1) * segAngle}deg`
     })
     return `conic-gradient(${stops.join(', ')})`
@@ -118,35 +125,35 @@ function TvWheel({
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="relative">
-        <div aria-hidden className="absolute -top-5 left-1/2 z-10 -translate-x-1/2 text-5xl leading-none">
-          🔻
-        </div>
+        <svg aria-hidden viewBox="0 0 28 28" className="absolute -top-6 left-1/2 z-10 h-14 w-14 -translate-x-1/2">
+          <polygon points="4,4 24,4 14,22" strokeWidth={2.4} strokeLinejoin="round" style={{ fill: 'var(--gold)', stroke: 'var(--coal)' }} />
+        </svg>
         <motion.div
           initial={{ rotate: 0 }}
           animate={{ rotate: reduced ? stillRotation : finalRotation }}
           transition={reduced ? { duration: 0 } : { duration: 4.5, ease: [0.12, 0.68, 0.16, 1] }}
-          className="relative h-[22rem] w-[22rem] rounded-full border-[0.25rem] border-gold/60 shadow-2xl"
+          className="relative h-[22rem] w-[22rem] rounded-full border-[0.25rem] border-coal"
           style={{ backgroundImage: gradient, backgroundColor: 'rgb(var(--cream-rgb))' }}
         >
           {Array.from({ length: WHEEL_SEGMENTS }).map((_, i) => (
             <span
               key={i}
               aria-hidden
-              className="absolute left-1/2 top-1/2 text-3xl font-black leading-none text-cream"
+              className="absolute left-1/2 top-1/2 flex text-3xl leading-none text-cream"
               style={{ transform: `translate(-50%, -50%) rotate(${(i + 0.5) * segAngle}deg) translateY(-8.5rem)` }}
             >
-              {isSafeSegment(i) ? '✓' : drinkIcon(soft ? 'soft' : 'alcool')}
+              {isSafeSegment(i) ? <Shield className="h-8 w-8" strokeWidth={2.6} /> : drinkGlyph}
             </span>
           ))}
-          <span className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-gold/60 bg-felt-deep" />
+          <span className="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full border-[0.25rem] border-coal bg-gold" />
         </motion.div>
       </div>
-      <div className="flex items-center gap-8 rounded-full border border-gold/30 bg-felt-deep/90 px-6 py-1.5 text-xl font-bold text-cream/90">
+      <div className="flex items-center gap-8 rounded-full border-[0.1875rem] border-coal bg-carton px-6 py-1.5 text-2xl font-bold text-coal">
         <span className="flex items-center gap-2">
-          <span aria-hidden className="h-5 w-5 rounded-full bg-emerald-600" /> {labels.wheelLegendSafe}
+          <Shield aria-hidden className="h-6 w-6 text-emerald-700" strokeWidth={2.6} /> {labels.wheelLegendSafe}
         </span>
         <span className="flex items-center gap-2">
-          <span aria-hidden className="h-5 w-5 rounded-full bg-suit-red" /> {labels.wheelLegendDrink}
+          <span aria-hidden className="h-5 w-5 rounded-full bg-suit-red" /> <span aria-hidden>{drinkGlyph}</span> {labels.wheelLegendDrink}
         </span>
       </div>
     </div>
@@ -164,33 +171,26 @@ function TvCoin({
   reduced: boolean
   showOutcome: boolean
 }) {
-  const finalRotation = 7 * 180 + (flip === 'face' ? 180 : 0)
-  if (reduced && !showOutcome) {
-    return (
-      <div className="flex h-56 w-56 items-center justify-center rounded-full border-[0.25rem] border-gold-strong bg-gold font-display text-7xl font-black text-[#24201A] shadow-2xl">
-        ?
-      </div>
-    )
-  }
+  // Nombre PAIR de demi-tours : à sept, elle montrait le côté opposé au résultat annoncé.
+  const finalRotation = 8 * 180 + (flip === 'face' ? 180 : 0)
+  const side = 'flex items-center justify-center rounded-full border-[0.25rem] border-coal font-poster text-coal'
+  const rim = <span aria-hidden className="absolute inset-[7%] rounded-full border-[0.1875rem] border-dashed border-coal/60" />
+  if (reduced && !showOutcome) return <div className={cn(side, 'relative h-64 w-64 bg-gold text-[7rem]')}>{rim}?</div>
   return (
     <div style={{ perspective: '40rem' }}>
       <motion.div
         initial={{ rotateX: 0 }}
         animate={{ rotateX: reduced ? finalRotation % 360 : finalRotation }}
         transition={reduced ? { duration: 0 } : { duration: 1.8, ease: [0.2, 0.7, 0.3, 1] }}
-        className="relative h-56 w-56"
+        className="relative h-64 w-64 text-[4rem]"
         style={{ transformStyle: 'preserve-3d' }}
       >
-        <div
-          className="absolute inset-0 flex items-center justify-center rounded-full border-[0.25rem] border-gold-strong bg-gold font-display text-5xl font-black text-[#24201A] shadow-2xl"
-          style={{ backfaceVisibility: 'hidden' }}
-        >
+        <div className={cn(side, 'absolute inset-0 bg-gold')} style={{ backfaceVisibility: 'hidden' }}>
+          {rim}
           {labels.pile}
         </div>
-        <div
-          className="absolute inset-0 flex items-center justify-center rounded-full border-[0.25rem] border-gold bg-gold-strong font-display text-5xl font-black text-[#24201A] shadow-2xl"
-          style={{ backfaceVisibility: 'hidden', transform: 'rotateX(180deg)' }}
-        >
+        <div className={cn(side, 'absolute inset-0 bg-gold-strong')} style={{ backfaceVisibility: 'hidden', transform: 'rotateX(180deg)' }}>
+          {rim}
           {labels.face}
         </div>
       </motion.div>
@@ -205,13 +205,13 @@ function TvShameDie({ value, settled, reduced }: { value: number; settled: boole
     const spin = setInterval(() => setFace((f) => 1 + ((f + 2) % 6)), 90)
     return () => clearInterval(spin)
   }, [settled, reduced])
-  if (reduced) return settled ? <TvPbDie value={value} accent sizeRem={12} /> : <TvPbBlankDie sizeRem={12} />
+  if (reduced) return settled ? <TvPbDie value={value} accent sizeRem={13} /> : <TvPbBlankDie sizeRem={13} />
   return (
     <motion.div
       animate={settled ? { scale: 1 } : { rotate: [0, -10, 8, 0] }}
       transition={settled ? { type: 'spring', stiffness: 300, damping: 15 } : { duration: 0.5, repeat: Infinity }}
     >
-      <TvPbDie value={settled ? value : face} accent={settled} sizeRem={12} />
+      <TvPbDie value={settled ? value : face} accent={settled} sizeRem={13} />
     </motion.div>
   )
 }
@@ -257,15 +257,12 @@ export function TvPbSpectacle({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-black/75"
+          className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-coal/80 text-cream"
         >
           <div className="flex flex-col items-center gap-6 px-8">
-            <div className="flex max-w-[56rem] items-center gap-4 rounded-full border border-gold/30 bg-felt-deep/90 py-2 pl-3 pr-8">
-              <span className="shrink-0 rounded-full border border-gold/40 bg-gold/[0.15] px-4 py-1 text-2xl font-bold text-gold">
-                {texts.t(`caseTypes.${interaction.kind}`)}
-              </span>
-              {actor && <TvPbPawn player={actor} size={4} />}
-              <span className="truncate text-4xl font-black text-cream">{actor?.name ?? ''}</span>
+            <div className="flex flex-col items-center gap-2">
+              <p className="font-poster text-[4.5rem] leading-none text-gold">{texts.t(`caseTypes.${interaction.kind}`)}</p>
+              {actor && <OverlayPlayer player={actor} />}
             </div>
             {(interaction.kind === 'roue' || interaction.kind === 'roue-defis') && (
               <TvWheel
@@ -284,10 +281,8 @@ export function TvPbSpectacle({
             )}
             <p
               className={cn(
-                'rounded-3xl border-2 px-8 py-3 text-center font-display text-5xl font-bold shadow-xl',
-                interactionDrinks(interaction) > 0
-                  ? 'border-suit-red/60 bg-suit-red/90 text-cream'
-                  : 'border-emerald-400/40 bg-emerald-700/70 text-emerald-50',
+                'rounded-[1.25rem] border-[0.1875rem] border-coal px-8 py-3 text-center font-poster text-[3.5rem] leading-none text-cream',
+                interactionDrinks(interaction) > 0 ? 'bg-suit-red' : 'bg-emerald-600',
                 !showOutcome && 'invisible'
               )}
             >

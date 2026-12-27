@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Bot, Loader2, LogIn, Play, Sparkles, Users } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Input, pageField } from '@/components/ui/input'
+import { Notice } from '@/components/ui/Notice'
 import { Link } from '@/i18n/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { requestAgeVerification } from '@/components/legal/AgeGate'
@@ -17,7 +18,6 @@ import { resolveOnlineErrorCode } from '@/lib/online-errors'
 import { validateAccountDisplayName, nameValidationI18nKey } from '@/lib/name-moderation'
 import { reportProfanityIfNeeded } from '@/lib/name-moderation-attempt-client'
 import { readLocalAmbianceMode } from '@/lib/ambiance-mode'
-import { cn } from '@/lib/utils'
 
 /**
  * /api/auth/guest répond 200 avec le compte DÉJÀ connecté quand une session
@@ -49,14 +49,7 @@ function isExistingAccountResponse(data: unknown): boolean {
  * dont le salon porte déjà le bouton de partage du lien — ou « Essayer
  * plutôt » un jeu qui tient seul (soloAlternativeFor).
  */
-export function TryBotsGate({
-  gameId,
-  accentClassName,
-}: {
-  gameId: string
-  /** Classes du bouton principal (les pages jeux gardent leur dégradé). */
-  accentClassName?: string
-}) {
+export function TryBotsGate({ gameId }: { gameId: string }) {
   const t = useTranslations('tryBots')
   const tCommon = useTranslations('common')
   const locale = useLocale()
@@ -105,23 +98,13 @@ export function TryBotsGate({
     ? (localizedGames.find((g) => g.id === alternative.id)?.title ?? alternative.title)
     : null
   const loginHref = `/compte?redirect=${encodeURIComponent(`/games/${gameId}`)}`
-  // Bouton principal : le dégradé de la page s'il y en a un, sinon encre sur
-  // or (`primary`). `gameLg` partout : le h-9 par défaut du Button écrasait
-  // le py-5 et le bouton tombait à 36 px.
-  const primary = {
-    variant: accentClassName ? undefined : ('primary' as const),
-    size: 'gameLg' as const,
-    className: cn('w-full', accentClassName),
-  }
+  const primary = { variant: 'primary', size: 'page', className: 'w-full' } as const
 
   // Déjà une session (compte ou invité) : direction le jeu, tout simplement.
   if (user) {
     return (
       <Button asChild {...primary}>
-        <Link href={game.path}>
-          <Play className="mr-2 h-4 w-4" aria-hidden />
-          {t('play')}
-        </Link>
+        <Link href={game.path}>{t('play')}</Link>
       </Button>
     )
   }
@@ -233,11 +216,8 @@ export function TryBotsGate({
 
   if (!canBots) {
     return (
-      <Button asChild {...primary}>
-        <Link href={loginHref}>
-          <LogIn className="mr-2 h-4 w-4" aria-hidden />
-          {t('loginCta')}
-        </Link>
+      <Button asChild {...primary} className="h-auto min-h-[4rem] w-full whitespace-normal text-balance py-2 text-[28px] leading-[0.95]">
+        <Link href={loginHref}>{t('loginCta')}</Link>
       </Button>
     )
   }
@@ -246,19 +226,16 @@ export function TryBotsGate({
     return (
       <div className="space-y-2.5">
         {groupFit && (
-          <div className="rounded-2xl border border-gold/25 bg-gold/[0.06] p-3 text-left">
-            <p className="flex items-start gap-2 text-sm leading-snug text-cream/80">
-              <Users className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden />
-              <span>{t('groupFit.text')}</span>
-            </p>
-            <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-[18px] border-[2.5px] border-line bg-gold p-3.5 text-left text-coal">
+            <p className="text-base font-semibold leading-snug">{t('groupFit.text')}</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="quiet"
+                size="game"
                 onClick={() => { void openForm('friends') }}
-                className="h-auto min-h-[2.75rem] whitespace-normal border-gold/40 bg-transparent px-3 py-2 text-sm font-semibold text-cream hover:bg-gold/10 hover:text-cream"
+                className="h-auto min-h-[3rem] whitespace-normal py-2"
               >
-                <Users className="mr-2 h-4 w-4 shrink-0" aria-hidden />
                 {t('groupFit.inviteCta')}
               </Button>
               {/* Sans préchargement, comme les cartes du hub : une page de
@@ -266,11 +243,11 @@ export function TryBotsGate({
               {alternative && alternativeTitle && (
                 <Button
                   asChild
-                  variant="outline"
-                  className="h-auto min-h-[2.75rem] whitespace-normal border-gold/40 bg-transparent px-3 py-2 text-sm font-semibold text-cream hover:bg-gold/10 hover:text-cream"
+                  variant="quiet"
+                  size="game"
+                  className="h-auto min-h-[3rem] whitespace-normal py-2"
                 >
                   <Link href={alternative.path} prefetch={false}>
-                    <Sparkles className="mr-2 h-4 w-4 shrink-0" aria-hidden />
                     {t('groupFit.tryInstead', { game: alternativeTitle })}
                   </Link>
                 </Button>
@@ -279,15 +256,11 @@ export function TryBotsGate({
           </div>
         )}
         <Button onClick={() => { void openForm() }} {...primary}>
-          <Bot className="mr-2 h-4 w-4" aria-hidden />
           {t('cta')}
         </Button>
-        <p className="text-center text-xs leading-snug text-cream/70">{t('hint')}</p>
+        <p className="text-pretty text-center text-[15px] font-medium leading-snug">{t('hint')}</p>
         <Button asChild variant="quiet" size="game" className="w-full">
-          <Link href={loginHref}>
-            <LogIn className="mr-2 h-4 w-4" aria-hidden />
-            {t('loginCta')}
-          </Link>
+          <Link href={loginHref}>{t('loginCta')}</Link>
         </Button>
       </div>
     )
@@ -302,23 +275,18 @@ export function TryBotsGate({
         maxLength={30}
         required
         autoFocus
-        className="h-12 border-gold/20 bg-white/[0.05] text-center text-cream"
+        aria-label={t('pseudoPlaceholder')}
+        className={pageField}
       />
-      {error && <p className="rounded-lg bg-red-500/[0.15] px-3 py-2 text-sm text-red-300">{error}</p>}
+      {error && <Notice tone="error" role="alert">{error}</Notice>}
       <Button type="submit" disabled={loading || pseudo.trim().length === 0} {...primary}>
-        {loading ? (
-          <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden />
-        ) : mode === 'friends' ? (
-          <Users className="mr-2 h-4 w-4" aria-hidden />
-        ) : (
-          <Bot className="mr-2 h-4 w-4" aria-hidden />
-        )}
+        {loading && <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden />}
         {loading ? tCommon('loading') : mode === 'friends' ? t('groupFit.openTable') : t('go')}
       </Button>
       {mode === 'friends' && (
-        <p className="text-center text-xs leading-snug text-cream/70">{t('groupFit.shareHint')}</p>
+        <p className="text-pretty text-center text-[15px] font-medium leading-snug">{t('groupFit.shareHint')}</p>
       )}
-      <p className="text-center text-xs leading-snug text-cream/70">{t('guestHintDevice')}</p>
+      <p className="text-pretty text-center text-[15px] font-medium leading-snug">{t('guestHintDevice')}</p>
       {/* Retour aux choix (bots, potes, autre jeu, connexion) : un toucher
           hésitant sur « Inviter des potes » ne doit pas enfermer le visiteur
           dans un seul chemin — le retour du navigateur quitterait la page. */}
@@ -330,7 +298,7 @@ export function TryBotsGate({
           setError(null)
         }}
         disabled={loading}
-        className="min-h-[44px] w-full text-center text-xs text-cream/70 underline underline-offset-2 transition-colors hover:text-cream disabled:opacity-50"
+        className="min-h-[44px] w-full text-center text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 transition-colors hover:decoration-line disabled:opacity-50"
       >
         {tCommon('cancel')}
       </button>

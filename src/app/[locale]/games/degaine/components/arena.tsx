@@ -1,12 +1,12 @@
 "use client"
 
-import { Fragment, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import type { Player } from '@/lib/players'
 import type { AmbianceMode } from '@/lib/ambiance-mode'
 import { Button } from '@/components/ui/button'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { cn } from '@/lib/utils'
 import {
@@ -51,8 +51,7 @@ type ArenaProps = {
   onClose: () => void
 }
 
-const SIGNAL_CLASS =
-  'whitespace-nowrap font-display text-[clamp(2.75rem,14vw,6rem)] font-black leading-none tracking-wide text-gold [text-shadow:0_0_0.45em_rgba(217,164,65,0.45)]'
+const SIGNAL_CLASS = 'whitespace-nowrap font-poster text-[clamp(4rem,21vw,10rem)] leading-[0.9] text-gold'
 
 export function DuelArena({
   state,
@@ -150,6 +149,7 @@ export function DuelArena({
       <DuelHalf
         side={side}
         rotated={faceToFace && side === 'a'}
+        soft={ambiance === 'soft'}
         player={player}
         opponentName={opponent?.name ?? ''}
         state={state}
@@ -174,19 +174,18 @@ export function DuelArena({
       ref={rootRef}
       tabIndex={-1}
       aria-label={text('arena.label', { a: playerById(duel.a)?.name ?? '', b: playerById(duel.b)?.name ?? '' })}
-      className="app-felt fixed inset-0 z-[45] flex touch-none select-none flex-col overflow-hidden text-cream [-webkit-touch-callout:none] focus:outline-none"
+      className="on-felt fixed inset-0 z-[45] flex touch-none select-none flex-col overflow-hidden bg-felt text-cream [-webkit-touch-callout:none] focus:outline-none"
       onContextMenu={event => event.preventDefault()}
     >
       {half('a')}
 
-      <div className="relative z-10 flex h-16 shrink-0 items-center gap-2 border-y border-gold/30 bg-felt-deep/95 px-3">
+      <div className="on-paper relative z-10 flex h-16 shrink-0 items-center gap-2 border-y-[3px] border-coal bg-sheet px-3 text-ink">
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="gameIcon"
           onClick={onClose}
-          aria-label={text('arena.close')}
-          className="shrink-0 border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold"
+          aria-label={text('arena.close')} className="shrink-0"
         >
           <X aria-hidden className="h-5 w-5" />
         </Button>
@@ -199,7 +198,7 @@ export function DuelArena({
                 size="game"
                 disabled={!armed}
                 onClick={actions.secondary.onClick}
-                className="flex-1 whitespace-normal px-2 leading-tight"
+                className="flex-1 whitespace-normal px-2 text-[20px] leading-none"
               >
                 {actions.secondary.label}
               </Button>
@@ -210,7 +209,7 @@ export function DuelArena({
               size="game"
               disabled={!armed}
               onClick={actions.primary.onClick}
-              className="flex-1 whitespace-normal px-2 leading-tight"
+              className="flex-1 whitespace-normal px-2 text-[20px] leading-none"
             >
               {actions.primary.label}
             </Button>
@@ -218,12 +217,9 @@ export function DuelArena({
         ) : (
           // Sur deux lignes : tronqué à une seule, « Manche N » disparaissait à 375 px. Chaque partie reste
           // d'un tenant, pour ne jamais laisser un numéro seul à la ligne.
-          <p className="line-clamp-2 min-w-0 flex-1 text-center text-xs font-semibold uppercase leading-tight tracking-[0.12em] text-cream/70">
+          <p className="flex max-h-full min-w-0 flex-1 flex-wrap content-center justify-center gap-x-3 overflow-hidden text-center font-poster text-[23px] leading-[1.05]">
             {labelParts.map((part, index) => (
-              <Fragment key={index}>
-                {index > 0 ? ' · ' : null}
-                <span className="whitespace-nowrap">{part}</span>
-              </Fragment>
+              <span key={index} className="whitespace-nowrap">{part}</span>
             ))}
           </p>
         )}
@@ -240,6 +236,8 @@ export function DuelArena({
 type DuelHalfProps = {
   side: DuelSide
   rotated: boolean
+  /** Sans alcool : le tapis passe au bleu, la moitié du haut doit s'en distinguer. */
+  soft: boolean
   player: Player | undefined
   opponentName: string
   state: DegaineState
@@ -258,6 +256,7 @@ type DuelHalfProps = {
 function DuelHalf({
   side,
   rotated,
+  soft,
   player,
   opponentName,
   state,
@@ -279,21 +278,18 @@ function DuelHalf({
   const tr = (ref: TextRef) => text(ref.key, ref.values)
   const tone = outcome?.tone ?? null
 
+  const large = phase === 'ready' || phase === 'result'
   const name = player ? (
-    <span className="flex min-w-0 max-w-full items-center justify-center gap-2">
-      <PlayerIcon player={player} size={phase === 'ready' || phase === 'result' ? 'lg' : 'md'} />
-      <PlayerName
-        player={player}
-        className={cn(
-          'min-w-0 truncate font-display font-bold text-cream',
-          phase === 'ready' || phase === 'result' ? 'text-2xl' : 'text-lg'
-        )}
-      />
+    <span className="flex min-w-0 max-w-full items-center justify-center gap-3">
+      <PlayerCoaster player={player} className={large ? 'h-16 w-16 text-3xl' : 'h-14 w-14 text-2xl'} />
+      <span className={cn('min-w-0 break-words font-poster', large ? 'text-[44px] leading-[1]' : 'text-[38px] leading-[1]')}>
+        <PlayerName player={player} />
+      </span>
     </span>
   ) : null
 
   const scoreLine = showScore ? (
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cream/70">
+    <p className="text-[17px] font-bold">
       {text('arena.score', { mine, theirs })}
     </p>
   ) : null
@@ -305,24 +301,26 @@ function DuelHalf({
         {name}
         {scoreLine}
         {ready ? (
-          <div className="flex flex-col items-center gap-1">
-            <p className="font-display text-3xl font-bold text-gold">{text('arena.onGuard')}</p>
-            <p className="text-sm text-cream/80">{text('arena.waitingFor', { name: opponentName })}</p>
+          <div className="flex flex-col items-center gap-2">
+            <p className="font-poster text-[64px] leading-[0.9] text-gold">{text('arena.onGuard')}</p>
+            <p className="text-pretty text-[17px] font-semibold">{text('arena.waitingFor', { name: opponentName })}</p>
           </div>
         ) : (
           <>
             <button
               type="button"
               onClick={onReady}
-              className="flex h-[min(7rem,22vh)] w-[min(7rem,22vh)] items-center justify-center rounded-full border-4 border-cream/30 bg-amber-500 font-display text-2xl font-bold text-[#24201A] shadow-[0_12px_28px_-12px_rgba(0,0,0,0.9)] focus:outline-none focus-visible:ring-4 focus-visible:ring-cream"
+              className="flex h-[min(8rem,22vh)] w-[min(8rem,22vh)] shrink-0 items-center justify-center rounded-full border-4 border-coal bg-gold font-poster text-[42px] leading-none text-coal"
             >
               {text('arena.ready')}
             </button>
             {/* L'avis d'interruption remplace la consigne : empilés, ils débordaient d'une moitié d'écran court. */}
             {duel.interrupted ? (
-              <p className="max-w-xs text-sm font-semibold text-red-300">{text('arena.interrupted')}</p>
+              <p className="max-w-xs text-pretty rounded-xl border-2 border-coal bg-suit-red px-3 py-1.5 text-[15px] font-bold leading-snug text-cream">
+                {text('arena.interrupted')}
+              </p>
             ) : (
-              <p className="max-w-xs text-sm text-cream/80">{text('arena.readyHint')}</p>
+              <p className="max-w-xs text-pretty text-[16px] font-semibold leading-snug">{text('arena.readyHint')}</p>
             )}
           </>
         )}
@@ -332,7 +330,7 @@ function DuelHalf({
     body = (
       <>
         {name}
-        <p className="font-display text-4xl font-bold text-cream/80 motion-safe:animate-pulse">{text('arena.attention')}</p>
+        <p className="font-poster text-[72px] leading-[0.9] motion-safe:animate-pulse">{text('arena.attention')}</p>
       </>
     )
   } else if (phase === 'decoy') {
@@ -356,12 +354,7 @@ function DuelHalf({
     body = (
       <>
         {name}
-        <p
-          className={cn(
-            'font-display text-5xl font-black leading-none lining-nums tabular-nums',
-            tone === 'win' ? 'text-gold' : tone === 'lose' ? 'text-red-300' : 'text-cream'
-          )}
-        >
+        <p className="font-poster text-[48px] leading-[0.9] lining-nums tabular-nums">
           {time.kind === 'ms'
             ? formatMs(time.ms)
             : time.kind === 'early'
@@ -371,14 +364,14 @@ function DuelHalf({
                 : text('arena.noTime')}
         </p>
         {outcome && (
-          <p
-            className={cn(
-              'max-w-full rounded-full bg-black/30 px-4 py-1.5 text-base font-bold leading-snug',
-              tone === 'win' ? 'text-gold' : tone === 'lose' ? 'text-red-300' : 'text-cream'
+          <div className="flex max-w-full flex-col items-center gap-1">
+            <p className="text-balance font-poster text-[32px] leading-[0.95]">{tr(outcome.title)}</p>
+            {outcome.costs.length > 0 && (
+              <p className="text-balance font-poster text-[clamp(2.25rem,11vw,3.25rem)] leading-[0.95]">
+                {outcome.costs.map(tr).join(', ')}
+              </p>
             )}
-          >
-            {[tr(outcome.title), ...outcome.costs.map(tr)].join(' · ')}
-          </p>
+          </div>
         )}
         {scoreLine}
       </>
@@ -390,31 +383,30 @@ function DuelHalf({
       className={cn(
         'relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-6 transition-colors duration-300',
         tone === 'win'
-          ? 'bg-gold/[0.15]'
+          ? 'bg-gold text-coal'
           : tone === 'lose'
-            ? 'bg-suit-red/20'
-            : side === 'a'
-              ? 'bg-chip-blue/20'
-              : 'bg-transparent'
+            ? 'bg-suit-red text-cream'
+            : side === 'b'
+              ? 'bg-felt text-cream'
+              : soft
+                ? 'bg-violet-800 text-cream'
+                : 'bg-chip-blue text-cream'
       )}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
       onLostPointerCapture={onPointerEnd}
     >
-      {tone === 'win' && (
-        <span aria-hidden className={cn('absolute inset-x-0 h-1 bg-gold', side === 'a' ? 'top-0' : 'bottom-0')} />
-      )}
       <div
         className={cn(
-          'flex w-full max-w-md flex-col items-center text-center',
-          phase === 'ready' ? 'gap-2' : 'gap-3',
+          'flex w-full min-w-0 max-w-md flex-col items-center text-center',
+          phase === 'ready' || phase === 'result' ? 'gap-2' : 'gap-3',
           rotated && 'rotate-180'
         )}
       >
         {body}
         {keyHint && (
-          <p className="rounded-md border border-cream/30 px-2 py-0.5 text-xs font-semibold text-cream/70">
+          <p className="rounded-md border-2 border-current px-2 py-0.5 text-sm font-semibold">
             {text('arena.keyHint', { key: keyHint })}
           </p>
         )}

@@ -42,11 +42,11 @@ export function AskSheet({
   const target = targets.find((p) => p.id === targetId)
 
   return (
-    <div className="space-y-3 rounded-2xl border border-gold/30 bg-felt-deep/80 p-3">
-      <p className="text-center font-display text-base font-bold text-gold">{title}</p>
+    <div className="space-y-3 border-t-2 border-dashed border-line/40 pt-3 text-center">
+      <p className="text-[15px] font-bold text-pop">{title}</p>
       {!target ? (
         <>
-          <p className="text-center text-sm text-cream/80">{t('askWho')}</p>
+          <p className="text-balance font-poster text-[34px] leading-[0.95]">{t('askWho')}</p>
           <TargetGrid
             players={targets}
             iconOf={iconOf}
@@ -60,7 +60,7 @@ export function AskSheet({
         </>
       ) : (
         <>
-          <p className="text-center text-sm text-cream/80">{t('askWhich', { name: target.name })}</p>
+          <p className="text-balance font-poster text-[34px] leading-[0.95]">{t('askWhich', { name: target.name })}</p>
           <div className="space-y-2">
             {questionsFor(target.id).map((questionId) => (
               <button
@@ -68,7 +68,7 @@ export function AskSheet({
                 type="button"
                 onClick={() => onAsk(target.id, questionId)}
                 disabled={disabled}
-                className="flex min-h-[3rem] w-full items-center rounded-xl border border-[#D8CCAE] bg-cream px-3 py-2 text-left text-sm font-bold leading-snug text-[#24201A] shadow-[0_6px_14px_-8px_rgba(0,0,0,0.55)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep active:scale-95 disabled:opacity-50"
+                className="flex min-h-[3.5rem] w-full items-center rounded-xl border-2 border-line bg-sheet px-4 py-2 text-left text-[17px] font-semibold leading-snug transition-colors hover:bg-gold/40 active:scale-[0.98] disabled:opacity-50"
               >
                 <span className="block first-letter:uppercase">{t(`qa.${questionId}.q`)}</span>
               </button>

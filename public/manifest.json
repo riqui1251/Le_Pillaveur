@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "Le Pillaveur — La maison des jeux de soirée",
+  "name": "Le Pillaveur, la maison des jeux entre potes",
   "short_name": "Pillaveur",
   "description": "Party games multijoueurs entre amis : Loup-Garou, quiz, dessin… du mobile à la TV.",
   "lang": "fr",
   "start_url": "/jeux",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0A2C22",
-  "theme_color": "#0E3B2E",
+  "background_color": "#fdeccb",
+  "theme_color": "#bd2c37",
   "orientation": "portrait-primary",
   "icons": [
     {

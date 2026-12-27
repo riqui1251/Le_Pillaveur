@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { Check, Loader2, Scale, WifiOff } from 'lucide-react'
+import { Check, Loader2, WifiOff } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { GameOnlineLobby } from './GameOnlineLobby'
@@ -13,6 +13,9 @@ import { PhaseHeader } from './PhaseHeader'
 import { OnlineActionBar, onlineActionBarPadding } from './OnlineActionBar'
 import { TargetGrid } from './TargetGrid'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
+import { EndHeading } from '@/components/game/EndScores'
+import { typeset } from '@/i18n/typography'
 import { cn } from '@/lib/utils'
 import { DIL_VOTE_MS, type DilClientView } from '@/lib/dilemmes/engine'
 import { dilMinorityChoice, dilWhoTally } from '@/lib/dilemmes/reveal'
@@ -46,26 +49,12 @@ function parseView(json: string | null | undefined): DilClientView | null {
   }
 }
 
-/** Index de coin de la carte : ornement calé dans la marge gauche, pas du texte à lire. */
-function CardCorner({ choice }: { choice: 'A' | 'B' }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'absolute left-2.5 top-2 font-display text-[11px] font-black leading-tight',
-        choice === 'A' ? 'text-suit-red' : 'text-[#24201A]'
-      )}
-    >
-      A<br />{choice === 'A' ? '♥' : '♠'}
-    </span>
-  )
-}
-
 /**
- * Réponse d'un « Tu préfères » / « Je n'ai jamais ». Pendant le vote, une
- * carte qu'on SOULÈVE (bouton à bascule) ; à la révélation, une carte posée
- * qui montre son camp. Chaque état a son signe hors couleur : coche quand
- * elle est choisie, roue quand le vote part, pastille « Ton vote ».
+ * Réponse d'un « Tu préfères » / « Je n'ai jamais » : A en rouge, B en bleu.
+ * Pendant le vote, une grande tuile qu'on choisit (bouton à bascule) ; à la
+ * révélation, deux colonnes côte à côte avec leur part et leurs votants. Chaque
+ * état a son signe hors couleur : coche quand elle est choisie, roue quand le
+ * vote part, pastille « Ton vote ».
  */
 function ChoiceCard({
   choice,
@@ -94,51 +83,52 @@ function ChoiceCard({
 }) {
   const marked = selected || mine
   const className = cn(
-    'relative block w-full rounded-2xl border bg-cream py-4 pl-9 pr-4 text-left text-[#24201A] shadow-[0_8px_18px_-10px_rgba(0,0,0,0.65)] transition-all',
-    marked ? 'border-gold ring-[3px] ring-gold' : 'border-[#D8CCAE]',
+    'relative flex w-full min-w-0 flex-col items-center rounded-[22px] border-[3px] border-coal text-center text-cream transition-all',
+    choice === 'A' ? 'bg-suit-red' : 'bg-chip-blue',
+    results ? 'gap-3 px-2.5 py-4' : 'min-h-[7rem] justify-center gap-2 px-10 py-4 [@media(max-height:700px)]:min-h-[5rem] [@media(max-height:700px)]:py-3',
+    marked && 'ring-[5px] ring-line',
     selected && '-translate-y-0.5',
     interactive && !selected && 'hover:-translate-y-0.5 active:scale-[0.98]',
     dimmed && 'opacity-60'
   )
   const body = (
     <>
-      <CardCorner choice={choice} />
-      <span className="flex items-start gap-2">
-        <span className="min-w-0 flex-1 break-words text-base font-bold leading-snug">{label}</span>
-        {pending ? (
-          <Loader2 className="mt-0.5 h-5 w-5 shrink-0 text-[#6B6455] motion-safe:animate-spin" aria-hidden />
-        ) : selected ? (
-          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-[#24201A]" aria-hidden>
-            <Check className="h-4 w-4" strokeWidth={3} />
-          </span>
-        ) : null}
+      {results && <span className="font-poster text-[60px] leading-[0.85] tabular-nums">{results.pct} %</span>}
+      <span
+        className={cn(
+          'max-w-full text-balance break-words font-poster',
+          results ? 'text-[22px] leading-[1]' : 'text-[32px] leading-[1] [@media(max-height:700px)]:text-[26px]'
+        )}
+      >
+        {label}
       </span>
+      {pending ? (
+        <Loader2 className="h-6 w-6 shrink-0 motion-safe:animate-spin" aria-hidden />
+      ) : selected ? (
+        <span className="absolute -right-1.5 -top-2.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-coal bg-gold text-coal" aria-hidden>
+          <Check className="h-5 w-5" strokeWidth={3} />
+        </span>
+      ) : null}
       {(mine || minority) && (
-        <span className="mt-2 flex flex-wrap gap-1.5">
+        <span className="flex flex-wrap justify-center gap-1.5">
           {mine && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-xs font-bold text-[#24201A]">
+            <span className="inline-flex items-center gap-1 rounded-full border-2 border-coal bg-gold px-2.5 py-0.5 text-sm font-bold text-coal">
               <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
               {labels.yourVote}
             </span>
           )}
           {minority && (
-            <span className="inline-flex items-center rounded-full border border-suit-red px-2 py-0.5 text-xs font-bold text-suit-red">
+            <span className="inline-flex items-center rounded-full border-2 border-suit-red bg-cream px-2.5 py-0.5 text-sm font-bold text-suit-red">
               {labels.minority}
             </span>
           )}
         </span>
       )}
-      {results && (
-        <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <span className={cn('font-display text-xl font-black tabular-nums', choice === 'A' ? 'text-suit-red' : 'text-chip-blue')}>
-            {results.pct} %
-          </span>
-          {/* Les PSEUDOS des votants, directement lisibles (pas d'icônes). */}
+      {/* Les PSEUDOS des votants, directement lisibles (pas d'icônes). */}
+      {results && results.voters.length > 0 && (
+        <span className="flex w-full flex-col gap-1">
           {results.voters.map((name, i) => (
-            <span
-              key={`${name}-${i}`}
-              className="max-w-full truncate rounded-full border border-[#24201A]/20 bg-[#24201A]/5 px-2 py-0.5 text-sm font-semibold text-[#24201A]"
-            >
+            <span key={`${name}-${i}`} className="truncate rounded-full bg-cream px-2 py-1 text-[15px] font-bold text-coal">
               {name}
             </span>
           ))}
@@ -158,10 +148,7 @@ function ChoiceCard({
       disabled={!interactive}
       aria-pressed={marked}
       aria-busy={pending || undefined}
-      className={cn(
-        className,
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep'
-      )}
+      className={className}
     >
       {body}
     </button>
@@ -228,8 +215,8 @@ export function DilemmesOnline() {
 
   if (!view || !user || !room) {
     return (
-      <div role="status" className="flex flex-1 items-center justify-center p-6 text-cream/70">
-        <div aria-hidden className="h-8 w-8 rounded-full border-2 border-rose-400/30 border-t-rose-400 motion-safe:animate-spin" />
+      <div role="status" className="flex flex-1 items-center justify-center p-6 text-ink/80">
+        <div aria-hidden className="h-8 w-8 rounded-full border-[3px] border-ink/20 border-t-pop motion-safe:animate-spin" />
         <span className="sr-only">{tCommon('loading')}</span>
       </div>
     )
@@ -255,16 +242,9 @@ export function DilemmesOnline() {
         onRematch={voteRematch}
         onLeave={leaveRoom}
         header={
-          <motion.div
-            initial={reduceMotion ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={reduceMotion ? { duration: 0.2 } : { type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
-            <Scale className="h-14 w-14 text-rose-300" aria-hidden />
-            <h2 className="font-display text-3xl font-bold text-gold">{t('finished.title')}</h2>
-            <p className="max-w-xs text-sm text-cream/80">{t('finished.subtitle')}</p>
-          </motion.div>
+          <EndHeading title={t('finished.title')} className="soiree-pop">
+            <p>{t('finished.subtitle')}</p>
+          </EndHeading>
         }
         // XP de participation (jeu sans gagnant) — won:false → +20.
         xp={<XpGainBanner won={false} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
@@ -275,10 +255,10 @@ export function DilemmesOnline() {
   // ── Compte à rebours ─────────────────────────────────────────────────────
   if (view.phase === 'countdown') {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-cream">
-        <p className="font-display text-xl font-bold text-gold">{t('countdown.title')}</p>
-        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="text-8xl font-black tabular-nums text-rose-200" />
-        <p className="text-sm font-semibold text-cream/70">{t('countdown.hint')}</p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center text-ink">
+        <p className="text-balance font-poster text-[30px] leading-[0.95]">{t('countdown.title')}</p>
+        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="font-poster text-[140px] leading-[0.8] tabular-nums text-pop" />
+        <p className="text-balance text-base font-medium">{t('countdown.hint')}</p>
       </div>
     )
   }
@@ -377,7 +357,7 @@ export function DilemmesOnline() {
     <>
     <div
       className={cn(
-        'flex flex-1 flex-col gap-3 p-3 text-cream sm:mx-auto sm:w-full sm:max-w-lg',
+        'flex flex-1 flex-col gap-3 p-3 text-ink sm:mx-auto sm:w-full sm:max-w-lg',
         onlineActionBarPadding('tall')
       )}
     >
@@ -391,33 +371,18 @@ export function DilemmesOnline() {
       />
 
       {leftPlayer?.leftAt && (
-        <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 px-4 py-2 text-center text-sm font-semibold text-amber-100">
+        <Notice className="text-center font-semibold">
           <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
             {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
           </PhaseCountdown>
-        </div>
+        </Notice>
       )}
 
       {/* La carte */}
-      {card && (card.kind === 'prefer' ? (
-        <div className="space-y-2">
-          <p className="text-center font-display text-lg font-bold text-cream">{t('preferPrompt')}</p>
-          {choiceCard('A', card.a)}
-          <p aria-hidden className="text-center font-display text-xs font-bold uppercase tracking-[0.3em] text-gold">— {t('or')} —</p>
-          {choiceCard('B', card.b)}
-        </div>
-      ) : card.kind === 'never' ? (
-        <div className="space-y-2">
-          <p className="text-center font-display text-lg font-bold leading-snug text-cream">
-            {t('neverPrompt')} {card.text}
-          </p>
-          {choiceCard('A', t('neverDid'))}
-          {choiceCard('B', t('neverNever'))}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <p className="text-center font-display text-lg font-bold leading-snug text-cream">
-            {t('whoPrompt')} {card.text}
+      {card && (card.kind === 'who' ? (
+        <div className="space-y-4">
+          <p className="text-balance py-2 text-center font-poster text-[36px] leading-[0.98]">
+            {t('whoPrompt')} {typeset(card.text)}
           </p>
           {/* Au vote, on ne se désigne pas soi-même : la grille sans moi. */}
           {isVote && (
@@ -435,6 +400,29 @@ export function DilemmesOnline() {
             />
           )}
         </div>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-balance py-1 text-center font-poster text-[36px] leading-[0.98] [@media(max-height:700px)]:py-0 [@media(max-height:700px)]:text-[28px]">
+            {card.kind === 'prefer' ? t('preferPrompt') : `${t('neverPrompt')} ${typeset(card.text)}`}
+          </p>
+          {isReveal && !isSoft && (
+            <p className="rounded-2xl border-2 border-coal bg-gold px-4 py-2 text-center font-poster text-[30px] leading-[0.95] text-coal">
+              {t('minorityDrinks')}
+            </p>
+          )}
+          {isReveal ? (
+            <div className="grid grid-cols-2 items-stretch gap-2.5">
+              {choiceCard('A', card.kind === 'prefer' ? typeset(card.a) : t('neverDid'))}
+              {choiceCard('B', card.kind === 'prefer' ? typeset(card.b) : t('neverNever'))}
+            </div>
+          ) : (
+            <>
+              {choiceCard('A', card.kind === 'prefer' ? typeset(card.a) : t('neverDid'))}
+              <p aria-hidden className="text-center font-poster text-[26px] leading-none text-pop">{t('or')}</p>
+              {choiceCard('B', card.kind === 'prefer' ? typeset(card.b) : t('neverNever'))}
+            </>
+          )}
+        </div>
       ))}
 
       {/* « Qui de la table » révélé : le verdict nommé, puis TOUTE la table
@@ -446,91 +434,83 @@ export function DilemmesOnline() {
             initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={reduceMotion ? { duration: 0.2 } : { type: 'spring', stiffness: 260, damping: 20 }}
-            className="rounded-2xl border border-gold bg-cream px-4 py-4 text-center text-[#24201A] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.8)] ring-2 ring-gold"
+            className="rounded-[22px] border-[3px] border-coal bg-gold px-4 py-5 text-center text-coal"
           >
             {tally.topIds.length > 0 ? (
               <>
-                <h3 id="dil-verdict" className="text-sm font-bold text-[#24201A]">
+                <h3 id="dil-verdict" className="text-balance font-poster text-[28px] leading-[0.95]">
                   {isSoft
                     ? t('who.topTitle', { count: tally.topIds.length })
                     : t('who.topDrinks', { count: tally.topIds.length })}
                 </h3>
-                {iAmTop && <p className="mt-1 font-display text-xl font-bold text-suit-red">{t('who.itsYou')}</p>}
-                <ul className="mt-2 space-y-1">
+                {iAmTop && <p className="mt-1.5 text-base font-bold">{t('who.itsYou')}</p>}
+                <ul className="mt-3 space-y-2">
                   {tally.topIds.map((id) => {
                     const p = view.players.find((x) => x.id === id)
                     return (
-                      <li key={id} className="flex items-center justify-center gap-2">
+                      <li key={id} className="flex items-center justify-center gap-2.5">
                         {p && (
-                          <span aria-hidden className="shrink-0 text-2xl">
+                          <span aria-hidden className="shrink-0 text-[36px] leading-none">
                             <PlayerAvatarGlyph value={iconOf(p)} />
                           </span>
                         )}
-                        <span className="min-w-0 break-words font-display text-2xl font-bold leading-tight">
+                        <span className="min-w-0 break-words font-poster text-[48px] leading-[0.95]">
                           {nameOf(id)}
-                          {id === user.id && <span className="text-base font-semibold text-[#6B6455]"> {t('you')}</span>}
+                          {id === user.id && <span className="font-sans text-base font-bold"> {t('you')}</span>}
                         </span>
                       </li>
                     )
                   })}
                 </ul>
-                <p className="mt-2 text-sm font-semibold">{t('who.votes', { count: tally.top })}</p>
+                <p className="mt-3 text-base font-bold">{t('who.votes', { count: tally.top })}</p>
               </>
             ) : (
-              <h3 id="dil-verdict" className="font-display text-lg font-bold">{t('who.nobody')}</h3>
+              <h3 id="dil-verdict" className="text-balance font-poster text-[30px] leading-[0.95]">{t('who.nobody')}</h3>
             )}
           </motion.section>
 
-          <section aria-labelledby="dil-ranking" className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-            <h3 id="dil-ranking" className="mb-2 text-center text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+          <section aria-labelledby="dil-ranking" className="rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-4">
+            <h3 id="dil-ranking" className="mb-1 text-center font-poster text-[28px] leading-none text-pop">
               {t('who.rankingTitle')}
             </h3>
-            <ol className="space-y-1.5">
+            <ol>
               {tally.rows.map((row) => {
                 const p = view.players.find((x) => x.id === row.id)
                 const mine = row.id === user.id
                 const top = tally.topIds.includes(row.id)
                 return (
-                  <li
-                    key={row.id}
-                    className={cn('rounded-xl px-2.5 py-2', mine && 'bg-gold/10 ring-1 ring-gold/40')}
-                  >
-                    <div className="flex items-center gap-2">
+                  <li key={row.id} className="border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0">
+                    <div className={cn('flex items-center gap-2', mine && '-mx-2 rounded-xl bg-[#fee1a0] px-2 text-coal')}>
                       {p && (
-                        <span aria-hidden className="shrink-0 text-lg">
+                        <span aria-hidden className="shrink-0 text-2xl leading-none">
                           <PlayerAvatarGlyph value={iconOf(p)} />
                         </span>
                       )}
                       <OnlinePlayerName
                         name={nameOf(row.id)}
                         cosmetics={cosmetics.get(row.id)}
-                        className="min-w-0 truncate text-sm font-bold text-cream"
+                        className="min-w-0 truncate font-poster text-[26px] leading-[1.15]"
                       />
-                      {mine && <span className="shrink-0 text-sm font-semibold text-cream/70">{t('you')}</span>}
+                      {mine && <span className="shrink-0 text-sm font-bold">{t('you')}</span>}
                       {/* Parti après avoir reçu des voix : il reste au classement, signalé. */}
                       {Boolean(p?.leftAt) && (
                         <>
-                          <WifiOff className="h-4 w-4 shrink-0 text-cream/80" aria-hidden />
+                          <WifiOff className="h-4 w-4 shrink-0" aria-hidden />
                           <span className="sr-only">{` (${t('awayTag')})`}</span>
                         </>
                       )}
-                      <span
-                        className={cn(
-                          'ml-auto shrink-0 text-sm font-black tabular-nums',
-                          top ? 'text-gold' : row.votes > 0 ? 'text-cream' : 'text-cream/70'
-                        )}
-                      >
+                      <span className="ml-auto shrink-0 font-poster text-[24px] leading-[1.15] tabular-nums">
                         {t('who.votes', { count: row.votes })}
                       </span>
                     </div>
-                    <div aria-hidden className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/30">
+                    <div aria-hidden className="mt-1.5 h-3 overflow-hidden rounded-full border-2 border-line bg-sheet">
                       <div
-                        className={cn('h-full rounded-full', top ? 'bg-gold' : 'bg-red-400')}
+                        className={cn('h-full', top ? 'bg-suit-red' : 'bg-gold')}
                         style={{ width: `${tally.top > 0 ? (row.votes / tally.top) * 100 : 0}%` }}
                       />
                     </div>
                     {row.voterIds.length > 0 && (
-                      <p className="mt-1 break-words text-sm text-cream/70">
+                      <p className="mt-1 break-words text-[15px] font-medium leading-snug">
                         {t('who.by', { names: row.voterIds.map(nameOf).join(', ') })}
                       </p>
                     )}
@@ -540,10 +520,6 @@ export function DilemmesOnline() {
             </ol>
           </section>
         </>
-      )}
-
-      {isReveal && !isSoft && !isWho && (
-        <p className="text-center font-display text-lg font-bold text-amber-200">{t('minorityDrinks')}</p>
       )}
 
       {/* Table pendant le vote : qui a voté (jamais QUOI) — chaque état a son signe. */}
@@ -556,10 +532,7 @@ export function DilemmesOnline() {
               <li
                 key={p.id}
                 className={cn(
-                  'inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold',
-                  voted
-                    ? 'border-emerald-400/50 bg-emerald-500/10 text-cream'
-                    : 'border-gold/20 bg-felt-deep/70 text-cream/90',
+                  'inline-flex max-w-full items-center gap-1.5 rounded-full border-2 border-line bg-sheet px-3 py-1 text-[15px] font-semibold',
                   away && 'opacity-40'
                 )}
               >
@@ -569,13 +542,15 @@ export function DilemmesOnline() {
                 <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="min-w-0 truncate" />
                 {voted && (
                   <>
-                    <Check className="h-4 w-4 shrink-0 text-emerald-300" strokeWidth={3} aria-hidden />
+                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-cream" aria-hidden>
+                      <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                    </span>
                     <span className="sr-only">{` (${t('votedTag')})`}</span>
                   </>
                 )}
                 {away && (
                   <>
-                    <WifiOff className="h-4 w-4 shrink-0 text-cream/80" aria-hidden />
+                    <WifiOff className="h-4 w-4 shrink-0" aria-hidden />
                     <span className="sr-only">{` (${t('awayTag')})`}</span>
                   </>
                 )}
@@ -596,7 +571,7 @@ export function DilemmesOnline() {
             <Button
               variant="quiet"
               size="gameLg"
-              className="shrink-0"
+              className="shrink-0 px-4"
               disabled={!picked || busy}
               onClick={() => setPick(null)}
             >
@@ -605,7 +580,7 @@ export function DilemmesOnline() {
             <Button
               variant="primary"
               size="gameLg"
-              className="min-w-0 flex-1 whitespace-normal leading-tight"
+              className="min-w-0 flex-1 whitespace-normal px-2 leading-[0.95]"
               disabled={!picked || busy}
               onClick={() => void confirmVote()}
             >

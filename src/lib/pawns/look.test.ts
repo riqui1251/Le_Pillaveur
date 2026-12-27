@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { xpForLevel, type UnlockContext } from '@/lib/online/cosmetics'
-import { PAWN_SLOTS, PAWN_VIP_GRANT_KEY, findPawnPiece } from './catalog'
+import { PAWN_SLOTS, PAWN_STYLES, PAWN_VIP_GRANT_KEY, findPawnPiece } from './catalog'
 import { DEFAULT_PAWN_LOOK, defaultPawnLook, gatePawnLook, samePawnLook, sanitizePawnLook, type PawnLook } from './look'
 
 const FULL: PawnLook = { style: 'email', shape: 'roi', finish: 'holo', hat: 'couronne', acc: 'monocle', base: 'certifie', trail: 'jetons', win: 'maison' }
@@ -76,11 +76,11 @@ describe('defaultPawnLook', () => {
     for (const seed of seeds) expect(defaultPawnLook(seed)).toEqual(defaultPawnLook(seed))
   })
 
-  it('uniquement des pièces gratuites, dessin animé, socle bois, sans coiffe ni accessoire ni traînée, victoire saut', () => {
+  it('uniquement des pièces gratuites, socle bois, sans coiffe ni accessoire ni traînée, victoire saut', () => {
     for (const seed of [...seeds, '', 'é😀']) {
       const look = defaultPawnLook(seed)
       for (const slot of PAWN_SLOTS) expect(findPawnPiece(slot, look[slot])?.unlock, `${seed} ${slot}`).toEqual({ t: 'free' })
-      expect(look).toMatchObject({ style: 'dessin', base: 'bois', hat: 'none', acc: 'none', trail: 'none', win: 'saut' })
+      expect(look).toMatchObject({ base: 'bois', hat: 'none', acc: 'none', trail: 'none', win: 'saut' })
     }
   })
 
@@ -89,6 +89,15 @@ describe('defaultPawnLook', () => {
     expect(new Set(looks.map((l) => l.shape)).size).toBeGreaterThanOrEqual(6)
     expect(new Set(looks.map((l) => l.finish)).size).toBeGreaterThanOrEqual(6)
     expect(new Set(looks.map((l) => `${l.shape}|${l.finish}`)).size).toBeGreaterThanOrEqual(25)
+  })
+
+  it('pioche dans les trois styles, aussi souvent dans l’un que dans l’autre', () => {
+    const looks = Array.from({ length: 900 }, (_, i) => defaultPawnLook(`Joueur ${i}`))
+    for (const style of PAWN_STYLES) {
+      const share = looks.filter((l) => l.style === style).length / looks.length
+      expect(share, style).toBeGreaterThan(0.28)
+      expect(share, style).toBeLessThan(0.39)
+    }
   })
 })
 

@@ -4,7 +4,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowDown, ArrowRight, ArrowUp, Check, Equal, LogOut, RefreshCw, RotateCcw, Trophy } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, Check, LogOut, RotateCcw } from 'lucide-react'
 import { Player } from '@/lib/players'
 import { Button } from '@/components/ui/button'
 import { GameShell } from '@/components/game/GameShell'
@@ -12,8 +12,10 @@ import { ResumeGamePrompt } from '@/components/game/ResumeGamePrompt'
 import { PassPhoneOverlay } from '@/components/game/PassPhoneOverlay'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { EndActionDock } from '@/components/game/EndActionDock'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { PulsingCount } from '@/components/petit-buveur/drink-feedback'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
 import { PlayerIcon } from '@/components/ui/PlayerIcon'
 import { isSameLocalTable, useResumableLocalGame } from '@/lib/game-session'
 import {
@@ -72,22 +74,6 @@ const getSpecialEffectClass = (effect: string | null | undefined): string => {
   }
 }
 
-// Fonction pour vérifier si un joueur est spécial (Sim ou Riqui ou a l'effet spécial activé)
-const isSpecialPlayer = (player: Player | string | null | undefined): boolean => {
-  if (!player) return false;
-
-  // Si le joueur a explicitement activé l'effet spécial dans ses préférences
-  if (typeof player !== 'string' && player.preferences?.specialEffect) {
-    return true;
-  }
-
-  // Sinon, vérifier si c'est un des noms spéciaux par défaut
-  const name = typeof player === 'string'
-    ? player.toLowerCase()
-    : player?.name?.toLowerCase();
-  return name === 'sim' || name === 'riqui';
-}
-
 // Durée de l'animation de retournement, puis délai avant le tour suivant après une bonne réponse.
 const FLIP_MS = 600
 const AUTO_NEXT_MS = 1500
@@ -102,7 +88,7 @@ const SUIT_BY_GLYPH: Record<CardSuit, GameSuit> = {
   '♣': 'club',
 }
 
-const CARD_SIZE = 'w-[clamp(5rem,26vw,8rem)] h-[clamp(7.5rem,39vw,12rem)]'
+const CARD_SIZE = 'aspect-[2/3] w-[clamp(6rem,37vw,10rem)]'
 
 /**
  * Le dernier coup joué, gardé le temps du verdict : le moteur a déjà retiré
@@ -125,8 +111,8 @@ function HiLoCardFace({ card, className }: { card: HiLoCard; className?: string 
       suit={SUIT_BY_GLYPH[card.suit]}
       rank={card.value}
       className={cn(
-        'flex flex-col items-center justify-center font-display text-[clamp(1.5rem,8vw,2.25rem)] font-bold',
-        card.color === 'red' ? 'text-suit-red' : 'text-[#24201A]',
+        'flex flex-col items-center justify-center font-poster text-[clamp(3.25rem,20vw,5.5rem)] leading-[0.9]',
+        card.color === 'red' ? 'text-suit-red' : 'text-coal',
         className
       )}
     >
@@ -150,7 +136,7 @@ function MissTracker({ players, limit, misses, turnId }: {
   const t = useTranslations('games.hi-lo')
   return (
     <>
-      <p className="mb-2 text-center font-display text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+      <p className="mb-2 text-center text-base font-semibold">
         {t('missLimit.rule', { count: limit })}
       </p>
       <ul className="mb-4 flex flex-wrap justify-center gap-2">
@@ -162,8 +148,8 @@ function MissTracker({ players, limit, misses, turnId }: {
               key={player.id}
               aria-current={isTurn ? 'true' : undefined}
               className={cn(
-                'flex items-center gap-1.5 rounded-full border border-gold/60 bg-gold/[0.15] px-3 py-1 text-sm text-cream',
-                isTurn && 'ring-2 ring-gold'
+                'flex items-center gap-2 rounded-full border-2 border-line px-3 py-1 text-[15px] font-semibold',
+                isTurn ? 'bg-gold text-coal' : 'bg-sheet'
               )}
             >
               <PlayerName player={player} />
@@ -171,7 +157,7 @@ function MissTracker({ players, limit, misses, turnId }: {
                 {Array.from({ length: limit }, (_, index) => (
                   <span
                     key={index}
-                    className={cn('h-2 w-2 rounded-full', index < count ? 'bg-red-400' : 'border border-cream/50')}
+                    className={cn('h-3 w-3 rounded-full border-2 border-line', index < count && 'bg-suit-red')}
                   />
                 ))}
               </span>
@@ -181,17 +167,6 @@ function MissTracker({ players, limit, misses, turnId }: {
         })}
       </ul>
     </>
-  )
-}
-
-function PlayerAvatar({ player, className, glyphClassName }: { player: Player; className?: string; glyphClassName?: string }) {
-  return (
-    <Avatar className={cn(className, isSpecialPlayer(player) && 'border-2 border-red-500 shadow-lg shadow-red-500/50')}>
-      <AvatarImage src={player.preferences?.avatar} />
-      <AvatarFallback className={cn(player.preferences?.color || 'bg-primary', glyphClassName)}>
-        {player.preferences?.icon || (player.name ? player.name.charAt(0).toUpperCase() : '?')}
-      </AvatarFallback>
-    </Avatar>
   )
 }
 
@@ -282,7 +257,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
   }
 
   // Bonne réponse : la main passe toute seule après un court délai (le verdict
-  // « Bien vu ! Au tour de … » reste lisible le temps de passer le téléphone).
+  // « Bien vu ! C’est à … » reste lisible le temps de passer le téléphone).
   useEffect(() => {
     if (!isMounted) return;
 
@@ -424,7 +399,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
 
   // Si le composant n'est pas encore monté (côté client), afficher un état de chargement ou rien
   if (!isMounted || !session.ready) {
-    return <div className="p-6 text-center text-cream/70">{t('loading')}</div>;
+    return <div className="p-6 text-center text-ink/80">{t('loading')}</div>;
   }
 
   if (session.pending) {
@@ -433,7 +408,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
 
   // Première donne pas encore distribuée (un rendu, le temps de l'effet d'initialisation)
   if (!game) {
-    return <div className="p-6 text-center text-cream/70">{t('loading')}</div>;
+    return <div className="p-6 text-center text-ink/80">{t('loading')}</div>;
   }
 
   const {
@@ -531,52 +506,28 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
     return (
       <>
         <GameShell title={t('title')} onBack={quitGame} maxWidth={760}>
-          <section className="flex flex-col items-center gap-2 text-center">
-            <Trophy aria-hidden className="h-10 w-10 text-gold" />
-            <h2 ref={endTitleRef} tabIndex={-1} className="font-display text-2xl font-bold text-gold focus:outline-none">
-              {endTitle}
-            </h2>
-            {goalReached && (
-              <p className="text-base font-medium text-emerald-300">
-                {t('gameOver.goalReached', { count: targetGuesses })}
-              </p>
-            )}
-            {fiveSame && (
-              <p className="text-base text-cream/80">
-                {t('gameOver.fiveSame', { value: nextCard?.value ?? '', suit: nextCard?.suit ?? '' })}
-              </p>
-            )}
-            {finalVerdict && <p className="font-display text-lg font-bold text-red-300">{finalVerdict}</p>}
-          </section>
+          <EndHeading ref={endTitleRef} title={endTitle}>
+            {goalReached && <p>{t('gameOver.goalReached', { count: targetGuesses })}</p>}
+            {fiveSame && <p>{t('gameOver.fiveSame', { value: nextCard?.value ?? '', suit: nextCard?.suit ?? '' })}</p>}
+            {finalVerdict && <p className="font-bold text-pop">{finalVerdict}</p>}
+          </EndHeading>
 
-          <section className="mt-5 w-full max-w-md self-center rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-            <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.2em] text-gold">
-              {t('gameOver.results')}
-            </h3>
-            <ul className="space-y-2">
-              {players.map(player => (
-                <li key={player.id} className="flex items-center justify-between gap-3 rounded-xl bg-black/20 px-3 py-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <PlayerAvatar player={player} className="h-9 w-9 shrink-0" glyphClassName="text-lg" />
-                    <PlayerName
-                      player={player}
-                      className={cn('min-w-0 truncate font-display text-base text-cream', getSpecialEffectClass(player.preferences?.specialEffect))}
-                    />
-                  </div>
-                  <span className="shrink-0 font-display text-base font-semibold tabular-nums text-gold">
-                    {t('gameOver.sipsResult', { count: gameResults[player.id] || 0 })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <EndScores title={t('gameOver.results')} className="mt-6">
+            {players.map(player => (
+              <RankingRow
+                key={player.id}
+                figure={<PlayerCoaster player={player} className="h-11 w-11 text-xl" />}
+                name={<PlayerName player={player} className={getSpecialEffectClass(player.preferences?.specialEffect)} />}
+                value={t('gameOver.sipsResult', { count: gameResults[player.id] || 0 })}
+              />
+            ))}
+          </EndScores>
 
           <EndActionDock
             voiceGutter={false}
             feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="hi-lo" />}
           >
-            <Button variant="primary" size="gameLg" className="w-full" onClick={restartGame}>
-              <RefreshCw aria-hidden className="mr-2 h-5 w-5" />
+            <Button variant="primary" size="page" className="w-full" onClick={restartGame}>
               {tc('replay')}
             </Button>
             <Button variant="quiet" size="game" className="w-full" onClick={quitGame}>
@@ -591,12 +542,9 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
   // ─── Partie en cours ───────────────────────────────────────────────────────
   // La mise, sous le pouce de celui qui va deviner : c'est elle qu'il risque.
   const stake = (
-    <div className="flex shrink-0 items-center gap-2 rounded-xl border border-gold/30 bg-black/20 px-3 py-1.5">
-      <PulsingCount
-        value={drinkCounter}
-        className="inline-block font-display text-3xl font-bold leading-none tabular-nums text-gold"
-      />
-      <span className="flex flex-col text-xs font-semibold leading-tight text-cream/80">
+    <div className="flex shrink-0 items-center gap-2">
+      <PulsingCount value={drinkCounter} className="inline-block font-poster text-[52px] leading-[0.8] text-pop" />
+      <span className="flex flex-col text-[15px] font-bold leading-tight">
         <span>{t('stakeUnit', { count: drinkCounter })}</span>
         <span>{t('stakeTag')}</span>
       </span>
@@ -605,11 +553,10 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
 
   const headerRight = (
     <Button
-      variant="ghost"
+      variant="outline"
       size="gameIcon"
       onClick={() => void askRestart()}
       aria-label={tc('confirmRestart.confirm')}
-      className="border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold"
     >
       <RotateCcw aria-hidden className="h-5 w-5" />
     </Button>
@@ -618,10 +565,10 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
   let actionBar
   if (missed) {
     actionBar = (
-      <div ref={actionBarRef} className="flex w-full flex-col gap-2">
-        <div className="rounded-2xl bg-suit-red px-4 py-2.5 text-center text-cream shadow-[0_10px_22px_-12px_rgba(179,56,46,0.7)]">
-          <p className="text-sm font-semibold">{missReason}</p>
-          <p className="font-display text-xl font-bold leading-tight">{missVerdict}</p>
+      <div ref={actionBarRef} className="flex w-full flex-col gap-3">
+        <div>
+          <p className="text-base font-semibold leading-snug">{missReason}</p>
+          <p className="mt-0.5 text-balance font-poster text-[34px] leading-[0.95] text-red-300">{missVerdict}</p>
         </div>
         <Button
           variant="primary"
@@ -640,22 +587,22 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
     )
   } else if (guessedRight) {
     actionBar = (
-      <div ref={actionBarRef} className="flex w-full flex-col gap-2">
+      <div ref={actionBarRef} className="flex w-full flex-col gap-3">
         <div className="flex items-center gap-3">
-          <p className="min-w-0 flex-1 text-sm font-semibold leading-snug text-emerald-300">{rightNote}</p>
+          <p className="min-w-0 flex-1 text-base font-semibold leading-snug">{rightNote}</p>
           {stake}
         </div>
-        <div className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-emerald-300/40 bg-emerald-500/10 px-4 text-center font-display text-lg font-bold leading-tight text-emerald-300">
-          <Check aria-hidden className="h-5 w-5 shrink-0" />
+        <div className="flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-coal bg-emerald-600 px-4 text-center font-poster text-[26px] leading-[0.95] text-cream">
+          <Check aria-hidden className="h-6 w-6 shrink-0" strokeWidth={3} />
           <span className="line-clamp-2">{rightVerdict}</span>
         </div>
       </div>
     )
   } else {
     actionBar = (
-      <div ref={actionBarRef} className="flex w-full flex-col gap-2">
+      <div ref={actionBarRef} className="flex w-full flex-col gap-3">
         <div className="flex items-center gap-3">
-          <p className="line-clamp-2 min-w-0 flex-1 font-display text-base font-bold leading-snug text-cream">
+          <p className="line-clamp-2 min-w-0 flex-1 text-balance font-poster text-[30px] leading-[0.95]">
             {shownPlayer ? t('guessPrompt', { name: shownPlayer.name }) : null}
           </p>
           {stake}
@@ -664,31 +611,30 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
           <Button
             variant="primary"
             size="gameLg"
-            className="flex-1 whitespace-normal px-3 leading-tight"
+            className="flex-1 px-2"
             onClick={() => handleGuess('higher')}
             disabled={busy}
           >
-            <ArrowUp aria-hidden className="mr-1.5 h-5 w-5 shrink-0" />
+            <ArrowUp aria-hidden className="mr-1 h-5 w-5 shrink-0" strokeWidth={3} />
             {t('higher')}
           </Button>
           <Button
             variant="quiet"
             size="gameLg"
-            className="w-[5.75rem] shrink-0 whitespace-normal px-1.5 leading-tight"
+            className="shrink-0 px-3"
             onClick={() => handleGuess('equal')}
             disabled={busy}
           >
-            <Equal aria-hidden className="mr-1 h-4 w-4 shrink-0" />
             {t('equal')}
           </Button>
           <Button
             variant="primary"
             size="gameLg"
-            className="flex-1 whitespace-normal px-3 leading-tight"
+            className="flex-1 px-2"
             onClick={() => handleGuess('lower')}
             disabled={busy}
           >
-            <ArrowDown aria-hidden className="mr-1.5 h-5 w-5 shrink-0" />
+            <ArrowDown aria-hidden className="mr-1 h-5 w-5 shrink-0" strokeWidth={3} />
             {t('lower')}
           </Button>
         </div>
@@ -706,6 +652,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
       />
       <GameShell
         title={t('title')}
+        headerSubtitle={t('cardsLeft', { count: deck.length + (nextCard ? 1 : 0) })}
         onBack={quitGame}
         headerRight={headerRight}
         actionBar={actionBar}
@@ -724,8 +671,8 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
         {gameMode === 'traversee' && (
           <>
             <div className="mb-2 flex flex-wrap items-baseline justify-center gap-x-3 text-center">
-              <span className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-gold">{t('traverseeMode')}</span>
-              <span className="font-display text-base font-bold text-gold">
+              <span className="text-[15px] font-bold">{t('traverseeMode')}</span>
+              <span className="font-poster text-[26px] leading-none text-pop">
                 {t('traverseeGoal', { current: correctGuessesInRow, target: targetGuesses })}
               </span>
             </div>
@@ -739,16 +686,12 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
                     key={player.id}
                     aria-current={isTurn ? 'true' : undefined}
                     className={cn(
-                      'flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm',
-                      inGame ? 'border-gold/60 bg-gold/[0.15] text-cream' : 'border-gold/20 bg-black/25 text-cream/70',
-                      isTurn && 'ring-2 ring-gold'
+                      'flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-[15px] font-semibold',
+                      inGame ? 'border-line' : 'border-dashed border-line/50',
+                      isTurn ? 'bg-gold text-coal' : inGame && 'bg-sheet'
                     )}
                   >
-                    {inGame ? (
-                      <span aria-hidden className="h-2 w-2 rounded-full bg-gold" />
-                    ) : (
-                      <LogOut aria-hidden className="h-3.5 w-3.5 shrink-0" />
-                    )}
+                    {!inGame && <LogOut aria-hidden className="h-4 w-4 shrink-0" />}
                     <PlayerName player={player} />
                     {!inGame && <span className="sr-only">{t('traverseeOut')}</span>}
                   </li>
@@ -766,10 +709,10 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
           {/* Joueur au tour (ou celui dont on lit le verdict) */}
           {shownPlayer && (
             <div className="flex min-w-0 max-w-full items-center gap-3">
-              <PlayerAvatar player={shownPlayer} className="h-12 w-12 shrink-0" glyphClassName="text-2xl" />
+              <PlayerCoaster player={shownPlayer} className="h-16 w-16 text-3xl" />
               <PlayerName
                 player={shownPlayer}
-                className={cn('min-w-0 truncate font-display text-2xl font-bold text-cream', getSpecialEffectClass(shownPlayer.preferences?.specialEffect))}
+                className={cn('min-w-0 truncate font-poster text-[44px] leading-[1.1]', getSpecialEffectClass(shownPlayer.preferences?.specialEffect))}
               />
             </div>
           )}
@@ -812,20 +755,16 @@ export default function Game({ players, onGameEnd, updatePlayerStats, gameMode, 
             </div>
           </div>
 
-          {/* Indicateur de progression du paquet de cartes */}
-          <div className="w-full max-w-xs">
-            <div className="h-2 bg-black/30 rounded-full overflow-hidden">
-              <div
-                // Rouge clair : bg-suit-red tombait à 2,1:1 sur le feutre, la
-                // jauge disparaissait au moment où le paquet s'épuise.
-                className={`h-full transition-all duration-300 ease-in-out ${deck.length < 10 ? 'bg-red-400' : 'bg-gold'}`}
-                style={{ width: `${(cardsPlayed / DECK_SIZE) * 100}%` }}
-              ></div>
-            </div>
-            <div className="flex justify-between text-xs mt-1 text-cream/70">
-              <span>{t('cardsPlayedLabel', { count: cardsPlayed })}</span>
-              <span>{t('cardsLeftLabel', { count: deck.length + (nextCard ? 1 : 0) })}</span>
-            </div>
+          {/* Le paquet qui descend ; le compte exact est dans l’en-tête. */}
+          <div aria-hidden className="h-4 w-full max-w-xs overflow-hidden rounded-full border-[2.5px] border-line bg-sheet">
+            <div
+              className={cn(
+                'h-full transition-all duration-300 ease-in-out',
+                cardsPlayed > 0 && 'border-r-[2.5px] border-line',
+                deck.length < 10 ? 'bg-suit-red' : 'bg-gold'
+              )}
+              style={{ width: `${(cardsPlayed / DECK_SIZE) * 100}%` }}
+            />
           </div>
         </div>
       </GameShell>

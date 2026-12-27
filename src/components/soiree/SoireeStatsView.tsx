@@ -2,9 +2,9 @@
 
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
+import { RankingPage } from '@/components/ranking/RankingPage'
 import { Button } from '@/components/ui/button'
 import { DrinkStatsSections } from './DrinkStatsSections'
-import { SoireeCta, SoireeShell, StepHeader } from './soiree-ui'
 
 /**
  * « Quel jeu fait le plus boire ? » — d'abord tout le site (compteurs anonymes
@@ -15,16 +15,11 @@ export function SoireeStatsView() {
   const t = useTranslations('soiree.stats')
 
   return (
-    <SoireeShell>
-      <StepHeader eyebrow={t('pageEyebrow')} title={t('title')} lead={t('pageLead')} />
-
+    <RankingPage title={t('title')}>
       <DrinkStatsSections />
-
-      <SoireeCta>
-        <Button variant="primary" size="gameLg" className="w-full" asChild>
-          <Link href="/">{t('cta')}</Link>
-        </Button>
-      </SoireeCta>
-    </SoireeShell>
+      <Button variant="primary" size="gameLg" className="mt-8 w-full" asChild>
+        <Link href="/">{t('cta')}</Link>
+      </Button>
+    </RankingPage>
   )
 }

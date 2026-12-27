@@ -1,18 +1,20 @@
 "use client"
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { useReducedMotion } from 'framer-motion'
-import { Check, ChevronLeft, Lock, X } from 'lucide-react'
+import { ArrowLeft, Check, Lock, X } from 'lucide-react'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import { TV_PALETTE } from '@/components/tv/tv-shared'
 import { Button } from '@/components/ui/button'
+import { chipClass } from '@/components/ui/chip'
 import { usePawnImage } from '@/hooks/usePawnImage'
 import type { UnlockContext } from '@/lib/online/cosmetics'
 import { PAWN_CATALOG, PAWN_SLOTS, isPawnPieceUnlocked, pawnPieceRarity, type PawnPiece, type PawnSlot } from '@/lib/pawns/catalog'
 import { DEFAULT_PAWN_LOOK, samePawnLook, type PawnLook } from '@/lib/pawns/look'
 import { cn } from '@/lib/utils'
 import { PAWN_WIN_BANNERS, PawnFx, hasPawnTrail, playPawnTrail, playPawnWin, showPawnBanner, type PawnPose } from './pawn-fx'
+import { CoasterDisc } from './PawnCoaster'
 import { PawnPicto } from './pawn-pictos'
 import {
   PAWN_RARITY_COLORS,
@@ -39,8 +41,6 @@ const OTHER_PAWNS: readonly PawnLook[] = [
 const UNITS_PER_IMAGE = 1.82
 const NEON_GLOW = 'drop-shadow-[0_0_6px_rgba(255,79,216,0.75)]'
 const TOAST_MS = 4600
-/* Hauteur de la barre du site (h-14, puis 3.75rem). */
-const SITE_BAR_PX = 60
 
 export type PawnEditorProps = {
   /** Contexte de déblocage ; null = joueur local (pièces gratuites seulement). */
@@ -53,7 +53,7 @@ export type PawnEditorProps = {
   chip: string
   /** Onglet ouvert au départ. */
   initialTab?: PawnSlot
-  /** Bandeau sous l'en-tête (joueur local : changer de joueur, se connecter). */
+  /** Sous l'en-tête (joueur local : changer de joueur). */
   notice?: ReactNode
   onBack: () => void
   /** Enregistre le pion ; rend false en cas d'échec. */
@@ -130,19 +130,6 @@ export function PawnEditor({ ctx, initialLook, stored, subtitle, chip, initialTa
       fxRef.current = null
     }
   }, [reduced])
-
-  /* Scène collée sous la barre du site : il lui faut alors un fond, sinon les pièces repassent dans ses coins arrondis. */
-  const stuckMarkRef = useRef<HTMLSpanElement>(null)
-  const [stuck, setStuck] = useState(false)
-  useEffect(() => {
-    const mark = stuckMarkRef.current
-    if (!mark || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(([entry]) => setStuck(!entry.isIntersecting && entry.boundingClientRect.top < SITE_BAR_PX), {
-      rootMargin: `-${SITE_BAR_PX}px 0px 0px`,
-    })
-    observer.observe(mark)
-    return () => observer.disconnect()
-  }, [])
 
   /** Pieds du pion dans le repère de la scène (la figure n'est jamais transformée, seule l'image l'est). */
   const geometry = () => {
@@ -231,58 +218,45 @@ export function PawnEditor({ ctx, initialLook, stored, subtitle, chip, initialTa
   const tabPanelId = `${ids}-panel`
 
   return (
-    <div className="mx-auto w-full max-w-[480px] pb-4 [--pawn-stage:clamp(168px,32vh,290px)] sm:landscape:max-w-[920px]">
-      {/* En-tête */}
-      <div className="flex items-center gap-3 px-1 pb-2.5 pt-1">
+    <div className="mx-auto w-full max-w-[480px] [--pawn-stage:clamp(168px,32vh,290px)] sm:landscape:max-w-[920px]">
+      <header className="mb-3 flex items-start gap-3">
         <button
           type="button"
           onClick={onBack}
           aria-label={t('back')}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/[0.08] text-cream/80 transition-colors hover:bg-white/[0.12]"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[2.5px] border-line bg-sheet text-ink transition-colors hover:bg-gold/40 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
-          <ChevronLeft className="h-5 w-5" aria-hidden />
+          <ArrowLeft className="h-5 w-5" strokeWidth={2.8} aria-hidden />
         </button>
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-2xl font-extrabold leading-tight text-cream">{t('title')}</h1>
-          <p className="truncate text-xs text-cream/60">{subtitle}</p>
+          <h1 className="font-poster text-[46px] leading-[0.9] tracking-[-0.02em] sm:text-[60px]">{t('title')}</h1>
+          <p className="mt-1 text-[15px] font-semibold leading-snug">{subtitle}</p>
+          {notice}
         </div>
-        <span className="shrink-0 rounded-full bg-gold px-2.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#24201A]">
-          {chip}
-        </span>
-      </div>
-
-      {notice}
+        <span className="shrink-0 rounded-full border-2 border-line bg-gold px-3 py-1.5 text-sm font-bold leading-none text-coal">{chip}</span>
+      </header>
 
       <div className="sm:landscape:grid sm:landscape:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:landscape:items-start sm:landscape:gap-6">
         {/* La scène reste sous la barre du site pendant qu'on parcourt les pièces : on voit toujours ce qu'on change.
-            Écran plus large que haut : elle se tient à gauche des réglages au lieu de les recouvrir. */}
-        <span ref={stuckMarkRef} aria-hidden className="block sm:landscape:hidden" />
+            Écran plus large que haut : elle se tient à gauche des réglages au lieu de les recouvrir.
+            Le papier passe devant elle jusqu'à mi-hauteur : sans lui, les pièces repassent dans ses coins arrondis. */}
         <div
           className={cn(
-            'sticky top-14 z-20 pt-1.5 sm:top-[3.75rem] sm:landscape:pt-4',
-            "before:absolute before:inset-x-0 before:bottom-1/2 before:top-0 before:bg-felt-deep before:transition-opacity before:content-['']",
-            'sm:landscape:before:hidden',
-            stuck ? 'before:opacity-100' : 'before:opacity-0'
+            'sticky top-[var(--pawn-top,calc(var(--bar-h)+var(--fringe-h)))] z-20 pt-1.5 sm:landscape:pt-4',
+            "before:absolute before:-inset-x-1 before:bottom-1/2 before:top-0 before:bg-paper before:content-[''] sm:landscape:before:hidden"
           )}
         >
           <div
             ref={stageRef}
-            className="relative h-[var(--pawn-stage)] overflow-hidden rounded-[22px] border border-gold/30 shadow-[0_16px_18px_-14px_rgba(0,0,0,.75)] sm:landscape:h-[clamp(170px,calc(100vh-13rem),440px)]"
-            style={{
-              background:
-                'radial-gradient(60% 50% at 50% 34%, rgba(255,226,160,.18), transparent 70%), radial-gradient(90% 60% at 50% 100%, rgb(var(--felt-rgb) / 0.9), rgb(var(--felt-rgb)) 58%, rgb(var(--felt-deep-rgb))) rgb(var(--felt-deep-rgb))',
-            }}
+            className="on-felt relative h-[var(--pawn-stage)] overflow-hidden rounded-[22px] border-[2.5px] border-coal bg-felt sm:landscape:h-[clamp(170px,calc(100vh-15rem),440px)]"
+            style={{ backgroundImage: STAGE_RAYS }}
           >
-            <span
-              aria-hidden
-              className="absolute bottom-[6%] left-1/2 h-[17%] w-[min(74%,300px)] -translate-x-1/2 rounded-[50%] bg-felt"
-              style={{ boxShadow: '0 0 0 2px rgba(217,164,65,.55)', backgroundImage: 'radial-gradient(closest-side, rgba(0,0,0,.35), rgba(0,0,0,.12) 70%, transparent)' }}
-            />
+            <CoasterDisc color="var(--gold)" className="absolute left-1/2 top-[4%] h-[92%] -translate-x-1/2" />
             <div
               ref={figRef}
               role="img"
               aria-label={t('stage.label', { name: pieceName('shape', shown.shape) })}
-              className="absolute inset-x-0 bottom-[5%] mx-auto aspect-[100/142] h-[86%]">
+              className="absolute inset-x-0 bottom-[7%] mx-auto aspect-[100/142] h-[86%]">
               {/* eslint-disable-next-line @next/next/no-img-element -- SVG généré sur l'appareil (data URI) */}
               <img
                 ref={imgRef}
@@ -295,17 +269,15 @@ export function PawnEditor({ ctx, initialLook, stored, subtitle, chip, initialTa
             </div>
             <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
             {tryOn && (
-              <span className="absolute left-3 top-3 rounded-full bg-gold px-2 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#24201A]">
+              <span className="absolute left-3 top-3 rounded-full border-2 border-coal bg-gold px-2.5 py-1.5 text-sm font-bold leading-none text-coal">
                 {t('stage.tryTag')}
               </span>
             )}
-            <div className="absolute bottom-3 left-3.5 grid max-w-[30%] gap-0.5">
-              <RarityTag piece={shownShape} label={t(`rarity.${pawnPieceRarity(shownShape)}`)} />
-              <b className="font-display text-base font-extrabold leading-tight text-cream [text-shadow:0_2px_8px_rgba(0,0,0,.5)] sm:text-lg">
-                {pieceName('shape', shown.shape)}
-              </b>
+            <div className="absolute bottom-3 left-3 grid max-w-[40%] gap-1.5 rounded-xl border-2 border-coal bg-carton px-2.5 py-2 text-coal">
+              <b className="text-balance font-poster text-2xl leading-[0.92]">{pieceName('shape', shown.shape)}</b>
+              <RarityTag piece={shownShape} label={t(`rarity.${pawnPieceRarity(shownShape)}`)} className="justify-self-start" />
             </div>
-            <div className="absolute right-3 top-3 flex flex-col items-end gap-1.5">
+            <div className="absolute right-3 top-3 flex flex-col items-end gap-2">
               <StageButton onClick={() => playWin(shown.win)}>{t('stage.win')}</StageButton>
               <StageButton onClick={() => playTrail(shown.trail)}>{t('stage.trail')}</StageButton>
             </div>
@@ -313,43 +285,37 @@ export function PawnEditor({ ctx, initialLook, stored, subtitle, chip, initialTa
         </div>
 
         {/* Marges de défilement : au clavier, une pièce ne se cache ni sous la scène ni sous la barre du bas. */}
-        <div className="min-w-0 [&_button]:scroll-mb-28 [&_button]:scroll-mt-[calc(var(--pawn-stage)+5rem)]">
+        <div className="min-w-0 [&_button]:scroll-mb-28 [&_button]:scroll-mt-[calc(var(--pawn-stage)+7rem)]">
           {/* Aperçu en partie */}
-          <div role="group" aria-label={t('inGame.label')} className="grid grid-cols-3 gap-2.5 px-0.5 pb-1 pt-3">
-            <figure className="m-0 grid justify-items-center gap-1.5">
-              <div className="relative h-[76px] w-[72px] rounded-[11px] bg-[#EFE4C8] shadow-[inset_0_-3px_0_rgba(0,0,0,.14),0_1px_0_rgba(0,0,0,.25)]">
-                <span className="absolute left-1.5 top-1 text-[11px] font-extrabold leading-none text-[#24201A]">12</span>
+          <div role="group" aria-label={t('inGame.label')} className="grid grid-cols-3 gap-2.5 px-0.5 pb-1 pt-4">
+            <InGame caption={t('inGame.one')}>
+              <div className="relative h-[80px] w-[76px] rounded-xl border-2 border-coal bg-carton">
+                <span className="absolute left-1.5 top-1 font-poster text-lg leading-none text-coal">12</span>
                 <PlayerPawn look={shown} height={51} ringColor={TV_PALETTE[0]} className="absolute bottom-1.5 left-1/2 -translate-x-1/2" imgClassName={neon(shown)} />
               </div>
-              <figcaption className="text-[11.5px] text-cream/60">{t('inGame.one')}</figcaption>
-            </figure>
-            <figure className="m-0 grid justify-items-center gap-1.5">
-              <div className="relative h-[76px] w-[72px] rounded-[11px] bg-[#EFE4C8] shadow-[inset_0_-3px_0_rgba(0,0,0,.14),0_1px_0_rgba(0,0,0,.25)]">
-                <span className="absolute left-1.5 top-1 text-[11px] font-extrabold leading-none text-[#24201A]">7</span>
+            </InGame>
+            <InGame caption={t('inGame.four')}>
+              <div className="relative h-[80px] w-[76px] rounded-xl border-2 border-coal bg-carton">
+                <span className="absolute left-1.5 top-1 font-poster text-lg leading-none text-coal">7</span>
                 <span className="absolute inset-x-1.5 bottom-1 top-3.5 grid grid-cols-2 items-end justify-items-center">
                   {[shown, ...OTHER_PAWNS].map((l, i) => (
                     <PlayerPawn key={i} look={l} height={29} ringColor={TV_PALETTE[i]} imgClassName={neon(l)} />
                   ))}
                 </span>
               </div>
-              <figcaption className="text-[11.5px] text-cream/60">{t('inGame.four')}</figcaption>
-            </figure>
-            <figure className="m-0 grid justify-items-center gap-1.5">
-              <div
-                className="relative grid h-[76px] w-[76px] content-end justify-items-center rounded-full pb-1.5"
-                style={{ background: 'radial-gradient(circle at 50% 40%, #1d7a55, #136140 60%, #0d4a31)', boxShadow: 'inset 0 0 0 2px rgba(217,164,65,.5)' }}
-              >
-                <PlayerPawn look={shown} height={60} ringColor={TV_PALETTE[0]} imgClassName={neon(shown)} />
-                <span className="absolute -bottom-2 rounded-full bg-black/50 px-1.5 py-[3px] text-[10px] font-extrabold leading-none text-cream">
+            </InGame>
+            <InGame caption={t('inGame.table')}>
+              <div className="relative grid h-[80px] w-[80px] content-end justify-items-center rounded-full border-2 border-coal bg-felt pb-1.5 shadow-[inset_0_0_0_4px_var(--gold),inset_0_0_0_6px_var(--coal)]">
+                <PlayerPawn look={shown} height={58} ringColor={TV_PALETTE[0]} imgClassName={neon(shown)} />
+                <span className="absolute -bottom-2.5 rounded-full border-2 border-coal bg-carton px-2 py-0.5 text-sm font-bold leading-none text-coal">
                   {t('inGame.you')}
                 </span>
               </div>
-              <figcaption className="text-[11.5px] text-cream/60">{t('inGame.table')}</figcaption>
-            </figure>
+            </InGame>
           </div>
 
-          {/* Onglets */}
-          <div role="tablist" aria-label={t('tabsLabel')} className="mt-4 flex gap-1 overflow-x-auto border-b border-white/10 pb-1.5 [scrollbar-width:thin]">
+          {/* Onglets : jusqu'au bord de l'écran, pour qu'on voie qu'il y en a d'autres. */}
+          <div role="tablist" aria-label={t('tabsLabel')} className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:px-1 sm:landscape:flex-wrap sm:landscape:overflow-visible">
             {PAWN_SLOTS.map((slot) => {
               const selected = tab === slot
               return (
@@ -364,13 +330,10 @@ export function PawnEditor({ ctx, initialLook, stored, subtitle, chip, initialTa
                     setTab(slot)
                     setSel(null)
                   }}
-                  className={cn(
-                    'flex min-h-[40px] shrink-0 items-baseline gap-1.5 rounded-[10px] border px-2.5 py-2 text-[13.5px] font-bold leading-none transition-colors',
-                    selected ? 'border-gold/25 bg-gold/[0.15] text-cream' : 'border-transparent text-cream/75 hover:text-cream'
-                  )}
+                  className={chipClass(selected, 'h-11 text-[15px]')}
                 >
                   {t(`slots.${slot}.label`)}
-                  <span aria-hidden className="text-[11px] tabular-nums text-cream/50">
+                  <span aria-hidden className="text-sm font-semibold tabular-nums opacity-80">
                     {counts[slot].unlocked}/{counts[slot].total}
                   </span>
                   <span className="sr-only">{t('tabCount', counts[slot])}</span>
@@ -378,18 +341,18 @@ export function PawnEditor({ ctx, initialLook, stored, subtitle, chip, initialTa
               )
             })}
           </div>
-          <p className="mt-2 text-[12.5px] text-cream/60">{t(`slots.${tab}.hint`)}</p>
+          <p className="mt-2.5 text-[15px] font-medium leading-snug">{t(`slots.${tab}.hint`)}</p>
 
           {tryOn && (
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-dashed border-gold/60 bg-gold/10 px-3 py-2.5 text-[13.5px] text-cream">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border-[2.5px] border-line bg-gold px-3.5 py-3 text-[15px] font-medium leading-snug text-coal">
               <p className="min-w-0 flex-[1_1_200px]">
                 {t.rich('tryOn.text', {
                   name: pieceName(tryOn.slot, tryOn.id),
                   lock: text(pawnLockText(ctx, tryOn.slot, tryOn.id) ?? { key: 'lock.local' }),
-                  b: (chunks) => <b className="text-amber-200">{chunks}</b>,
+                  b: (chunks) => <b className="font-bold">{chunks}</b>,
                 })}
               </p>
-              <Button type="button" variant="quiet" onClick={() => setTryOn(null)} className="h-10 rounded-[10px] px-3 text-[13px]">
+              <Button type="button" variant="outline" onClick={() => setTryOn(null)} className="h-11 text-[15px]">
                 {t('tryOn.stop')}
               </Button>
             </div>
@@ -400,7 +363,7 @@ export function PawnEditor({ ctx, initialLook, stored, subtitle, chip, initialTa
             id={tabPanelId}
             role="tabpanel"
             aria-labelledby={`${ids}-tab-${tab}`}
-            className="grid grid-cols-[repeat(auto-fill,minmax(86px,1fr))] gap-2 pt-3"
+            className="grid grid-cols-[repeat(auto-fill,minmax(98px,1fr))] gap-2 pt-3"
           >
             {PAWN_CATALOG[tab].map((piece) => {
               const unlocked = isPawnPieceUnlocked(ctx, tab, piece.id)
@@ -416,43 +379,29 @@ export function PawnEditor({ ctx, initialLook, stored, subtitle, chip, initialTa
                   aria-pressed={on}
                   aria-label={unlocked ? t('item.unlocked', { name, rarity }) : t('item.locked', { name, rarity, req })}
                   onClick={() => pick(tab, piece.id)}
-                  style={{ '--rc': PAWN_RARITY_COLORS[pawnPieceRarity(piece)] } as CSSProperties}
                   className={cn(
-                    'relative grid min-w-0 content-start justify-items-center gap-1 rounded-[13px] border px-1 py-2 text-center transition-colors',
-                    unlocked ? 'border-white/10 bg-white/[0.03] hover:border-gold/50' : 'border-gold/40 bg-felt-deep hover:border-gold/60',
-                    on && 'border-gold bg-gold/[0.13]',
-                    trying && 'outline-dashed outline-2 outline-amber-200 [outline-offset:-4px]'
+                    'relative grid min-w-0 content-start justify-items-center gap-1 rounded-2xl border-2 border-line px-1 pb-2.5 pt-2 text-center transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus',
+                    on ? 'bg-gold text-coal' : unlocked ? 'bg-sheet hover:bg-gold/40' : 'border-dashed border-line/60 hover:bg-gold/20',
+                    trying && 'border-solid border-line outline outline-[3px] outline-offset-2 outline-focus'
                   )}
                 >
-                  {!unlocked && (
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute inset-[5px] rounded-[9px] border border-gold/30"
-                      style={{
-                        backgroundImage:
-                          'repeating-linear-gradient(45deg, rgba(217,164,65,.15) 0 1.5px, transparent 1.5px 7px), repeating-linear-gradient(-45deg, rgba(217,164,65,.15) 0 1.5px, transparent 1.5px 7px)',
-                      }}
-                    />
-                  )}
-                  <span className={cn('grid h-[84px] w-[60px] place-items-center', !unlocked && 'opacity-60 saturate-50')}>
+                  <span className={cn('grid h-[84px] w-[60px] place-items-center', !unlocked && 'opacity-70')}>
                     {tab === 'trail' || tab === 'win' ? (
                       <PawnPicto slot={tab} id={piece.id} />
                     ) : (
                       <PlayerPawn look={pawnThumbLook(look, tab, piece.id)} height={84} />
                     )}
                   </span>
-                  <span className="relative text-xs font-bold leading-tight text-cream [text-wrap:balance]">{name}</span>
-                  <span className="relative text-[10px] font-extrabold uppercase leading-none tracking-wide" style={{ color: 'var(--rc)' }}>
-                    {unlocked ? rarity : req}
-                  </span>
+                  <span className="text-sm font-bold leading-tight [text-wrap:balance]">{name}</span>
+                  <RarityTag piece={piece} label={unlocked ? rarity : req} />
                   {on && (
-                    <span aria-hidden className="absolute right-1.5 top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-gold text-[#24201A]">
-                      <Check className="h-3 w-3" strokeWidth={3} />
+                    <span aria-hidden className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-coal text-cream">
+                      <Check className="h-4 w-4" strokeWidth={3.5} />
                     </span>
                   )}
                   {!unlocked && (
-                    <span aria-hidden className="absolute right-1.5 top-1.5 z-[1] grid h-5 w-5 place-items-center rounded-[7px] border border-gold/50 bg-felt-deep text-gold">
-                      <Lock className="h-3 w-3" strokeWidth={2.5} />
+                    <span aria-hidden className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full border-2 border-line bg-sheet">
+                      <Lock className="h-3 w-3" strokeWidth={3} />
                     </span>
                   )}
                 </button>
@@ -461,28 +410,23 @@ export function PawnEditor({ ctx, initialLook, stored, subtitle, chip, initialTa
           </div>
 
           {/* Détail de la pièce */}
-          <div
-            aria-live="polite"
-            className="mt-3 grid gap-1 rounded-xl border border-white/10 bg-black/20 px-3.5 py-3"
-            style={{ '--rc': PAWN_RARITY_COLORS[pawnPieceRarity(detailPiece)] } as CSSProperties}
-          >
-            <p className="text-[11.5px] uppercase tracking-wider text-cream/60">
-              {t(`slots.${tab}.label`)} · <span className="font-extrabold" style={{ color: 'var(--rc)' }}>{t(`rarity.${pawnPieceRarity(detailPiece)}`)}</span>
-            </p>
-            <h2 className="font-display text-lg font-extrabold leading-tight text-cream">{pieceName(tab, detailPiece.id)}</h2>
-            <p className="text-[13.5px] text-cream">{text(pawnSourceText(detailPiece))}</p>
-            {detailDesc && <p className="text-[13.5px] text-cream/75">{detailDesc}</p>}
-            {detailLock && <p className="text-[13.5px] text-cream/75">{text(detailLock)}</p>}
+          <div aria-live="polite" className="mb-5 mt-4 rounded-[18px] border-[2.5px] border-line bg-sheet p-4">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="min-w-0 text-balance font-poster text-[30px] leading-[0.95]">{pieceName(tab, detailPiece.id)}</h2>
+              <RarityTag piece={detailPiece} label={t(`rarity.${pawnPieceRarity(detailPiece)}`)} className="mt-1" />
+            </div>
+            <div className="mt-2 space-y-1 text-[15px] font-medium leading-snug">
+              <p>{text(pawnSourceText(detailPiece))}</p>
+              {detailDesc && <p>{detailDesc}</p>}
+              {detailLock && <p className="font-bold">{text(detailLock)}</p>}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Barre d'enregistrement */}
-      <div
-        className="sticky bottom-0 z-10 -mx-1 mt-3.5 grid grid-cols-[auto_1fr] gap-2 px-1 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3.5"
-        style={{ background: 'linear-gradient(180deg, rgb(var(--felt-deep-rgb) / 0), rgb(var(--felt-deep-rgb) / 0.94) 30%)' }}
-      >
-        <Button type="button" variant="quiet" size="game" onClick={cancel}>
+      <div className="sticky bottom-0 z-10 -mx-4 grid grid-cols-[auto_1fr] gap-2.5 border-t-[2.5px] border-line bg-sheet px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 sm:mx-0 sm:rounded-t-[22px] sm:border-x-[2.5px]">
+        <Button type="button" variant="quiet" size="gameLg" onClick={cancel}>
           {t('actions.cancel')}
         </Button>
         <Button
@@ -492,7 +436,7 @@ export function PawnEditor({ ctx, initialLook, stored, subtitle, chip, initialTa
           }}
           disabled={saving || unchanged}
           variant="primary"
-          size="game"
+          size="gameLg"
         >
           {saving ? t('actions.saving') : t('actions.save')}
         </Button>
@@ -501,10 +445,10 @@ export function PawnEditor({ ctx, initialLook, stored, subtitle, chip, initialTa
       {/* Zone d'annonce toujours montée : un lecteur d'écran n'annonce pas une région apparue avec son texte. */}
       <div role="status" aria-live="polite">
         {toast && (
-          <div className="fixed bottom-[calc(16px+env(safe-area-inset-bottom))] left-1/2 z-50 flex w-max max-w-[min(92vw,520px)] -translate-x-1/2 items-center gap-3 rounded-[14px] border border-gold bg-[#0b241c] px-4 py-3 text-sm text-cream shadow-[0_14px_34px_rgba(0,0,0,.5)]">
+          <div className="fixed bottom-[calc(16px+env(safe-area-inset-bottom))] left-1/2 z-50 flex w-max max-w-[min(92vw,520px)] -translate-x-1/2 items-center gap-3 rounded-2xl bg-coal py-3 pl-4 pr-2.5 text-[15px] font-bold leading-snug text-cream">
             <span>{toast}</span>
-            <button type="button" onClick={() => setToast(null)} aria-label={t('toast.close')} className="grid h-8 w-8 shrink-0 place-items-center text-cream/60 hover:text-cream">
-              <X className="h-4 w-4" aria-hidden />
+            <button type="button" onClick={() => setToast(null)} aria-label={t('toast.close')} className="grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-cream/20">
+              <X className="h-5 w-5" strokeWidth={2.6} aria-hidden />
             </button>
           </div>
         )}
@@ -513,24 +457,36 @@ export function PawnEditor({ ctx, initialLook, stored, subtitle, chip, initialTa
   )
 }
 
+/** Les rayons d'une affiche, tirés du sous-verre. */
+const STAGE_RAYS =
+  'repeating-conic-gradient(from 6deg at 50% 58%, rgba(255,250,240,0.09) 0deg 12deg, transparent 12deg 24deg)'
+
+function InGame({ caption, children }: { caption: string; children: ReactNode }) {
+  return (
+    <figure className="m-0 grid justify-items-center gap-2 text-center">
+      {children}
+      <figcaption className="text-sm font-semibold leading-tight">{caption}</figcaption>
+    </figure>
+  )
+}
+
 function StageButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="min-h-[36px] rounded-full border border-gold/25 bg-black/30 px-3 text-[12.5px] font-bold leading-none text-cream transition-colors hover:border-gold"
+      className="h-10 rounded-full border-2 border-coal bg-carton px-3.5 text-[15px] font-bold leading-none text-coal transition-colors hover:bg-gold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       {children}
     </button>
   )
 }
 
-function RarityTag({ piece, label }: { piece: PawnPiece; label: string }) {
-  const color = PAWN_RARITY_COLORS[pawnPieceRarity(piece)]
+function RarityTag({ piece, label, className }: { piece: PawnPiece; label: string; className?: string }) {
   return (
     <span
-      className="justify-self-start rounded-full bg-black/35 px-[7px] py-1 text-[10.5px] font-extrabold uppercase leading-none tracking-wider"
-      style={{ color, border: `1px solid ${color}8c` }}
+      className={cn('shrink-0 rounded-full border-[1.5px] border-coal px-2 py-1 text-sm font-bold leading-none text-coal', className)}
+      style={{ background: PAWN_RARITY_COLORS[pawnPieceRarity(piece)] }}
     >
       {label}
     </span>

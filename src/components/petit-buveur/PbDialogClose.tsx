@@ -17,10 +17,10 @@ export function PbDialogClose({ label }: { label: string }) {
     <DialogClose asChild>
       <Button
         type="button"
-        variant="ghost"
+        variant="outline"
         size="gameIcon"
         aria-label={label}
-        className="absolute right-2 top-2 border border-gold/20 bg-black/20 text-cream/80 hover:bg-black/30 hover:text-gold sm:right-3 sm:top-3"
+        className="absolute right-3 top-3 rounded-full"
       >
         <X aria-hidden className="h-5 w-5" />
       </Button>

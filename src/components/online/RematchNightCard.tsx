@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from 'react'
 import { useTranslations } from 'next-intl'
-import { BellRing, Check, Loader2, MailCheck, UserPlus } from 'lucide-react'
+import { Check, Loader2, MailCheck } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnlineProgression } from '@/hooks/useOnlineProgression'
@@ -16,6 +16,7 @@ import {
   type TableFriendRequestsResult,
 } from '@/lib/rematch-night'
 import { getSafeStorage } from '@/lib/storage'
+import { Notice } from '@/components/ui/Notice'
 import { cn } from '@/lib/utils'
 
 /**
@@ -75,19 +76,19 @@ async function fetchAddable(roomId: string): Promise<number | null> {
 
 /** Bouton de la carte : contour or, cible ≥ 44 px, libellé sur deux lignes au besoin. */
 const CARD_BUTTON =
-  'inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-normal rounded-xl border border-gold/50 bg-gold/10 px-3 py-1.5 text-sm font-bold leading-tight text-gold transition-colors [touch-action:manipulation] hover:bg-gold/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 disabled:opacity-60 motion-reduce:transition-none'
+  'inline-flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-normal rounded-2xl border-2 border-line bg-sheet px-3 py-1.5 font-poster text-[22px] leading-[0.95] text-ink transition-colors [touch-action:manipulation] hover:bg-gold/40 disabled:opacity-60 motion-reduce:transition-none'
 
 /** Lien texte (compte) : discret, mais la cible tactile garde ses 44 px de haut. */
 const CARD_LINK =
-  'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold text-gold underline underline-offset-2 transition-colors hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60'
+  'inline-flex min-h-[44px] items-center justify-center gap-1.5 px-2 text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line'
 
 /** Ligne d'état (fait, activé) : reçoit le focus quand le bouton qu'elle remplace disparaît. */
 const STATUS_LINE =
-  'flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-cream/5 px-3 text-sm font-semibold text-cream outline-none'
+  'flex min-h-[44px] items-center justify-center gap-2 px-3 text-base font-semibold outline-none'
 
 /** « Non merci » : plus discret que le geste principal, cible tactile de 44 px quand même. */
 const DECLINE_LINK =
-  'inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 text-xs font-semibold text-cream/70 underline underline-offset-2 transition-colors hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 disabled:opacity-60'
+  'inline-flex min-h-[44px] items-center justify-center px-3 text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line disabled:opacity-60'
 
 /** Refus du rappel encore valable sur cet appareil ? Stockage indisponible : non. */
 function readReminderDecline(): boolean {
@@ -233,7 +234,7 @@ export function RematchNightCard({
 
   const friendsBlock = !view.friends ? null : friendsStatus === 'done' ? (
     <div ref={friendsDoneRef} tabIndex={-1} role="status" className={STATUS_LINE}>
-      <Check aria-hidden className="h-4 w-4 shrink-0 text-gold" />
+      <Check aria-hidden strokeWidth={3} className="h-5 w-5 shrink-0 text-emerald-300" />
       <span className="flex flex-col py-1">
         {requested > 0 && <span>{t('friendsSent', { count: requested })}</span>}
         {accepted > 0 && <span>{t('friendsAccepted', { count: accepted })}</span>}
@@ -248,11 +249,7 @@ export function RematchNightCard({
       aria-busy={sendingFriends || undefined}
       className={CARD_BUTTON}
     >
-      {sendingFriends ? (
-        <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" />
-      ) : (
-        <UserPlus aria-hidden className="h-4 w-4 shrink-0" />
-      )}
+      {sendingFriends && <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" />}
       {t('addTable')}
     </button>
   )
@@ -262,7 +259,7 @@ export function RematchNightCard({
     reminderBlock = (
       <div className="flex flex-wrap items-center justify-center gap-x-1">
         <p ref={reminderStatusRef} tabIndex={-1} role="status" className={cn(STATUS_LINE, 'bg-transparent px-1')}>
-          <Check aria-hidden className="h-4 w-4 shrink-0 text-gold" />
+          <Check aria-hidden strokeWidth={3} className="h-5 w-5 shrink-0 text-emerald-300" />
           {t('reminderOn')}
         </p>
         <Link href="/compte?focus=rappel" className={CARD_LINK}>
@@ -274,7 +271,7 @@ export function RematchNightCard({
     // Double opt-in : rien n'est accordé avant le clic dans l'e-mail.
     reminderBlock = (
       <p ref={reminderStatusRef} tabIndex={-1} role="status" className={cn(STATUS_LINE, 'py-1.5 leading-snug')}>
-        <MailCheck aria-hidden className="h-4 w-4 shrink-0 text-gold" />
+        <MailCheck aria-hidden className="h-4 w-4 shrink-0 text-pop" />
         {t('reminderPending')}
       </p>
     )
@@ -294,11 +291,7 @@ export function RematchNightCard({
         aria-describedby={`${titleId}-hint`}
         className={CARD_BUTTON}
       >
-        {reminder.pending ? (
-          <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" />
-        ) : (
-          <BellRing aria-hidden className="h-4 w-4 shrink-0" />
-        )}
+        {reminder.pending && <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" />}
         {t('remindMe')}
       </button>
     )
@@ -317,11 +310,11 @@ export function RematchNightCard({
     <section
       aria-labelledby={titleId}
       className={cn(
-        'w-full rounded-2xl border border-gold/30 bg-felt-deep/90 p-3 text-center text-cream shadow-[0_10px_30px_-18px_rgba(0,0,0,0.9)] motion-safe:animate-in motion-safe:fade-in',
+        'w-full rounded-[18px] border-[2.5px] border-line bg-sheet p-4 text-center text-ink motion-safe:animate-in motion-safe:fade-in',
         className
       )}
     >
-      <h3 id={titleId} className="font-display text-base font-bold leading-tight text-gold">
+      <h3 id={titleId} className="text-balance font-poster text-[30px] leading-[0.95] text-pop">
         {t('title')}
       </h3>
       <div className={cn('mt-2.5 grid gap-2', sideBySide && 'grid-cols-2')}>
@@ -333,7 +326,7 @@ export function RematchNightCard({
           avant le geste. Et le refus doit être aussi simple que l'accord. */}
       {showReminderButton && (
         <>
-          <p id={`${titleId}-hint`} className="mt-1.5 text-xs leading-snug text-cream/70">
+          <p id={`${titleId}-hint`} className="mt-2.5 text-pretty text-[15px] font-medium leading-snug">
             {t('reminderHint')}
           </p>
           <button type="button" onClick={declineReminder} disabled={reminder.pending} className={DECLINE_LINK}>
@@ -342,9 +335,7 @@ export function RematchNightCard({
         </>
       )}
       {error && (
-        <p role="alert" className="mt-2 rounded-xl bg-suit-red/20 px-3 py-1.5 text-xs text-red-100">
-          {error}
-        </p>
+        <Notice tone="error" role="alert" className="mt-3">{error}</Notice>
       )}
     </section>
   )

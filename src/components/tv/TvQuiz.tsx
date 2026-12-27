@@ -1,16 +1,16 @@
 "use client"
 
-import { Beer, Check, Flame, TimerOff, Trophy, Users, X } from 'lucide-react'
+import { Check, Flame, TimerOff, Users, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { TvRoomDto } from '@/lib/online-room'
 import { botAvatarFromName } from '@/lib/online/bot-personas'
 import { QUIZ_COUNTDOWN_MS, QUIZ_QUESTION_MS, QUIZ_REVEAL_MS, type QuizClientView, type QuizPlayerView } from '@/lib/quiz/engine'
+import { typeset } from '@/i18n/typography'
 import { cn } from '@/lib/utils'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
-import { PhaseCountdown } from '@/components/online/PhaseCountdown'
-import { MedalDot } from '@/components/online/MedalDot'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
-import { TvBigCountdown, TvTimeBar } from './tv-shared'
+import { TvPodium } from './TvPodium'
+import { TvClock, TvCountdown, TvPill } from './tv-shared'
 
 /**
  * LE GRAND PILLAVEUR sur grand écran : la question en TRÈS grand, les
@@ -20,21 +20,21 @@ import { TvBigCountdown, TvTimeBar } from './tv-shared'
  */
 
 const CHOICE_STYLE = [
-  { shape: '▲', bg: 'from-red-600 to-rose-500' },
-  { shape: '■', bg: 'from-blue-600 to-sky-500' },
-  { shape: '●', bg: 'from-amber-600 to-yellow-500' },
-  { shape: '◆', bg: 'from-emerald-600 to-green-500' },
+  { shape: '▲', bg: 'bg-suit-red text-cream' },
+  { shape: '■', bg: 'bg-chip-blue text-cream' },
+  { shape: '●', bg: 'bg-gold text-coal' },
+  { shape: '◆', bg: 'bg-felt text-cream' },
 ] as const
 
-// Paliers calés sur ~47 rem de large et ≤ 10 rem de haut pour l'énoncé
-// (le reste revient à la grille des choix) : 2 lignes en 6xl/5xl, 3 en 4xl,
-// 4 en 3xl, 5 en 2xl (énoncés jusqu'à 195 caractères dans les banques).
+// Paliers calés sur ~43 rem de large et ≤ 10 rem de haut pour l'énoncé (le
+// reste revient à la grille des choix), en lettre d'affiche : 2 lignes jusqu'à
+// 64 caractères, 3 ou 4 ensuite (jusqu'à 195 caractères dans les banques).
 function questionSize(length: number): string {
-  if (length <= 36) return 'text-6xl'
-  if (length <= 48) return 'text-5xl'
-  if (length <= 95) return 'text-4xl'
-  if (length <= 150) return 'text-3xl'
-  return 'text-2xl'
+  if (length <= 44) return 'text-[5rem]'
+  if (length <= 64) return 'text-[4rem]'
+  if (length <= 95) return 'text-[3.5rem]'
+  if (length <= 150) return 'text-[2.875rem]'
+  return 'text-[2.5rem]'
 }
 
 // Texte d'un choix : ~16,75 rem de large sur ~6,5 rem de haut, IDENTIQUE en
@@ -43,10 +43,10 @@ function questionSize(length: number): string {
 function choiceSize(choices: readonly string[]): string {
   const longest = Math.max(...choices.map((c) => c.length))
   const word = Math.max(...choices.flatMap((c) => c.split(/\s+/).map((w) => w.length)))
-  if (longest <= 18 && word <= 12) return 'text-4xl'
-  if (longest <= 26 && word <= 15) return 'text-3xl'
-  if (longest <= 48 && word <= 19) return 'text-2xl'
-  return 'text-xl'
+  if (longest <= 14 && word <= 12) return 'text-[3.5rem]'
+  if (longest <= 26 && word <= 15) return 'text-[2.875rem]'
+  if (longest <= 38 && word <= 19) return 'text-[2.375rem]'
+  return 'text-[2rem]'
 }
 
 /**
@@ -55,9 +55,9 @@ function choiceSize(choices: readonly string[]): string {
  * (16 lignes tiennent dans ~35 rem).
  */
 function rowTier(count: number) {
-  if (count <= 6) return { stacked: true, list: 'gap-3', row: 'h-20 gap-3 rounded-2xl px-4', icon: 'h-6 w-6' }
-  if (count <= 10) return { stacked: false, list: 'gap-1.5', row: 'h-12 gap-2 rounded-xl px-3 text-xl', icon: 'h-6 w-6' }
-  return { stacked: false, list: 'gap-0.5', row: 'h-8 gap-2 rounded-lg px-3 text-xl', icon: 'h-6 w-6' }
+  if (count <= 6) return { stacked: true, row: 'h-[4.75rem] gap-3', icon: 'h-6 w-6' }
+  if (count <= 10) return { stacked: false, row: 'h-[2.9rem] gap-2 text-xl', icon: 'h-6 w-6' }
+  return { stacked: false, row: 'h-[1.95rem] gap-2 text-xl', icon: 'h-5 w-5' }
 }
 
 export function TvQuiz({ room, state }: { room: TvRoomDto; state: QuizClientView }) {
@@ -73,26 +73,36 @@ export function TvQuiz({ room, state }: { room: TvRoomDto; state: QuizClientView
     p.isBot ? botAvatarFromName(p.name) : room.members.find((m) => m.userId === p.id)?.preferences?.icon ?? '👤'
 
   if (state.phase === 'finished') {
-    return <QuizPodium ranking={ranking} rematchVotes={state.rematchVotes?.length ?? 0} soft={soft} iconOf={iconOf} />
+    const last = ranking[ranking.length - 1]
+    return (
+      <TvPodium
+        room={room}
+        votes={state.rematchVotes}
+        title={tQ('victoryTitle', { name: ranking[0]?.name ?? '—' })}
+        subtitle={!soft && last ? tQ('lastDrinks', { name: last.name }) : undefined}
+        rows={ranking.map((p, i) => ({
+          id: p.id,
+          position: i + 1,
+          icon: <PlayerAvatarGlyph value={iconOf(p)} />,
+          name: p.name,
+          value: p.score,
+          sips: soft ? undefined : p.sips,
+        }))}
+      />
+    )
   }
 
   if (state.phase === 'countdown') {
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-8 text-center">
-        <p className="text-2xl font-bold text-white/80">
-          {tQ('progress', { n: 1, total: state.questionCount })}
-        </p>
-        <p className="text-5xl font-black uppercase tracking-widest text-cyan-200">
-          {tQ('countdown.title')}
-        </p>
-        <PhaseCountdown endsAt={state.phaseEndsAt}>
-          {({ seconds }) => (
-            <TvBigCountdown seconds={Math.max(1, Math.min(seconds, QUIZ_COUNTDOWN_MS / 1000))} colorClass="text-cyan-200" />
-          )}
-        </PhaseCountdown>
-        <p className="text-3xl font-bold text-white">{tQ('countdown.hint')}</p>
-        <p className="text-2xl text-white/80">{t('answerOnPhone')}</p>
-      </div>
+      <TvCountdown
+        kicker={tQ('progress', { n: 1, total: state.questionCount })}
+        title={tQ('countdown.title')}
+        hint={tQ('countdown.hint')}
+        endsAt={state.phaseEndsAt}
+        max={QUIZ_COUNTDOWN_MS / 1000}
+      >
+        <p className="text-2xl font-medium">{t('answerOnPhone')}</p>
+      </TvCountdown>
     )
   }
 
@@ -106,36 +116,19 @@ export function TvQuiz({ room, state }: { room: TvRoomDto; state: QuizClientView
   const tier = rowTier(ranking.length)
 
   return (
-    <div className="flex min-h-0 flex-1 gap-6 px-6 py-4">
+    <div className="flex min-h-0 flex-1 gap-6 px-6 pb-5 pt-3">
       <section className="flex min-w-0 flex-1 flex-col gap-4">
         <div className="flex shrink-0 items-center gap-5">
-          <span className="shrink-0 text-3xl font-black tabular-nums text-white">
+          <span className="shrink-0 font-poster text-[3rem] leading-none tabular-nums">
             {tQ('progress', { n: state.qIdx + 1, total: state.questionCount })}
           </span>
-          {question && (
-            <span className="shrink-0 rounded-full border border-cyan-300/40 bg-cyan-400/10 px-4 py-1 text-lg font-bold uppercase tracking-widest text-cyan-200">
-              {tQ(`cat.${question.cat}`)}
-            </span>
-          )}
-          {state.phaseEndsAt !== null && (
-            <PhaseCountdown endsAt={state.phaseEndsAt} tickMs={250}>
-              {({ leftMs, seconds }) => (
-                <>
-                  <TvTimeBar timeLeftMs={leftMs} totalMs={totalPhaseMs} dangerMs={5000} colorClass="bg-cyan-400" dangerClass="bg-red-400" />
-                  {state.phase === 'question' && (
-                    <span className={cn('w-16 shrink-0 text-right text-4xl font-black tabular-nums', leftMs < 5000 ? 'text-red-300' : 'text-white')}>
-                      {Math.min(seconds, QUIZ_QUESTION_MS / 1000)}
-                    </span>
-                  )}
-                </>
-              )}
-            </PhaseCountdown>
-          )}
+          {question && <TvPill>{tQ(`cat.${question.cat}`)}</TvPill>}
+          <TvClock endsAt={state.phaseEndsAt} totalMs={totalPhaseMs} dangerMs={5000} digits={state.phase === 'question'} />
         </div>
 
         {question && (
-          <div className="flex shrink-0 items-center justify-center rounded-3xl border border-cyan-400/25 bg-gradient-to-br from-blue-600/20 to-transparent px-8 py-5 text-center">
-            <p className={cn('font-black leading-tight text-white', questionSize(question.q.length))}>{question.q}</p>
+          <div className="flex shrink-0 items-center justify-center rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-8 pb-6 pt-5 text-center">
+            <p className={cn('text-balance font-poster', questionSize(question.q.length), 'leading-[0.95]')}>{typeset(question.q)}</p>
           </div>
         )}
 
@@ -144,41 +137,30 @@ export function TvQuiz({ room, state }: { room: TvRoomDto; state: QuizClientView
             {question.choices.map((choice, idx) => {
               const style = CHOICE_STYLE[idx]
               const isCorrect = reveal?.answer === idx
-              // On n'atténue que le FOND : texte et compte restent lisibles.
-              const dimmed = Boolean(reveal) && !isCorrect
               return (
                 <div
                   key={idx}
                   className={cn(
-                    'relative flex min-h-0 min-w-0 items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br px-5 py-3 text-white shadow-lg',
-                    style.bg,
-                    dimmed && 'saturate-50',
-                    isCorrect && 'ring-4 ring-white'
+                    'flex min-h-0 min-w-0 items-center gap-4 overflow-hidden rounded-[1.75rem] border-[0.1875rem] px-5 py-2',
+                    // À la révélation, seule la bonne réponse garde sa couleur ; les autres s'effacent en restant lisibles.
+                    reveal && !isCorrect ? 'border-line/40 bg-paper text-ink/70' : cn('border-coal', style.bg),
+                    isCorrect && 'ring-[0.375rem] ring-gold ring-offset-[0.1875rem] ring-offset-coal'
                   )}
                 >
-                  {dimmed && <span aria-hidden className="absolute inset-0 bg-black/50" />}
-                  <span className="relative flex w-20 shrink-0 flex-col items-center gap-1">
+                  <span className="flex w-20 shrink-0 flex-col items-center gap-1">
                     {isCorrect ? (
-                      <Check aria-hidden className="h-12 w-12" strokeWidth={3} />
+                      <Check aria-hidden className="h-12 w-12" strokeWidth={4} />
                     ) : (
-                      <span className="text-5xl leading-none drop-shadow-md" aria-hidden>{style.shape}</span>
+                      <span className="text-5xl leading-none" aria-hidden>{style.shape}</span>
                     )}
                     {reveal && (
-                      <span className="flex items-center gap-1 rounded-full bg-black/30 px-2 py-0.5 text-2xl font-black tabular-nums">
-                        <Users aria-hidden className="h-6 w-6" />
+                      <span className="flex items-center gap-1.5 font-poster text-[2rem] leading-none tabular-nums">
+                        <Users aria-hidden className="h-6 w-6" strokeWidth={2.4} />
                         {pickCounts[idx]}
                       </span>
                     )}
                   </span>
-                  <span
-                    className={cn(
-                      'relative min-w-0 flex-1 break-words font-black leading-tight drop-shadow-md',
-                      textSize,
-                      dimmed ? 'text-white/80' : 'text-white'
-                    )}
-                  >
-                    {choice}
-                  </span>
+                  <span className={cn('min-w-0 flex-1 break-words font-poster', textSize, 'leading-[0.95]')}>{typeset(choice)}</span>
                 </div>
               )
             })}
@@ -186,21 +168,21 @@ export function TvQuiz({ room, state }: { room: TvRoomDto; state: QuizClientView
         )}
 
         {state.phase === 'question' && (
-          <p className="shrink-0 text-center text-2xl font-bold text-white/80">{t('answerOnPhone')}</p>
+          <p className="shrink-0 text-center text-2xl font-bold">{t('answerOnPhone')}</p>
         )}
       </section>
 
-      <aside className="flex w-96 shrink-0 flex-col gap-2">
-        <div className="flex shrink-0 items-center justify-between gap-3">
-          <p className="text-base font-semibold uppercase tracking-[0.25em] text-gold/90">{t('standings')}</p>
+      <aside className="mt-3 flex w-96 shrink-0 flex-col rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-5 pb-3 pt-4">
+        <div className="flex shrink-0 items-center justify-between gap-3 pb-1">
+          <h2 className="font-poster text-[2.25rem] leading-none text-pop">{t('standings')}</h2>
           {state.phase === 'question' && (
-            <span className="flex items-center gap-1.5 text-lg font-black tabular-nums text-emerald-300">
-              <Check aria-hidden className="h-6 w-6" strokeWidth={3} />
+            <span className="flex items-center gap-1.5 text-xl font-bold tabular-nums">
+              <Check aria-hidden className="h-6 w-6 text-emerald-600" strokeWidth={4} />
               {answeredCount}/{present.length}
             </span>
           )}
         </div>
-        <ol className={cn('flex min-h-0 flex-1 flex-col justify-center', tier.list)}>
+        <ol className="flex min-h-0 flex-1 flex-col">
           {ranking.map((p) => (
             <QuizPlayerRow
               key={p.id}
@@ -240,118 +222,43 @@ function QuizPlayerRow({
   const status = (
     <>
       {player.streak >= 3 && (
-        <span className="flex shrink-0 items-center text-orange-300">
-          <Flame aria-hidden className={iconClass} />
+        <span className="flex shrink-0 items-center font-bold text-orange-600">
+          <Flame aria-hidden className={iconClass} strokeWidth={2.6} />
           <span className="tabular-nums">{player.streak}</span>
         </span>
       )}
-      {answered && <Check aria-hidden className={cn('shrink-0 text-emerald-300', iconClass)} strokeWidth={3} />}
-      {result?.correct && <span className="shrink-0 font-black tabular-nums text-emerald-300">+{result.points}</span>}
+      {answered && <Check aria-hidden className={cn('shrink-0 text-emerald-600', iconClass)} strokeWidth={4} />}
+      {result?.correct && <span className="shrink-0 font-bold tabular-nums text-emerald-600">+{result.points}</span>}
       {result && !result.correct && (result.choice === null
-        ? <TimerOff aria-hidden className={cn('shrink-0 text-red-300', iconClass)} />
-        : <X aria-hidden className={cn('shrink-0 text-red-300', iconClass)} strokeWidth={3} />)}
+        ? <TimerOff aria-hidden className={cn('shrink-0 text-red-300', iconClass)} strokeWidth={2.6} />
+        : <X aria-hidden className={cn('shrink-0 text-red-300', iconClass)} strokeWidth={4} />)}
     </>
   )
   return (
     <li
       className={cn(
-        'flex shrink-0 items-center border font-bold',
+        'flex shrink-0 items-center border-t-[0.125rem] border-dashed border-line/30 font-bold first:border-t-0',
         rowClass,
-        player.leftAt
-          ? 'border-white/10 bg-white/5 text-white/60'
-          : answered || result?.correct
-            ? 'border-emerald-400/50 bg-emerald-500/20 text-white'
-            : result
-              ? 'border-red-400/40 bg-red-500/10 text-white'
-              : 'border-white/10 bg-white/5 text-white/80'
+        player.leftAt && 'text-ink/60'
       )}
     >
       {stacked ? (
         <>
-          <span className="shrink-0 text-4xl" aria-hidden><PlayerAvatarGlyph value={icon} /></span>
+          <span className="w-12 shrink-0 text-center text-4xl" aria-hidden><PlayerAvatarGlyph value={icon} /></span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-2xl">{player.name}</span>
+            <span className="truncate py-0.5 font-poster text-[2.125rem] leading-none">{player.name}</span>
             <span className="flex h-7 items-center gap-3 text-xl">{status}</span>
           </span>
-          <span className="shrink-0 text-right text-3xl font-black tabular-nums text-cyan-200">{player.score}</span>
+          <span className="shrink-0 text-right font-poster text-[2.75rem] leading-none tabular-nums">{player.score}</span>
         </>
       ) : (
         <>
-          <span className="shrink-0" aria-hidden><PlayerAvatarGlyph value={icon} /></span>
+          <span className="w-7 shrink-0 text-center" aria-hidden><PlayerAvatarGlyph value={icon} /></span>
           <span className="min-w-0 flex-1 truncate">{player.name}</span>
           {status}
-          <span className="min-w-[3.5rem] shrink-0 text-right font-black tabular-nums text-cyan-200">{player.score}</span>
+          <span className="min-w-[3.5rem] shrink-0 text-right font-poster text-[1.75rem] leading-none tabular-nums">{player.score}</span>
         </>
       )}
     </li>
-  )
-}
-
-function QuizPodium({
-  ranking,
-  rematchVotes,
-  soft,
-  iconOf,
-}: {
-  ranking: QuizPlayerView[]
-  rematchVotes: number
-  soft: boolean
-  iconOf: (p: QuizPlayerView) => string
-}) {
-  const t = useTranslations('tv')
-  const tQ = useTranslations('games.quiz.game')
-  const last = ranking[ranking.length - 1]
-  const count = ranking.length
-  const cols = count <= 6 ? 1 : count <= 12 ? 2 : 3
-  const rows = Math.ceil(count / cols)
-  const row = count <= 6 ? 'h-16 text-3xl' : count <= 12 ? 'h-14 text-2xl' : 'h-12 text-xl'
-  const humans = ranking.filter((p) => !p.isBot).length
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-8 py-4">
-      <p className="flex min-w-0 max-w-full items-center gap-4 text-6xl font-black text-gold">
-        <Trophy aria-hidden className="h-14 w-14 shrink-0" />
-        <span className="truncate">{tQ('victoryTitle', { name: ranking[0]?.name ?? '—' })}</span>
-      </p>
-      {!soft && last && <p className="max-w-full truncate text-3xl font-bold text-amber-200">{tQ('lastDrinks', { name: last.name })}</p>}
-      <ol
-        className={cn('grid grid-flow-col gap-x-6 gap-y-3', cols === 1 ? 'w-[44rem]' : 'w-full')}
-        style={{
-          gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-          gridTemplateRows: `repeat(${rows}, auto)`,
-        }}
-      >
-        {ranking.map((p, idx) => (
-          <li
-            key={p.id}
-            className={cn(
-              'flex min-w-0 items-center gap-3 rounded-2xl border px-4 font-bold',
-              row,
-              idx === 0 ? 'border-amber-400/50 bg-amber-500/20 text-amber-100' : 'border-white/10 bg-white/5 text-white'
-            )}
-          >
-            {idx < 3 ? (
-              <MedalDot position={idx + 1} className="h-10 w-10 shrink-0 text-xl" />
-            ) : (
-              <span className="w-10 shrink-0 text-center tabular-nums text-white/70">{idx + 1}</span>
-            )}
-            <span className="shrink-0" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
-            <span className="min-w-0 flex-1 truncate">{p.name}</span>
-            <span className="shrink-0 font-black tabular-nums text-cyan-200">{p.score}</span>
-            {!soft && (
-              <span className="flex shrink-0 items-center gap-1 text-white/80">
-                <Beer aria-hidden className="h-6 w-6 text-amber-300" />
-                <span className="tabular-nums">{p.sips}</span>
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-      {rematchVotes > 0 && (
-        <p className="text-2xl font-bold text-white/80">
-          {t('rematchPending')} <span className="tabular-nums">{rematchVotes}/{humans}</span>
-        </p>
-      )}
-    </div>
   )
 }

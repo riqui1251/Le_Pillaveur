@@ -58,7 +58,7 @@ describe('POST /api/auth/oauth/[provider]', () => {
     expect(saved).toMatchObject({
       provider: 'discord',
       intent: 'login',
-      redirect: '/joueurs',
+      redirect: '/jeux',
       locale: 'es',
       ambianceMode: 'soft',
       userId: null,

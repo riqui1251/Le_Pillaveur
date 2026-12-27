@@ -28,12 +28,10 @@ export async function generateMetadata({
 }
 
 /**
- * En-tête SERVEUR du hub : le <h1> et l'accroche partent dans le HTML dès le
- * premier octet, sans attendre la réponse d'authentification côté client — la
- * page est en priorité 1.0 au sitemap et n'avait AUCUN titre de niveau 1
- * (HubShell y est rendu en mode `compact`, qui court-circuite son héros).
- * Conséquence : ne jamais repasser HubShell en mode non-compact ici, sinon
- * deux <h1> se disputeraient la page.
+ * Le <h1> et l'accroche du hub, rendus par le SERVEUR : ils partent dans le
+ * HTML dès le premier octet (page en priorité 1.0 au sitemap). Le titre se fait
+ * petit — à l'écran, « On a envie de… » prend la place — et
+ * l'accroche passe sous les jeux. Ce sont les seuls : la page n'a pas d'autre <h1>.
  */
 export default async function JeuxLayout({
   children,
@@ -47,26 +45,13 @@ export default async function JeuxLayout({
 
   return (
     <>
-      {/* Mêmes container/gouttières que HubShell : le titre doit s'aligner
-          au pixel près sur la grille rendue juste en dessous. */}
-      {/* En-tête serré : à 375×667 il prenait 6 lignes (h1 sur deux, intro
-          sur quatre) avant le premier réglage. Le h1 garde son texte entier
-          (51 caractères, priorité 1.0 au sitemap) et tient en deux lignes
-          courtes ; l'intro est coupée à deux lignes À L'ÉCRAN seulement — le
-          texte reste entier dans le HTML. */}
-      <div className="container relative mx-auto max-w-6xl px-4 pt-3 sm:px-6 sm:pt-7">
-        <header className="space-y-1">
-          <h1 className="font-display text-lg font-bold leading-tight tracking-tight text-cream sm:text-3xl">
-            <span className="bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 bg-clip-text text-transparent">
-              {t('h1')}
-            </span>
-          </h1>
-          <p className="line-clamp-2 max-w-2xl text-[13px] leading-snug text-cream/80 sm:line-clamp-none sm:text-sm">
-            {t('intro')}
-          </p>
-        </header>
-      </div>
+      <h1 className="px-[18px] pt-3 text-[13px] font-semibold leading-tight text-ink/90 sm:px-[26px] sm:pt-4 sm:text-[15px] lg:px-8">
+        {t('h1')}
+      </h1>
       {children}
+      <div className="container relative mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+        <p className="max-w-2xl text-sm leading-relaxed text-ink/90">{t('intro')}</p>
+      </div>
     </>
   )
 }

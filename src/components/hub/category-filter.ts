@@ -2,7 +2,7 @@ import type { GameCategory } from '@/lib/game-catalog'
 
 /**
  * Filtres de catégories du hub (rubriques créées par l'équipe, voir
- * GameCategory). Fonctions pures : l'état (la puce choisie) vit dans GamesGrid.
+ * GameCategory). Fonctions pures : l'état (la puce choisie) vit dans AllGames.
  */
 
 /**

@@ -130,7 +130,7 @@ export function RafaleOnline({ onSolo }: { onSolo: () => void }) {
   if (!view || !user || !room) {
     return (
       <div role="status" className="flex flex-1 items-center justify-center p-6">
-        <Loader2 aria-hidden className="h-8 w-8 text-gold motion-safe:animate-spin" />
+        <Loader2 aria-hidden className="h-8 w-8 text-pop motion-safe:animate-spin" />
         <span className="sr-only">{tc('loading')}</span>
       </div>
     )

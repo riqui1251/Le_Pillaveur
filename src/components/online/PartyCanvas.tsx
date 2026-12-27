@@ -34,18 +34,15 @@ export type Stroke = {
   width: number
 }
 
-/**
- * Couleur de fond du canvas — un trait de cette couleur agit comme une gomme.
- * Crème de la carte : le blanc froid #f8fafc éblouissait dans une pièce sombre.
- */
-const BG_COLOR = '#F3EAD3'
-/** Gomme des dessins tracés avant le passage au crème : repeinte en fond actuel. */
-const LEGACY_ERASER = '#f8fafc'
-/** Encres lisibles sur le crème (≥ 4:1), du thème quand il en a une. */
+/** Feuille à dessin : un trait de cette couleur agit comme une gomme. */
+const BG_COLOR = '#fffaf0'
+/** Gommes des dessins tracés sur les anciens fonds : repeintes à la couleur de la feuille. */
+const LEGACY_ERASERS = new Set(['#f8fafc', '#f3ead3'])
+/** Encres lisibles sur la feuille (≥ 4:1), du thème quand il en a une. */
 const COLORS = [
-  { id: 'ink', hex: '#24201A' },
-  { id: 'red', hex: '#B3382E' },
-  { id: 'blue', hex: '#274B8F' },
+  { id: 'ink', hex: '#1a100b' },
+  { id: 'red', hex: '#bd2c37' },
+  { id: 'blue', hex: '#3352cc' },
   { id: 'green', hex: '#2E7D32' },
   { id: 'orange', hex: '#C2410C' },
   { id: 'purple', hex: '#7E22CE' },
@@ -113,7 +110,7 @@ export function PartyCanvas({
 
     const drawStroke = (points: number[], strokeColor: string, strokeWidth: number) => {
       if (points.length < 4) return
-      ctx.strokeStyle = strokeColor.toLowerCase() === LEGACY_ERASER ? BG_COLOR : strokeColor
+      ctx.strokeStyle = LEGACY_ERASERS.has(strokeColor.toLowerCase()) ? BG_COLOR : strokeColor
       ctx.lineWidth = strokeWidth * (w / 600)
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
@@ -198,7 +195,7 @@ export function PartyCanvas({
       <div
         ref={containerRef}
         className={cn(
-          'relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-gold/30 bg-cream shadow-inner',
+          'relative aspect-[4/3] w-full overflow-hidden rounded-2xl border-[0.1875rem] border-coal bg-carton',
           !readOnly && 'touch-none'
         )}
       >
@@ -227,9 +224,9 @@ export function PartyCanvas({
 
 /** Pastille de couleur : 40 px dessinés, 44 px au doigt (`touch-target`). */
 const SWATCH =
-  'touch-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-cream/40 transition-transform motion-reduce:transition-none'
+  'touch-target flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-line transition-transform motion-reduce:transition-none'
 /** Sélection : anneau d'or décalé (une forme, pas seulement une couleur) + léger grossissement. */
-const SWATCH_ON = 'scale-110 ring-[3px] ring-gold ring-offset-2 ring-offset-felt-deep'
+const SWATCH_ON = 'scale-110 ring-[3px] ring-line ring-offset-2 ring-offset-paper'
 
 /**
  * Barre d'outils du dessinateur, en deux rangées pour tenir à 375 px :
@@ -279,7 +276,7 @@ export function PartyCanvasTools({
           aria-label={t('eraser')}
           aria-pressed={eraserOn}
           title={t('eraser')}
-          className={cn(SWATCH, 'bg-cream text-[#24201A]', eraserOn && SWATCH_ON)}
+          className={cn(SWATCH, 'bg-carton text-coal', eraserOn && SWATCH_ON)}
         >
           <Eraser className="h-5 w-5" aria-hidden />
         </button>
@@ -315,10 +312,10 @@ export function PartyCanvasTools({
                 title={t(`widths.${id}`)}
                 className={cn(
                   'flex h-12 w-12 items-center justify-center rounded-2xl border-2 transition-colors',
-                  on ? 'border-gold bg-gold/20' : 'border-cream/[0.25] bg-black/20 hover:bg-black/30'
+                  on ? 'border-line bg-gold' : 'border-line bg-sheet hover:bg-gold/40'
                 )}
               >
-                <span className="rounded-full bg-cream" style={{ width: px + 4, height: px + 4 }} />
+                <span className="rounded-full bg-coal" style={{ width: px + 4, height: px + 4 }} />
               </button>
             )
           })}
@@ -331,25 +328,22 @@ export function PartyCanvasTools({
             onClick={onUndo}
             disabled={!hasStrokes}
             aria-label={t('undoLabel')}
-            className="min-w-0 flex-1 gap-1.5 px-3"
+            className="min-w-0 flex-1 gap-1.5 px-2"
           >
-            <Undo2 className="h-5 w-5 shrink-0" aria-hidden />
+            <Undo2 className="h-5 w-5 shrink-0 [@media(max-width:379px)]:hidden" aria-hidden />
             <span className="truncate">{t('undo')}</span>
           </Button>
         )}
         {onClear && (
           <Button
             type="button"
-            variant="quiet"
+            variant="danger"
             size="game"
             onClick={() => void askClear()}
             disabled={!hasStrokes}
             aria-label={t('clear')}
             title={t('clear')}
-            className={cn(
-              'gap-1.5 border-red-400/40 text-red-300 hover:bg-suit-red/20 hover:text-red-300',
-              onUndo ? 'w-12 shrink-0 px-0' : 'min-w-0 flex-1 px-3'
-            )}
+            className={cn('gap-1.5', onUndo ? 'w-12 shrink-0 px-0' : 'min-w-0 flex-1 px-3')}
           >
             <Trash2 className="h-5 w-5 shrink-0" aria-hidden />
             {!onUndo && <span className="truncate">{t('clear')}</span>}

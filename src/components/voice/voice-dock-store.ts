@@ -26,6 +26,8 @@ export type VoiceDockStatus = {
   inVoice: number
   /** Quelqu'un d'autre parle (et on l'entend). */
   speaking: boolean
+  /** « Activer le micro ? » attend une réponse : la salle d'attente pose la question (WaitingTable). */
+  asking: boolean
 }
 
 const INITIAL: VoiceDockStatus = {
@@ -35,6 +37,7 @@ const INITIAL: VoiceDockStatus = {
   micMuted: false,
   inVoice: 0,
   speaking: false,
+  asking: false,
 }
 
 let status: VoiceDockStatus = INITIAL
@@ -65,6 +68,17 @@ export function publishVoiceDockStatus(patch: Partial<VoiceDockStatus>) {
 export function setVoiceDockOpen(open: boolean | ((current: boolean) => boolean)) {
   const value = typeof open === 'function' ? open(status.open) : open
   publishVoiceDockStatus({ open: value && status.available })
+}
+
+let onAnswer: (accepted: boolean) => void = () => {}
+
+/** Réservé au dock : ce qu'il fait de la réponse à « Activer le micro ? ». */
+export function setVoicePromptHandler(handler: (accepted: boolean) => void) {
+  onAnswer = handler
+}
+
+export function answerVoicePrompt(accepted: boolean) {
+  onAnswer(accepted)
 }
 
 /** État du dock vocal, à jour à chaque publication. */

@@ -103,7 +103,7 @@ export function FloatingDrinkBadge({
           transition={{ duration: 1.4, ease: 'easeOut' }}
           className={
             (placement === 'above' ? 'relative ' : 'absolute -top-1 right-2 ') +
-            'pointer-events-none z-20 whitespace-nowrap rounded-full border border-suit-red/60 bg-suit-red px-2 py-0.5 text-xs font-bold leading-4 text-cream shadow-lg'
+            'pointer-events-none z-20 whitespace-nowrap rounded-full border-2 border-coal bg-suit-red px-2 pb-0.5 pt-1 font-poster text-[20px] leading-none text-cream'
           }
           aria-hidden
         >

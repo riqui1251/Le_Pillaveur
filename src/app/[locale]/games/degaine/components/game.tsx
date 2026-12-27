@@ -3,17 +3,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocale, useTranslations } from 'next-intl'
-import { Flag, RotateCcw, Swords, Trophy, Volume2, VolumeX } from 'lucide-react'
+import { RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import type { Player } from '@/lib/players'
 import type { AmbianceMode } from '@/lib/ambiance-mode'
 import { Button } from '@/components/ui/button'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
 import { GameShell } from '@/components/game/GameShell'
 import { ResumeGamePrompt } from '@/components/game/ResumeGamePrompt'
 import { EndActionDock } from '@/components/game/EndActionDock'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
 import { CONFETTI_COLORS, fireConfetti, preloadConfetti } from '@/components/online/EndConfetti'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
 import { useGameSounds } from '@/hooks/useGameSounds'
 import { useResumableLocalGame } from '@/lib/game-session'
 import { randomSeed } from '@/lib/petit-buveur/rng'
@@ -68,8 +68,6 @@ interface GameProps {
   onGameEnd: () => void
   updatePlayerStats: (playerId: string, gameId: string, stats: { gamesPlayed: number; totalDrinks?: number; wins?: number }) => void
 }
-
-const HEADER_BUTTON = 'border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold'
 
 export default function Game({ players, settings, ambiance, onGameEnd, updatePlayerStats }: GameProps) {
   const text = useDegaineText(ambiance)
@@ -350,9 +348,9 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
     return text(ref.key, ref.values)
   }
 
-  if (!session.ready) return <div className="p-6 text-center text-cream/70">{tc('loading')}</div>
+  if (!session.ready) return <div className="p-6 text-center text-ink/80">{tc('loading')}</div>
   if (session.pending) return <ResumeGamePrompt onResume={resumeSavedGame} onDiscard={session.discard} />
-  if (!game) return <div className="p-6 text-center text-cream/70">{tc('loading')}</div>
+  if (!game) return <div className="p-6 text-center text-ink/80">{tc('loading')}</div>
 
   const tournament = game.settings.format === 'tournament'
   const record = game.duel?.phase === 'result' ? currentRoundRecord(game) : null
@@ -422,28 +420,17 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
       <>
         {confirmDialog}
         {live}
-        <GameShell title={text('title')} onBack={onGameEnd} maxWidth={640}>
-          <section className="flex flex-col items-center gap-2 text-center">
-            {winner ? (
-              <PlayerIcon player={winner} size="lg" className="h-20 w-20 text-6xl" />
-            ) : (
-              <Trophy aria-hidden className="h-10 w-10 text-gold" />
-            )}
-            <h2 ref={endTitleRef} tabIndex={-1} className="font-display text-2xl font-bold text-gold focus:outline-none">
-              {endTitle}
-            </h2>
-            {winner && (
-              <p className="text-base text-cream/80">
-                {text('end.championPrize', { name: winner.name, count: DEGAINE_DRINKS.championGives })}
-              </p>
-            )}
-          </section>
+        <GameShell
+          title={text('title')}
+          headerSubtitle={text(tournament ? 'board.subtitle.tournament' : 'board.subtitle.free', tournament ? { count: players.length } : undefined)}
+          onBack={onGameEnd}
+          maxWidth={640}
+        >
+          <EndHeading ref={endTitleRef} title={endTitle}>
+            {winner && <p>{text('end.championPrize', { name: winner.name, count: DEGAINE_DRINKS.championGives })}</p>}
+          </EndHeading>
 
-          <section className="mt-5 w-full max-w-md self-center rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-            <h3 className="mb-2 px-1 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-              {text(tournament ? 'end.rankingTournament' : 'end.rankingFree')}
-            </h3>
-            <ol className="space-y-2">
+          <EndScores title={text(tournament ? 'end.rankingTournament' : 'end.rankingFree')} className="mt-6">
               {tournament
                 ? tournamentRanking(game).map(row => {
                     const player = playerById(row.playerId)
@@ -455,7 +442,7 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
                         rank={row.rank}
                         player={player}
                         highlight={row.playerId === winnerId}
-                        detail={`${stage} · ${bestOf(tally[row.playerId])}`}
+                        detail={`${stage}, ${bestOf(tally[row.playerId])}`}
                         cost={costOf(tally[row.playerId])}
                       />
                     )
@@ -470,20 +457,18 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
                         rank={row.rank}
                         player={player}
                         highlight={leaders.some(leader => leader.playerId === row.playerId)}
-                        detail={`${text('board.free.duelsWon', { count: stats?.matchesWon ?? 0 })} · ${bestOf(stats)}`}
+                        detail={`${text('board.free.duelsWon', { count: stats?.matchesWon ?? 0 })}, ${bestOf(stats)}`}
                         cost={costOf(stats)}
                       />
                     )
                   })}
-            </ol>
-          </section>
+          </EndScores>
 
           <EndActionDock
             voiceGutter={false}
             feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="degaine" />}
           >
-            <Button variant="primary" size="gameLg" className="w-full" onClick={newGame}>
-              <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
+            <Button variant="primary" size="page" className="w-full" onClick={newGame}>
               {tc('replay')}
             </Button>
             <Button variant="quiet" size="game" className="w-full" onClick={onGameEnd}>
@@ -519,20 +504,18 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
   const headerRight = (
     <>
       <Button
-        variant="ghost"
+        variant="outline"
         size="gameIcon"
         onClick={toggleMuted}
         aria-label={muted ? text('game.soundOn') : text('game.soundOff')}
-        className={HEADER_BUTTON}
       >
         {muted ? <VolumeX aria-hidden className="h-5 w-5" /> : <Volume2 aria-hidden className="h-5 w-5" />}
       </Button>
       <Button
-        variant="ghost"
+        variant="outline"
         size="gameIcon"
         onClick={() => void askRestart()}
         aria-label={tc('confirmRestart.confirm')}
-        className={HEADER_BUTTON}
       >
         <RotateCcw aria-hidden className="h-5 w-5" />
       </Button>
@@ -548,7 +531,6 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
           className="shrink-0 whitespace-normal px-4 leading-tight"
           onClick={() => void askFinish()}
         >
-          <Flag aria-hidden className="mr-2 h-5 w-5 shrink-0" />
           {text('board.free.finish')}
         </Button>
       )}
@@ -559,7 +541,6 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
         disabled={!canStart}
         onClick={startDuel}
       >
-        <Swords aria-hidden className="mr-2 h-5 w-5 shrink-0" />
         {!canStart ? text('board.free.pickTwo') : resumable ? text('board.resume') : text('board.start')}
       </Button>
     </div>
@@ -587,11 +568,11 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
             <>
               <FreePicker players={players} picked={picked} seats={seats} bestOf3={bestOf3} onToggle={togglePick} text={text} />
               {freeRows.length > 0 && (
-                <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-                  <h2 className="mb-2 px-1 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+                <section className="rounded-[18px] border-[2.5px] border-line bg-sheet p-4 sm:p-5">
+                  <h2 className="font-poster text-[28px] leading-none text-pop">
                     {text('board.free.standings')}
                   </h2>
-                  <ol className="space-y-2">
+                  <ol className="mt-2">
                     {freeRows.map(row => {
                       const player = playerById(row.playerId)
                       if (!player) return null
@@ -601,7 +582,7 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
                           key={row.playerId}
                           rank={row.rank}
                           player={player}
-                          detail={`${text('board.free.duelsWon', { count: stats?.matchesWon ?? 0 })} · ${bestOf(stats)}`}
+                          detail={`${text('board.free.duelsWon', { count: stats?.matchesWon ?? 0 })}, ${bestOf(stats)}`}
                           cost={costOf(stats)}
                         />
                       )

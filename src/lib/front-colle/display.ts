@@ -4,10 +4,10 @@
  * sans jamais déborder. Coupures aux espaces seulement, en 1 à 3 lignes.
  */
 
-/** Largeur moyenne d'un caractère de Playfair Display gras, en em (marge comprise). */
-export const WORD_CHAR_EM = 0.62
-/** Hauteur d'une ligne, en em (interligne serré du mot). */
-export const WORD_LINE_EM = 1.1
+/** Largeur d'un caractère de la lettre d'affiche, en em : la plus large moyenne des mots des banques (0,49 ; médiane 0,35). */
+export const WORD_CHAR_EM = 0.5
+/** Hauteur d'une ligne, en em (interligne serré du mot, accents compris). */
+export const WORD_LINE_EM = 1.05
 export const WORD_MIN_PX = 14
 const MAX_LINES = 3
 

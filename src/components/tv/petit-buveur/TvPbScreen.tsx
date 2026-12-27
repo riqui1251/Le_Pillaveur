@@ -1,31 +1,36 @@
 "use client"
 
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { Beer, Dice6, Leaf, Sparkles, Trophy } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, Beer, Dice5, Flag, Leaf, Trophy } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { getCaseMeta, CASE_FAMILY_STYLE } from '@/lib/petit-buveur/case-families'
+import { getCaseMeta } from '@/lib/petit-buveur/case-families'
 import { PhaseCountdown } from '@/components/online/PhaseCountdown'
+import { CASE_BAND } from '@/components/petit-buveur/CaseHeading'
+import { CaseToken, caseIcon } from '@/components/petit-buveur/CaseToken'
 import { DiceFace } from '@/components/petit-buveur/DiceOverlay'
 import { useDrinkDeltas } from '@/components/petit-buveur/drink-feedback'
+import { PbEffectIcon } from '@/components/petit-buveur/effects'
 import { PB_PAWN_SCALE } from '@/components/petit-buveur/PbPawn'
-import { tvColor } from '../tv-shared'
+import { PAWN_RATIO } from '@/components/pawns/PlayerPawn'
+import { tvColor, tvFit } from '../tv-shared'
 import { TvPawn } from '../TvPawn'
 import { PawnTrails } from '@/components/game/PawnFxLayer'
 import {
   ABSENTS_VISIBLE,
   absentsBlockRem,
+  CARD_TOKEN_REM,
   cardLayout,
   cardTargetId,
-  EFFECT_ACCENT,
-  EFFECT_ICON,
   EFFECT_TITLE_KEY,
   effectsLayout,
   PAWN_GAP_REM,
   pawnGrid,
+  PENDING_DIE_REM,
   pendingLayout,
-  rankingDensity,
+  POSTER_LEADING,
+  rankingRows,
   type TitleLayout,
   type TvPbCard,
   type TvPbChange,
@@ -38,6 +43,11 @@ import type { PbTexts } from './online-view'
 
 const BOARD_SIZE = 30
 
+const PANEL = 'overflow-hidden rounded-[1.5rem] border-[0.1875rem]'
+
+/** Contenu d'une carte : bordé quand elle prend toute la largeur (aucun effet en cours), pour que nom et gorgées restent voisins. */
+const CARD_BODY = 'mx-auto my-auto flex w-full min-w-0 max-w-[42rem] flex-col gap-2 px-4 py-2'
+
 /**
  * Vue plateau du Petit Buveur en grand, pour la toile TV de 80 × 39 rem :
  * à gauche le joueur au tour, le plateau de 30 cases (10 × 3) puis la carte
@@ -46,7 +56,7 @@ const BOARD_SIZE = 30
  */
 export function TvPbScreen({ model, texts }: { model: TvPbScreenModel; texts: PbTexts }) {
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-[80rem] flex-1 gap-5 px-6 py-3">
+    <div className="flex min-h-0 flex-1 gap-5 px-6 pb-5 pt-3">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <TurnBanner model={model} texts={texts} />
         <Board model={model} />
@@ -54,9 +64,11 @@ export function TvPbScreen({ model, texts }: { model: TvPbScreenModel; texts: Pb
           <div className="flex min-w-0 flex-[3] flex-col">
             <CardSlot model={model} texts={texts} />
           </div>
-          <div className="flex min-w-0 flex-[2] flex-col">
-            <EffectsPanel model={model} texts={texts} />
-          </div>
+          {model.effects.length > 0 && (
+            <div className="flex min-w-0 flex-[2] flex-col">
+              <EffectsPanel model={model} texts={texts} />
+            </div>
+          )}
         </div>
       </div>
       <RankingPanel model={model} texts={texts} />
@@ -69,8 +81,7 @@ export function TvPbScreen({ model, texts }: { model: TvPbScreenModel; texts: Pb
  * `size` (rem) : hauteur du pion dans les listes, dont les rangées sont
  * comptées au rem près. Sur une case (`standing`), le pion garde le carré de
  * l'ancien jeton dans la grille (pawnGrid), plus haut d'autant qu'au téléphone
- * (PB_PAWN_SCALE), et en déborde de 0,2 × `size` en haut et en bas : `inset-1`
- * laisse la marge, la case ne grandit pas.
+ * (PB_PAWN_SCALE), et en déborde de 0,2 × `size` en haut et en bas.
  */
 export function TvPbPawn({
   player,
@@ -99,25 +110,26 @@ export function TvPbBlankDie({ sizeRem }: { sizeRem: number }) {
   return (
     <span
       aria-hidden
-      className="inline-flex shrink-0 items-center justify-center rounded-2xl border-2 border-[#D8CCAE] bg-cream font-black leading-none shadow-2xl"
-      style={{ width: `${sizeRem}rem`, height: `${sizeRem}rem`, fontSize: `${sizeRem * 0.5}rem`, color: 'rgba(36, 32, 26, 0.6)' }}
+      className="inline-flex shrink-0 items-center justify-center rounded-[18%] border-[0.1875rem] border-coal bg-carton font-poster leading-none text-coal"
+      style={{ width: `${sizeRem}rem`, height: `${sizeRem}rem`, fontSize: `${sizeRem * 0.6}rem` }}
     >
       ?
     </span>
   )
 }
 
-/** Dé du téléphone (DiceFace) en rem ; l'anneau or en rem aussi, celui du composant étant en px. */
+/** Dé du téléphone (DiceFace) en rem. */
 export function TvPbDie({ value, accent = false, sizeRem }: { value: number; accent?: boolean; sizeRem: number }) {
   return (
-    <span className={cn('inline-flex shrink-0 rounded-2xl', accent && 'ring-[0.25rem] ring-gold')}>
-      <DiceFace value={value} sizeRem={sizeRem} />
+    <span className="inline-flex shrink-0">
+      <DiceFace value={value} accent={accent} sizeRem={sizeRem} />
     </span>
   )
 }
 
 function DrinkGlyph({ soft, className }: { soft: boolean; className?: string }) {
-  return soft ? <Leaf aria-hidden className={className} /> : <Beer aria-hidden className={className} />
+  const Icon = soft ? Leaf : Beer
+  return <Icon aria-hidden className={cn('shrink-0', className)} strokeWidth={2.4} />
 }
 
 function TurnBanner({ model, texts }: { model: TvPbScreenModel; texts: PbTexts }) {
@@ -125,28 +137,35 @@ function TurnBanner({ model, texts }: { model: TvPbScreenModel; texts: PbTexts }
   const reduced = useReducedMotion()
   const player = model.players.find((p) => p.id === model.turnPlayerId) ?? null
   return (
-    <div className="flex h-16 shrink-0 items-center gap-4 rounded-2xl border border-gold/30 bg-felt-deep/70 px-5">
-      <span className="shrink-0 text-base font-bold uppercase tracking-[0.25em] text-gold/90">{t('turnOf')}</span>
-      <AnimatePresence mode="wait" initial={false}>
-        {player && (
-          <motion.div
-            key={player.id}
-            initial={reduced ? { opacity: 0 } : { opacity: 0, y: '-0.5rem' }}
-            animate={{ opacity: 1, y: '0rem' }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: reduced ? 0 : 0.2 }}
-            className="flex min-w-0 flex-1 items-center gap-3"
-          >
-            <TvPbPawn player={player} size={3.5} active />
-            <span className="truncate text-5xl font-black leading-tight text-cream">{player.name}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="flex h-16 shrink-0 items-center gap-5">
       {model.turnCount != null && (
-        <span className="ml-auto shrink-0 rounded-full border border-gold/40 bg-gold/10 px-4 py-1 text-xl font-bold text-gold">
+        <span className="shrink-0 font-poster text-[3rem] leading-none tabular-nums">
           {texts.t('online.turn', { count: model.turnCount })}
         </span>
       )}
+      <div className="flex h-full min-w-0 flex-1 items-center rounded-[1.25rem] border-[0.1875rem] border-coal bg-gold px-5 text-coal">
+        <AnimatePresence mode="wait" initial={false}>
+          {player && (
+            <motion.div
+              key={player.id}
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: '-0.5rem' }}
+              animate={{ opacity: 1, y: '0rem' }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduced ? 0 : 0.2 }}
+              className="flex min-w-0 flex-1 items-center gap-3.5"
+            >
+              <span className="shrink-0 text-2xl font-bold">{t('turnOf')}</span>
+              <TvPbPawn player={player} size={3.1} active />
+              <span
+                className="min-w-0 truncate py-[0.08em] font-poster leading-none"
+                style={{ fontSize: `${tvFit(player.name, 28, 3, 1.75)}rem` }}
+              >
+                {player.name}
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   )
 }
@@ -166,7 +185,7 @@ function Board({ model }: { model: TvPbScreenModel }) {
   const leaderPos = model.players.length > 0 ? Math.max(...model.players.map((p) => p.position)) : -1
 
   return (
-    <div ref={root} className="shrink-0 rounded-2xl border border-gold/20 bg-felt-deep/80 p-1.5">
+    <div ref={root} className="on-felt shrink-0 rounded-[1.5rem] border-[0.1875rem] border-coal bg-felt p-1.5 text-cream">
       <PawnTrails root={root} pawns={model.players.map((p) => ({ id: p.id, position: p.position, trail: p.look.trail }))} />
       <div className="grid grid-cols-10 gap-1.5">
         {Array.from({ length: BOARD_SIZE }, (_, i) => {
@@ -179,39 +198,39 @@ function Board({ model }: { model: TvPbScreenModel }) {
               : here
           const isFinish = i === BOARD_SIZE - 1
           const isStart = i === 0
+          const light = isStart || isFinish
           return (
             <div
               key={i}
               className={cn(
-                'relative aspect-square rounded-xl border',
-                isFinish
-                  ? 'border-2 border-gold/70 bg-gold/20'
-                  : isStart
-                    ? 'border-emerald-400/30 bg-emerald-500/10'
-                    : i % 2 === 1
-                      ? 'border-gold/[0.12] bg-cream/[0.06]'
-                      : 'border-gold/[0.12] bg-cream/[0.04]',
-                i === turnPos
-                  ? 'border-gold bg-gold/[0.12] ring-2 ring-gold/60'
-                  : i === leaderPos && !isFinish && !isStart
-                    ? 'border-gold/50'
-                    : ''
+                'relative aspect-square rounded-xl border-[0.125rem]',
+                isFinish ? 'bg-gold' : isStart ? 'bg-carton' : 'bg-felt-deep',
+                i === leaderPos && i !== turnPos && !light ? 'border-gold' : 'border-coal'
               )}
+              // Au tour : un cerne jaune entre deux traits d'encre, comme au téléphone ; carton sur l'arrivée, déjà jaune.
+              style={
+                i === turnPos
+                  ? { boxShadow: `inset 0 0 0 0.1875rem var(--${isFinish ? 'carton' : 'gold'}), inset 0 0 0 0.3125rem var(--coal)` }
+                  : undefined
+              }
             >
               <span
                 className={cn(
-                  'absolute left-1.5 top-1 z-[1] text-lg font-bold leading-none tabular-nums',
-                  isStart ? 'text-emerald-300' : isFinish ? 'text-gold' : 'text-cream/90'
+                  'absolute left-1.5 top-1 z-[1] font-poster text-2xl leading-none tabular-nums',
+                  light ? 'text-coal' : 'rounded bg-felt-deep px-0.5 text-cream'
                 )}
-                style={{ textShadow: '0 0 0.25rem rgba(0, 0, 0, 0.95), 0 0 0.125rem rgba(0, 0, 0, 0.95)' }}
               >
-                {i + 1}
+                {isStart
+                  ? here.length <= 4 && <Flag aria-hidden className="h-6 w-6 fill-current" />
+                  : isFinish
+                    ? here.length > 0 && <Trophy aria-hidden className="h-5 w-5" strokeWidth={2.4} />
+                    : i + 1}
               </span>
               {isFinish && here.length === 0 && (
-                <Trophy aria-hidden className="absolute inset-0 m-auto h-10 w-10 text-gold" />
+                <Trophy aria-hidden className="absolute inset-0 m-auto h-11 w-11 text-coal" strokeWidth={2.2} />
               )}
               <div
-                className="absolute inset-1 grid place-content-center place-items-center"
+                className="absolute inset-0.5 grid place-content-center place-items-center"
                 style={{ gridTemplateColumns: `repeat(${Math.min(cols, Math.max(1, drawn.length))}, auto)`, gap: `${PAWN_GAP_REM}rem` }}
               >
                 {drawn.map((p) => (
@@ -226,7 +245,9 @@ function Board({ model }: { model: TvPbScreenModel }) {
                   </motion.span>
                 ))}
                 {drawn.length < here.length && (
-                  <span className="col-span-full text-lg font-black leading-none text-cream">+{here.length - drawn.length}</span>
+                  <span className={cn('col-span-full font-poster text-lg leading-none', light ? 'text-coal' : 'text-cream')}>
+                    +{here.length - drawn.length}
+                  </span>
                 )}
               </div>
             </div>
@@ -241,24 +262,47 @@ function Board({ model }: { model: TvPbScreenModel }) {
 function Absents({ absents, texts }: { absents: TvPbScreenModel['absents']; texts: PbTexts }) {
   const named = absents.slice(0, ABSENTS_VISIBLE)
   return (
-    <div className="shrink-0 space-y-1 rounded-2xl border border-amber-400/40 bg-amber-500/10 px-3 py-1.5">
+    <div className="shrink-0 space-y-1 rounded-2xl border-[0.1875rem] border-coal bg-gold px-4 py-1.5 text-coal">
       {named.map((a) => (
-        <p key={a.name} className="line-clamp-2 break-words text-lg font-semibold leading-snug text-amber-100">
+        <p key={a.name} className="line-clamp-2 break-words text-lg font-bold leading-snug">
           <PhaseCountdown endsAt={a.endsAt}>
             {({ seconds }) => texts.t('online.waitingReturn', { name: a.name, seconds })}
           </PhaseCountdown>
         </p>
       ))}
-      {absents.length > named.length && (
-        <p className="text-lg font-bold leading-snug text-amber-100">+{absents.length - named.length}</p>
-      )}
+      {absents.length > named.length && <p className="text-lg font-bold leading-snug">+{absents.length - named.length}</p>}
     </div>
   )
 }
 
-/** Titre de case en entier (titleLayout) : l'information principale n'est jamais coupée par un voisin. */
-function titleClass(title: TitleLayout): string {
-  return cn(title.size === '4xl' ? 'text-4xl' : 'text-3xl', title.lines === 2 ? 'line-clamp-2 break-words' : 'truncate')
+const clampClass = (lines: 0 | 1 | 2 | 3) => (lines === 3 ? 'line-clamp-3' : lines === 2 ? 'line-clamp-2' : 'line-clamp-1')
+
+/** Bandeau de la case, à la couleur de sa famille : le même qu'au téléphone, en rem. */
+function CaseBand({
+  caseType,
+  icon,
+  title,
+  layout,
+  children,
+}: {
+  caseType: string
+  icon: string
+  title: string
+  layout: TitleLayout
+  children?: ReactNode
+}) {
+  return (
+    <div className={cn('flex shrink-0 items-center gap-3 border-b-[0.1875rem] border-coal px-4 py-1.5', CASE_BAND[getCaseMeta(caseType).family])}>
+      <CaseToken caseType={caseType} icon={icon} rem={CARD_TOKEN_REM} className="border-coal" />
+      <p
+        className="line-clamp-2 min-w-0 flex-1 break-words font-poster"
+        style={{ fontSize: `${layout.sizeRem}rem`, lineHeight: POSTER_LEADING }}
+      >
+        {title}
+      </p>
+      {children}
+    </div>
+  )
 }
 
 function CardSlot({ model, texts }: { model: TvPbScreenModel; texts: PbTexts }) {
@@ -270,9 +314,8 @@ function CardSlot({ model, texts }: { model: TvPbScreenModel; texts: PbTexts }) 
 function CaseCard({ card, players, texts }: { card: TvPbCard; players: TvPbPlayer[]; texts: PbTexts }) {
   const t = useTranslations('tv')
   const reduced = useReducedMotion()
-  const meta = getCaseMeta(card.caseType)
-  const style = CASE_FAMILY_STYLE[meta.family]
-  const layout = cardLayout(card, (id) => players.find((p) => p.id === id)?.name ?? '')
+  const layout = cardLayout(card)
+  const targetId = cardTargetId(card)
   return (
     <motion.div
       key={card.key}
@@ -280,131 +323,135 @@ function CaseCard({ card, players, texts }: { card: TvPbCard; players: TvPbPlaye
       animate={{ opacity: 1, rotateX: 0, scale: 1 }}
       transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 22 }}
       style={{ transformPerspective: '56rem' }}
-      className={cn('flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border-2 p-4', style.border, style.bg)}
+      className={cn(PANEL, 'flex h-full min-h-0 flex-col border-line bg-sheet')}
     >
-      {/* my-auto plutôt que justify-center : un contenu trop haut serait coupé en bas, jamais au titre. */}
-      <div className="my-auto flex min-w-0 flex-col gap-2">
-        <div className="flex shrink-0 items-center gap-4">
-          <span aria-hidden className="shrink-0 text-6xl leading-none">
-            {meta.icon}
+      <CaseBand caseType={card.caseType} icon={caseIcon(card.caseType, texts.soft)} title={card.title} layout={layout.title}>
+        {card.caseNumber != null && (
+          <span className="shrink-0 text-xl font-bold tabular-nums">
+            {t('position')} {card.caseNumber}
           </span>
-          <div className="min-w-0 flex-1">
-            <p className={cn('font-black leading-tight', titleClass(layout.title), style.text)}>{card.title}</p>
-            {(card.caseNumber != null || card.dice != null) && (
-              <p className="flex items-center gap-4 text-lg font-semibold leading-tight text-white/80">
-                {card.caseNumber != null && (
-                  <span>
-                    {t('position')} {card.caseNumber}
-                  </span>
-                )}
-                {card.dice != null && (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Dice6 aria-hidden className="h-6 w-6" /> {card.dice}
-                  </span>
-                )}
-              </p>
-            )}
-          </div>
-        </div>
-        {(card.changes.length > 0 || cardTargetId(card)) && (
-          <ChangeChips
+        )}
+        {card.dice != null && <TvPbDie value={card.dice} sizeRem={2.5} />}
+      </CaseBand>
+      {/* my-auto plutôt que justify-center : un contenu trop haut serait coupé en bas, jamais au premier joueur. */}
+      <div className={CARD_BODY}>
+        {(card.changes.length > 0 || targetId) && (
+          <Touched
             changes={card.changes}
-            targetId={cardTargetId(card)}
+            targetId={targetId}
             players={players}
-            soft={texts.soft}
-            plain={layout.plainChips}
-            visible={layout.visibleChips}
+            texts={texts}
+            named={layout.named}
+            visible={layout.visibleChanges}
           />
         )}
         {card.lines.slice(0, layout.lineCount).map((line, i) => (
-          <p
-            key={i}
-            className={cn(
-              'shrink-0 break-words text-xl font-semibold leading-snug text-cream/90',
-              layout.lineClamp === 2 ? 'line-clamp-2' : 'line-clamp-1'
-            )}
-          >
+          <p key={i} className={cn('shrink-0 break-words text-xl font-semibold leading-snug', clampClass(layout.lineClamp))}>
             {line}
           </p>
         ))}
         {card.detail && layout.detailClamp > 0 && (
-          <p
-            className={cn(
-              'shrink-0 break-words text-xl font-semibold leading-snug text-white/90',
-              layout.detailClamp === 2 ? 'line-clamp-2' : 'line-clamp-1'
-            )}
-          >
+          <p className={cn('shrink-0 break-words text-xl font-medium leading-snug', clampClass(layout.detailClamp))}>
             {card.detail}
           </p>
         )}
-        {card.nothing && <p className="shrink-0 text-2xl font-bold text-emerald-300">{texts.t('online.outcomeNothing')}</p>}
+        {card.nothing && (
+          <p className="shrink-0 font-poster text-[2rem] leading-none text-emerald-600">{texts.t('online.outcomeNothing')}</p>
+        )}
       </div>
     </motion.div>
   )
 }
 
-/** Qui a bu, qui a bougé : pastilles du téléphone, en grand ; sans le nom (pion seul) quand toute la table est touchée. */
-function ChangeChips({
+/** Qui a bu, qui a bougé : une ligne par joueur, ou des pastilles à pion seul quand toute la table est touchée. */
+function Touched({
   changes,
   targetId,
   players,
-  soft,
-  plain,
+  texts,
+  named,
   visible,
 }: {
   changes: TvPbChange[]
   targetId: string | null
   players: TvPbPlayer[]
-  soft: boolean
-  plain: boolean
+  texts: PbTexts
+  named: boolean
   visible: number
 }) {
   const t = useTranslations('tv')
   const shown = changes.slice(0, visible)
   const hidden = changes.length - shown.length
   const target = targetId ? players.find((p) => p.id === targetId) ?? null : null
+  if (named) {
+    return (
+      <ul className="shrink-0">
+        {target && <TargetRow target={target} />}
+        {shown.map((c) => {
+          const p = players.find((pl) => pl.id === c.playerId)
+          if (!p) return null
+          return (
+            <li key={c.playerId} className="flex h-10 items-center gap-3 font-poster text-[1.875rem] leading-none">
+              <TvPbPawn player={p} size={2} />
+              <span className="min-w-0 truncate py-[0.08em]">{p.name}</span>
+              <span aria-hidden className="mb-2 min-w-[1rem] flex-1 self-end border-b-[0.1875rem] border-dotted border-line" />
+              {c.drinks > 0 && <span className="shrink-0 text-pop">{texts.t('game.drinksShort', { count: c.drinks })}</span>}
+              {c.to !== c.from && (
+                <span className="flex shrink-0 items-center gap-1.5 tabular-nums text-sky-300">
+                  <ArrowRight aria-hidden className="h-6 w-6" strokeWidth={2.6} />
+                  {t('position')} {c.to + 1}
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    )
+  }
+  const chip = 'inline-flex h-10 items-center gap-2 rounded-full border-[0.125rem] border-line bg-sheet px-2.5 font-poster text-2xl leading-none tabular-nums'
   return (
     <div className="flex shrink-0 flex-wrap gap-2">
       {target && (
-        <span className="inline-flex min-w-0 items-center gap-2 rounded-full border border-amber-300/40 bg-black/40 py-1 pl-1 pr-3 text-xl font-bold text-amber-200">
-          <TvPbPawn player={target} size={2} />
-          <span aria-hidden className="text-3xl leading-none">
-            🎯
-          </span>
-          <span className="max-w-[9rem] truncate">{target.name}</span>
+        <span className={cn(chip, 'border-coal bg-gold text-coal')}>
+          <TvPbPawn player={target} size={1.8} />
+          <span className="sr-only">{target.name}</span>
         </span>
       )}
       {shown.map((c) => {
         const p = players.find((pl) => pl.id === c.playerId)
         if (!p) return null
         return (
-          <span
-            key={c.playerId}
-            className="inline-flex min-w-0 items-center gap-2 rounded-full border border-white/20 bg-black/40 py-1 pl-1 pr-3 text-xl font-bold"
-          >
-            <TvPbPawn player={p} size={2} />
-            {plain && <span className="max-w-[9rem] truncate text-white/90">{p.name}</span>}
+          <span key={c.playerId} className={chip}>
+            <TvPbPawn player={p} size={1.8} />
+            <span className="sr-only">{p.name}</span>
             {c.drinks > 0 && (
-              <span className="inline-flex items-center gap-1 text-amber-300">
+              <span className="flex items-center gap-1 text-pop">
                 +{c.drinks}
-                <DrinkGlyph soft={soft} className="h-6 w-6" />
+                <DrinkGlyph soft={texts.soft} className="h-5 w-5" />
               </span>
             )}
             {c.to !== c.from && (
-              <span className="text-sky-300">
-                → {plain ? `${t('position')} ` : ''}
+              <span className="flex items-center gap-0.5 text-sky-300">
+                <ArrowRight aria-hidden className="h-5 w-5" strokeWidth={2.6} />
                 {c.to + 1}
               </span>
             )}
           </span>
         )
       })}
-      {hidden > 0 && (
-        <span className="inline-flex items-center rounded-full border border-white/20 bg-black/40 px-3 py-1 text-xl font-bold text-white/80">
-          +{hidden}
-        </span>
-      )}
+      {hidden > 0 && <span className={chip}>+{hidden}</span>}
     </div>
+  )
+}
+
+/** Joueur visé, quand rien d'autre ne le nomme. */
+function TargetRow({ target }: { target: TvPbPlayer }) {
+  return (
+    <li className="flex h-10 items-center gap-3 font-poster text-[1.875rem] leading-none">
+      <ArrowRight aria-hidden className="h-7 w-7 shrink-0" strokeWidth={2.6} />
+      <TvPbPawn player={target} size={2} />
+      <span className="min-w-0 truncate py-[0.08em]">{target.name}</span>
+    </li>
   )
 }
 
@@ -424,69 +471,51 @@ function waitingText(pending: TvPbPending, texts: PbTexts) {
   return waitingLine(pending, texts, 0)
 }
 
-const clampClass = (lines: 0 | 1 | 2) => (lines === 2 ? 'line-clamp-2' : 'line-clamp-1')
-
+/** Case en attente d'une décision (cible, verdict, pile ou face…) : tout le monde voit qui doit choisir. */
 function PendingCard({ pending, players, texts }: { pending: TvPbPending; players: TvPbPlayer[]; texts: PbTexts }) {
   const reduced = useReducedMotion()
-  const meta = getCaseMeta(pending.caseType)
   const target = pending.targetId ? players.find((p) => p.id === pending.targetId) ?? null : null
-  const status = pending.status ?? null
-  // Verdict et pile ou face nomment déjà la cible dans la ligne d'attente ; sinon elle a sa rangée sous le titre.
-  const targetRow = target !== null && (status !== null || pending.waiting.kind === 'choice')
+  // La cible a sa rangée quand la ligne d'attente ne la nomme pas déjà (choix, tirage en cours).
+  const targetRow = Boolean(target) && (pending.waiting.kind === 'choice' || Boolean(pending.status))
+  const status = pending.status
   const layout = pendingLayout({
     title: pending.title,
     detail: pending.detail,
     targetRow,
-    status: status ? status.text : waitingLine(pending, texts, 60),
-    die: status?.die != null,
+    status: status ? status.text : waitingLine(pending, texts, 99),
+    die: Boolean(status && status.die != null),
   })
+  // Case cachée par le téléphone (choix de cible, duel) : le bandeau jaune des choix, sans sa couleur.
+  const caseType = pending.icon ? 'defi' : pending.caseType
   return (
     <motion.div
       key={`${pending.caseType}:${pending.waiting.kind}:${pending.targetId ?? ''}`}
       initial={reduced ? { opacity: 0 } : { opacity: 0, y: '0.5rem' }}
       animate={{ opacity: 1, y: '0rem' }}
       transition={{ duration: reduced ? 0 : 0.25 }}
-      className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border-2 border-gold/50 bg-felt-deep/80 p-4"
+      className={cn(PANEL, 'flex h-full min-h-0 flex-col border-line bg-sheet')}
     >
-      <div className="my-auto flex min-w-0 flex-col gap-2">
-        <div className="flex shrink-0 items-center gap-4">
-          <span aria-hidden className="shrink-0 text-6xl leading-none">
-            {pending.icon ?? meta.icon}
-          </span>
-          <p className={cn('min-w-0 flex-1 font-black leading-tight text-cream', titleClass(layout.title))}>{pending.title}</p>
-        </div>
+      <CaseBand caseType={caseType} icon={pending.icon ?? caseIcon(pending.caseType, texts.soft)} title={pending.title} layout={layout.title} />
+      <div className={CARD_BODY}>
         {targetRow && target && (
-          <div className="flex min-w-0 shrink-0 items-center gap-3 text-2xl font-bold text-amber-200">
-            <span aria-hidden className="text-3xl leading-none">
-              🎯
-            </span>
-            <TvPbPawn player={target} size={2.25} />
-            <span className="min-w-0 truncate">{target.name}</span>
-          </div>
+          <ul className="shrink-0">
+            <TargetRow target={target} />
+          </ul>
         )}
         {pending.detail && layout.detailClamp > 0 && (
-          <p className={cn('shrink-0 break-words text-xl font-semibold leading-snug text-white/90', clampClass(layout.detailClamp))}>
+          <p className={cn('shrink-0 break-words text-xl font-medium leading-snug', clampClass(layout.detailClamp))}>
             {pending.detail}
           </p>
         )}
-        {status ? (
-          <div className="flex shrink-0 items-center gap-4">
-            {status.die != null && <TvPbDie value={status.die} accent sizeRem={3.5} />}
-            <p
-              className={cn(
-                'min-w-0 break-words text-2xl font-black leading-snug',
-                clampClass(layout.statusClamp),
-                status.rolling ? 'text-white/80' : 'text-gold'
-              )}
-            >
-              {status.text}
-            </p>
-          </div>
-        ) : (
-          <p className={cn('shrink-0 break-words text-2xl font-bold leading-snug text-gold', clampClass(layout.statusClamp))}>
-            {waitingText(pending, texts)}
+        <div className="flex shrink-0 items-center gap-4">
+          {status?.die != null && <TvPbDie value={status.die} accent sizeRem={PENDING_DIE_REM} />}
+          <p
+            className={cn('line-clamp-2 min-w-0 break-words font-poster', !status?.rolling && 'text-pop')}
+            style={{ fontSize: `${layout.statusRem}rem`, lineHeight: POSTER_LEADING }}
+          >
+            {status ? status.text : waitingText(pending, texts)}
           </p>
-        )}
+        </div>
       </div>
     </motion.div>
   )
@@ -494,21 +523,18 @@ function PendingCard({ pending, players, texts }: { pending: TvPbPending; player
 
 function IdleCard({ model, texts }: { model: TvPbScreenModel; texts: PbTexts }) {
   const roller = model.roll ? model.players.find((p) => p.id === model.roll?.playerId) ?? null : null
+  const line = 'line-clamp-2 min-w-0 text-balance break-words font-poster text-[2.75rem] leading-[0.95]'
   return (
-    <div className="flex h-full min-h-0 items-center justify-center gap-5 overflow-hidden rounded-3xl border-2 border-dashed border-gold/30 bg-felt-deep/50 p-4">
+    <div className={cn(PANEL, 'flex h-full min-h-0 items-center justify-center gap-5 border-dashed border-line/40 p-4')}>
       {model.roll && roller ? (
         <>
           <TvPbDie value={model.roll.value} accent sizeRem={4.5} />
-          <p className="line-clamp-2 min-w-0 break-words text-4xl font-black leading-tight text-cream">
-            {texts.t('diceOverlay.result', { name: roller.name, value: model.roll.value })}
-          </p>
+          <p className={line}>{texts.t('diceOverlay.result', { name: roller.name, value: model.roll.value })}</p>
         </>
       ) : model.waitingName ? (
         <>
-          <Dice6 aria-hidden className="h-14 w-14 shrink-0 text-gold/80" />
-          <p className="line-clamp-2 min-w-0 break-words text-4xl font-black leading-tight text-white/80">
-            {texts.t('online.waitingFor', { name: model.waitingName })}
-          </p>
+          <Dice5 aria-hidden className="h-14 w-14 shrink-0" strokeWidth={2} />
+          <p className={line}>{texts.t('online.waitingFor', { name: model.waitingName })}</p>
         </>
       ) : null}
     </div>
@@ -523,13 +549,19 @@ function effectNames(effect: TvPbEffect, players: TvPbPlayer[]): string {
   return `${name} ${effect.kind === 'chain' ? '↔' : '→'} ${partner}`
 }
 
-function TurnsBadge({ remaining, texts }: { remaining: number; texts: PbTexts }) {
+function TurnsLeft({ remaining, texts }: { remaining: number; texts: PbTexts }) {
   return (
-    <span className="shrink-0 rounded-full bg-black/30 px-2.5 text-lg font-bold text-white">
+    <span className="shrink-0 font-poster text-[2rem] leading-none tabular-nums">
       <span aria-hidden>{remaining}</span>
       <span className="sr-only">{texts.t('game.turnsRemaining', { count: remaining })}</span>
     </span>
   )
+}
+
+/** Lien entre porteur et partenaire : une chaîne va dans les deux sens, un miroir dans un seul. */
+function LinkArrow({ kind }: { kind: TvPbEffect['kind'] }) {
+  const Icon = kind === 'chain' ? ArrowLeftRight : ArrowRight
+  return <Icon aria-hidden className="h-5 w-5 shrink-0" strokeWidth={2.6} />
 }
 
 /**
@@ -540,21 +572,16 @@ function TurnsBadge({ remaining, texts }: { remaining: number; texts: PbTexts })
 function EffectLine({ effect, two, players, texts }: { effect: TvPbEffect; two: boolean; players: TvPbPlayer[]; texts: PbTexts }) {
   const owner = players.find((p) => p.id === effect.playerId) ?? null
   const partner = effect.partnerId ? players.find((p) => p.id === effect.partnerId) ?? null : null
-  const arrow = effect.kind === 'chain' ? '↔' : '→'
   return (
-    <div className={cn('flex shrink-0 items-center gap-2 rounded-2xl border px-2 py-0.5', EFFECT_ACCENT[effect.kind])}>
-      <span aria-hidden className="w-9 shrink-0 text-center text-3xl leading-none">
-        {EFFECT_ICON[effect.kind]}
-      </span>
+    <li className={cn('flex shrink-0 items-center gap-2.5', two ? 'h-14' : 'h-10')}>
+      {owner && <TvPbPawn player={owner} size={two ? 2.4 : 2} />}
+      <PbEffectIcon kind={effect.kind} className="h-7 w-7" />
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 items-center gap-2">
-          {owner && <TvPbPawn player={owner} size={1.75} />}
-          <span className="min-w-0 flex-1 truncate text-xl font-bold leading-tight text-white">{owner?.name ?? ''}</span>
+          <span className="min-w-0 truncate text-xl font-bold leading-tight">{owner?.name ?? ''}</span>
           {!two && partner && (
             <>
-              <span aria-hidden className="shrink-0 text-xl font-bold text-white/80">
-                {arrow}
-              </span>
+              <LinkArrow kind={effect.kind} />
               <TvPbPawn player={partner} size={1.75} />
               <span className="sr-only">{partner.name}</span>
             </>
@@ -562,40 +589,33 @@ function EffectLine({ effect, two, players, texts }: { effect: TvPbEffect; two: 
         </div>
         {two &&
           (partner ? (
-            <div className="flex min-w-0 items-center gap-2">
-              <span aria-hidden className="shrink-0 text-xl font-bold text-white/80">
-                {arrow}
-              </span>
-              <TvPbPawn player={partner} size={1.5} />
-              <span className="min-w-0 truncate text-xl font-bold leading-tight text-white">{partner.name}</span>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <LinkArrow kind={effect.kind} />
+              <span className="min-w-0 truncate text-xl font-bold leading-tight">{partner.name}</span>
             </div>
           ) : (
-            <p className="truncate text-lg font-semibold leading-tight text-white/80">
-              {texts.t(`game.effects.${EFFECT_TITLE_KEY[effect.kind]}`)}
-            </p>
+            <p className="truncate text-lg font-medium leading-tight">{texts.t(`game.effects.${EFFECT_TITLE_KEY[effect.kind]}`)}</p>
           ))}
       </div>
-      <TurnsBadge remaining={effect.remaining} texts={texts} />
-    </div>
+      <TurnsLeft remaining={effect.remaining} texts={texts} />
+    </li>
   )
 }
 
-/** Pastille dense : l'emoji dit l'effet, les pions (icône et couleur du joueur, comme au plateau) disent qui. */
+/** Pastille dense : l'icône dit l'effet, les pions (ceux du plateau) disent qui. */
 function EffectChip({ effect, players, texts }: { effect: TvPbEffect; players: TvPbPlayer[]; texts: PbTexts }) {
   const owner = players.find((p) => p.id === effect.playerId) ?? null
   const partner = effect.partnerId ? players.find((p) => p.id === effect.partnerId) ?? null : null
   return (
-    <div className={cn('flex min-w-0 items-center justify-between gap-1.5 rounded-2xl border px-1.5 py-0.5', EFFECT_ACCENT[effect.kind])}>
-      <span aria-hidden className="shrink-0 text-3xl leading-none">
-        {EFFECT_ICON[effect.kind]}
-      </span>
+    <li className="flex h-10 min-w-0 items-center justify-between gap-1.5 rounded-full border-[0.125rem] border-line px-3">
+      <PbEffectIcon kind={effect.kind} className="h-6 w-6" />
       <span className="flex min-w-0 items-center gap-1">
-        {owner && <TvPbPawn player={owner} size={1.75} />}
-        {partner && <TvPbPawn player={partner} size={1.5} />}
+        {owner && <TvPbPawn player={owner} size={1.8} />}
+        {partner && <TvPbPawn player={partner} size={1.6} />}
       </span>
       <span className="sr-only">{effectNames(effect, players)}</span>
-      <TurnsBadge remaining={effect.remaining} texts={texts} />
-    </div>
+      <TurnsLeft remaining={effect.remaining} texts={texts} />
+    </li>
   )
 }
 
@@ -605,57 +625,42 @@ function EffectsPanel({ model, texts }: { model: TvPbScreenModel; texts: PbTexts
   const shown = layout.mode === 'chips' ? model.effects.slice(0, layout.visible) : model.effects
   const hidden = count - shown.length
   return (
-    <div className="flex h-full min-h-0 flex-col gap-1.5 overflow-hidden rounded-3xl border border-amber-500/30 bg-amber-500/10 p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <Sparkles aria-hidden className="h-6 w-6 shrink-0 text-amber-300" />
-        <span className="truncate text-base font-bold uppercase tracking-[0.2em] text-amber-200">
-          {texts.t('game.effects.activeTitle')}
-        </span>
-        {count > 0 && (
-          <span className="shrink-0 rounded-lg border border-amber-400/40 bg-amber-500/20 px-2 text-lg font-bold text-amber-100">
-            {count}
-          </span>
-        )}
-      </div>
+    <div className={cn(PANEL, 'flex h-full min-h-0 flex-col gap-1.5 border-line bg-sheet px-4 py-2')}>
+      <p className="flex shrink-0 items-baseline justify-between gap-3 font-poster text-[1.75rem] leading-none text-pop">
+        <span className="min-w-0 truncate">{texts.t('game.effects.activeTitle')}</span>
+        {count > 0 && <span className="shrink-0 tabular-nums">{count}</span>}
+      </p>
       {count === 0 ? (
-        <p className="flex flex-1 items-center justify-center text-center text-xl font-semibold text-white/70">
-          {texts.t('game.effects.none')}
-        </p>
+        <p className="flex flex-1 items-center justify-center text-balance text-center text-xl font-medium">{texts.t('game.effects.none')}</p>
       ) : layout.mode === 'rows' ? (
-        <div className="flex min-h-0 flex-col gap-1">
+        <ul className="my-auto flex min-h-0 flex-col gap-1">
           {shown.map((e, i) => (
             <EffectLine key={e.id} effect={e} two={layout.rows[i] === 'two'} players={model.players} texts={texts} />
           ))}
-        </div>
+        </ul>
       ) : (
-        <div className="grid min-h-0 grid-cols-2 gap-1">
+        <ul className="my-auto grid min-h-0 grid-cols-2 gap-1">
           {shown.map((e) => (
             <EffectChip key={e.id} effect={e} players={model.players} texts={texts} />
           ))}
           {hidden > 0 && (
-            <div className="flex items-center justify-center rounded-2xl border border-amber-400/40 bg-black/20 text-xl font-bold text-amber-100">
+            <li className="flex h-10 items-center justify-center rounded-full border-[0.125rem] border-line font-poster text-2xl leading-none">
               +{hidden}
-            </div>
+            </li>
           )}
-        </div>
+        </ul>
       )}
     </div>
   )
 }
 
-const RANK_BORDER = [
-  'border-amber-400/40 bg-amber-500/10',
-  'border-white/20 bg-white/5',
-  'border-orange-500/25 bg-orange-600/10',
-]
-
 function RankingPanel({ model, texts }: { model: TvPbScreenModel; texts: PbTexts }) {
   const t = useTranslations('tv')
   const reduced = useReducedMotion()
   const ranked = useMemo(() => [...model.players].sort((a, b) => b.position - a.position), [model.players])
-  const density = rankingDensity(ranked.length, absentsBlockRem(model.absents.length))
-  const visible = ranked.slice(0, density.visible)
-  const hidden = ranked.length - visible.length
+  const { height, visible } = rankingRows(ranked.length, absentsBlockRem(model.absents.length))
+  const shown = ranked.slice(0, visible)
+  const hidden = ranked.length - shown.length
   // Clé texte : le modèle est recalculé à chaque rendu, les compteurs ne changent qu'avec les gorgées.
   const drinksKey = JSON.stringify(model.players.map((p) => [p.id, p.drinks]))
   const drinksById = useMemo(
@@ -663,69 +668,68 @@ function RankingPanel({ model, texts }: { model: TvPbScreenModel; texts: PbTexts
     [drinksKey]
   )
   const deltas = useDrinkDeltas(drinksById, 1500, { silent: true })
-  const pawnSize = density.mode === 'detailed' ? 2.5 : density.mode === 'single' ? 2.1 : 1.6
+  const digitRem = Math.min(2.75, height * 0.72)
+  const pawnRem = Math.min(3.5, height * 0.8)
+  // Colonnes à la largeur de leurs chiffres (0,43 em chacun) : le reste est au nom, jamais coupé pour une case vide.
+  const digits = Math.max(2, ...shown.map((p) => String(p.drinks).length))
+  const squareCol = digitRem * 0.85 * 0.86 + 0.1
+  const drinksCol = digitRem * 0.43 * digits + 0.1
+  const nameRem = tvFit(shown.map((p) => p.name), 18.375 - 1.25 - pawnRem * PAWN_RATIO - squareCol - drinksCol - 2, digitRem, 1.375)
 
   return (
-    <aside className="flex w-[21rem] shrink-0 flex-col gap-2 overflow-hidden">
+    <aside className="flex w-[21rem] shrink-0 flex-col gap-3">
       {model.absents.length > 0 && <Absents absents={model.absents} texts={texts} />}
-      <div className="flex shrink-0 items-center gap-2 px-1">
-        <Trophy aria-hidden className="h-6 w-6 shrink-0 text-amber-300" />
-        <span className="text-base font-bold uppercase tracking-[0.2em] text-white/80">{texts.t('game.ranking')}</span>
+      <div className="min-h-0 rounded-[1.5rem] border-[0.1875rem] border-line bg-sheet px-3 pb-2 pt-2.5">
+        <p className="flex h-9 items-center gap-2 px-1.5">
+          <span className="min-w-0 flex-1 truncate font-poster text-[2.25rem] leading-none text-pop">{texts.t('game.ranking')}</span>
+          <span className="shrink-0 text-lg font-bold">{t('position')}</span>
+          <span className="flex shrink-0 justify-end" style={{ width: `${drinksCol}rem` }}>
+            <DrinkGlyph soft={texts.soft} className="h-6 w-6" />
+          </span>
+        </p>
+        <ol className="font-poster leading-none">
+          {shown.map((p, i) => {
+            const isTurn = p.id === model.turnPlayerId
+            return (
+              <li
+                key={p.id}
+                className={cn('relative flex items-center gap-2 rounded-xl px-1.5', isTurn && 'bg-gold text-coal')}
+                style={{ height: `${height}rem` }}
+              >
+                <AnimatePresence>
+                  {deltas
+                    .filter((d) => d.playerId === p.id)
+                    .map((d) => (
+                      <motion.span
+                        key={d.key}
+                        initial={reduced ? { opacity: 1 } : { opacity: 0, y: '0.25rem' }}
+                        animate={reduced ? { opacity: 1 } : { opacity: [0, 1, 1, 0], y: '-1.5rem' }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 1.4, ease: 'easeOut' }}
+                        aria-hidden
+                        className="pointer-events-none absolute -top-2 right-1 z-20 inline-flex items-center gap-1 rounded-full border-[0.125rem] border-coal bg-suit-red px-3 py-0.5 text-2xl leading-none text-cream"
+                      >
+                        +{d.delta}
+                        <DrinkGlyph soft={texts.soft} className="h-5 w-5" />
+                      </motion.span>
+                    ))}
+                </AnimatePresence>
+                <span className="w-5 shrink-0 text-center tabular-nums" style={{ fontSize: `${digitRem * 0.85}rem` }}>{i + 1}</span>
+                <TvPbPawn player={p} size={pawnRem} active={isTurn} />
+                <span className="min-w-0 flex-1 truncate py-[0.08em]" style={{ fontSize: `${nameRem}rem` }}>{p.name}</span>
+                <span className="shrink-0 text-right tabular-nums" style={{ width: `${squareCol}rem`, fontSize: `${digitRem * 0.85}rem` }}>{p.position + 1}</span>
+                <span className={cn('shrink-0 text-right tabular-nums', !isTurn && 'text-pop')} style={{ width: `${drinksCol}rem`, fontSize: `${digitRem}rem` }}>
+                  <span aria-hidden>{p.drinks}</span>
+                  <span className="sr-only">{texts.t('game.drinksShort', { count: p.drinks })}</span>
+                </span>
+              </li>
+            )
+          })}
+          {hidden > 0 && (
+            <li className="flex items-center justify-center text-2xl" style={{ height: `${height}rem` }}>+{hidden}</li>
+          )}
+        </ol>
       </div>
-      <ol className={cn('flex min-h-0 flex-col', density.mode === 'detailed' ? 'gap-2' : density.mode === 'single' ? 'gap-1' : 'gap-0.5')}>
-        {visible.map((p, i) => {
-          const isTurn = p.id === model.turnPlayerId
-          return (
-            <li
-              key={p.id}
-              className={cn(
-                'relative flex shrink-0 items-center gap-2 rounded-2xl border px-3',
-                density.mode === 'detailed' ? 'py-1.5' : 'py-0.5',
-                isTurn ? 'border-emerald-400/60 bg-emerald-500/[0.12]' : RANK_BORDER[i] ?? 'border-white/10 bg-white/[0.03]'
-              )}
-            >
-              <AnimatePresence>
-                {deltas
-                  .filter((d) => d.playerId === p.id)
-                  .map((d) => (
-                    <motion.span
-                      key={d.key}
-                      initial={reduced ? { opacity: 1 } : { opacity: 0, y: '0.25rem' }}
-                      animate={reduced ? { opacity: 1 } : { opacity: [0, 1, 1, 0], y: '-1.5rem' }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 1.4, ease: 'easeOut' }}
-                      aria-hidden
-                      className="pointer-events-none absolute -top-2 right-3 z-20 inline-flex items-center gap-1 rounded-full border border-suit-red/60 bg-suit-red px-2.5 text-xl font-black text-cream shadow-lg"
-                    >
-                      +{d.delta}
-                      <DrinkGlyph soft={texts.soft} className="h-6 w-6" />
-                    </motion.span>
-                  ))}
-              </AnimatePresence>
-              <span className="w-7 shrink-0 text-center text-lg font-black tabular-nums text-white/75">{i + 1}</span>
-              <TvPbPawn player={p} size={pawnSize} active={isTurn} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xl font-bold leading-tight text-white">{p.name}</p>
-                {density.mode === 'detailed' && (
-                  <p className="text-lg font-semibold leading-tight text-white/75">
-                    {t('position')} {p.position + 1}
-                  </p>
-                )}
-              </div>
-              <span className="flex shrink-0 items-center gap-1 text-xl font-black tabular-nums text-red-300">
-                <span aria-hidden>{p.drinks}</span>
-                <DrinkGlyph soft={texts.soft} className="h-6 w-6" />
-                <span className="sr-only">{texts.t('game.drinksShort', { count: p.drinks })}</span>
-              </span>
-            </li>
-          )
-        })}
-        {hidden > 0 && (
-          <li className="shrink-0 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-0.5 text-center text-lg font-bold text-white/75">
-            +{hidden}
-          </li>
-        )}
-      </ol>
     </aside>
   )
 }

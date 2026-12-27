@@ -56,10 +56,9 @@ describe('TvPmu — écran TV de la Course PMU', () => {
     const betting = steps.find((s) => s.fixture === 'paris-12' && s.label === 'paris')!
     const { html, state } = render(betting)
     expect(text(html)).toContain(fr.games.pmu.titleBetting)
-    expect(text(html)).toContain(`${state.horses[0].bets![0]}🍺`)
+    expect(text(html)).toContain(`${state.horses[0].players[0]} ${state.horses[0].bets![0]}`)
     const setup = render(steps.find((s) => s.fixture === 'paris-12' && s.label.startsWith('attente'))!)
     expect(setup.state.horses.every((h) => h.bets === undefined)).toBe(true)
-    expect(text(setup.html)).not.toContain('🍺')
   })
 
   it('suit les cibles choisies sur le téléphone pendant la distribution', () => {
@@ -105,7 +104,7 @@ describe('TvPmu — écran TV de la Course PMU', () => {
       const { html, state } = render(s)
       expect(state.payouts).toHaveLength(20)
       expect(text(html)).toContain('+5')
-      expect(html.split('🍺').length - 1).toBe(15)
+      expect(html.match(/lucide-beer/g)?.length).toBe(15)
     }
   })
 
@@ -120,7 +119,7 @@ describe('TvPmu — écran TV de la Course PMU', () => {
   it('affiche les gorgées du mode libre aux résultats', () => {
     const { html, state } = render(steps.find((s) => s.fixture === 'libre-3' && s.label === 'résultats')!)
     const riders = castWinnerKeys(state).flatMap((k) => state.horses.find((h) => h.key === k)!.players)
-    expect(text(html)).toContain('6 🍺')
+    expect(text(html)).toMatch(/\b6 gorgées/)
     const names = new Intl.ListFormat('fr', { type: 'conjunction' }).format(riders)
     expect(text(html)).toContain(
       riders.length > 1 ? `${names} distribuent 6 gorgées` : riders.length === 1 ? `${names} distribue 6 gorgées` : 'Distribuez 6 gorgées'
@@ -137,8 +136,8 @@ describe('TvPmu — écran TV de la Course PMU', () => {
     expect(text(html)).toContain('Arrivée ex æquo')
     // Tous les parieurs des chevaux gagnants distribuent, chacun le double de sa mise.
     expect(state.payouts!.map((p) => p.name)).toEqual(winners.flatMap((h) => h.players))
-    expect(html.match(/border-gold\/60 bg-gold\/10/g)?.length).toBe(winners.length)
-    expect(html.split('🥇').length - 1).toBe(winners.length)
+    expect(html.match(/truncate py-\[0\.08em\] text-pop"/g)?.length).toBe(winners.length)
+    expect(html.split('aria-label="#1"').length - 1).toBe(winners.length)
     // 100 % : les vainqueurs, et eux seuls.
     expect(text(html).match(/\b100%/g)?.length).toBe(winners.length)
   })
@@ -192,7 +191,7 @@ describe('TvPmu — écran TV de la Course PMU', () => {
   it('les pions des parieurs derrière leur cheval, la couleur de leur siège dans leur pastille', () => {
     const betting = render(steps.find((s) => s.fixture === 'paris-12' && s.label === 'paris')!)
     // Une pastille par parieur affiché (les autres passent dans « +N »), le point de son siège dans chacune.
-    const chips = betting.html.match(/rounded-full bg-black\/30 px-3 py-0\.5 text-xl font-bold text-white\/90"/g)?.length ?? 0
+    const chips = betting.html.match(/rounded-full border-\[0\.125rem\] border-line bg-sheet px-2\.5 text-xl font-bold/g)?.length ?? 0
     expect(chips).toBeGreaterThanOrEqual(10)
     expect(betting.html.match(/h-3\.5 w-3\.5 shrink-0 rounded-full/g)?.length).toBe(chips)
     // Trois parieurs par cheval : les douze pions suivent les chevaux.
@@ -205,7 +204,7 @@ describe('TvPmu — écran TV de la Course PMU', () => {
     const { html, state } = render(steps.find((s) => s.fixture === 'paris-16-foule' && s.label === 'paris')!)
     const crowd = state.horses.find((h) => h.players.length > 3)!
     expect(pawnImgs(html)).toBe(state.horses.reduce((n, h) => n + Math.min(3, h.players.length), 0))
-    expect(html).toMatch(new RegExp(`ring-\\[#1d1914\\]/40"[^>]*>\\+${crowd.players.length - 3}<`))
+    expect(html).toMatch(new RegExp(`ring-coal"[^>]*>\\+${crowd.players.length - 3}<`))
   })
 
   it('chaque couloir réserve au départ la place de la plus longue file de pions', () => {

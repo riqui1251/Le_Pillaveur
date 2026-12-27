@@ -148,17 +148,17 @@ describe('MenteurOnline : ergonomie à 375 px', () => {
     const dudo = buttons.find(([, , label]) => label.includes(game.dudo))
     const bid = buttons.find(([, , label]) => label.includes(game.bid))
     expect(dudo?.[1].split(' ')).toContain('h-14')
-    expect(dudo?.[1]).toContain('bg-suit-red')
+    expect(dudo?.[1]).toContain('bg-action')
     expect(dudo?.[1]).toContain('text-cream')
     expect(bid?.[1].split(' ')).toContain('h-14')
-    expect(bid?.[1]).toContain('bg-amber-500')
-    expect(bid?.[1]).toContain('text-[#24201A]')
+    expect(bid?.[1]).toContain('bg-gold')
+    expect(bid?.[1]).toContain('text-coal')
     // Plus aucun bouton de 36 px ni de fond gris dans la barre.
     for (const [, cls] of buttons) expect(cls.split(' ')).not.toContain('h-9')
     expect(bar).not.toContain('bg-gray-950')
     // Les six faces font 48 px de haut ; les steppers ont une surface visible.
     expect(bar.match(/aria-pressed="(true|false)"[^>]*class="flex h-12/g)).toHaveLength(6)
-    expect(bar).toContain('border-gold/30 bg-felt-deep/70 text-gold')
+    expect(bar).toContain('border-line bg-sheet px-0.5')
   })
 
   it('au tour d’un autre : mes dés restent sous le pouce, sans aucune commande d’enchère', () => {
@@ -171,7 +171,7 @@ describe('MenteurOnline : ergonomie à 375 px', () => {
   it('à la révélation : les dés qui comptent cerclés d’or, les autres atténués et grisés ; « Manche suivante » dans la barre', () => {
     const html = render(reduceMenteur(bidding(), { type: 'DUDO', playerId: 'h', now: 1_000_000 }))
     // Chacun a un seul 4 (aucun joker) : 3 dés comptent sur 15.
-    expect(html.match(/ring-2 ring-gold ring-offset-1/g)).toHaveLength(3)
+    expect(html.match(/ring-\[3px\] ring-gold-strong/g)).toHaveLength(3)
     expect(html.match(/opacity-30 grayscale/g)).toHaveLength(12)
     expect(html).not.toContain('opacity-35')
     expect(barOf(html)).toContain(game.reveal.continue)

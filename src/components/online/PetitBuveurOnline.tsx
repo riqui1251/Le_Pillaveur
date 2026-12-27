@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { Dice6, Beer, Leaf, Trophy, Sparkles, Shuffle, User, HelpCircle, History, Volume2, VolumeX, Coins, Gavel, Clover, Check, Target, MoreHorizontal, LogOut, ChevronRight, Flag } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { ArrowRight, ChevronRight, Dice1, Dice2, Dice3, Dice4, Dice5, Dice6, Flag, HelpCircle, History, LogOut, MoreHorizontal, Trophy, Volume2, VolumeX } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { GameOnlineLobby } from './GameOnlineLobby'
@@ -12,10 +12,11 @@ import { EndConfetti } from './EndConfetti'
 import { PhaseCountdown } from './PhaseCountdown'
 import { PhaseHeader } from './PhaseHeader'
 import { OnlineActionBar, onlineActionBarPadding } from './OnlineActionBar'
-import { MedalDot } from './MedalDot'
-import { TurnBanner } from '@/components/game/TurnBanner'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { botTickDelayMs } from '@/lib/online/bot-personas'
@@ -24,7 +25,7 @@ import { useAfkTick, useBotReferee } from '@/hooks/useBotReferee'
 import { useGameAction } from '@/hooks/useGameAction'
 import { DiceOverlay, type DiceOverlayState } from '@/components/petit-buveur/DiceOverlay'
 import { TurnOverlay } from '@/components/petit-buveur/TurnOverlay'
-import { useDrinkDeltas, FloatingDrinkBadge, PulsingCount, drinkIcon } from '@/components/petit-buveur/drink-feedback'
+import { useDrinkDeltas, FloatingDrinkBadge, PulsingCount } from '@/components/petit-buveur/drink-feedback'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import {
   ALCOHOL_DEFI_INDEXES,
@@ -32,7 +33,8 @@ import {
   withAmbiance,
 } from '@/app/[locale]/games/petit-buveur/ambiance'
 import type { PetitBuveurT } from '@/app/[locale]/games/petit-buveur/case-config'
-import { ChoiceSheet, PRIMARY_CHOICE, SECONDARY_CHOICE, DANGER_CHOICE, focusOnMount } from './petit-buveur/ChoiceSheet'
+import { CoinFace } from '@/app/[locale]/games/petit-buveur/components/coin-flip'
+import { ChoiceSheet, CHOICE_BUTTON, focusOnMount } from './petit-buveur/ChoiceSheet'
 import { useBoardSequence } from './petit-buveur/useBoardSequence'
 import {
   choiceOf,
@@ -49,17 +51,18 @@ import {
 } from './petit-buveur/view-helpers'
 import { useGameSounds } from '@/hooks/useGameSounds'
 import { CaseRevealCard } from '@/components/petit-buveur/CaseRevealCard'
+import { CaseHeading } from '@/components/petit-buveur/CaseHeading'
 import { CaseToken } from '@/components/petit-buveur/CaseToken'
 import { PbPawn, pbPawnColumns, pbPawnSize } from '@/components/petit-buveur/PbPawn'
 import { useOnlineTablePawns } from '@/hooks/useTablePawns'
 import { PawnFxLayer, PawnTrails, WinPawn } from '@/components/game/PawnFxLayer'
 import { tablePawnOf } from '@/lib/table-pawns'
-import { PbDifficultyIcon, PbEffectIcon, PB_EFFECT_STYLE, type PbEffectKind } from '@/components/petit-buveur/effects'
+import { PbEffectIcon, type PbEffectKind } from '@/components/petit-buveur/effects'
 import { PbDialogClose, allowEscapeClose } from '@/components/petit-buveur/PbDialogClose'
 import { getCaseMeta } from '@/lib/petit-buveur/case-families'
 import { InteractionSpectacle } from '@/components/petit-buveur/InteractionSpectacle'
 import { GameTutorialModal, TutorialReopenButton, useGameTutorial } from './GameTutorialModal'
-import { OnlinePlayerName, RankCrest, useMemberCosmetics } from './OnlinePlayerTag'
+import { OnlinePlayerName, useMemberCosmetics } from './OnlinePlayerTag'
 import { XpGainBanner } from './XpGainBanner'
 import { OnlineEndScreen } from './OnlineEndScreen'
 import type { LastOutcome, LastOutcomeChange } from '@/lib/petit-buveur/engine'
@@ -68,8 +71,8 @@ import '@/styles/petit-buveur-board.css'
 /**
  * Écran de jeu Petit Buveur EN LIGNE (serveur-autoritaire).
  *
- * Reprend le langage visuel du mode local (plateau `pb-board-*`, HUD, effets
- * actifs, classement, barre d'action fixe) pour un ressenti cohérent. Affiche
+ * La même table que le jeu local (`pb-table` : plateau, effets en cours,
+ * classement, barre du pouce, fin de partie). Affiche
  * l'état poussé par le serveur (SSE + polling de `useOnlineRoom`) et envoie
  * des actions à `POST /.../action` ; le moteur tourne côté serveur.
  */
@@ -115,8 +118,18 @@ type EffectChip = {
   linkedName?: string
 }
 
-/** Boutons d'icône de l'en-tête et des fenêtres : 44 px, filet or sur le feutre. */
-const ICON_BUTTON = 'border border-gold/20 bg-black/20 text-cream/80 hover:bg-black/30 hover:text-gold'
+/** Les feuilles Radix du jeu local : au pouce sur téléphone, au centre ailleurs. */
+const DIALOG_SHEET =
+  'bottom-3 top-auto max-h-[92dvh] w-[calc(100%-1.5rem)] translate-y-0 gap-4 overflow-y-auto rounded-[22px] border-[3px] p-5 sm:bottom-auto sm:top-[50%] sm:max-w-md sm:translate-y-[-50%] data-[state=open]:![--tw-enter-translate-y:1.5rem] data-[state=closed]:![--tw-exit-translate-y:1.5rem] sm:data-[state=open]:![--tw-enter-translate-y:-48%] sm:data-[state=closed]:![--tw-exit-translate-y:-48%]'
+
+/** La face réellement tirée : un six dessiné à côté d'un « 3 » mentait. */
+const DICE_ICONS = [Dice1, Dice2, Dice3, Dice4, Dice5, Dice6]
+
+/** Au-delà, un « tout le monde boit » repousserait le classement d'un écran : une ligne par nombre de gorgées. */
+const MAX_CHANGE_ROWS = 3
+
+/** Pions dessinés sur une case : une grille 3 × 3. À trente au départ, ils débordaient sur les voisines. */
+const MAX_CASE_PAWNS = 9
 
 export function PetitBuveurOnline() {
   const { user } = useAuth()
@@ -134,15 +147,14 @@ export function PetitBuveurOnline() {
   }, [tPB])
   const tGame = (key: string, values?: Record<string, string | number>) => tPB(`game.${key}`, values)
   const tDiff = useTranslations('games.petit-buveur.difficultyLabels')
+  const tTurn = useTranslations('gameUi.turn')
   const tCommon = useTranslations('common')
-  const DrinkGlyph = ambiance === 'soft' ? Leaf : Beer
   const { busy, actionError, sendAction: postAction } = useGameAction(room?.id)
   const [rolling, setRolling] = useState(false)
   const [showLegend, setShowLegend] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
   const [confirmDialog, confirm] = useConfirmAction()
-  const reducedMotion = useReducedMotion()
   const [diceOverlay, setDiceOverlay] = useState<DiceOverlayState | null>(null)
   const diceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const boardRef = useRef<HTMLDivElement | null>(null)
@@ -262,8 +274,8 @@ export function PetitBuveurOnline() {
 
   if (!view || !user) {
     return (
-      <div className="flex flex-1 items-center justify-center p-6 text-cream/70">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-gold/30 border-t-gold" />
+      <div className="flex flex-1 items-center justify-center p-6">
+        <p role="status" className="font-poster text-[30px] leading-none">{t('loading')}</p>
       </div>
     )
   }
@@ -272,6 +284,10 @@ export function PetitBuveurOnline() {
   const isMyTurn = active?.id === user.id
   const finished = view.phase === 'finished' || Boolean(view.winner)
   const winner = view.winner ? view.players.find((p) => p.id === view.winner) : null
+  const playerName = (id: string, className?: string) => (
+    <OnlinePlayerName name={nameOf(id)} cosmetics={cosmetics.get(id)} className={className} />
+  )
+  const caseNumber = (position: number) => tGame('caseLabel', { number: position + 1 })
   const caseLabel = (type: string) => tPB(`caseTypes.${type}`)
   const nameOf = (id: string | null | undefined) => view.players.find((p) => p.id === id)?.name ?? ''
   const pending = view.pending
@@ -357,25 +373,11 @@ export function PetitBuveurOnline() {
     { kind: 'mirror', title: tGame('effects.mirror'), desc: tGame('effects.mirrorDescShortOneWay') },
   ]
 
+  /** Sous les effets en cours, la légende ne répète pas ceux qui viennent d'être décrits. */
+  const otherEffects = legendEffects.filter((e) => !effectChips.some((chip) => chip.kind === e.kind))
+
   const ranking = rankByShown(view.players, shownPosOf)
   const finalRanking = [...view.players].sort((a, b) => b.position - a.position)
-  // Mêmes filets que le classement du jeu local : or, crème, cuivre, puis feutre.
-  const rankBorder = (i: number) =>
-    i === 0
-      ? 'border-gold/50 bg-gold/10'
-      : i === 1
-        ? 'border-cream/30 bg-black/20'
-        : i === 2
-          ? 'border-[#D3A275]/40 bg-[#8C5F35]/20'
-          : 'border-gold/20 bg-black/20'
-  const rankBadge = (i: number) =>
-    i < 3 ? (
-      <MedalDot position={i + 1} className="h-6 w-6 shrink-0 text-xs" />
-    ) : (
-      <span className="inline-flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-md border border-gold/20 bg-black/25 px-1.5 text-xs font-bold tabular-nums text-cream/80">
-        {i + 1}
-      </span>
-    )
   /** Rang du joueur dans la table : couleur de son pion, la même que sur la TV. */
   const pawnOf = (id: string, size: number, active = false, children?: ReactNode, standing = false) => {
     const index = Math.max(0, view.players.findIndex((p) => p.id === id))
@@ -461,7 +463,7 @@ export function PetitBuveurOnline() {
     ? pending.caseType === 'double-case' && pending.cases?.length
       ? `${caseLabel('double-case')} (${pending.cases.map((c) => caseLabel(c.type)).join(' + ')})`
       : pending.via
-        ? `${caseLabel(pending.via)} → ${caseLabel(pending.caseType)}`
+        ? t('caseVia', { via: caseLabel(pending.via), case: caseLabel(pending.caseType) })
         : caseLabel(pending.caseType)
     : ''
   const pendingDetail = (() => {
@@ -507,54 +509,124 @@ export function PetitBuveurOnline() {
   }
   const outcomeTitle = (outcome: LastOutcome) =>
     outcome.effectiveCase
-      ? `${caseLabel(outcome.caseType)} → ${caseLabel(outcome.effectiveCase.type)}`
+      ? t('caseVia', { via: caseLabel(outcome.caseType), case: caseLabel(outcome.effectiveCase.type) })
       : outcome.cases?.length
         ? `${caseLabel(outcome.caseType)} (${outcome.cases.map((c) => caseLabel(c.type)).join(' + ')})`
         : caseLabel(outcome.caseType)
-  const changeChips = (changes: LastOutcomeChange[], tone: 'card' | 'history') => (
-    <div className="mt-2 flex flex-wrap gap-1.5">
-      {changes.map((c) => {
-        const p = view.players.find((pl) => pl.id === c.playerId)
-        return (
-          <span
-            key={c.playerId}
-            className="flex items-center gap-1.5 rounded-full border border-gold/20 bg-black/30 py-0.5 pl-0.5 pr-2 text-sm font-semibold text-cream"
-          >
-            {pawnOf(c.playerId, 18)}
-            {p && (
-              <OnlinePlayerName
-                name={p.name}
-                cosmetics={cosmetics.get(p.id)}
-                className={tone === 'card' ? 'max-w-[7rem] truncate' : 'max-w-[6rem] truncate'}
-              />
-            )}
-            {c.drinks > 0 && <span className="text-red-300">+{c.drinks} {drinkIcon(ambiance)}</span>}
-            {c.to !== c.from && (
-              <span className="text-sky-300">
-                → {t('caseLabel')} {c.to + 1}
-              </span>
-            )}
-          </span>
-        )
-      })}
-    </div>
-  )
-  const outcomeBody = (outcome: LastOutcome, tone: 'card' | 'history', showNothing: boolean) => {
-    const extras = outcomeExtras(outcome)
+  /** Qui boit combien, puis qui bouge où : les lignes de la fenêtre d'effet du jeu local. */
+  const changeRows = (changes: LastOutcomeChange[]) => {
+    const known = changes.filter((c) => view.players.some((p) => p.id === c.playerId))
+    const drinkers = known.filter((c) => c.drinks > 0)
+    const movers = known.filter((c) => c.to !== c.from)
+    const rowClass = 'flex min-h-[44px] items-center gap-2.5 border-t-2 border-dashed border-line/40 first:border-t-0'
+    const unit = (count: number) => tGame('verdict.unit', { count })
+    const amounts = [...new Set(drinkers.map((c) => c.drinks))].sort((a, b) => b - a)
     return (
       <>
-        {outcome.changes.length > 0 && changeChips(outcome.changes, tone)}
-        {extras.map((line, i) => (
-          <p key={i} className="mt-1.5 text-sm font-semibold text-cream/80">
-            {line}
-          </p>
-        ))}
-        {outcome.changes.length === 0 && extras.length === 0 && showNothing && (
-          <p className="mt-1.5 text-sm font-semibold text-emerald-300">{t('outcomeNothing')}</p>
+        {drinkers.length > 0 && (
+          <ul>
+            {drinkers.length <= MAX_CHANGE_ROWS
+              ? drinkers.map((c) => (
+                  <li key={c.playerId} className={rowClass}>
+                    {pawnOf(c.playerId, 22)}
+                    <span className="flex min-w-0 flex-1 items-baseline gap-2">
+                      {playerName(c.playerId, 'min-w-0 truncate font-poster text-[26px] leading-[1.15]')}
+                      <span aria-hidden className="dots-leader min-w-[12px]" />
+                      <span aria-hidden className="shrink-0 font-poster text-[40px] leading-none text-red-300">{c.drinks}</span>
+                      <span aria-hidden className="shrink-0 text-[15px] font-bold">{unit(c.drinks)}</span>
+                      <span className="sr-only">{tGame('verdict.drinks', { count: c.drinks })}</span>
+                    </span>
+                  </li>
+                ))
+              : amounts.map((count) => (
+                  <li key={count} className="flex items-baseline gap-2 border-t-2 border-dashed border-line/40 py-1.5 first:border-t-0">
+                    <span className="shrink-0 font-poster text-[40px] leading-none text-red-300">{count}</span>
+                    <span className="shrink-0 text-[15px] font-bold">{unit(count)}</span>
+                    <span className="min-w-0 flex-1 break-words pl-1.5 text-base font-semibold leading-snug">
+                      {drinkers.filter((c) => c.drinks === count).map((c) => nameOf(c.playerId)).join(', ')}
+                    </span>
+                  </li>
+                ))}
+          </ul>
+        )}
+        {movers.length > 0 && (
+          <ul
+            className={cn(
+              drinkers.length > 0 && 'border-t-2 border-dashed border-line/40',
+              movers.length > MAX_CHANGE_ROWS && 'flex flex-wrap gap-1.5 py-2'
+            )}
+          >
+            {movers.map((c) =>
+              movers.length <= MAX_CHANGE_ROWS ? (
+                <li key={c.playerId} className={rowClass}>
+                  {pawnOf(c.playerId, 22)}
+                  <span className="flex min-w-0 flex-1 items-baseline gap-2">
+                    {playerName(c.playerId, 'min-w-0 truncate font-poster text-[26px] leading-[1.15]')}
+                    <span aria-hidden className="dots-leader min-w-[12px]" />
+                    <ArrowRight aria-hidden className="h-5 w-5 shrink-0 self-center" strokeWidth={2.6} />
+                    <span className="shrink-0 whitespace-nowrap font-poster text-[26px] leading-none">{caseNumber(c.to)}</span>
+                  </span>
+                </li>
+              ) : (
+                <li
+                  key={c.playerId}
+                  className="inline-flex h-9 max-w-full items-center gap-1.5 rounded-full border-2 border-line bg-sheet pl-2 pr-3 text-[15px] font-semibold"
+                >
+                  {pawnOf(c.playerId, 18)}
+                  {playerName(c.playerId, 'min-w-0 truncate')}
+                  <ArrowRight aria-hidden className="h-4 w-4 shrink-0" strokeWidth={2.6} />
+                  <span className="sr-only">{t('caseLabel')} </span>
+                  <span className="font-poster text-[22px] leading-none">{c.to + 1}</span>
+                </li>
+              )
+            )}
+          </ul>
         )}
       </>
     )
   }
+  const outcomeBody = (outcome: LastOutcome, showNothing: boolean) => {
+    const extras = outcomeExtras(outcome)
+    return (
+      <>
+        {changeRows(outcome.changes)}
+        {extras.map((line, i) => (
+          <p
+            key={i}
+            className={cn(
+              'mt-1.5 text-pretty leading-snug',
+              outcome.changes.length > 0 ? 'text-base font-medium' : 'text-[17px] font-semibold'
+            )}
+          >
+            {line}
+          </p>
+        ))}
+        {outcome.changes.length === 0 && extras.length === 0 && showNothing && (
+          <p className="mt-1.5 font-poster text-[24px] leading-none text-emerald-300">{t('outcomeNothing')}</p>
+        )}
+      </>
+    )
+  }
+  const diceMark = (value: number, className: string) => {
+    const Icon = DICE_ICONS[value - 1]
+    return Icon ? <Icon role="img" aria-label={`${t('dice')} ${value}`} className={cn('shrink-0', className)} /> : null
+  }
+  /** Le repère du joueur qui regarde, au-dessus de son pion : la couleur dit déjà le tour. */
+  const meMarker = (onCase: number) => (
+    <svg
+      aria-hidden
+      viewBox="0 0 14 11"
+      className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 overflow-visible"
+      style={{ width: `calc(${onCase <= 1 ? 17 : 11}px * var(--pb-cell, 1))`, bottom: '100%' }}
+    >
+      <path
+        d="M1.5 1.5h11L7 9.5z"
+        strokeWidth={2.4}
+        strokeLinejoin="round"
+        style={{ fill: 'rgb(var(--carton-rgb))', stroke: 'rgb(var(--coal-rgb))' }}
+      />
+    </svg>
+  )
   const lastLanding = landingIndex(view.players, view.lastOutcome)
 
   // « À qui le tour » : le joueur au tour, ou celui qui doit décider (la cible
@@ -562,22 +634,27 @@ export function PetitBuveurOnline() {
   const deciding = Boolean(pending) && boardSettled && !finished
   const bannerPlayer = deciding ? decider ?? shownTurnPlayer : shownTurnPlayer
   const bannerMine = !finished && (deciding ? isMyDecision : isMyTurn)
-  // Pas de compte à rebours ici : le bandeau est une région vivante, un
+  // Pas de compte à rebours ici : la barre du bas est une région vivante, un
   // chiffre qui change chaque seconde y serait relu en boucle (il reste sur la
   // carte de la case en attente).
-  const bannerHint = deciding && pending
-    ? isMyDecision
-      ? pendingTitle
-      : pending.stage === 'verdict'
-        ? t('verdictWaiting', { name: nameOf(pending.playerId), target: nameOf(pending.targetId) })
-        : undefined
-    : undefined
+  const bannerHint =
+    deciding && !isMyDecision && pending?.stage === 'verdict'
+      ? t('verdictWaiting', { name: nameOf(pending.playerId), target: nameOf(pending.targetId) })
+      : null
 
   const canRoll = isMyTurn && !pending && !finished
   const canConfirm = showChoice && choice?.kind === 'confirm' && Boolean(pending)
-  const actionStatus = canRoll || isMyDecision || finished
-    ? undefined
-    : t('waitingFor', { name: (deciding ? nameOf(deciderId) : active?.name) ?? '' })
+  /** Le geste de la case, avec les mots du jeu local. */
+  const confirmLabel =
+    pending?.caseType === 'roue' || pending?.caseType === 'roue-defis'
+      ? tGame('wheel.spin')
+      : pending?.caseType === 'de-honte'
+        ? tGame('dialogs.rollD6')
+        : t('continueCase')
+  const barPlayer = bannerMine ? view.players.find((p) => p.id === user.id) ?? bannerPlayer : bannerPlayer
+  // Mêmes départages que le moteur : le premier de la table parmi les ex æquo.
+  const firstInRace = view.players.reduce((m, p) => (p.position > m.position ? p : m), view.players[0])
+  const lastInRace = view.players.reduce((m, p) => (p.position < m.position ? p : m), view.players[0])
 
   const askLeave = async () => {
     setShowMenu(false)
@@ -652,71 +729,57 @@ export function PetitBuveurOnline() {
       )}
 
       {/* Flux de la partie : la scène (OnlineGameStage) défile, la barre d'action reste sous le pouce. */}
-      <div className={cn('mx-auto flex w-full max-w-3xl flex-1 flex-col gap-2.5 p-3 sm:gap-3 sm:px-4', onlineActionBarPadding('tall'))}>
-        <PhaseHeader
-          round={
-            <span className="inline-flex items-center gap-1.5">
-              {t('turn', { count: view.turnCount })}
-              <span aria-hidden>·</span>
-              <PbDifficultyIcon difficulty={difficulty} className="h-4 w-4 text-gold" />
-              {tDiff(difficulty)}
-            </span>
-          }
-          phase={tGame('title')}
-          right={
-            <>
-              <TutorialReopenButton onClick={tutorial.reopen} className="h-11 w-11" />
-              <Button
-                type="button"
-                variant="ghost"
-                size="gameIcon"
-                onClick={() => setShowMenu(true)}
-                aria-haspopup="dialog"
-                aria-label={t('menu.title')}
-                className={ICON_BUTTON}
-              >
-                <MoreHorizontal aria-hidden className="h-5 w-5" />
-              </Button>
-            </>
-          }
-        />
-
-        {!finished && bannerPlayer && (
-          <TurnBanner
-            mine={bannerMine}
-            name={bannerPlayer.name}
-            avatar={pawnOf(bannerPlayer.id, 26)}
-            hint={bannerHint}
+      <div className={cn('mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-3 p-3 sm:px-4', onlineActionBarPadding())}>
+        {/* Démonté à l'écran de fin : son bouton micro y serait caché, la bulle vocale prend le relais. */}
+        {!endRevealed && (
+          <PhaseHeader
+            // Le nom du jeu est déjà écrit dans la barre du site.
+            phase={<span className="block pt-1">{t('turn', { count: view.turnCount })}</span>}
+            right={
+              <>
+                <TutorialReopenButton onClick={tutorial.reopen} className="h-11 w-11" />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="gameIcon"
+                  onClick={() => setShowMenu(true)}
+                  aria-haspopup="dialog"
+                  aria-label={t('menu.title')}
+                >
+                  <MoreHorizontal aria-hidden className="h-5 w-5" />
+                </Button>
+              </>
+            }
           />
         )}
 
         {/* Joueur(s) parti(s) : en attente de leur retour avant remplacement par un bot */}
         {someoneLeft && (
-          <div className="space-y-0.5 rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-center">
+          <Notice>
             {view.players
               .filter((p) => !p.isBot && p.leftAt)
               .map((p) => (
-                <p key={p.id} className="text-sm font-semibold text-cream">
+                <p key={p.id} className="font-semibold tabular-nums">
                   <PhaseCountdown endsAt={(p.leftAt ?? 0) + ONLINE_REPLACE_GRACE_MS}>
                     {({ seconds }) => t('waitingReturn', { name: p.name, seconds })}
                   </PhaseCountdown>
                 </p>
               ))}
-          </div>
+          </Notice>
         )}
 
         {/* Coup refusé (pas ton tour, expulsion…) — 3 s */}
         {actionError && (
-          <div role="alert" className="rounded-xl border border-suit-red/50 bg-suit-red/20 px-3 py-2 text-center text-sm font-semibold text-cream">
+          <Notice tone="error" role="alert">
             {actionError}
-          </div>
+          </Notice>
         )}
 
         {/* Avertissement AFK (60 dernières secondes avant expulsion) : message
             direct « joue ! » pour le joueur au tour, informatif pour les autres. */}
         {afkWatch && afkTarget && !afkTarget.isBot && !afkTarget.leftAt && (
-          <div className="rounded-xl border border-suit-red/50 bg-suit-red/20 px-3 py-2 text-center">
-            <p className="text-sm font-semibold text-cream">
+          <Notice tone="error">
+            <p className="tabular-nums">
               <PhaseCountdown endsAt={turnStartedAt + ONLINE_REPLACE_GRACE_MS}>
                 {({ seconds }) =>
                   afkTarget.id === user.id
@@ -725,284 +788,321 @@ export function PetitBuveurOnline() {
                 }
               </PhaseCountdown>
             </p>
-          </div>
+          </Notice>
         )}
 
         {/* Plateau EN TÊTE, comme en local : le pion qui marche reste sous les yeux. */}
-        <div ref={boardRef} className="pb-board">
-          <PawnTrails
-            root={boardRef}
-            pawns={view.players.map((p) => ({
-              id: p.id,
-              position: shownPosOf(p.id),
-              trail: tablePawnOf(tablePawns, p.id, p.name).look.trail,
-            }))}
-          />
-          <div className="pb-board-grid grid grid-cols-6 gap-1.5 sm:gap-2.5">
-            {Array.from({ length: BOARD_SIZE }).map((_, index) => {
-              const onCase = view.players.filter((p) => shownPosOf(p.id) === index)
-              const isStart = index === 0
-              const isFinish = index === BOARD_SIZE - 1
-              const isActiveCase = activeShownPos === index
-              const isLeaderCase = index === leaderPos
-              return (
-                <div
-                  key={index}
-                  className={cn(
-                    'relative flex aspect-square min-h-[2.75rem] items-center justify-center rounded-lg sm:min-h-[3.25rem] sm:rounded-xl',
-                    isStart
-                      ? 'pb-board-case pb-board-start'
-                      : isFinish
-                        ? 'pb-board-case pb-board-finish'
-                        : 'pb-board-case',
-                    isActiveCase && isLeaderCase
-                      ? 'pb-board-highlight-both'
-                      : isActiveCase
-                        ? 'pb-board-highlight-active'
-                        : isLeaderCase
-                          ? 'pb-board-highlight-leader'
-                          : ''
-                  )}
-                >
-                  {/* Numéro de case : au-dessus des pions, sur sa pastille (petit-buveur-board.css). */}
-                  {!isFinish && (
-                    <span
-                      className={cn(
-                        'pb-board-case-num absolute left-0.5 top-0.5 z-[3] font-semibold sm:left-1 sm:top-1',
-                        isStart && 'text-xs text-emerald-300'
-                      )}
-                    >
-                      {isStart ? <Flag aria-hidden className="h-3 w-3" /> : index + 1}
-                    </span>
-                  )}
-                  {isFinish && onCase.length === 0 && (
-                    <Trophy aria-hidden className="pb-board-finish-icon h-7 w-7 text-gold sm:h-9 sm:w-9" />
-                  )}
-                  {onCase.length > 0 && (
-                    <div
-                      className={cn(
-                        'pb-board-players absolute inset-0 grid place-content-center place-items-center gap-0.5 p-1',
-                        pbPawnColumns(onCase.length)
-                      )}
-                    >
-                      {onCase.map((p) => {
-                        const isPlayerActive = p.id === shownTurnPlayer?.id
-                        return (
-                          <motion.span
-                            key={p.id}
-                            data-pawn-id={p.id}
-                            layoutId={`token-${p.id}`}
-                            transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                            title={p.name}
-                            className={cn(
-                              'relative flex items-center justify-center',
-                              isPlayerActive ? 'z-10' : 'z-0',
-                              p.id === user.id && 'drop-shadow-[0_0_6px_rgba(217,164,65,0.8)]'
-                            )}
+        <div className="pb-table">
+          <div ref={boardRef} className="pb-board">
+            <PawnTrails
+              root={boardRef}
+              pawns={view.players.map((p) => ({
+                id: p.id,
+                position: shownPosOf(p.id),
+                trail: tablePawnOf(tablePawns, p.id, p.name).look.trail,
+              }))}
+            />
+            <div className="pb-board-grid grid grid-cols-6 gap-1.5 sm:gap-2.5">
+              {Array.from({ length: BOARD_SIZE }).map((_, index) => {
+                const onCase = view.players.filter((p) => shownPosOf(p.id) === index)
+                // Foule : soi et le joueur au tour d'abord, puis « +N » dans la dernière place.
+                const crowded = onCase.length > MAX_CASE_PAWNS
+                const rank = (id: string) => (id === user.id ? 0 : id === shownTurnPlayer?.id ? 1 : 2)
+                const drawn = crowded
+                  ? [...onCase].sort((a, b) => rank(a.id) - rank(b.id)).slice(0, MAX_CASE_PAWNS - 1)
+                  : onCase
+                const drawnSize = Math.min(onCase.length, MAX_CASE_PAWNS)
+                const isStart = index === 0
+                const isFinish = index === BOARD_SIZE - 1
+                const isActiveCase = activeShownPos === index
+                const isLeaderCase = index === leaderPos
+                return (
+                  <div
+                    key={index}
+                    className={cn(
+                      'relative flex aspect-square items-center justify-center rounded-lg sm:rounded-xl',
+                      isStart
+                        ? 'pb-board-case pb-board-start'
+                        : isFinish
+                          ? 'pb-board-case pb-board-finish'
+                          : 'pb-board-case',
+                      isActiveCase && isLeaderCase
+                        ? 'pb-board-highlight-both'
+                        : isActiveCase
+                          ? 'pb-board-highlight-active'
+                          : isLeaderCase
+                            ? 'pb-board-highlight-leader'
+                            : ''
+                    )}
+                  >
+                    {/* Numéro de case : au-dessus des pions, sur sa pastille (petit-buveur-board.css). */}
+                    {!isFinish && (
+                      <span className="pb-board-case-num absolute left-0.5 top-0.5 z-[3] sm:left-1 sm:top-1">
+                        {isStart ? <Flag aria-hidden className="h-4 w-4 fill-current sm:h-5 sm:w-5" /> : index + 1}
+                      </span>
+                    )}
+                    {isFinish && onCase.length === 0 && (
+                      <Trophy aria-hidden className="pb-board-finish-icon h-8 w-8 sm:h-10 sm:w-10" />
+                    )}
+                    {isFinish && onCase.length > 0 && (
+                      <Trophy aria-hidden className="pb-board-finish-icon absolute right-0.5 top-0.5 z-[3] h-4 w-4" />
+                    )}
+                    {onCase.length > 0 && (
+                      <div
+                        className={cn(
+                          'pb-board-players absolute inset-0 grid place-content-center place-items-center gap-0.5 p-1',
+                          pbPawnColumns(drawnSize)
+                        )}
+                      >
+                        {drawn.map((p) => {
+                          const isPlayerActive = p.id === shownTurnPlayer?.id
+                          return (
+                            <motion.span
+                              key={p.id}
+                              data-pawn-id={p.id}
+                              layoutId={`token-${p.id}`}
+                              transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                              title={p.name}
+                              className={cn(
+                                'relative flex items-center justify-center',
+                                isPlayerActive ? 'z-10' : 'z-0'
+                              )}
+                            >
+                              {pawnOf(
+                                p.id,
+                                pbPawnSize(drawnSize),
+                                isPlayerActive,
+                                <>
+                                  {p.id === user.id && meMarker(drawnSize)}
+                                  <FloatingDrinkBadge placement="above" deltas={drinkDeltas.filter((d) => d.playerId === p.id)} />
+                                </>,
+                                true
+                              )}
+                            </motion.span>
+                          )
+                        })}
+                        {crowded && (
+                          <span
+                            className={cn('font-poster leading-none', isStart || isFinish ? 'text-coal' : 'text-cream')}
+                            style={{ fontSize: 'calc(12px * var(--pb-cell, 1))' }}
                           >
-                            {pawnOf(
-                              p.id,
-                              pbPawnSize(onCase.length),
-                              isPlayerActive,
-                              <FloatingDrinkBadge placement="above" deltas={drinkDeltas.filter((d) => d.playerId === p.id)} />,
-                              true
-                            )}
-                          </motion.span>
-                        )
-                      })}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Case en attente d'une décision — visible par toute la table (qui décide : bandeau du tour) */}
-        {pending && boardSettled && !finished && (
-          <div className="rounded-2xl border border-gold/30 bg-felt-deep/70 px-3 py-2.5 sm:px-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <CaseToken caseType={pending.caseType} size={28} />
-              <span className="text-base font-bold text-cream">{pendingTitle}</span>
-              {pending.targetId && (
-                <span className="ml-auto flex items-center gap-1 text-sm font-semibold text-gold">
-                  <Target aria-hidden className="h-4 w-4" /> {nameOf(pending.targetId)}
-                </span>
-              )}
-            </div>
-            {pendingDetail && <p className="mt-1.5 text-sm font-medium text-cream">{pendingDetail}</p>}
-            {!isMyDecision && pending.stage === 'side' && typeof pending.deadlineAt === 'number' && (
-              <p className="mt-1.5 text-sm font-medium tabular-nums text-cream/80">
-                <PhaseCountdown endsAt={pending.deadlineAt}>
-                  {({ seconds }) => t('sideWaiting', { name: nameOf(pending.targetId), seconds })}
-                </PhaseCountdown>
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Dernière case résolue — carte flip teintée par la famille de case,
-            retournée quand le pion de l'acteur est posé sur la case du dé. */}
-        {view.lastCase && !pending && board.caseRevealed && (() => {
-          const outcome =
-            view.lastOutcome && view.lastOutcome.caseType === view.lastCase.type ? view.lastOutcome : null
-          // Un défi (ou une question) rejoué par Répétition / Rewind porte son texte dans la case effective.
-          const shownCase = outcome?.effectiveCase ?? view.lastCase
-          const shownText =
-            shownCase.type === 'defi'
-              ? defiText(shownCase.defiIndex)
-              : shownCase.type === 'question'
-                ? questionText(shownCase.questionIndex)
-                : undefined
-          return (
-            <CaseRevealCard
-              caseType={view.lastCase.type}
-              label={outcome ? outcomeTitle(outcome) : caseLabel(view.lastCase.type)}
-              revealKey={outcomeSignature(view) || `${view.turnCount}:${view.lastCase.type}:${view.lastDice ?? ''}`}
-              headerExtra={
-                <>
-                  {outcome && lastLanding != null && (
-                    <span className="text-sm font-semibold text-cream/80">
-                      {t('caseLabel')} {lastLanding + 1}
-                    </span>
-                  )}
-                  {view.lastDice != null && (
-                    <span className="ml-auto flex items-center gap-1 text-sm text-cream/80">
-                      <Dice6 className="h-4 w-4" aria-hidden /> {view.lastDice}
-                    </span>
-                  )}
-                </>
-              }
-            >
-              {/* Texte du défi ou de la question tirés (seuls les défis vérifiables sont tirés en ligne). */}
-              {shownText && <p className="mt-1.5 text-sm font-medium text-cream">{shownText}</p>}
-              {/* CE QUE la case a fait : gorgées prises, déplacements, protections —
-                  lisible avant que le joueur suivant ne joue. */}
-              {outcome &&
-                outcomeBody(
-                  outcome,
-                  'card',
-                  getCaseMeta(view.lastCase.type).family !== 'neutral' &&
-                    getCaseMeta(view.lastCase.type).family !== 'bonus'
-                )}
-            </CaseRevealCard>
-          )
-        })()}
-
-        {/* Effets actifs — une rangée de pastilles qui ouvre le détail et la légende */}
-        {effectChips.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowLegend(true)}
-            aria-haspopup="dialog"
-            className="flex min-h-[44px] w-full items-center gap-2 rounded-2xl border border-gold/20 bg-felt-deep/70 px-3 py-2 text-left transition-colors hover:bg-felt-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-          >
-            <Sparkles aria-hidden className="h-4 w-4 shrink-0 text-gold" />
-            <span className="sr-only">{tGame('effects.activeTitle')} :</span>
-            <span className="flex min-w-0 flex-1 flex-wrap gap-1.5">
-              {effectChips.map((e) => (
-                <span
-                  key={e.id}
-                  className={cn(
-                    'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border pl-1.5 pr-2 text-sm font-semibold text-cream',
-                    PB_EFFECT_STYLE[e.kind].chip
-                  )}
-                >
-                  {pawnOf(e.playerId, 18)}
-                  <PbEffectIcon kind={e.kind} className="h-4 w-4" />
-                  <span className="truncate">
-                    {e.playerName}
-                    {e.linkedName ? `${e.kind === 'chain' ? ' ↔ ' : ' → '}${e.linkedName}` : ''}
-                  </span>
-                  <span className="sr-only">
-                    {e.title} · {tGame('effects.turnsLeft', { count: e.remaining })}
-                  </span>
-                  <span aria-hidden className="rounded-full bg-black/30 px-1.5 text-xs tabular-nums">
-                    {e.remaining}
-                  </span>
-                </span>
-              ))}
-            </span>
-            <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-cream/70" />
-          </button>
-        )}
-
-        {/* Classement */}
-        <div className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <div className="mb-2.5 flex items-center gap-2">
-            <Trophy aria-hidden className="h-4 w-4 text-gold" />
-            <h2 className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{tGame('ranking')}</h2>
-          </div>
-          <div className="flex gap-2 overflow-x-auto p-0.5 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {ranking.map((p, index) => {
-              const isActive = shownTurnPlayer?.id === p.id
-              return (
-                <div
-                  key={p.id}
-                  className={cn(
-                    'relative flex w-[9.5rem] shrink-0 items-center gap-2 rounded-xl border p-2 transition-colors sm:w-[10rem] sm:p-2.5',
-                    isActive
-                      ? 'border-gold/60 bg-gold/[0.15] shadow-[inset_0_0_0_1px_rgb(var(--gold-rgb)/0.35)]'
-                      : rankBorder(index)
-                  )}
-                >
-                  {rankBadge(index)}
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-1 flex items-center gap-1.5">
-                      {pawnOf(p.id, 18)}
-                      <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="min-w-0 truncate text-sm font-semibold text-cream" />
-                    </div>
-                    <span className="flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-cream/80">
-                      {t('caseLabel')} {shownPosOf(p.id) + 1}
-                      <DrinkGlyph className="h-3.5 w-3.5" aria-hidden /> <PulsingCount value={drinksById[p.id] ?? p.drinks} />
-                    </span>
+                            +{onCase.length - drawn.length}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-3">
+            {/* Case en attente d'une décision — visible par toute la table (qui décide : barre du bas) */}
+            {pending && boardSettled && !finished && (
+              <section className="overflow-hidden rounded-[18px] border-[2.5px] border-line bg-sheet">
+                <CaseHeading
+                  caseType={pending.caseType}
+                  tokenSize={40}
+                  className="last:border-b-0"
+                  title={<span className="font-poster text-[28px] leading-[0.95]">{pendingTitle}</span>}
+                >
+                  {pending.targetId && (
+                    <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-base font-bold">
+                      <ArrowRight aria-hidden className="h-4 w-4 shrink-0" strokeWidth={2.6} />
+                      <span className="truncate">{nameOf(pending.targetId)}</span>
+                    </span>
+                  )}
+                </CaseHeading>
+                <div className="space-y-1.5 px-4 py-3 empty:hidden">
+                  {pendingDetail && <p className="text-pretty text-[17px] font-semibold leading-snug">{pendingDetail}</p>}
+                  {!isMyDecision && pending.stage === 'side' && typeof pending.deadlineAt === 'number' && (
+                    <p className="text-base font-medium tabular-nums">
+                      <PhaseCountdown endsAt={pending.deadlineAt}>
+                        {({ seconds }) => t('sideWaiting', { name: nameOf(pending.targetId), seconds })}
+                      </PhaseCountdown>
+                    </p>
+                  )}
                 </div>
+              </section>
+            )}
+
+            {/* Dernière case résolue — carte flip teintée par la famille de case,
+                retournée quand le pion de l'acteur est posé sur la case du dé. */}
+            {view.lastCase && !pending && board.caseRevealed && (() => {
+              const outcome =
+                view.lastOutcome && view.lastOutcome.caseType === view.lastCase.type ? view.lastOutcome : null
+              // Un défi (ou une question) rejoué par Répétition / Rewind porte son texte dans la case effective.
+              const shownCase = outcome?.effectiveCase ?? view.lastCase
+              const shownText =
+                shownCase.type === 'defi'
+                  ? defiText(shownCase.defiIndex)
+                  : shownCase.type === 'question'
+                    ? questionText(shownCase.questionIndex)
+                    : undefined
+              return (
+                <CaseRevealCard
+                  caseType={view.lastCase.type}
+                  label={outcome ? outcomeTitle(outcome) : caseLabel(view.lastCase.type)}
+                  revealKey={outcomeSignature(view) || `${view.turnCount}:${view.lastCase.type}:${view.lastDice ?? ''}`}
+                  headerExtra={
+                    <>
+                      {outcome && (
+                        <span className="min-w-0 truncate text-[15px] font-bold">{nameOf(outcome.actorId)}</span>
+                      )}
+                      {outcome && lastLanding != null && (
+                        <span className="shrink-0 text-[15px] font-semibold">{caseNumber(lastLanding)}</span>
+                      )}
+                      {view.lastDice != null && diceMark(view.lastDice, 'ml-auto h-7 w-7')}
+                    </>
+                  }
+                >
+                  {/* Texte du défi ou de la question tirés (seuls les défis vérifiables sont tirés en ligne). */}
+                  {shownText && <p className="mt-1.5 text-pretty text-[17px] font-semibold leading-snug">{shownText}</p>}
+                  {/* CE QUE la case a fait : gorgées prises, déplacements, protections —
+                      lisible avant que le joueur suivant ne joue. */}
+                  {outcome &&
+                    outcomeBody(
+                      outcome,
+                      getCaseMeta(view.lastCase.type).family !== 'neutral' &&
+                        getCaseMeta(view.lastCase.type).family !== 'bonus'
+                    )}
+                </CaseRevealCard>
               )
-            })}
+            })()}
+
+            {/* Effets actifs — une rangée de pastilles qui ouvre le détail et la légende */}
+            {effectChips.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowLegend(true)}
+                aria-haspopup="dialog"
+                className="flex min-h-[44px] w-full items-center gap-2 rounded-2xl text-left"
+              >
+                <span className="sr-only">{tGame('effects.activeTitle')} :</span>
+                <span className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+                  {effectChips.map((e) => (
+                    <span
+                      key={e.id}
+                      className="inline-flex h-10 max-w-full items-center gap-1.5 rounded-full border-2 border-line bg-sheet pl-2 pr-3 text-[15px] font-semibold"
+                    >
+                      {pawnOf(e.playerId, 20)}
+                      <PbEffectIcon kind={e.kind} className="h-5 w-5" />
+                      <span className="truncate">{e.playerName}</span>
+                      <span className="sr-only">
+                        {e.title}
+                        {e.linkedName ? ` (${e.linkedName})` : ''}, {tGame('effects.turnsLeft', { count: e.remaining })}
+                      </span>
+                      <span aria-hidden className="font-poster text-[22px] leading-none">{e.remaining}</span>
+                    </span>
+                  ))}
+                </span>
+                <ChevronRight aria-hidden className="h-5 w-5 shrink-0" strokeWidth={2.6} />
+              </button>
+            )}
+
+            {/* Classement : une ligne par joueur, écrite comme une carte de restaurant. */}
+            <section className="rounded-[18px] border-[2.5px] border-line bg-sheet px-3 pb-2 pt-3">
+              <div className="flex items-baseline gap-2 px-1.5 text-[15px] font-bold">
+                <h2 className="min-w-0 flex-1 font-poster text-[28px] leading-none text-pop">{tGame('ranking')}</h2>
+                <span aria-hidden className="w-14 shrink-0 text-right">{tGame('column.square')}</span>
+                <span aria-hidden className="w-[4.75rem] shrink-0 text-right">{tGame('column.drinks')}</span>
+              </div>
+              <ol className="mt-1.5">
+                {ranking.map((p, index) => {
+                  const isActive = shownTurnPlayer?.id === p.id
+                  return (
+                    <li
+                      key={p.id}
+                      aria-current={isActive ? 'true' : undefined}
+                      className={cn(
+                        'flex min-h-[42px] items-center gap-2 rounded-xl px-1.5 transition-colors',
+                        isActive && 'bg-gold text-coal'
+                      )}
+                    >
+                      <span className={cn('shrink-0 text-center font-poster text-[26px] leading-none', ranking.length > 9 ? 'w-7' : 'w-5')}>{index + 1}</span>
+                      {pawnOf(p.id, 22)}
+                      <span className="flex min-w-0 flex-1 items-baseline gap-2 font-poster text-[25px] leading-[1.15]">
+                        {playerName(p.id, 'min-w-0 truncate')}
+                        {p.id === user.id && <span className="shrink-0 font-sans text-sm font-bold">{t('you')}</span>}
+                        <span aria-hidden className="dots-leader min-w-[12px]" />
+                      </span>
+                      <span className="w-8 shrink-0 text-right font-poster text-[25px] leading-none">
+                        <span className="sr-only">{tGame('column.square')} </span>
+                        {shownPosOf(p.id) + 1}
+                      </span>
+                      <span className="w-[4.25rem] shrink-0 text-right font-poster text-[34px] leading-none">
+                        <span className="sr-only">{tGame('column.drinks')} </span>
+                        <PulsingCount value={drinksById[p.id] ?? p.drinks} className="inline-block" />
+                      </span>
+                    </li>
+                  )
+                })}
+              </ol>
+            </section>
           </div>
         </div>
       </div>
 
-      {/* Barre d'action fixe — montée toute la partie (sa ligne d'état est une
+      {/* Barre d'action fixe — montée toute la partie (elle dit à qui le tour, en
           région vivante), jusqu'à l'écran de fin qui attend l'arrivée du pion. */}
       {!endRevealed && (
-        <OnlineActionBar status={actionStatus} maxWidthClass="max-w-lg">
-          {canRoll && (
-            <Button
-              type="button"
-              variant="primary"
-              size="gameLg"
-              onClick={handleRoll}
-              disabled={!boardSettled || busy || rolling}
-              aria-busy={rolling || undefined}
-              className="w-full touch-manipulation select-none gap-2"
+        <OnlineActionBar maxWidthClass="max-w-[1120px]">
+          <div className="flex min-h-[4rem] items-center gap-2.5">
+            {barPlayer && (
+              <span
+                aria-hidden
+                className={cn(
+                  'flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-line',
+                  bannerMine ? 'bg-gold' : 'bg-paper'
+                )}
+              >
+                {pawnOf(barPlayer.id, 34)}
+              </span>
+            )}
+            <div
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              className={canRoll || canConfirm ? 'sr-only' : 'min-w-0 flex-1'}
             >
-              <span className="truncate">{rolling ? tGame('rolling') : t('rollDice')}</span>
-              <Dice6 aria-hidden className={cn('h-5 w-5 shrink-0', rolling && 'motion-safe:animate-spin')} />
-            </Button>
-          )}
-          {/* Simple confirmation (roue, dé de la honte… : aucun choix à faire) */}
-          {canConfirm && pending && (
-            <Button
-              type="button"
-              variant="primary"
-              size="gameLg"
-              onClick={() => sendAction('resolve')}
-              disabled={busy}
-              aria-busy={busy || undefined}
-              className="w-full gap-2"
-            >
-              <span className="truncate">{`${t('continueCase')} (${caseLabel(pending.caseType)})`}</span>
-              <ChevronRight aria-hidden className="h-5 w-5 shrink-0" />
-            </Button>
-          )}
+              <p className="line-clamp-2 break-words py-0.5 font-poster text-[30px] leading-[0.95]">
+                {bannerMine ? tGame('yourTurn') : barPlayer ? tTurn('of', { name: barPlayer.name }) : tTurn('waiting')}
+              </p>
+              {bannerHint && <p className="mt-0.5 text-[15px] font-semibold leading-snug">{bannerHint}</p>}
+            </div>
+            {canRoll && (
+              <Button
+                type="button"
+                variant="primary"
+                size="page"
+                onClick={handleRoll}
+                disabled={!boardSettled || busy || rolling}
+                aria-busy={rolling || undefined}
+                className="min-w-0 flex-1 touch-manipulation select-none"
+              >
+                <span className="truncate">{rolling ? tGame('rolling') : t('rollDice')}</span>
+              </Button>
+            )}
+            {/* Simple confirmation (roue, dé de la honte… : aucun choix à faire) */}
+            {canConfirm && (
+              <Button
+                type="button"
+                variant="primary"
+                size="page"
+                onClick={() => sendAction('resolve')}
+                disabled={busy}
+                aria-busy={busy || undefined}
+                className="min-w-0 flex-1"
+              >
+                <span className="truncate">{confirmLabel}</span>
+              </Button>
+            )}
+          </div>
         </OnlineActionBar>
       )}
 
-      {/* Écran de victoire — fidèle au mode local (confettis, trophée, stats, classement final).
-          Feuille ancrée en bas au téléphone : un bandeau d'avis qui arrive tard
-          la fait grandir vers le haut sans recentrer la carte. */}
+      {/* Écran de victoire : une page de papier sous le store, comme la fin du jeu local. */}
       {portal(
       <AnimatePresence>
         {finished && endRevealed && (
@@ -1012,110 +1112,57 @@ export function PetitBuveurOnline() {
             exit={{ opacity: 0 }}
             role="dialog"
             aria-modal="true"
-            aria-label={tGame('victory.winner')}
-            className="fixed inset-0 z-[110] flex items-end justify-center bg-black/80 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] backdrop-blur-sm sm:items-center sm:p-4"
+            aria-label={winner ? tGame('victory.title', { name: winner.name }) : t('gameOver')}
+            tabIndex={-1}
+            ref={focusOnMount}
+            className="fixed inset-0 z-[35] flex flex-col overflow-y-auto bg-paper pt-[calc(var(--bar-h)+var(--fringe-h))] text-ink outline-none"
           >
-            <EndConfetti rain pieces={200} />
-            <motion.div
-              initial={reducedMotion ? { opacity: 0 } : { scale: 0.85, y: 30 }}
-              animate={reducedMotion ? { opacity: 1 } : { scale: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 280, damping: 22, delay: 0.15 }}
-              tabIndex={-1}
-              ref={focusOnMount}
-              className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-y-auto rounded-3xl border border-gold/20 bg-felt-deep text-cream shadow-2xl outline-none"
-            >
-              <OnlineEndScreen
-                variant="sheet"
-                className="px-5 pt-6"
-                won={winner?.id === user?.id}
-                rematchVotes={(view as { rematchVotes?: string[] }).rematchVotes ?? []}
-                onRematch={voteRematch}
-                onLeave={leaveRoom}
-                header={
-                  // Trophée : deux rebonds, pas de boucle (réduire les animations les coupe)
-                  <div className="mb-4 flex flex-col items-center gap-3">
-                    <motion.div
-                      animate={reducedMotion ? undefined : { scale: [1, 1.1, 1], rotate: [0, -8, 8, 0] }}
-                      transition={{ duration: 1.5, repeat: 2, repeatDelay: 1.5 }}
-                      className="flex h-20 w-20 items-center justify-center rounded-2xl border border-gold/40 bg-gold/[0.15] text-gold"
-                    >
-                      <Trophy aria-hidden className="h-10 w-10" />
-                    </motion.div>
-                    <div className="text-center">
-                      <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-                        {tGame('victory.winner')}
-                      </p>
-                      <h2 className="mt-1 font-display text-2xl font-bold text-gold">
-                        {winner ? (
-                          <OnlinePlayerName name={winner.name} cosmetics={cosmetics.get(winner.id)} />
-                        ) : (
-                          '—'
-                        )}
-                      </h2>
-                      <p className="mt-0.5 text-sm text-cream/70">{tGame('victory.wonGame')}</p>
-                    </div>
-                  </div>
-                }
-                ranking={
-                  <>
-                    {/* Stats */}
-                    <div className="mb-4 grid grid-cols-3 gap-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-                      <div className="text-center">
-                        <p className="font-display text-lg font-bold text-gold">{view.turnCount}</p>
-                        <p className="text-xs text-cream/70">{tGame('victory.turns')}</p>
-                      </div>
-                      <div className="text-center">
-                        <p className="font-display text-lg font-bold text-gold">{view.players.length}</p>
-                        <p className="text-xs text-cream/70">{tGame('victory.players')}</p>
-                      </div>
-                      <div className="text-center">
-                        <p className="flex items-center justify-center gap-1 font-display text-sm font-bold text-gold">
-                          <PbDifficultyIcon difficulty={difficulty} className="h-4 w-4" />
-                          {tDiff(difficulty)}
-                        </p>
-                        <p className="mt-0.5 text-xs text-cream/70">{tGame('victory.difficulty')}</p>
-                      </div>
-                    </div>
-
-                    {/* Classement final */}
-                    <div className="mb-4 space-y-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-                      <p className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-                        {tGame('finalRanking')}
-                      </p>
-                      {finalRanking.map((p, index) => (
-                        <div
-                          key={p.id}
-                          className={cn(
-                            'flex items-center justify-between rounded-xl px-3 py-2',
-                            p.id === winner?.id ? 'border border-gold/60 bg-gold/[0.15]' : 'border border-gold/20 bg-black/20'
-                          )}
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            {rankBadge(index)}
-                            <RankCrest role={cosmetics.get(p.id)?.role} />
-                            <WinPawn win={p.id === winner?.id ? tablePawnOf(tablePawns, p.id, p.name).look.win : null} soft={ambiance === 'soft'}>
-                              {pawnOf(p.id, 22)}
-                            </WinPawn>
-                            <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="truncate text-sm font-semibold text-cream" />
-                          </div>
-                          <div className="flex shrink-0 gap-3 text-xs text-cream/80">
-                            <span>{p.drinks} {drinkIcon(ambiance)}</span>
-                            <span>{t('caseLabel')} {p.position + 1}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                }
-                xp={
-                  <XpGainBanner
-                    won={winner?.id === user?.id}
-                    playerIds={view.players.map((p) => p.id)}
-                    className="mb-4"
-                  />
-                }
-              />
-            </motion.div>
+            <EndConfetti rain pieces={200} className="z-[2]" />
+            <OnlineEndScreen
+              won={winner?.id === user.id}
+              rematchVotes={(view as { rematchVotes?: string[] }).rematchVotes ?? []}
+              onRematch={voteRematch}
+              onLeave={leaveRoom}
+              header={
+                <EndHeading
+                  title={
+                    <span className="break-words">
+                      {winner ? tGame('victory.title', { name: winner.name }) : t('gameOver')}
+                    </span>
+                  }
+                >
+                  <p>{tGame('victory.summary', { count: view.turnCount, difficulty: tDiff(difficulty) })}</p>
+                </EndHeading>
+              }
+              ranking={
+                <EndScores title={tGame('finalRanking')}>
+                  {finalRanking.map((p, index) => (
+                    <RankingRow
+                      key={p.id}
+                      position={index + 1}
+                      figure={
+                        <WinPawn win={p.id === winner?.id ? tablePawnOf(tablePawns, p.id, p.name).look.win : null} soft={ambiance === 'soft'}>
+                          {pawnOf(p.id, 32)}
+                        </WinPawn>
+                      }
+                      name={playerName(p.id)}
+                      mark={p.id === user.id ? t('you') : undefined}
+                      value={tPB('wheel.sips', { count: p.drinks })}
+                      note={caseNumber(p.position)}
+                      mine={p.id === user.id}
+                      lead={p.id === winner?.id}
+                    />
+                  ))}
+                </EndScores>
+              }
+              xp={
+                <XpGainBanner
+                  won={winner?.id === user.id}
+                  playerIds={view.players.map((p) => p.id)}
+                  className="w-full max-w-md"
+                />
+              }
+            />
           </motion.div>
         )}
       </AnimatePresence>
@@ -1133,35 +1180,36 @@ export function PetitBuveurOnline() {
             title={tGame('target.title')}
             hint={pendingDetail ?? tGame('target.hint')}
             footer={
-              <div className="grid grid-cols-2 gap-2">
-                <button
+              <div className={cn('grid gap-2', active && choice.allowSelf && 'grid-cols-2')}>
+                <Button
                   type="button"
+                  variant="quiet"
+                  size="gameLg"
                   disabled={busy}
                   onClick={() => randomTarget(choice.allowSelf)}
-                  className={SECONDARY_CHOICE}
+                  className="min-w-0 px-3"
                 >
-                  <Shuffle className="h-4 w-4 shrink-0 text-gold" aria-hidden />
                   <span className="truncate">{tGame('target.random')}</span>
-                </button>
+                </Button>
                 {active && choice.allowSelf && (
-                  <button
+                  <Button
                     type="button"
+                    variant="quiet"
+                    size="gameLg"
                     disabled={busy}
                     onClick={() => sendAction('resolve', { targetId: active.id })}
-                    className={SECONDARY_CHOICE}
+                    className="min-w-0 gap-2.5 px-3"
                   >
-                    <User className="h-4 w-4 shrink-0 text-gold" aria-hidden />
-                    <span className="flex min-w-0 items-center gap-1 truncate">
-                      {tGame('target.me')}{' '}
-                      <OnlinePlayerName name={active.name} cosmetics={cosmetics.get(active.id)} className="truncate font-semibold" />
-                    </span>
-                  </button>
+                    {pawnOf(active.id, 26)}
+                    {tGame('target.meShort')}
+                    <span className="sr-only">{active.name}</span>
+                  </Button>
                 )}
               </div>
             }
           >
-            {/* Cibles (hors soi-même — voir « Moi » quand la case l'autorise) : une ligne de 56 px chacune */}
-            <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
+            {/* Cibles (hors soi-même — voir « Moi » quand la case l'autorise) */}
+            <div className="grid gap-2">
               {view.players
                 .filter((p) => p.id !== active?.id)
                 .map((p) => (
@@ -1170,17 +1218,11 @@ export function PetitBuveurOnline() {
                     type="button"
                     disabled={busy}
                     onClick={() => sendAction('resolve', { targetId: p.id })}
-                    className="flex h-14 w-full items-center gap-3 rounded-xl border border-gold/20 bg-black/20 px-3 text-left text-cream transition-all hover:border-gold/60 hover:bg-gold/[0.15] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                    className="flex min-h-[58px] w-full items-center gap-3 rounded-2xl border-2 border-line bg-sheet px-3 py-1.5 text-left text-ink transition-colors hover:bg-gold/40 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
                   >
-                    {pawnOf(p.id, 28)}
-                    <OnlinePlayerName
-                      name={p.name}
-                      cosmetics={cosmetics.get(p.id)}
-                      className="min-w-0 flex-1 truncate text-[15px] font-semibold"
-                    />
-                    <span className="shrink-0 rounded-full border border-gold/20 bg-black/25 px-2 py-0.5 text-xs font-medium text-cream/80">
-                      {t('caseLabel')} {shownPosOf(p.id) + 1}
-                    </span>
+                    {pawnOf(p.id, 30)}
+                    {playerName(p.id, 'min-w-0 flex-1 truncate font-poster text-[28px] leading-[1.15]')}
+                    <span className="shrink-0 text-[15px] font-semibold">{caseNumber(shownPosOf(p.id))}</span>
                   </button>
                 ))}
             </div>
@@ -1194,38 +1236,36 @@ export function PetitBuveurOnline() {
             ariaLabel={tGame('challengeQuestion')}
             caseLabel={pendingTitle}
             caseType={pending.caseType}
-            title={tGame('challengeQuestion')}
-            icon={<Gavel className="h-6 w-6 text-gold" aria-hidden />}
-            hint={
-              <>
-                <span className="flex items-center gap-1.5 font-semibold text-cream">
-                  <Target aria-hidden className="h-4 w-4 text-gold" /> {nameOf(pending.targetId)}
-                </span>
-                {pendingDetail && <span className="mt-1 block">{pendingDetail}</span>}
-              </>
+            aside={
+              pending.targetId ? <span className="min-w-0 truncate text-base font-bold">{nameOf(pending.targetId)}</span> : null
             }
-          >
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => sendAction('resolve', { succeeded: true })}
-                className={PRIMARY_CHOICE}
-              >
-                <Check aria-hidden className="h-5 w-5 shrink-0" />
-                {tGame('challengeSuccess')}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => sendAction('resolve', { succeeded: false })}
-                className={DANGER_CHOICE}
-              >
-                <DrinkGlyph className="h-5 w-5 shrink-0" aria-hidden />
-                {tGame('challengeDrink', { count: pendingCase?.effect ?? 0 })}
-              </button>
-            </div>
-          </ChoiceSheet>
+            title={tGame('challengeQuestion')}
+            hint={pendingDetail && <span className="block text-[19px] font-semibold">{pendingDetail}</span>}
+            footer={
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="gameLg"
+                  disabled={busy}
+                  onClick={() => sendAction('resolve', { succeeded: true })}
+                  className={CHOICE_BUTTON}
+                >
+                  {tGame('challengeSuccess')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="quiet"
+                  size="gameLg"
+                  disabled={busy}
+                  onClick={() => sendAction('resolve', { succeeded: false })}
+                  className={CHOICE_BUTTON}
+                >
+                  {tGame('challengeDrink', { count: pendingCase?.effect ?? 0 })}
+                </Button>
+              </div>
+            }
+          />
         )}
 
         {/* Pile ou face : la CIBLE choisit son côté */}
@@ -1235,43 +1275,33 @@ export function PetitBuveurOnline() {
             ariaLabel={tGame('dialogs.coinFlip')}
             caseLabel={pendingTitle}
             caseType={pending.caseType}
-            title={tGame('dialogs.coinFlip')}
-            icon={<Coins className="h-6 w-6 text-gold" aria-hidden />}
+            title={t('sidePrompt', { actor: nameOf(pending.playerId) })}
             hint={
-              <>
-                <span className="block">{t('sidePrompt', { actor: nameOf(pending.playerId) })}</span>
-                <span className="mt-1 block font-semibold text-cream">
-                  {tGame('dialogs.drinksToTake', { count: pendingCase?.effect || 2 })}
-                </span>
+              <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="font-bold">{tGame('dialogs.drinksToTake', { count: pendingCase?.effect || 2 })}</span>
                 {typeof pending.deadlineAt === 'number' && (
                   <PhaseCountdown endsAt={pending.deadlineAt}>
-                    {({ seconds }) => (
-                      <span className="mt-1 block text-sm tabular-nums text-cream/80">
-                        {t('secondsLeft', { seconds })}
-                      </span>
-                    )}
+                    {({ seconds }) => <span className="tabular-nums">{t('secondsLeft', { seconds })}</span>}
                   </PhaseCountdown>
                 )}
-              </>
+              </span>
             }
           >
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => sendAction('resolve', { side: 'pile' })}
-                className={PRIMARY_CHOICE}
-              >
-                {tPB('coinFlip.pile')}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => sendAction('resolve', { side: 'face' })}
-                className={PRIMARY_CHOICE}
-              >
-                {tPB('coinFlip.face')}
-              </button>
+            <div className="grid grid-cols-2 gap-2.5">
+              {(['pile', 'face'] as const).map((side) => (
+                <Button
+                  key={side}
+                  type="button"
+                  variant="quiet"
+                  size="gameLg"
+                  disabled={busy}
+                  onClick={() => sendAction('resolve', { side })}
+                  className="h-auto flex-col gap-3 px-3 py-4 text-[30px] leading-none [@media(max-height:520px)]:flex-row [@media(max-height:520px)]:py-2"
+                >
+                  <CoinFace side={side} className="h-20 w-20" />
+                  {tPB(`coinFlip.${side}`)}
+                </Button>
+              ))}
             </div>
           </ChoiceSheet>
         )}
@@ -1283,22 +1313,22 @@ export function PetitBuveurOnline() {
             ariaLabel={tGame('dialogs.chance')}
             caseLabel={pendingTitle}
             caseType={pending.caseType}
-            title={tGame('dialogs.chance')}
-            icon={<Clover className="h-6 w-6 text-gold" aria-hidden />}
-            hint={tGame('dialogs.chancePrompt')}
+            title={tGame('dialogs.chancePrompt')}
           >
-            <div className="grid grid-cols-1 gap-2">
-              <button type="button" disabled={busy} onClick={handleChanceReroll} className={PRIMARY_CHOICE}>
+            <div className="grid gap-2.5">
+              <Button type="button" variant="quiet" size="gameLg" disabled={busy} onClick={handleChanceReroll} className={CHOICE_BUTTON}>
                 {tGame('dialogs.chanceReroll')}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="quiet"
+                size="gameLg"
                 disabled={busy}
                 onClick={() => sendAction('resolve', { chanceChoice: 'plus2' })}
-                className={SECONDARY_CHOICE}
+                className={CHOICE_BUTTON}
               >
                 {tGame('dialogs.chanceAdvance')}
-              </button>
+              </Button>
             </div>
           </ChoiceSheet>
         )}
@@ -1311,23 +1341,27 @@ export function PetitBuveurOnline() {
             caseType={pending.caseType}
             title={t('teleportPrompt')}
           >
-            <div className="grid grid-cols-1 gap-2">
-              <button
+            <div className="grid gap-2.5">
+              <Button
                 type="button"
+                variant="quiet"
+                size="gameLg"
                 disabled={busy}
                 onClick={() => sendAction('resolve', { option: 'leader' })}
-                className={PRIMARY_CHOICE}
+                className={CHOICE_BUTTON}
               >
-                {t('teleportLeader')}
-              </button>
-              <button
+                {tGame('dialogs.teleportLeader', { name: firstInRace?.name ?? '' })}
+              </Button>
+              <Button
                 type="button"
+                variant="quiet"
+                size="gameLg"
                 disabled={busy}
                 onClick={() => sendAction('resolve', { option: 'last' })}
-                className={SECONDARY_CHOICE}
+                className={CHOICE_BUTTON}
               >
-                {t('teleportLast')}
-              </button>
+                {tGame('dialogs.teleportLast', { name: lastInRace?.name ?? '' })}
+              </Button>
             </div>
           </ChoiceSheet>
         )}
@@ -1336,11 +1370,16 @@ export function PetitBuveurOnline() {
 
       {/* Menu de la partie (⋯) : historique, effets, son, quitter (confirmé) */}
       <Dialog open={showMenu} onOpenChange={setShowMenu}>
-        <DialogContent showCloseButton={false} onEscapeKeyDown={allowEscapeClose} className="sm:max-w-sm">
+        <DialogContent showCloseButton={false} onEscapeKeyDown={allowEscapeClose} className={DIALOG_SHEET}>
           <PbDialogClose label={tCommon('close')} />
           <DialogHeader>
-            <DialogTitle className="flex min-h-[44px] items-center pr-12 font-display text-cream">{t('menu.title')}</DialogTitle>
+            <DialogTitle className="flex min-h-[44px] items-center pr-14 text-pop">{t('menu.title')}</DialogTitle>
           </DialogHeader>
+          <p className="flex items-baseline gap-2 text-base font-semibold">
+            {tGame('victory.difficulty')}
+            <span aria-hidden className="dots-leader" />
+            <span className="font-poster text-[26px] leading-none">{tDiff(difficulty)}</span>
+          </p>
           <div className="grid gap-2">
             <Button
               type="button"
@@ -1352,7 +1391,7 @@ export function PetitBuveurOnline() {
                 setShowHistory(true)
               }}
             >
-              <History aria-hidden className="h-5 w-5 shrink-0 text-gold" />
+              <History aria-hidden className="h-5 w-5 shrink-0" />
               {t('history.title')}
             </Button>
             <Button
@@ -1365,7 +1404,7 @@ export function PetitBuveurOnline() {
                 setShowLegend(true)
               }}
             >
-              <HelpCircle aria-hidden className="h-5 w-5 shrink-0 text-gold" />
+              <HelpCircle aria-hidden className="h-5 w-5 shrink-0" />
               {t('effectsLegend')}
             </Button>
             <Button
@@ -1376,17 +1415,17 @@ export function PetitBuveurOnline() {
               onClick={toggleMuted}
             >
               {muted ? (
-                <VolumeX aria-hidden className="h-5 w-5 shrink-0 text-gold" />
+                <VolumeX aria-hidden className="h-5 w-5 shrink-0" />
               ) : (
-                <Volume2 aria-hidden className="h-5 w-5 shrink-0 text-gold" />
+                <Volume2 aria-hidden className="h-5 w-5 shrink-0" />
               )}
               {muted ? tGame('soundOn') : tGame('soundOff')}
             </Button>
             <Button
               type="button"
-              variant="quiet"
+              variant="danger"
               size="game"
-              className="w-full justify-start gap-3 border-suit-red/50 text-red-300 hover:bg-suit-red/20"
+              className="w-full justify-start gap-3"
               onClick={() => void askLeave()}
             >
               <LogOut aria-hidden className="h-5 w-5 shrink-0" />
@@ -1402,52 +1441,55 @@ export function PetitBuveurOnline() {
         <DialogContent
           showCloseButton={false}
           onEscapeKeyDown={allowEscapeClose}
-          className="max-h-[85dvh] overflow-y-auto sm:max-w-md"
+          className={DIALOG_SHEET}
         >
           <PbDialogClose label={tCommon('close')} />
           <DialogHeader>
-            <DialogTitle className="flex min-h-[44px] items-center gap-2 pr-12 font-display text-cream">
-              <Sparkles aria-hidden className="h-5 w-5 shrink-0 text-gold" />
+            <DialogTitle className="flex min-h-[44px] items-center pr-14 text-pop">
               {effectChips.length > 0 ? tGame('effects.activeTitle') : t('effectsLegend')}
             </DialogTitle>
           </DialogHeader>
           {effectChips.length > 0 && (
-            <div className="space-y-2">
-              {effectChips.map((e) => (
-                <div key={e.id} className={cn('flex items-start gap-3 rounded-xl border px-3 py-2.5', PB_EFFECT_STYLE[e.kind].chip)}>
-                  <PbEffectIcon kind={e.kind} className="mt-0.5 h-6 w-6" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                      <p className="font-display text-base font-bold text-cream">{e.title}</p>
-                      <span className="shrink-0 rounded-lg border border-gold/30 bg-gold/10 px-2.5 py-0.5 text-xs font-semibold text-gold">
-                        {tGame('effects.turnsLeft', { count: e.remaining })}
-                      </span>
+            <>
+              <ul className="-my-3">
+                {effectChips.map((e) => (
+                  <li key={e.id} className="border-t-2 border-dashed border-line/40 py-3 first:border-t-0">
+                    <div className="flex items-baseline gap-2">
+                      <PbEffectIcon kind={e.kind} className="h-5 w-5 self-center" />
+                      <span className="font-poster text-[26px] leading-none">{e.title}</span>
+                      <span aria-hidden className="dots-leader" />
+                      <span className="shrink-0 text-[15px] font-bold">{tGame('effects.turnsLeft', { count: e.remaining })}</span>
                     </div>
-                    <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm font-semibold text-cream">
-                      {pawnOf(e.playerId, 20)}
-                      <span className="truncate">
-                        {e.playerName}
-                        {e.linkedName ? `${e.kind === 'chain' ? ' ↔ ' : ' → '}${e.linkedName}` : ''}
-                      </span>
-                    </p>
-                    <p className="mt-1 text-sm text-cream/70">{e.desc}</p>
-                  </div>
-                </div>
-              ))}
-              <p className="pt-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('effectsLegend')}</p>
-            </div>
+                    <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-base font-bold">
+                      {pawnOf(e.playerId, 22)}
+                      <span className="truncate">{e.playerName}</span>
+                      {e.linkedName && (
+                        <>
+                          <ArrowRight aria-hidden className="h-4 w-4 shrink-0" strokeWidth={2.6} />
+                          <span className="truncate">{e.linkedName}</span>
+                        </>
+                      )}
+                    </div>
+                    <p className="mt-1 text-pretty text-[15px] font-medium leading-snug">{e.desc}</p>
+                  </li>
+                ))}
+              </ul>
+              {otherEffects.length > 0 && (
+                <h3 className="mt-2 font-poster text-[28px] leading-none text-pop">{t('effectsLegend')}</h3>
+              )}
+            </>
           )}
-          <div className="space-y-2">
-            {legendEffects.map((e) => (
-              <div key={e.kind} className={cn('flex items-center gap-3 rounded-xl border px-3 py-2.5', PB_EFFECT_STYLE[e.kind].chip)}>
-                <PbEffectIcon kind={e.kind} className="h-6 w-6" />
+          <ul className="-my-2.5">
+            {otherEffects.map((e) => (
+              <li key={e.kind} className="flex items-start gap-3 border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0">
+                <PbEffectIcon kind={e.kind} className="mt-0.5 h-6 w-6" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-cream">{e.title}</p>
-                  <p className="text-sm text-cream/70">{e.desc}</p>
+                  <p className="font-poster text-[24px] leading-none">{e.title}</p>
+                  <p className="mt-1 text-pretty text-[15px] font-medium leading-snug">{e.desc}</p>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </DialogContent>
       </Dialog>
 
@@ -1456,52 +1498,37 @@ export function PetitBuveurOnline() {
         <DialogContent
           showCloseButton={false}
           onEscapeKeyDown={allowEscapeClose}
-          className="max-h-[85dvh] overflow-y-auto sm:max-w-md"
+          className={DIALOG_SHEET}
         >
           <PbDialogClose label={tCommon('close')} />
           <DialogHeader>
-            <DialogTitle className="flex min-h-[44px] items-center gap-2 pr-12 font-display text-cream">
-              <History aria-hidden className="h-5 w-5 shrink-0 text-gold" />
-              {t('history.title')}
-            </DialogTitle>
+            <DialogTitle className="flex min-h-[44px] items-center pr-14 text-pop">{t('history.title')}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-2">
-            {(view.outcomeHistory ?? []).length === 0 ? (
-              <p className="py-6 text-center text-sm text-cream/70">{t('history.empty')}</p>
-            ) : (
-              [...(view.outcomeHistory ?? [])].reverse().map((entry, i) => {
-                const actor = view.players.find((p) => p.id === entry.actorId)
-                return (
-                  <div
-                    key={`${entry.turn}-${entry.caseType}-${i}`}
-                    className="rounded-xl border border-gold/20 bg-black/20 px-3 py-2"
-                  >
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-md border border-gold/20 bg-black/25 px-1.5 py-0.5 text-xs font-bold tabular-nums text-cream/80">
-                        {t('turn', { count: entry.turn })}
-                      </span>
-                      <CaseToken caseType={entry.caseType} size={24} />
-                      <span className="text-sm font-semibold text-cream">
-                        {outcomeTitle(entry)}
-                      </span>
-                      {entry.dice != null && (
-                        <span className="flex items-center gap-0.5 text-xs text-cream/80">
-                          <Dice6 aria-hidden className="h-3.5 w-3.5" /> {entry.dice}
-                        </span>
-                      )}
-                      <span className="ml-auto flex items-center gap-1.5 text-sm text-cream/80">
-                        {pawnOf(entry.actorId, 18)}
-                        {actor && (
-                          <OnlinePlayerName name={actor.name} cosmetics={cosmetics.get(actor.id)} className="max-w-[6rem] truncate" />
-                        )}
-                      </span>
+          {(view.outcomeHistory ?? []).length === 0 ? (
+            <p className="py-6 text-center text-base font-semibold">{t('history.empty')}</p>
+          ) : (
+            <ul className="-my-3">
+              {[...(view.outcomeHistory ?? [])].reverse().map((entry, i) => (
+                <li
+                  key={`${entry.turn}-${entry.caseType}-${i}`}
+                  className="border-t-2 border-dashed border-line/40 py-3 first:border-t-0"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <CaseToken caseType={entry.caseType} size={36} />
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-poster text-[24px] leading-none">{outcomeTitle(entry)}</p>
+                      <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[15px] font-semibold leading-snug">
+                        {playerName(entry.actorId, 'min-w-0 truncate')}
+                        {entry.dice != null && diceMark(entry.dice, 'h-5 w-5')}
+                      </p>
                     </div>
-                    {outcomeBody(entry, 'history', true)}
+                    <span className="shrink-0 text-[15px] font-bold">{t('turn', { count: entry.turn })}</span>
                   </div>
-                )
-              })
-            )}
-          </div>
+                  {outcomeBody(entry, true)}
+                </li>
+              ))}
+            </ul>
+          )}
         </DialogContent>
       </Dialog>
 

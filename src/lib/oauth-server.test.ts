@@ -83,9 +83,9 @@ describe('état de l’aller-retour', () => {
   })
 
   it('ne rend jamais une destination hors du site', () => {
-    expect(decodeOAuthState(encodeOAuthState({ ...state, redirect: '//evil.example' }))?.redirect).toBe('/joueurs')
+    expect(decodeOAuthState(encodeOAuthState({ ...state, redirect: '//evil.example' }))?.redirect).toBe('/jeux')
     expect(decodeOAuthState(encodeOAuthState({ ...state, redirect: 'https://evil.example' }))?.redirect).toBe(
-      '/joueurs'
+      '/jeux'
     )
   })
 })

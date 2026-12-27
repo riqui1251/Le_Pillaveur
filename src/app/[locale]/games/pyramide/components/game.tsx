@@ -7,19 +7,20 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
-  Eye,
-  EyeOff,
   FoldHorizontal,
   RotateCcw,
   UnfoldHorizontal,
 } from 'lucide-react'
 import { Player as BasePlayer } from '@/lib/players'
 import { PlayerIcon } from '@/components/ui/PlayerIcon'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
 import { Button } from '@/components/ui/button'
 import { GameShell } from '@/components/game/GameShell'
 import { PassPhoneOverlay } from '@/components/game/PassPhoneOverlay'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { EndActionDock } from '@/components/game/EndActionDock'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
 import { isSpecialPlayer, getSpecialEffectClass } from '@/lib/playerUtils'
 import { cn } from '@/lib/utils'
@@ -52,14 +53,6 @@ import { usePlayers } from '@/hooks/usePlayers'
 
 // ── Helpers partagés ─────────────────────────────────────────────────────────
 
-/** Composant Avatar réutilisable */
-function PlayerAvatar({ player, size = 'md' }: { player: BasePlayer; size?: 'sm' | 'md' | 'lg' }) {
-  const sizeClass = size === 'sm' ? 'h-6 w-6 text-sm' : size === 'lg' ? 'h-11 w-11 text-xl' : 'h-8 w-8 text-base'
-  return (
-    <PlayerIcon player={player} size={size} className={cn(sizeClass, 'shrink-0')} />
-  )
-}
-
 const GAME_SUIT: Record<Suit, GameSuit> = {
   hearts: 'heart',
   diamonds: 'diamond',
@@ -77,15 +70,15 @@ const SUIT_GLYPH: Record<Suit, string> = {
 const isRedSuit = (suit: Suit) => suit === 'hearts' || suit === 'diamonds'
 
 /** Encre posée sur la carte crème : rouge carreau ou encre pure. */
-const cardInk = (suit: Suit) => (isRedSuit(suit) ? 'text-suit-red' : 'text-[#24201A]')
+const cardInk = (suit: Suit) => (isRedSuit(suit) ? 'text-suit-red' : 'text-coal')
 
 const cardLabel = (card: Card) => `${card.value}${SUIT_GLYPH[card.suit]}`
 
 const FACE_TEXT = {
-  board: { rank: 'text-lg lg:text-2xl', suit: 'text-sm lg:text-lg' },
-  chip: { rank: 'text-base', suit: 'text-sm' },
-  mini: { rank: 'text-2xl', suit: 'text-base' },
-  large: { rank: 'text-4xl', suit: 'text-2xl' },
+  board: { rank: 'text-[24px] lg:text-[30px]', suit: 'text-[15px] lg:text-lg' },
+  chip: { rank: 'text-[22px]', suit: 'text-[15px]' },
+  mini: { rank: 'text-[34px]', suit: 'text-lg' },
+  large: { rank: 'text-[52px]', suit: 'text-3xl' },
 } as const
 
 /**
@@ -101,7 +94,7 @@ function CardFace({ card, size, className }: { card: Card; size: keyof typeof FA
       corners={false}
       className={cn('flex flex-col items-center justify-center gap-0.5 leading-none', className)}
     >
-      <span className={cn('font-display font-black', FACE_TEXT[size].rank, ink)}>{card.value}</span>
+      <span className={cn('font-poster leading-none', FACE_TEXT[size].rank, ink)}>{card.value}</span>
       <span aria-hidden className={cn(FACE_TEXT[size].suit, ink)}>{SUIT_GLYPH[card.suit]}</span>
     </PlayingCard>
   )
@@ -132,9 +125,9 @@ const FLIP_LOCK_MS = 500
 
 // Padding bas du flux sous les barres plus hautes que celle prévue par GameShell (5,75 rem).
 const PAD_BOARD =
-  'pb-[calc(10rem+env(safe-area-inset-bottom,0px))] sm:pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))]'
-const PAD_PRELUDE_TWO = 'pb-[calc(9rem+env(safe-area-inset-bottom,0px))]'
-const PAD_PRELUDE_FOUR = 'pb-[calc(11.5rem+env(safe-area-inset-bottom,0px))]'
+  'pb-[calc(12.5rem+env(safe-area-inset-bottom,0px))] sm:pb-[calc(8rem+env(safe-area-inset-bottom,0px))]'
+const PAD_PRELUDE_TWO = 'pb-[calc(11rem+env(safe-area-inset-bottom,0px))]'
+const PAD_PRELUDE_FOUR = 'pb-[calc(13.5rem+env(safe-area-inset-bottom,0px))]'
 
 interface GameProps {
   players: BasePlayer[]
@@ -603,11 +596,8 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
   // ── Verdict d'une carte retournée : qui boit, combien ─────────────────────
 
   const renderVerdict = (big = false) => {
-    const titleClass = cn('font-display font-bold leading-tight text-cream', big ? 'text-xl' : 'text-lg')
-    const pillClass = cn(
-      'inline-block rounded-lg bg-suit-red px-2 py-0.5 font-display font-bold leading-tight text-cream',
-      big ? 'text-xl' : 'text-lg'
-    )
+    const titleClass = cn('text-balance font-poster leading-[0.95]', big ? 'text-[36px]' : 'text-[32px]')
+    const badClass = cn(titleClass, 'text-red-300')
     if (!currentCard || !lastFlippedCard) {
       return (
         <>
@@ -616,7 +606,7 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
               ? t('game.verdict.startFun', { name: nextFlipper.name })
               : t('game.verdict.startClassic')}
           </p>
-          <p className="mt-0.5 text-sm leading-snug text-cream/80">
+          <p className="mt-1 text-[15px] font-medium leading-snug">
             {gameMode === 'fun' ? t('game.verdict.startRule') : t('game.verdict.startRuleClassic')}
           </p>
         </>
@@ -628,21 +618,21 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
       : t('game.verdict.floor', { floor: stake.count, card: cardLabel(currentCard) })
     return (
       <>
-        <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{where}</p>
+        <p className="text-[15px] font-bold text-pop">{where}</p>
         {gameMode === 'fun' && lastFlipper ? (
-          stake.kind === 'bottomsUp' ? (
-            <p className="mt-1"><span className={pillClass}>{t('game.verdict.funBottomsUp', { name: lastFlipper.name })}</span></p>
-          ) : (
-            <p className={cn('mt-0.5', titleClass)}>{t('game.verdict.funDrinks', { name: lastFlipper.name, count: stake.count })}</p>
-          )
+          <p className={cn('mt-0.5', badClass)}>
+            {stake.kind === 'bottomsUp'
+              ? t('game.verdict.funBottomsUp', { name: lastFlipper.name })
+              : t('game.verdict.funDrinks', { name: lastFlipper.name, count: stake.count })}
+          </p>
         ) : (
           <>
             <p className={cn('mt-0.5', titleClass)}>{t('game.verdict.classicWho', { rank: currentCard.value })}</p>
-            {stake.kind === 'bottomsUp' ? (
-              <p className="mt-1"><span className={cn(pillClass, 'text-sm')}>{t('game.verdict.classicBottomsUp')}</span></p>
-            ) : (
-              <p className="text-sm font-semibold text-gold">{t('game.verdict.classicGive', { count: stake.count })}</p>
-            )}
+            <p className="mt-1 text-base font-bold leading-snug text-red-300">
+              {stake.kind === 'bottomsUp'
+                ? t('game.verdict.classicBottomsUp')
+                : t('game.verdict.classicGive', { count: stake.count })}
+            </p>
           </>
         )}
       </>
@@ -690,30 +680,19 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
   }
 
   const preludeContent = preludePlayer ? (
-    <div className="flex flex-col gap-3">
-      <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-        <div className="flex items-center gap-3">
-          <PlayerAvatar player={preludePlayer} size="lg" />
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-              {preludeStep === 'reveal' ? t('game.preludeDone') : t('game.preludeStep', { n: preludeStepIndex + 1 })}
-            </p>
-            <p className={cn('truncate font-display text-xl font-bold text-cream', nameClass(preludePlayer))}>{preludePlayer.name}</p>
-          </div>
-          <div aria-hidden className="flex shrink-0 gap-1.5">
-            {PRELUDE_STEPS.map((s, i) => (
-              <span
-                key={s}
-                className={cn(
-                  'h-2.5 w-2.5 rounded-full',
-                  i === preludeStepIndex ? 'bg-gold' : i < preludeStepIndex ? 'bg-gold/50' : 'bg-black/30'
-                )}
-              />
-            ))}
-          </div>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-center gap-3">
+        <PlayerCoaster player={preludePlayer} className="h-16 w-16 text-3xl" />
+        <div className="min-w-0">
+          <p className="text-[15px] font-bold text-pop">
+            {preludeStep === 'reveal' ? t('game.preludeDone') : t('game.preludeStep', { n: preludeStepIndex + 1 })}
+          </p>
+          <p className={cn('truncate font-poster text-[44px] leading-[1.1]', nameClass(preludePlayer))}>{preludePlayer.name}</p>
         </div>
+      </div>
 
-        <div aria-hidden className="mt-4 flex items-center justify-center gap-2">
+      <section className="on-felt rounded-[22px] border-[3px] border-coal bg-felt p-4 text-cream">
+        <div aria-hidden className="flex items-center justify-center gap-2 sm:gap-3">
           {PRELUDE_STEPS.map((s, i) => {
             const c = preludeRevealed[i]
             return c ? (
@@ -723,44 +702,51 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25 }}
               >
-                <CardFace card={c} size="mini" className="h-20 w-14" />
+                <CardFace card={c} size="mini" className="h-24 w-16" />
               </motion.div>
             ) : (
-              <div key={s} className="h-20 w-14 rounded-xl border border-dashed border-gold/30" />
+              <div
+                key={s}
+                className={cn(
+                  'h-24 w-16 rounded-xl border-2 border-dashed',
+                  i === preludeStepIndex ? 'border-gold' : 'border-cream/50'
+                )}
+              />
             )
           })}
         </div>
-
-        {/* Toujours montée : une région live créée avec son texte est souvent tue. */}
-        <div role="status" aria-live="polite" aria-atomic="true" className="mt-3">
-          {lastPreludeResult && (
-            <p
-              className={cn(
-                'rounded-xl px-3 py-2 text-center font-display text-lg font-bold leading-tight',
-                lastPreludeResult.success
-                  ? 'border border-emerald-300/40 bg-emerald-500/10 text-emerald-300'
-                  : 'bg-suit-red text-cream'
-              )}
-            >
-              <span className="sr-only">{cardLabel(lastPreludeResult.card)} · </span>
-              {lastPreludeResult.success
-                ? t('game.verdict.preludeSuccess', { name: preludePlayer.name })
-                : t('game.verdict.preludeFail', { name: preludePlayer.name, count: PRELUDE_PENALTY[lastPreludeResult.step] })}
-            </p>
-          )}
-        </div>
       </section>
 
+      {/* Toujours montée : une région live créée avec son texte est souvent tue. */}
+      <div role="status" aria-live="polite" aria-atomic="true" className="empty:hidden">
+        {lastPreludeResult && (
+          <p
+            className={cn(
+              'text-balance text-center font-poster leading-[0.95]',
+              lastPreludeResult.success
+                ? 'rounded-2xl border-2 border-coal bg-emerald-600 px-4 py-2 text-[28px] text-cream'
+                : 'text-[34px] text-red-300'
+            )}
+          >
+            <span className="sr-only">{cardLabel(lastPreludeResult.card)}, </span>
+            {lastPreludeResult.success
+              ? t('game.verdict.preludeSuccess', { name: preludePlayer.name })
+              : t('game.verdict.preludeFail', { name: preludePlayer.name, count: PRELUDE_PENALTY[lastPreludeResult.step] })}
+          </p>
+        )}
+      </div>
+
       {/* Récapitulatif gorgées du pré-jeu */}
-      <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-        <h2 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.preludeDrinks')}</h2>
-        <ul className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+      <section className="rounded-[18px] border-[2.5px] border-line bg-sheet px-4 pb-1 pt-4">
+        <h2 className="font-poster text-[28px] leading-none text-pop">{t('game.preludeDrinks')}</h2>
+        <ul className="mt-1">
           {players.map(p => {
             const drinks = preludeDrinksByPlayer[p.id] || 0
             return (
-              <li key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-gold/20 bg-black/20 px-2.5 py-1.5">
-                <span className="truncate text-cream/80">{p.name}</span>
-                <span className={cn('shrink-0 font-bold', drinks > 0 ? 'text-red-300' : 'text-cream/70')}>{drinks}🍺</span>
+              <li key={p.id} className="flex items-baseline gap-2 border-t-2 border-dashed border-line/40 py-1.5 first:border-t-0">
+                <span className="min-w-0 truncate text-base font-semibold">{p.name}</span>
+                <span aria-hidden className="dots-leader" />
+                <span className={cn('shrink-0 font-poster text-[29px] leading-none', drinks > 0 && 'text-red-300')}>{drinks}</span>
               </li>
             )
           })}
@@ -777,14 +763,14 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
       <p
         aria-live="polite"
         className={cn(
-          'text-center font-display text-base font-bold leading-tight text-gold',
+          'text-balance text-center font-poster text-[30px] leading-[0.95]',
           preludeStep === 'reveal' && 'sr-only'
         )}
       >
         {preludeStep === 'reveal' ? null : preludeQuestion(preludeStep, preludePlayer?.name ?? '')}
       </p>
       {preludeStep === 'reveal' ? (
-        <Button variant="primary" size="gameLg" className="w-full whitespace-normal leading-tight" onClick={proceedAfterPreludeIfNeeded}>
+        <Button variant="primary" size="page" className="w-full whitespace-normal" onClick={proceedAfterPreludeIfNeeded}>
           {lastPreludePlayer
             ? t('game.preludeSeeSummary')
             : t('game.preludePassTo', { name: players[preludeCurrentPlayer + 1]?.name ?? '' })}
@@ -810,41 +796,34 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
 
   // ── Bilan du prélude ──────────────────────────────────────────────────────
 
+  const preludeTotals = computePreludeTotals()
   const preludeSummaryContent = (
-    <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-      <h2 className="mb-3 font-display text-xl font-bold text-gold">{t('game.preludeSummaryTitle')}</h2>
-      {(() => {
-        const totals = computePreludeTotals()
+    <EndScores title={t('game.preludeSummaryTitle')}>
+      {players.map(p => {
+        const drinks = preludeDrinksByPlayer[p.id] || 0
+        const mistakes = (preludeResultsByPlayer[p.id] || []).filter(r => !r.success).map(r => t(`stepLabels.${r.step}`))
         return (
-          <ul className="space-y-2">
-            {players.map(p => {
-              const drinks = preludeDrinksByPlayer[p.id] || 0
-              const mistakes = (preludeResultsByPlayer[p.id] || []).filter(r => !r.success).map(r => t(`stepLabels.${r.step}`))
-              const totalPts = totals[p.id] || 0
-              return (
-                <li key={p.id} className="flex items-center gap-3 rounded-xl border border-gold/20 bg-black/20 px-3 py-2.5">
-                  <PlayerAvatar player={p} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={cn('truncate text-base font-semibold text-cream', nameClass(p))}>{p.name}</span>
-                      {drinks > 0 ? (
-                        <span className="shrink-0 text-sm font-bold text-red-300">{tc('sipsCount', { count: drinks })}</span>
-                      ) : (
-                        <Check aria-hidden className="h-5 w-5 shrink-0 text-emerald-300" />
-                      )}
-                    </div>
-                    <div className="mt-0.5 flex items-center justify-between gap-2">
-                      <span className="text-xs text-cream/70">{mistakes.length > 0 ? t('game.mistakes', { list: mistakes.join(', ') }) : t('game.noMistakes')}</span>
-                      <span className="shrink-0 font-display text-xs font-semibold text-gold">{t('game.points', { pts: totalPts })}</span>
-                    </div>
-                  </div>
-                </li>
+          <RankingRow
+            key={p.id}
+            figure={<PlayerCoaster player={p} className="h-11 w-11 text-xl" />}
+            name={<span className={nameClass(p)}>{p.name}</span>}
+            value={
+              drinks > 0 ? (
+                <span className="text-red-300">{tc('sipsCount', { count: drinks })}</span>
+              ) : (
+                <Check aria-hidden className="h-7 w-7 text-emerald-300" strokeWidth={3} />
               )
-            })}
-          </ul>
+            }
+            note={
+              <>
+                <span className="block">{mistakes.length > 0 ? t('game.mistakes', { list: mistakes.join(', ') }) : t('game.noMistakes')}</span>
+                <span className="block">{t('game.points', { pts: preludeTotals[p.id] || 0 })}</span>
+              </>
+            }
+          />
         )
-      })()}
-    </section>
+      })}
+    </EndScores>
   )
 
   const preludeSummaryBar = (
@@ -869,52 +848,46 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
   const lastMemoPlayer = currentSelectionPlayer >= players.length - 1
 
   const memorizeContent = memoPlayer ? (
-    <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-      <div className="flex items-center gap-3">
-        <PlayerAvatar player={memoPlayer} size="lg" />
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-            {t('game.memorization')} · {currentSelectionPlayer + 1}/{players.length}
-          </p>
-          <p className={cn('truncate font-display text-xl font-bold text-cream', nameClass(memoPlayer))}>{memoPlayer.name}</p>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-center gap-3">
+        <PlayerCoaster player={memoPlayer} className="h-16 w-16 text-3xl" />
+        <p className={cn('min-w-0 truncate font-poster text-[44px] leading-[1.1]', nameClass(memoPlayer))}>{memoPlayer.name}</p>
+      </div>
+      <p className="text-pretty text-center text-base font-medium leading-snug">{t('game.memorizeHint')}</p>
+
+      <div className="on-felt rounded-[22px] border-[3px] border-coal bg-felt p-3 text-cream">
+        <div className={cn('mx-auto grid max-w-sm gap-2', cardsToSelect === 5 ? 'grid-cols-5' : 'grid-cols-4')}>
+          {memoCards.map((card, idx) => (
+            <button
+              key={`mem-${idx}`}
+              type="button"
+              aria-label={card.faceUp ? t('game.hideCardAria', { value: card.value, suit: SUIT_GLYPH[card.suit] }) : t('game.revealCardAria', { n: idx + 1 })}
+              aria-pressed={card.faceUp}
+              onClick={() => {
+                const pid = memoPlayer.id
+                setSelectedCardsByPlayer(prev => ({ ...prev, [pid]: prev[pid].map((c, i) => i === idx ? { ...c, faceUp: !c.faceUp } : c) }))
+              }}
+              className="aspect-[2/3] w-full rounded-xl transition-transform active:scale-95"
+            >
+              {card.faceUp ? (
+                <CardFace card={card} size="mini" className="h-full w-full" />
+              ) : (
+                <PlayingCardBack className="h-full w-full" />
+              )}
+            </button>
+          ))}
         </div>
-        <span className="shrink-0 rounded-lg border border-gold/30 bg-gold/10 px-2 py-0.5 text-sm font-medium text-gold">{t('page.cardsCount', { n: cardsToSelect })}</span>
-      </div>
-      <p className="mt-3 text-sm text-cream/80">{t('game.memorizeHint')}</p>
-
-      <div className={cn('mx-auto mt-4 grid max-w-sm gap-2', cardsToSelect === 5 ? 'grid-cols-5' : 'grid-cols-4')}>
-        {memoCards.map((card, idx) => (
-          <button
-            key={`mem-${idx}`}
-            type="button"
-            aria-label={card.faceUp ? t('game.hideCardAria', { value: card.value, suit: SUIT_GLYPH[card.suit] }) : t('game.revealCardAria', { n: idx + 1 })}
-            aria-pressed={card.faceUp}
-            onClick={() => {
-              const pid = memoPlayer.id
-              setSelectedCardsByPlayer(prev => ({ ...prev, [pid]: prev[pid].map((c, i) => i === idx ? { ...c, faceUp: !c.faceUp } : c) }))
-            }}
-            className="aspect-[2/3] w-full rounded-xl transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep"
-          >
-            {card.faceUp ? (
-              <CardFace card={card} size="mini" className="h-full w-full" />
-            ) : (
-              <PlayingCardBack className="h-full w-full" />
-            )}
-          </button>
-        ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <Button variant="quiet" size="game" className="w-full gap-2" onClick={() => setMemorizedCardsFaceUp(memoPlayer.id, true)}>
-          <Eye aria-hidden className="h-5 w-5" />
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="quiet" size="game" className="w-full" onClick={() => setMemorizedCardsFaceUp(memoPlayer.id, true)}>
           {t('game.seeAll')}
         </Button>
-        <Button variant="quiet" size="game" className="w-full gap-2" onClick={() => setMemorizedCardsFaceUp(memoPlayer.id, false)}>
-          <EyeOff aria-hidden className="h-5 w-5" />
+        <Button variant="quiet" size="game" className="w-full" onClick={() => setMemorizedCardsFaceUp(memoPlayer.id, false)}>
           {t('game.hideAll')}
         </Button>
       </div>
-    </section>
+    </div>
   ) : null
 
   const memorizeBar = (
@@ -933,30 +906,36 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
   // toute la pyramide se voit sans tourner le téléphone. Entre 28 et 64 px.
   const rows = Math.max(1, pyramid.length || pyramidHeight)
   const boardStyle = {
-    '--pyr-card-w': `clamp(1.75rem, min(calc((100vw - 10.5rem) / ${rows}), calc((100vh - 25rem) / ${rows * 1.5})), 4rem)`,
+    '--pyr-card-w': `clamp(1.5rem, min(calc((100vw - 9rem) / ${rows}), calc((100vh - 28rem) / ${rows * 1.5})), 4rem)`,
   } as CSSProperties
 
   const boardContent = (
     <div className="flex flex-col gap-3">
-      <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-2 sm:p-4">
+      <section className="on-felt rounded-[22px] border-[3px] border-coal bg-felt px-1.5 py-2 text-cream sm:p-4">
         <div className="flex flex-col gap-1.5 py-1" style={boardStyle}>
           {pyramid.map((row, rowIndex) => {
             const isSummit = rowIndex === 0
+            const isNextRow = nextCardToFlip?.row === rowIndex
             return (
-              <div key={rowIndex} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
-                {/* Pastille d'étage : ×N gorgées, cul sec au sommet. Le verdict de la barre le redit en toutes lettres. */}
-                <div aria-hidden className="mr-1.5 justify-self-end">
+              <div key={rowIndex} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center">
+                {/* Étage : ×N gorgées, cul sec au sommet. Le verdict de la barre le redit en toutes lettres. */}
+                <div aria-hidden className="justify-self-center">
                   {isSummit ? (
-                    <span className="block whitespace-nowrap rounded-lg bg-suit-red px-1.5 py-1 text-xs font-bold uppercase leading-none tracking-wide text-cream">
+                    <span className="block max-w-[3.5rem] rounded-lg border-2 border-coal bg-suit-red px-1 py-1 text-center font-poster text-[18px] leading-[0.95] text-cream">
                       {t('game.bottomsUp')}
                     </span>
                   ) : (
-                    <span className="flex h-7 min-w-[1.75rem] items-center justify-center rounded-lg border border-gold/30 bg-gold/10 px-1 font-display text-xs font-bold tabular-nums text-gold">
+                    <span
+                      className={cn(
+                        'flex h-9 w-11 items-center justify-center rounded-lg border-2 font-poster text-[26px] leading-none tabular-nums',
+                        isNextRow ? 'border-coal bg-gold text-coal' : 'border-transparent'
+                      )}
+                    >
                       ×{floorOfRow(pyramid.length, rowIndex)}
                     </span>
                   )}
                 </div>
-                <div className="flex gap-1">
+                <div className="flex justify-center gap-[3px] sm:gap-1.5">
                   {row.map((card, colIndex) => {
                     const isNext = !!(nextCardToFlip && nextCardToFlip.row === rowIndex && nextCardToFlip.col === colIndex)
                     const isLast = !!(lastFlippedCard && lastFlippedCard.row === rowIndex && lastFlippedCard.col === colIndex)
@@ -965,8 +944,8 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
                         key={`${rowIndex}-${colIndex}`}
                         className={cn(
                           'rounded-xl',
-                          isNext && !card.faceUp && 'ring-2 ring-gold',
-                          isLast && 'ring-2 ring-gold ring-offset-2 ring-offset-felt-deep'
+                          isNext && !card.faceUp && 'ring-[3px] ring-gold',
+                          isLast && 'ring-[3px] ring-gold'
                         )}
                         animate={card.faceUp ? { rotateY: 0 } : { rotateY: 180 }}
                         transition={{ duration: reducedMotion ? 0 : 0.45, ease: 'easeOut' }}
@@ -982,7 +961,7 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
                         ) : (
                           <div className="relative h-full w-full rounded-xl" style={{ transform: 'rotateY(180deg)' }}>
                             <PlayingCardBack className="h-full w-full" />
-                            {isNext && <div className="absolute inset-0 rounded-xl bg-gold/20 motion-safe:animate-pulse" />}
+                            {isNext && <div className="absolute inset-0 rounded-xl bg-gold/60 motion-safe:animate-pulse" />}
                           </div>
                         )}
                       </motion.div>
@@ -993,41 +972,43 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
             )
           })}
         </div>
-
-        {totalCards > 0 && (
-          <div className="mt-3 space-y-1.5 px-1">
-            <div
-              role="progressbar"
-              aria-valuenow={totalCardsFlipped}
-              aria-valuemin={0}
-              aria-valuemax={totalCards}
-              aria-label={t('game.progressAria', { flipped: totalCardsFlipped, total: totalCards })}
-              className="relative h-2 w-full overflow-hidden rounded-full bg-black/30"
-            >
-              <div
-                className="absolute inset-y-0 left-0 rounded-full bg-gold transition-[width] duration-500"
-                style={{ width: `${(totalCardsFlipped / totalCards) * 100}%` }}
-              />
-            </div>
-            <p className="text-center font-display text-xs text-gold">{t('game.progress', { flipped: totalCardsFlipped, total: totalCards })}</p>
-          </div>
-        )}
       </section>
+
+      {totalCards > 0 && (
+        <div
+          role="progressbar"
+          aria-valuenow={totalCardsFlipped}
+          aria-valuemin={0}
+          aria-valuemax={totalCards}
+          aria-label={t('game.progressAria', { flipped: totalCardsFlipped, total: totalCards })}
+          className="relative h-4 w-full overflow-hidden rounded-full border-[2.5px] border-line bg-sheet"
+        >
+          {totalCardsFlipped > 0 && (
+            <div
+              className="absolute inset-y-0 left-0 border-r-[2.5px] border-line bg-gold transition-[width] duration-500"
+              style={{ width: `${(totalCardsFlipped / totalCards) * 100}%` }}
+            />
+          )}
+        </div>
+      )}
 
       {/* ── Cartes des joueurs (mode classique) ───────────────────── */}
       {gameMode === 'classic' && (
-        <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3 sm:p-4">
-          <h2 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.playerCards')}</h2>
-          <div className="flex flex-wrap gap-x-5 gap-y-3">
+        <section className="rounded-[18px] border-[2.5px] border-line bg-sheet px-3 pb-1 pt-4 sm:px-4">
+          <h2 className="font-poster text-[28px] leading-none text-pop">{t('game.playerCards')}</h2>
+          <ul className="mt-1">
             {players.map((player) => {
               const cards = selectedCardsByPlayer[player.id] || []
               if (cards.length === 0) return null
               return (
-                <div key={player.id} className="flex items-center gap-2">
-                  <span className={cn('shrink-0 text-sm font-semibold text-cream/80', nameClass(player))}>
-                    {player.name}
+                <li key={player.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0">
+                  <span className="flex min-w-0 flex-1 basis-24 items-center gap-2">
+                    <PlayerCoaster player={player} className="h-9 w-9 text-lg" />
+                    <span className={cn('min-w-0 truncate font-poster text-[26px] leading-[1.1]', nameClass(player))}>
+                      {player.name}
+                    </span>
                   </span>
-                  <div className="flex gap-1.5">
+                  <span className="flex gap-1.5">
                     {cards.map((card, cardIndex) => {
                       const isLastFlippedValue = !!(lastFlippedCard && pyramid[lastFlippedCard.row]?.[lastFlippedCard.col]?.value === card.value)
                       return (
@@ -1038,8 +1019,8 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
                           aria-pressed={card.faceUp}
                           onClick={() => setSelectedCardsByPlayer(prev => ({ ...prev, [player.id]: prev[player.id].map((c, i) => i === cardIndex ? { ...c, faceUp: !c.faceUp } : c) }))}
                           className={cn(
-                            'touch-target h-14 w-10 rounded-lg transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold',
-                            card.faceUp && isLastFlippedValue && 'ring-2 ring-gold ring-offset-2 ring-offset-felt-deep'
+                            'touch-target h-16 w-11 rounded-lg transition-transform active:scale-95',
+                            card.faceUp && isLastFlippedValue && 'ring-[3px] ring-gold'
                           )}
                         >
                           {card.faceUp ? (
@@ -1050,24 +1031,24 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
                         </button>
                       )
                     })}
-                  </div>
-                </div>
+                  </span>
+                </li>
               )
             })}
-          </div>
+          </ul>
         </section>
       )}
     </div>
   )
 
   const boardBar = (
-    <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+    <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
       <div role="status" aria-live="polite" aria-atomic="true" className="flex min-w-0 flex-1 items-center gap-3">
         <div aria-hidden className="shrink-0">
           {currentCard ? (
-            <CardFace card={currentCard} size="mini" className="h-16 w-11 sm:h-14 sm:w-10" />
+            <CardFace card={currentCard} size="mini" className="h-20 w-14" />
           ) : (
-            <PlayingCardBack className="h-16 w-11 sm:h-14 sm:w-10" />
+            <PlayingCardBack className="h-20 w-14" />
           )}
         </div>
         <motion.div
@@ -1105,15 +1086,16 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
       })()
     : []
 
+  const scores = gameMode === 'fun' ? null : computeScores()
+
   const endContent = (
     <div className="flex flex-col gap-4">
-      <header className="text-center">
-        <h2 className="font-display text-2xl font-bold text-gold">{t('game.gameFinished')}</h2>
-        {totalCards > 0 && <p className="mt-1 text-sm text-cream/80">{t('game.endRecap', { cards: totalCards })}</p>}
-      </header>
+      <EndHeading title={t('game.gameFinished')}>
+        {totalCards > 0 && <p>{t('game.endRecap', { cards: totalCards })}</p>}
+      </EndHeading>
 
       {currentCard && lastFlippedCard && (
-        <section className="flex items-center gap-4 rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
+        <section className="flex items-center gap-4 rounded-[18px] border-[2.5px] border-line bg-sheet p-4">
           <div aria-hidden className="shrink-0">
             <CardFace card={currentCard} size="large" className="h-28 w-20" />
           </div>
@@ -1122,62 +1104,52 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
       )}
 
       {gameMode === 'fun' ? (
-        <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-          <h3 className="mb-3 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.tallyTitle')}</h3>
-          <ul className="space-y-2">
-            {funRanking.map(({ player, sips, bottomsUp }) => (
-              <li key={player.id} className="flex items-center gap-3 rounded-xl border border-gold/20 bg-black/20 px-3 py-2">
-                <PlayerAvatar player={player} />
-                <span className={cn('min-w-0 flex-1 truncate text-base font-semibold text-cream', nameClass(player))}>{player.name}</span>
-                {bottomsUp > 0 && (
-                  <span className="shrink-0 rounded-md bg-suit-red px-1.5 py-0.5 text-xs font-bold uppercase text-cream">{t('game.bottomsUp')}</span>
-                )}
-                <span className="shrink-0 font-display text-base font-bold text-gold">{tc('sipsCount', { count: sips })}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <EndScores title={t('game.tallyTitle')}>
+          {funRanking.map(({ player, sips, bottomsUp }, index) => (
+            <RankingRow
+              key={player.id}
+              lead={index === 0}
+              figure={<PlayerCoaster player={player} className="h-11 w-11 text-xl" />}
+              name={<span className={nameClass(player)}>{player.name}</span>}
+              value={tc('sipsCount', { count: sips })}
+              note={bottomsUp > 0 ? <span className="font-bold text-red-300">{t('game.bottomsUp')}</span> : undefined}
+            />
+          ))}
+        </EndScores>
       ) : (
-        (() => {
-          const res = computeScores()
-          if (!res) return null
-          return (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl border border-gold/30 bg-gold/10 p-3 text-center">
-                  <p className="mb-1 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.mostPoints')}</p>
-                  <p className="truncate font-display text-base font-bold text-cream">{res.max.player?.name}</p>
-                  <p className="font-display text-2xl font-bold text-gold">{res.max.score}</p>
-                </div>
-                <div className="rounded-2xl border border-suit-red/40 bg-suit-red/[0.15] p-3 text-center">
-                  <p className="mb-1 font-display text-xs font-semibold uppercase tracking-[0.18em] text-red-300">{t('game.leastPoints')}</p>
-                  <p className="truncate font-display text-base font-bold text-cream">{res.min.player?.name}</p>
-                  <p className="font-display text-2xl font-bold text-red-300">{res.min.score}</p>
-                </div>
+        scores && (
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-[18px] border-[2.5px] border-coal bg-gold p-3 text-center text-coal">
+                <p className="text-[15px] font-bold">{t('game.mostPoints')}</p>
+                <p className="truncate font-poster text-[30px] leading-[1.15]">{scores.max.player?.name}</p>
+                <p className="font-poster text-[52px] leading-[0.9]">{scores.max.score}</p>
               </div>
-              <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-                <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.fullScores')}</h3>
-                <ul className="grid grid-cols-2 gap-1.5">
-                  {players.map(p => (
-                    <li key={p.id} className="flex items-center gap-2 rounded-xl border border-gold/20 bg-black/20 px-2.5 py-1.5">
-                      <PlayerAvatar player={p} size="sm" />
-                      <span className="min-w-0 flex-1 truncate text-sm text-cream/80">{p.name}</span>
-                      <span className="shrink-0 font-display text-sm font-bold text-gold">{res.scores[p.id] ?? 0}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </>
-          )
-        })()
+              <div className="rounded-[18px] border-[2.5px] border-coal bg-suit-red p-3 text-center text-cream">
+                <p className="text-[15px] font-bold">{t('game.leastPoints')}</p>
+                <p className="truncate font-poster text-[30px] leading-[1.15]">{scores.min.player?.name}</p>
+                <p className="font-poster text-[52px] leading-[0.9]">{scores.min.score}</p>
+              </div>
+            </div>
+            <EndScores title={t('game.fullScores')}>
+              {players.map(p => (
+                <RankingRow
+                  key={p.id}
+                  figure={<PlayerCoaster player={p} className="h-11 w-11 text-xl" />}
+                  name={p.name}
+                  value={scores.scores[p.id] ?? 0}
+                />
+              ))}
+            </EndScores>
+          </>
+        )
       )}
 
       <EndActionDock
         voiceGutter={false}
         feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="pyramide" />}
       >
-        <Button variant="primary" size="gameLg" className="w-full gap-2" onClick={resetGame}>
-          <RotateCcw aria-hidden className="h-5 w-5" />
+        <Button variant="primary" size="page" className="w-full" onClick={resetGame}>
           {t('game.replay')}
         </Button>
         <Button variant="quiet" size="game" className="w-full" onClick={onGameEnd}>
@@ -1210,6 +1182,14 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
         : screen === 'prelude' && preludeStep !== 'reveal' ? PAD_PRELUDE_TWO
           : undefined
 
+  // L'en-tête dit où l'on en est, pas le nom du mode.
+  const headerSubtitle =
+    screen === 'prelude' ? `${t('game.prelude')} ${preludeCurrentPlayer + 1}/${players.length}`
+      : screen === 'preludeSummary' ? t('game.prelude')
+        : screen === 'memorize' ? `${t('game.memorization')} ${currentSelectionPlayer + 1}/${players.length}`
+          : totalCards > 0 ? t('game.header', { flipped: totalCardsFlipped, total: totalCards })
+            : undefined
+
   return (
     <>
       {confirmDialog}
@@ -1221,18 +1201,17 @@ export default function Game({ players, onGameEnd, pyramidHeight, gameMode, deck
       />
       <GameShell
         title={t('title')}
-        headerSubtitle={t(`page.modes.${gameMode}.label`)}
+        headerSubtitle={headerSubtitle}
         onBack={onGameEnd}
         maxWidth={720}
         contentClassName={contentPad}
         headerRight={
           screen === 'end' ? undefined : (
             <Button
-              variant="ghost"
+              variant="outline"
               size="gameIcon"
               aria-label={tc('confirmRestart.confirm')}
               onClick={() => void askRestart()}
-              className="border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold"
             >
               <RotateCcw aria-hidden className="h-5 w-5" />
             </Button>

@@ -95,7 +95,7 @@ export function TurnOverlay({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: reduced ? 0 : 0.18 }}
-          className="pointer-events-none fixed inset-0 z-[115] flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          className="pointer-events-none fixed inset-0 z-[115] flex items-center justify-center bg-coal/70 px-5"
           role="status"
           aria-live="polite"
         >
@@ -104,22 +104,20 @@ export function TurnOverlay({
             animate={{ scale: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 340, damping: 20 }}
             className={
-              'flex flex-col items-center gap-3 rounded-3xl border px-8 py-6 shadow-2xl ' +
-              (isSelf
-                ? 'border-gold/60 bg-felt-deep ring-2 ring-gold'
-                : 'border-gold/20 bg-felt-deep')
+              'flex max-w-full flex-col items-center gap-3 rounded-[22px] border-[3px] border-line px-8 py-6 ' +
+              (isSelf ? 'bg-gold text-coal' : 'bg-sheet text-ink')
             }
           >
             <span className="flex h-16 w-16 items-center justify-center text-5xl leading-none" aria-hidden>
               {icon}
             </span>
-            <div className="text-center">
+            <div className="min-w-0 max-w-full text-center">
               {isSelf && labelSelf ? (
-                <p className="font-display text-xl font-bold text-gold">{labelSelf}</p>
+                <p className="text-balance font-poster text-[40px] leading-[0.95]">{labelSelf}</p>
               ) : (
-                <p className="font-display text-lg font-bold text-cream">{labelOf}</p>
+                <p className="text-balance break-words font-poster text-[40px] leading-[0.95]">{labelOf}</p>
               )}
-              <p className="mt-0.5 max-w-[14rem] truncate text-sm text-cream/80">{name}</p>
+              {isSelf && labelSelf && <p className="mt-1.5 truncate text-base font-semibold">{name}</p>}
             </div>
           </motion.div>
         </motion.div>

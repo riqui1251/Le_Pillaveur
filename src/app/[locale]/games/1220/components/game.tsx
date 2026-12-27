@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslations } from 'next-intl'
-import { Dices, RotateCcw, SlidersHorizontal } from "lucide-react"
+import { SlidersHorizontal } from "lucide-react"
 import { Player } from "@/lib/players"
 import type { LocalTallyOptions } from "@/lib/local-drink-tally"
 import { PlayerName } from "@/components/ui/PlayerName"
@@ -12,7 +12,10 @@ import {
   TOTAL_MAX,
   TOTAL_MIN,
 } from "@/lib/game-1220"
-import { PlayerIcon } from "@/components/ui/PlayerIcon"
+import { PlayerCoaster } from "@/components/ui/PlayerCoaster"
+import { Notice } from "@/components/ui/Notice"
+import { EndHeading, EndScores } from "@/components/game/EndScores"
+import { RankingRow } from "@/components/ranking/RankingRow"
 import { isSpecialPlayer, getSpecialEffectClass } from "@/lib/playerUtils"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -28,7 +31,7 @@ import { useAmbianceMode } from "@/components/providers/AmbianceAttribute"
 import { useSoireeCap } from "@/components/soiree/useSoiree"
 import { DiceBoard } from "./dice"
 import { BetsEditor, TableBets } from "./bets"
-import { DRINK_CHIP, GIVE_CHIP, RollHistory, VerdictPanel, VerdictRow, type Verdict1220 } from "./verdict"
+import { RollHistory, VerdictPanel, VerdictRow, type Verdict1220 } from "./verdict"
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -306,13 +309,13 @@ export default function Game1220({ players, onGameEnd }: GameProps) {
 
   const playerAvatar = (id: string) => {
     const p = getPlayerObj(id)
-    return p ? <PlayerIcon player={p} size="sm" className="h-7 w-7 text-lg" /> : null
+    return p ? <PlayerCoaster player={p} className="h-10 w-10 text-xl" /> : null
   }
 
   const playerLabel = (id: string, fallback: string) => {
     const p = getPlayerObj(id)
     return p
-      ? <PlayerName player={p} className={cn("text-cream", isSpecialPlayer(p) && getSpecialEffectClass(p))} />
+      ? <PlayerName player={p} className={cn("text-ink", isSpecialPlayer(p) && getSpecialEffectClass(p))} />
       : fallback
   }
 
@@ -327,8 +330,8 @@ export default function Game1220({ players, onGameEnd }: GameProps) {
   if (phase === "setup") {
     return (
       <GameShell
-        title={t('titleBets')}
-        headerSubtitle={editing ? t('editingSubtitle') : undefined}
+        title={t('title')}
+        headerSubtitle={t('titleBets')}
         onBack={editing ? cancelEdit : leave}
         maxWidth={576}
         contentClassName={cn("gap-4", gameActionBarPadding("tall"))}
@@ -336,7 +339,7 @@ export default function Game1220({ players, onGameEnd }: GameProps) {
           <div className="w-full">
             <p
               aria-live="polite"
-              className={setupValid ? "sr-only" : "mb-2 text-center text-sm font-semibold text-red-300"}
+              className={setupValid ? "sr-only" : "mb-2 text-center text-base font-semibold text-red-300"}
             >
               {setupValid ? "" : t('setupInvalid')}
             </p>
@@ -346,15 +349,16 @@ export default function Game1220({ players, onGameEnd }: GameProps) {
           </div>
         }
       >
-        <p className="rounded-2xl border border-gold/20 bg-felt-deep/70 px-4 py-3 text-sm leading-relaxed text-cream/80">
-          {t('setupInfo')}
-        </p>
+        {editing && <Notice>{t('editingSubtitle')}</Notice>}
+        <p className="text-pretty text-base font-medium leading-snug">{t('setupInfo')}</p>
 
         {players.map(p => (
-          <section key={p.id} className="space-y-4 rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
+          <section key={p.id} className="space-y-4 rounded-[18px] border-[2.5px] border-line bg-sheet p-4 sm:p-5">
             <div className="flex items-center gap-3">
-              <PlayerIcon player={p} size="md" className="h-10 w-10 text-xl" />
-              <PlayerName player={p} className={cn("font-display text-base font-bold text-cream", isSpecialPlayer(p) && getSpecialEffectClass(p))} />
+              <PlayerCoaster player={p} className="h-14 w-14 text-[26px]" />
+              <span className="min-w-0 truncate font-poster text-[38px] leading-[1.15]">
+                <PlayerName player={p} className={cn("text-ink", isSpecialPlayer(p) && getSpecialEffectClass(p))} />
+              </span>
             </div>
             <BetsEditor value={draft[p.id] ?? defaultChoices()} onChange={patch => updateDraft(p.id, patch)} />
           </section>
@@ -367,40 +371,31 @@ export default function Game1220({ players, onGameEnd }: GameProps) {
 
   if (phase === "ended") {
     return (
-      <GameShell title={t('title')} onBack={leave} maxWidth={576} contentClassName="gap-4">
-        <div className="flex flex-col items-center gap-2 pt-2 text-center">
-          <Dices className="h-12 w-12 text-gold" aria-hidden />
-          <h2 className="font-display text-3xl font-bold text-gold">{t('online.finishedTitle')}</h2>
-          <p className="text-sm text-cream/80">{t('online.totalRolls', { count: rollCount })}</p>
-        </div>
+      <GameShell title={t('title')} headerSubtitle={t('tally.title')} onBack={leave} maxWidth={576} contentClassName="gap-5">
+        <EndHeading title={t('online.finishedTitle')}>
+          <p>{t('online.totalRolls', { count: rollCount })}</p>
+        </EndHeading>
 
-        <section className="space-y-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <h3 className="px-1 font-display text-xs font-semibold uppercase tracking-[0.2em] text-gold">{t('tally.title')}</h3>
-          <ul className="space-y-2">
-            {(configs ?? []).map(cfg => {
-              const score = tally[cfg.playerId] ?? { drink: 0, give: 0 }
-              return (
-                <li key={cfg.playerId} className="space-y-1.5 rounded-xl border border-gold/20 bg-black/20 px-3 py-2.5">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center" aria-hidden>{playerAvatar(cfg.playerId)}</span>
-                    <span className="min-w-0 flex-1 truncate text-base font-semibold text-cream">{playerLabel(cfg.playerId, cfg.name)}</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 pl-10">
-                    <span className={DRINK_CHIP}>{t('tally.drank', { count: score.drink })}</span>
-                    <span className={GIVE_CHIP}>{t('tally.gave', { count: score.give })}</span>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
+        <EndScores title={t('tally.drunkTitle')}>
+          {(configs ?? []).map(cfg => {
+            const score = tally[cfg.playerId] ?? { drink: 0, give: 0 }
+            return (
+              <RankingRow
+                key={cfg.playerId}
+                figure={playerAvatar(cfg.playerId)}
+                name={playerLabel(cfg.playerId, cfg.name)}
+                value={score.drink}
+                note={t('tally.gave', { count: score.give })}
+              />
+            )
+          })}
+        </EndScores>
 
         <EndActionDock
           voiceGutter={false}
           feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="1220" />}
         >
-          <Button variant="primary" size="gameLg" className="w-full" onClick={newGame}>
-            <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
+          <Button variant="primary" size="page" className="w-full" onClick={newGame}>
             {tc('replay')}
           </Button>
           <Button variant="quiet" size="game" className="w-full" onClick={leave}>
@@ -430,11 +425,12 @@ export default function Game1220({ players, onGameEnd }: GameProps) {
         contentClassName={cn("gap-4", capReached && gameActionBarPadding("tall"))}
         headerRight={
           <Button
-            variant="ghost"
+            variant="quiet"
+            size="gameIcon"
             onClick={openBets}
             disabled={rolling}
             aria-label={t('reconfigure')}
-            className="h-11 gap-1.5 rounded-xl border border-gold/20 bg-black/20 px-3 text-sm font-semibold text-cream/80 hover:bg-black/30 hover:text-gold"
+            className="w-auto gap-1.5 px-3 text-[22px] leading-none"
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden />
             {t('betsButton')}
@@ -443,14 +439,13 @@ export default function Game1220({ players, onGameEnd }: GameProps) {
         actionBar={
           capReached && !rolling ? (
             <div className="flex w-full flex-col gap-2">
-              <p className="text-center text-sm font-semibold text-gold">{tSoiree('capReached')}</p>
+              <p className="text-center text-base font-semibold">{tSoiree('capReached')}</p>
               <Button variant="primary" size="gameLg" className="w-full" onClick={finishCapped}>
                 {tSoiree('seeResults')}
               </Button>
             </div>
           ) : (
             <Button variant="primary" size="gameLg" className="w-full" onClick={roll} disabled={rolling}>
-              <Dices aria-hidden className="mr-2 h-5 w-5" />
               {rolling ? t('rolling') : t('rollDice')}
             </Button>
           )

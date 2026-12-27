@@ -56,7 +56,7 @@ function useStageBanners(active: boolean): { id: number; speaking: number } {
  *
  * Deux placements :
  * - `stage` (à privilégier) : en tête du conteneur qui DÉFILE du jeu en
- *   ligne (le calque `fixed … top-14` des pages, son cadre commun, ou
+ *   ligne (OnlineGameStage, ou
  *   LobbyShell). `sticky top-0` DANS le flux : le jeu glisse de la hauteur
  *   du bandeau au lieu d'être recouvert. Plusieurs montés (cadre + lobby) :
  *   seul le premier s'affiche.
@@ -98,16 +98,17 @@ export function ConnectionBanner({
     <div
       aria-hidden="true"
       className={cn(
-        'pointer-events-none z-30 flex items-center gap-2.5 border-gold/40 bg-felt-deep/95 px-3 py-2 text-xs text-cream shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)] backdrop-blur-md motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 sm:text-sm',
+        'pointer-events-none z-30 flex items-center gap-2.5 border-line bg-gold px-3 py-2 text-[15px] font-semibold text-coal motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1',
         isStage
-          ? 'sticky top-0 shrink-0 justify-center border-b'
-          : 'sticky top-14 rounded-md border sm:top-[3.75rem]',
+          ? 'sticky top-0 shrink-0 justify-center border-b-[2.5px]'
+          : 'sticky top-[calc(var(--bar-h)+var(--fringe-h))] rounded-2xl border-[2.5px]',
         className
       )}
     >
       <WifiOff
         aria-hidden="true"
-        className={cn('h-4 w-4 shrink-0 text-gold', !offline && 'motion-safe:animate-pulse')}
+        strokeWidth={2.4}
+        className={cn('h-5 w-5 shrink-0', !offline && 'motion-safe:animate-pulse')}
       />
       <span className="min-w-0">{offline ? t('offline') : t('reconnecting')}</span>
     </div>

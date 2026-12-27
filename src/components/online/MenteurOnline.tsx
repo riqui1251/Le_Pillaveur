@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { Beer, CupSoda, Dices, Eye, EyeOff, Loader2, Minus, Plus, Trophy } from 'lucide-react'
+import { Beer, CupSoda, Dices, Eye, EyeOff, Loader2, Minus, Plus } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { GameOnlineLobby } from './GameOnlineLobby'
@@ -13,7 +13,11 @@ import { PhaseCountdown } from './PhaseCountdown'
 import { PhaseHeader } from './PhaseHeader'
 import { TurnBanner } from '@/components/game/TurnBanner'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
+import { CoasterDisc } from '@/components/pawns/PawnCoaster'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
 import { cn } from '@/lib/utils'
 import { isLegalRaise, menteurHumanSeated, type MenteurBid, type MenteurClientView } from '@/lib/menteur/engine'
 import { menteurBotTickDelayMs } from '@/lib/menteur/bot-tick'
@@ -83,17 +87,31 @@ const FACES = [1, 2, 3, 4, 5, 6] as const
 const MY_TURN_PADDING = 'pb-[calc(19.5rem+env(safe-area-inset-bottom,0px))]'
 const MY_TURN_OPENING_PADDING = 'pb-[calc(16rem+env(safe-area-inset-bottom,0px))]'
 
+const VERDICT_LOST = 'text-balance font-poster text-[34px] leading-[0.95] text-red-300'
+const VERDICT_WON =
+  'text-balance rounded-2xl border-2 border-coal bg-emerald-600 px-4 py-2 font-poster text-[28px] leading-[0.95] text-cream'
+
 // Le bouton touché garde sa pleine lumière (et sa roue) pendant l'envoi ;
 // les autres s'estompent.
 const SENDING = 'disabled:opacity-100'
 
 const STEP_BUTTON =
-  'flex h-12 w-11 items-center justify-center rounded-xl border border-gold/30 bg-felt-deep/70 text-gold transition-colors hover:bg-gold/10 active:bg-gold/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream disabled:pointer-events-none disabled:opacity-40'
+  'flex h-12 w-11 items-center justify-center rounded-xl text-ink transition-colors hover:bg-gold/40 active:bg-gold disabled:pointer-events-none disabled:opacity-30'
 
-// Calza : variante `danger` (crème, anneau de focus, ombre) teinte jeton bleu —
-// crème sur chip-blue 7:1 ; l'encre par défaut y tombait à 2:1.
-const CALZA_BUTTON =
-  'flex-1 bg-chip-blue tracking-wide shadow-[0_10px_22px_-12px_rgba(39,75,143,0.8)] hover:bg-[#1F3C73]'
+// Calza : jeton bleu, pour ne pas la confondre avec « Menteur ! » (rouge).
+const CALZA_BUTTON = 'flex-1 bg-chip-blue hover:bg-blue-700'
+
+/** Le joueur sur son sous-verre ; la taille du texte est celle de son icône. */
+function Coaster({ icon, className }: { icon: string; className?: string }) {
+  return (
+    <span aria-hidden className={cn('relative grid shrink-0 select-none place-items-center leading-none', className)}>
+      <CoasterDisc color="#fcbb28" className="absolute inset-0 h-full w-full" />
+      <span className="relative">
+        <PlayerAvatarGlyph value={icon} />
+      </span>
+    </span>
+  )
+}
 
 export function MenteurOnline() {
   const { user } = useAuth()
@@ -209,7 +227,7 @@ export function MenteurOnline() {
         <div
           role="status"
           aria-label={tc('loading')}
-          className="h-8 w-8 rounded-full border-2 border-gold/30 border-t-gold motion-safe:animate-spin"
+          className="h-8 w-8 rounded-full border-[3px] border-ink/20 border-t-pop motion-safe:animate-spin"
         />
       </div>
     )
@@ -302,34 +320,34 @@ export function MenteurOnline() {
             initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
           >
-            <Trophy aria-hidden className="h-14 w-14 text-gold" />
-            <h2 className="font-display text-3xl font-bold text-gold">{t('victoryTitle', { name: winner?.name ?? '—' })}</h2>
-            {!isSoft && <p className="text-sm text-cream/80">{t('victoryDrinks')}</p>}
+            <EndHeading title={t('victoryTitle', { name: winner?.name ?? '—' })}>
+              {!isSoft && <p>{t('victoryDrinks')}</p>}
+            </EndHeading>
           </motion.div>
         }
         ranking={
-          <ol className="w-full max-w-sm space-y-2">
+          <EndScores title={t('finalRanking')}>
             {ranking.map((p, idx) => (
-              <li
+              <RankingRow
                 key={p.id}
-                className={cn(
-                  'flex items-center gap-3 rounded-2xl border px-4 py-2.5',
-                  p.id === view.winnerId ? 'border-gold/50 bg-gold/10' : 'border-gold/20 bg-felt-deep/70'
-                )}
-              >
-                <span className="w-6 text-center text-lg font-black tabular-nums text-cream/80">{idx + 1}</span>
-                <span className="text-xl" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
-                <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="min-w-0 flex-1 truncate font-bold" />
-                <span className="flex items-center gap-1 text-sm font-semibold tabular-nums text-cream/80">
-                  {/* Derrière la chope : les GORGÉES bues (1+2+3…), pas le nombre de dés
-                      perdus — à 3 dés perdus on a bu 6 gorgées, pas 3 (F35). */}
-                  <Beer aria-hidden className="h-4 w-4 text-gold" /> {p.sipsTotal}
-                </span>
-              </li>
+                position={idx + 1}
+                figure={<Coaster icon={iconOf(p)} className="h-11 w-11 text-xl" />}
+                name={<OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />}
+                mark={p.id === user.id ? t('you') : undefined}
+                // Derrière la chope : les GORGÉES bues (1+2+3…), pas le nombre de dés
+                // perdus — à 3 dés perdus on a bu 6 gorgées, pas 3 (F35).
+                value={
+                  <span className="inline-flex items-center gap-1">
+                    <Beer aria-hidden className="h-5 w-5" strokeWidth={2.4} />
+                    {p.sipsTotal}
+                  </span>
+                }
+                mine={p.id === user.id}
+                lead={p.id === view.winnerId}
+              />
             ))}
-          </ol>
+          </EndScores>
         }
         xp={
           <XpGainBanner
@@ -368,13 +386,13 @@ export function MenteurOnline() {
   return (
     <>
     {confirmDialog}
-    <div className={cn('flex flex-1 flex-col gap-3 p-3 text-cream sm:mx-auto sm:w-full sm:max-w-lg', flowPadding)}>
+    <div className={cn('flex flex-1 flex-col gap-3 p-3 text-ink sm:mx-auto sm:w-full sm:max-w-lg', flowPadding)}>
       <PhaseHeader
         round={
           <span className="flex flex-wrap items-center gap-x-3">
             <span>{t('round', { n: view.round })}</span>
             <span className="inline-flex items-center gap-1">
-              <Dices aria-hidden className="h-4 w-4 text-gold" />
+              <Dices aria-hidden className="h-4 w-4 text-pop" />
               {t('diceOnTable', { n: totalDice })}
             </span>
           </span>
@@ -385,14 +403,14 @@ export function MenteurOnline() {
 
       {/* Bannières retour / AFK */}
       {leftPlayer?.leftAt && (
-        <div className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
+        <Notice>
           <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
             {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
           </PhaseCountdown>
-        </div>
+        </Notice>
       )}
       {afkWatch && afkTarget && (
-        <div className="rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-2 text-center text-sm font-semibold text-red-200">
+        <Notice tone="error">
           <PhaseCountdown endsAt={turnStartedAt + ONLINE_REPLACE_GRACE_MS}>
             {({ seconds }) =>
               afkTarget.id === user.id
@@ -400,13 +418,13 @@ export function MenteurOnline() {
                 : t('afkWarning', { name: afkTarget.name, seconds })
             }
           </PhaseCountdown>
-        </div>
+        </Notice>
       )}
 
       {view.palifico && (
-        <div className="rounded-2xl border border-chip-blue/50 bg-chip-blue/20 px-4 py-2 text-center text-sm font-semibold text-sky-100">
+        <Notice>
           {view.currentBid ? t('palificoBadge', { face: view.currentBid.face }) : t('palificoBadgeOpen')}
-        </div>
+        </Notice>
       )}
 
       {/* Masqué, pas démonté, à la révélation : le son « à toi » part au
@@ -430,18 +448,39 @@ export function MenteurOnline() {
       />
 
       {/* Révélation : en tête du flux, c'est le moment où la table se penche
-          sur le téléphone. Les dés qui comptent sont cerclés d'or, les autres
-          s'effacent : on compte d'un coup d'œil. */}
+          sur le téléphone. Qui boit, en grand ; puis les dés qui comptent,
+          cerclés, les autres effacés : on compte d'un coup d'œil. */}
       <AnimatePresence>
         {view.phase === 'reveal' && reveal && (
           <motion.section
             initial={reduceMotion ? false : { opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            className="space-y-3 rounded-2xl border border-gold/30 bg-felt-deep/80 p-4"
+            className="space-y-3 rounded-[18px] border-[2.5px] border-line bg-sheet p-4 text-center"
           >
-            <div className="text-center">
-              <p className="text-base font-bold text-cream">
+            {reveal.mode === 'calza' && reveal.loserId ? (
+              <p className={VERDICT_LOST}>
+                {t(isSoft ? 'reveal.calzaLostSoft' : 'reveal.calzaLost', { name: nameOf(reveal.loserId), sips: reveal.sips })}
+              </p>
+            ) : reveal.mode === 'calza' && reveal.gainedId ? (
+              <p className={VERDICT_WON}>{t('reveal.calzaWon', { name: nameOf(reveal.gainedId) })}</p>
+            ) : reveal.mode === 'calza' ? (
+              <p className={VERDICT_WON}>{t('reveal.calzaWonCapped', { name: nameOf(reveal.challengerId) })}</p>
+            ) : (
+              <p className={VERDICT_LOST}>
+                {t(isSoft ? 'reveal.loserSoft' : 'reveal.loser', { name: nameOf(reveal.loserId), sips: reveal.sips })}
+              </p>
+            )}
+            {reveal.eliminatedId && (
+              <p className="text-balance font-poster text-[26px] leading-[0.95] text-pop">
+                {t('reveal.eliminatedMsg', {
+                  name: nameOf(reveal.eliminatedId),
+                  genre: genreOfId(view.players, reveal.eliminatedId),
+                })}
+              </p>
+            )}
+            <div>
+              <p className="text-balance text-base font-bold">
                 {reveal.bidHeld
                   ? t('reveal.bidHeld', { count: reveal.matchCount, qty: reveal.bid.qty })
                   : t('reveal.bidFailed', { count: reveal.matchCount, qty: reveal.bid.qty })}{' '}
@@ -449,15 +488,15 @@ export function MenteurOnline() {
                   <Die face={reveal.bid.face} size="sm" />
                 </span>
               </p>
-              <p className="mt-1 text-sm text-cream/80">{t('bidBy', { name: nameOf(reveal.bid.by) })}</p>
+              <p className="mt-1 text-[15px] font-medium">{t('bidBy', { name: nameOf(reveal.bid.by) })}</p>
             </div>
-            <ul className="space-y-2">
+            <ul className="text-left">
               {reveal.allDice.map(({ playerId, dice }) => (
-                <li key={playerId} className="flex items-center gap-2">
+                <li key={playerId} className="flex items-center gap-2 border-t-2 border-dashed border-line/40 py-2">
                   <span
                     className={cn(
-                      'w-24 shrink-0 truncate text-sm font-semibold',
-                      playerId === reveal.loserId ? 'text-red-300' : 'text-cream'
+                      'w-24 shrink-0 truncate font-poster text-[22px] leading-none',
+                      playerId === reveal.loserId ? 'text-red-300' : 'text-ink'
                     )}
                   >
                     {nameOf(playerId)}
@@ -468,9 +507,7 @@ export function MenteurOnline() {
                         key={i}
                         className={cn(
                           'inline-flex rounded-lg',
-                          matches(d)
-                            ? 'ring-2 ring-gold ring-offset-1 ring-offset-felt-deep'
-                            : 'opacity-30 grayscale'
+                          matches(d) ? 'ring-[3px] ring-gold-strong ring-offset-1 ring-offset-sheet' : 'opacity-30 grayscale'
                         )}
                       >
                         <Die face={d} size="sm" />
@@ -483,42 +520,17 @@ export function MenteurOnline() {
             {lastDuel && lastDuel.round === view.round && (
               <BidLadder bids={lastDuel.bids} players={view.players} iconOf={iconOf} variant="phone" titled />
             )}
-            {reveal.mode === 'calza' && reveal.loserId ? (
-              <p className="text-center text-sm font-bold text-red-300">
-                {t(isSoft ? 'reveal.calzaLostSoft' : 'reveal.calzaLost', { name: nameOf(reveal.loserId), sips: reveal.sips })}
-              </p>
-            ) : reveal.mode === 'calza' && reveal.gainedId ? (
-              <p className="text-center text-sm font-bold text-emerald-300">
-                {t('reveal.calzaWon', { name: nameOf(reveal.gainedId) })}
-              </p>
-            ) : reveal.mode === 'calza' ? (
-              <p className="text-center text-sm font-bold text-emerald-300">
-                {t('reveal.calzaWonCapped', { name: nameOf(reveal.challengerId) })}
-              </p>
-            ) : (
-              <p className="text-center text-sm font-bold text-red-300">
-                {t(isSoft ? 'reveal.loserSoft' : 'reveal.loser', { name: nameOf(reveal.loserId), sips: reveal.sips })}
-              </p>
-            )}
-            {reveal.eliminatedId && (
-              <p className="text-center text-sm font-bold text-gold">
-                {t('reveal.eliminatedMsg', {
-                  name: nameOf(reveal.eliminatedId),
-                  genre: genreOfId(view.players, reveal.eliminatedId),
-                })}
-              </p>
-            )}
             <div aria-hidden>{speechFeed}</div>
           </motion.section>
         )}
       </AnimatePresence>
 
-      {/* Enchère en cours */}
+      {/* Enchère en cours : la chose à battre, en énorme. */}
       {bidding && (
-        <div className="rounded-2xl border border-gold/20 bg-felt-deep/70 px-4 py-3 text-center">
+        <div className="rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-3 text-center">
           {view.currentBid ? (
             <>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-gold">{t('currentBid')}</p>
+              <p className="text-[15px] font-bold text-pop">{t('currentBid')}</p>
               {/* Le « 4 × ⚄ » se lit mal au lecteur d'écran : une phrase à sa place. */}
               <p className="sr-only">
                 {t('bidChipAria', {
@@ -528,17 +540,20 @@ export function MenteurOnline() {
                 })}
               </p>
               <div aria-hidden>
-                <p className="mt-1 flex items-center justify-center gap-2 font-display text-4xl font-bold tabular-nums text-cream">
-                  {view.currentBid.qty} <span className="text-2xl text-cream/70">×</span>
-                  <Die face={view.currentBid.face} size="lg" />
+                <p className="mt-2 flex items-center justify-center gap-4">
+                  <span className="font-poster text-[104px] leading-[0.8] tabular-nums">{view.currentBid.qty}</span>
+                  <span className="font-poster text-[44px] leading-none">×</span>
+                  <CssDie face={view.currentBid.face} rem={4.75} />
                 </p>
-                <p className="mt-1 text-sm text-cream/80">{t('bidBy', { name: nameOf(view.currentBid.by) })}</p>
+                <p className="mt-2 text-balance font-poster text-[24px] leading-none">
+                  {t('bidBy', { name: nameOf(view.currentBid.by) })}
+                </p>
               </div>
               {/* L'échelle ne montre rien de plus que la grosse enchère tant
                   qu'elle n'a qu'un échelon ; à la révélation, le panneau la
                   reprend en entier avec ses bluffs. */}
               {bids.length > 1 && (
-                <div className="mt-2">
+                <div className="mt-3 border-t-2 border-dashed border-line/40 pt-3">
                   <BidLadder
                     bids={bids}
                     players={view.players}
@@ -550,10 +565,10 @@ export function MenteurOnline() {
               )}
             </>
           ) : (
-            <p className="text-base font-semibold text-cream">{t('noBid')}</p>
+            <p className="text-balance py-2 font-poster text-[30px] leading-[0.95]">{t('noBid')}</p>
           )}
           {/* En manche Palifico, les 1 ne sont plus jokers : le rappel mentirait. */}
-          {!view.palifico && <p className="mt-2 text-xs text-cream/70">{t('pillaveurHint')}</p>}
+          {!view.palifico && <p className="mt-2 text-pretty text-[15px] font-medium leading-snug">{t('pillaveurHint')}</p>}
         </div>
       )}
 
@@ -562,7 +577,7 @@ export function MenteurOnline() {
       <div className={revealing ? 'sr-only' : undefined}>{speechFeed}</div>
 
       {/* Joueurs */}
-      <ul className="grid grid-cols-2 gap-2">
+      <ul className="rounded-[18px] border-[2.5px] border-line bg-sheet px-3 py-1">
         {view.players.map((p) => {
           const isActive = p.id === activeId && bidding
           const dead = !aliveInView(p)
@@ -570,33 +585,37 @@ export function MenteurOnline() {
             <li
               key={p.id}
               className={cn(
-                'flex items-center gap-2 rounded-2xl border px-3 py-2 transition-colors',
-                isActive ? 'border-gold bg-gold/[0.15] ring-1 ring-gold/50' : 'border-gold/20 bg-felt-deep/70',
+                'flex items-center gap-2.5 border-t-2 border-dashed border-line/40 py-2 first:border-t-0',
+                isActive && '-mx-1.5 rounded-xl border-t-0 bg-gold px-1.5 text-coal',
                 dead && 'opacity-40'
               )}
             >
               <RankCrest role={cosmetics.get(p.id)?.role} />
-              <span className={cn('text-lg', dead && 'grayscale')} aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
+              <Coaster icon={iconOf(p)} className={cn('h-10 w-10 text-lg', dead && 'grayscale')} />
               <div className="min-w-0 flex-1">
-                <p className={cn('truncate text-sm font-bold', dead && 'line-through')}>
-                  <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
-                  {p.id === user.id && <span className="font-semibold text-cream/70"> {t('you')}</span>}
+                <p className={cn('flex items-baseline gap-1.5 font-poster text-[24px] leading-[1.1]', dead && 'line-through')}>
+                  <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="truncate" />
+                  {p.id === user.id && <span className="shrink-0 font-sans text-sm font-bold">{t('you')}</span>}
                 </p>
-                <p className="text-xs text-cream/80">
-                  {dead ? (
-                    t('eliminated', { genre: genreOf(p) })
-                  ) : (
-                    <>
-                      <Dices aria-hidden className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-gold" />
-                      <span aria-hidden>{p.diceCount}</span>
-                      <span className="sr-only">{t('diceLeft', { count: p.diceCount })}</span>
-                    </>
-                  )}
-                  {/* Même échelle que le classement : gorgées bues, pas dés perdus (F35). */}
-                  {p.sipsTotal > 0 && !dead && ` · 🍺 ${p.sipsTotal}`}
-                </p>
+                {/* Même échelle que le classement : gorgées bues, pas dés perdus (F35). */}
+                {dead ? (
+                  <p className="text-sm font-semibold">{t('eliminated', { genre: genreOf(p) })}</p>
+                ) : (
+                  p.sipsTotal > 0 && (
+                    <p className="flex items-center gap-1 text-sm font-semibold">
+                      <Beer aria-hidden className="h-4 w-4" />
+                      {p.sipsTotal}
+                    </p>
+                  )
+                )}
               </div>
-              {isActive && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-gold motion-safe:animate-pulse" />}
+              {!dead && (
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <span aria-hidden className="font-poster text-[32px] leading-none tabular-nums">{p.diceCount}</span>
+                  <Dices aria-hidden className="h-5 w-5" />
+                  <span className="sr-only">{t('diceLeft', { count: p.diceCount })}</span>
+                </span>
+              )}
             </li>
           )
         })}
@@ -611,14 +630,14 @@ export function MenteurOnline() {
         <div className="space-y-2">
           {meAlive && bidding && (
             <div className="flex items-center gap-2">
-              <span className="w-12 shrink-0 text-xs font-semibold leading-tight text-cream/80">{t('yourDice')}</span>
+              <span className="w-12 shrink-0 text-[15px] font-bold leading-tight">{t('yourDice')}</span>
               <div className="flex min-w-0 flex-1 justify-center gap-1">
                 {hideDice
                   ? me.dice.map((_, i) => (
                       <span
                         key={i}
                         aria-hidden
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gold/30 bg-black/30 text-gold/80"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border-2 border-coal bg-carton text-suit-red"
                       >
                         <CupSoda className="h-5 w-5" />
                       </span>
@@ -645,9 +664,9 @@ export function MenteurOnline() {
                 <div className="flex gap-2">
                   <Button
                     type="button"
-                    variant="danger"
+                    variant="primary"
                     size="gameLg"
-                    className={cn('flex-1 gap-2 tracking-wide', pending === 'dudo' && SENDING)}
+                    className={cn('flex-1 gap-2', pending === 'dudo' && SENDING)}
                     disabled={busy}
                     onClick={() => void challenge('dudo')}
                   >
@@ -684,10 +703,8 @@ export function MenteurOnline() {
                       aria-pressed={selected}
                       aria-label={t('faceAria', { face })}
                       className={cn(
-                        'flex h-12 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream disabled:cursor-not-allowed',
-                        selected
-                          ? 'border-gold bg-gold/20 ring-2 ring-gold'
-                          : 'border-cream/20 bg-black/25 hover:bg-gold/10',
+                        'flex h-12 items-center justify-center rounded-xl border-2 transition-colors disabled:cursor-not-allowed',
+                        selected ? 'border-coal bg-gold' : 'border-line bg-sheet hover:bg-gold/40',
                         locked && 'opacity-40'
                       )}
                     >
@@ -702,7 +719,7 @@ export function MenteurOnline() {
                 <div
                   role="group"
                   aria-label={t('qtyLabel')}
-                  className="flex h-14 shrink-0 items-center gap-1 rounded-2xl border border-gold/20 bg-black/20 p-0.5"
+                  className="flex h-14 shrink-0 items-center rounded-2xl border-2 border-line bg-sheet px-0.5"
                 >
                   <button
                     type="button"
@@ -715,7 +732,7 @@ export function MenteurOnline() {
                   </button>
                   <span
                     aria-live="polite"
-                    className="w-9 text-center font-display text-2xl font-bold tabular-nums text-cream"
+                    className="w-9 text-center font-poster text-[34px] leading-none tabular-nums"
                   >
                     {bidQty}
                   </span>
@@ -731,9 +748,14 @@ export function MenteurOnline() {
                 </div>
                 <Button
                   type="button"
-                  variant="primary"
+                  // Un seul bouton rouge : « Menteur ! » dès qu'il y a une enchère à défier.
+                  variant={view.currentBid ? 'quiet' : 'primary'}
                   size="gameLg"
-                  className={cn('min-w-0 flex-1 gap-1.5', pending === 'bid' && SENDING)}
+                  className={cn(
+                    'min-w-0 flex-1 gap-1.5',
+                    view.currentBid && 'bg-gold text-coal hover:bg-gold/80',
+                    pending === 'bid' && SENDING
+                  )}
                   disabled={busy || !stepsReady || !bidLegal}
                   aria-label={t('bidAria', { qty: bidQty, face: bidFace })}
                   onClick={() => void play('bid', { action: 'bid', qty: bidQty, face: bidFace })}
@@ -741,8 +763,8 @@ export function MenteurOnline() {
                   {pending === 'bid' && spinner}
                   <span>{t('bid')}</span>
                   <span className="tabular-nums">{bidQty} ×</span>
-                  {/* Pastille feutre : le dé du 1, or sur or, disparaissait sur le bouton. */}
-                  <span className="inline-flex rounded-md bg-felt-deep p-0.5">
+                  {/* Pastille crème : le dé du 1, or sur or, disparaissait sur le bouton. */}
+                  <span className="inline-flex rounded-md bg-sheet p-0.5">
                     <Die face={bidFace} size="xs" />
                   </span>
                 </Button>

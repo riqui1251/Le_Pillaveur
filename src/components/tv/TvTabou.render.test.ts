@@ -98,8 +98,7 @@ describe('TvTabou — écran TV du Tabou Vocal', () => {
       .filter(({ view }) => view.phase === 'describing' && !isShort(view) && view.players.some((p) => !p.isBot && p.leftAt))
     expect(left.length).toBeGreaterThan(0)
     for (const { html } of left) {
-      expect(html).toMatch(/En attente du retour de Marie-Charlotte — bot dans \d+s/)
-      expect(html).not.toMatch(/truncate[^"]*amber-100|amber-100[^"]*truncate/)
+      expect(html).toMatch(/line-clamp-2[^"]*">On attend Marie-Charlotte\. Un bot prend sa place dans \d+ s\./)
     }
   })
 
@@ -110,13 +109,12 @@ describe('TvTabou — écran TV du Tabou Vocal', () => {
     expect(new Set(short.map((s) => s.fixture))).toEqual(new Set(['decrivant-bot', 'partie-arretee', 'partie-arretee-egalite']))
     for (const { html, view } of short) {
       expect(html).toContain(fr.games.tabou.game.shortRound)
-      expect(html).not.toMatch(/truncate[^"]*amber-100|amber-100[^"]*truncate/)
       // À 2 contre 2 avec un départ de chaque côté, TOUTES les manches sont
       // écourtées : sans cette ligne, la TV ne disait jamais qui est attendu
       // ni combien de temps il reste avant que la partie soit perdue.
       const someoneAway = view.players.some((p) => !p.isBot && p.leftAt)
-      if (someoneAway) expect(html).toMatch(/En attente du retour de .+ — bot dans \d+s/)
-      else expect(html).not.toContain('En attente du retour')
+      if (someoneAway) expect(html).toMatch(/On attend .+\. Un bot prend sa place dans \d+ s\./)
+      else expect(html).not.toContain('On attend ')
     }
     expect(short.some(({ view }) => view.players.some((p) => !p.isBot && p.leftAt))).toBe(true)
     for (const { html, view } of rendered) {
@@ -132,7 +130,8 @@ describe('TvTabou — écran TV du Tabou Vocal', () => {
     expect(new Set(stopped.map((s) => s.fixture))).toEqual(new Set(['partie-arretee', 'partie-arretee-egalite']))
     for (const { html, view, fixture } of stopped) {
       expect(html).toContain(fr.games.tabou.game.victory.stopped)
-      expect(html).toContain(`Équipe A ${view.scores.A} · Équipe B ${view.scores.B}`)
+      expect(html).toContain(`>${view.scores.A}<`)
+      expect(html).toContain(`>${view.scores.B}<`)
       if (fixture === 'partie-arretee-egalite') {
         expect(view.winnerTeam).toBeNull()
         expect(html).toContain(fr.games.tabou.game.victory.draw)

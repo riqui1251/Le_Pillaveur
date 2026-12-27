@@ -1,16 +1,14 @@
 "use client"
 
 import { useId, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, Crown, Globe, Lock, Users } from 'lucide-react'
+import { ChevronDown, Lock } from 'lucide-react'
 import { GAMES } from '@/lib/games'
 import type { LiveGameItem } from '@/lib/online-room'
-import { useOpenLobbies } from '@/hooks/useOpenLobbies'
-import { useOnlineRoom } from '@/hooks/useOnlineRoom'
+import type { OpenLobbies } from '@/hooks/useOpenLobbies'
 import { Button } from '@/components/ui/button'
-import { GameIconById } from '@/components/hub/GameIconById'
 import { RecentLaunchesPanel } from '@/components/online/RecentLaunchesPanel'
+import { GameBadge } from '@/components/game/GameBadge'
 import { cn } from '@/lib/utils'
 
 /** Pastille « ça joue en ce moment » — rouge d'enseigne, discrète mais vivante. */
@@ -52,17 +50,14 @@ export function LiveGamesPanel({ games, total }: { games: LiveGameItem[]; total:
   if (total <= 0) return null
 
   return (
-    <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-      <div className="mb-3 flex items-center gap-2">
+    <section>
+      <p className="mb-1.5 flex items-center gap-2.5 font-poster text-[28px] leading-none text-pop">
         <LiveDot />
-        <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-          {t('live.title', { count: total })}
-        </p>
-        <span aria-hidden className="h-px flex-1 bg-gold/20" />
-      </div>
+        {t('live.title', { count: total })}
+      </p>
 
       {byGame.length > 0 && (
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid sm:grid-cols-2 sm:gap-x-6">
           {byGame.map(([gameId, items]) => {
             const game = GAMES.find((g) => g.id === gameId)
             const playerCount = items.reduce((sum, item) => sum + item.playerCount, 0)
@@ -76,29 +71,28 @@ export function LiveGamesPanel({ games, total }: { games: LiveGameItem[]; total:
             return (
               <li
                 key={gameId}
-                className="flex items-center gap-3 rounded-xl border border-gold/20 bg-felt/40 px-3 py-2.5"
+                className="flex items-center gap-3 border-t-2 border-dashed border-line/40 py-2.5"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gold/20 bg-felt-deep">
-                  <GameIconById id={gameId} surface="felt" className="h-5 w-5" />
-                </span>
+                <GameBadge gameId={gameId} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 truncate text-sm font-semibold text-cream">
+                  <p className="flex items-center gap-2 truncate font-poster text-[24px] leading-[1.05]">
                     <span className="truncate">{game?.title ?? gameId}</span>
                     {hasPrivate && (
                       <Lock
-                        className="h-3.5 w-3.5 shrink-0 text-cream/60"
+                        className="h-4 w-4 shrink-0"
+                        strokeWidth={2.6}
                         aria-label={t('recentLaunches.privateTable')}
                       />
                     )}
                     {items.length > 1 && (
-                      <span className="shrink-0 rounded-full border border-gold/20 bg-gold/10 px-1.5 py-px text-xs font-medium text-gold">
+                      <span className="shrink-0 rounded-full border-2 border-coal bg-gold px-2 font-sans text-sm font-bold text-coal">
                         {t('live.tables', { count: items.length })}
                       </span>
                     )}
                   </p>
-                  <p className="truncate text-xs text-cream/70">
-                    {playerCount > 0 && `${t('playersCount', { count: playerCount })} · `}
-                    {freshest < 1 ? t('live.justOpened') : t('live.openedAgo', { minutes: freshest })}
+                  <p className="flex flex-wrap gap-x-3 text-[15px] font-medium">
+                    {playerCount > 0 && <span>{t('playersCount', { count: playerCount })}</span>}
+                    <span>{freshest < 1 ? t('live.justOpened') : t('live.openedAgo', { minutes: freshest })}</span>
                   </p>
                 </div>
               </li>
@@ -108,25 +102,33 @@ export function LiveGamesPanel({ games, total }: { games: LiveGameItem[]; total:
       )}
 
       {hidden > 0 && (
-        <p className="mt-2 text-xs text-cream/70">{t('live.more', { count: hidden })}</p>
+        <p className="mt-2 text-[15px] font-medium">{t('live.more', { count: hidden })}</p>
       )}
-      <p className="mt-2 text-xs text-cream/60">{t('live.notJoinable')}</p>
+      <p className="mt-2 text-[15px] font-medium text-ink/75">{t('live.notJoinable')}</p>
     </section>
   )
 }
 
 /**
- * Tables ouvertes, parties en cours et derniers lancements, sur le hub EN
- * LIGNE : UNE ligne « Rejoindre » au-dessus de la grille, qui se déplie sur
- * le détail. Les trois panneaux posés en entier repoussaient la première
- * carte de jeu sous la ligne de flottaison ; la ligne dit l'essentiel (qui
- * attend, ce qui tourne) et le reste est à un toucher.
+ * Tables ouvertes, parties en cours et derniers lancements, sur le hub d'un
+ * compte : UNE ligne « Rejoindre », qui se déplie sur le détail. Elle dit
+ * l'essentiel (qui attend, ce qui tourne) et le reste est à un toucher.
+ * Au-dessus des envies quand il y a du monde, dessous quand tout est calme :
+ * c'est la page du hub qui la place, elle lui passe donc les tables.
  */
-export function OpenLobbiesList() {
-  const router = useRouter()
+export function OpenLobbiesList({
+  tables,
+  onJoin,
+  joining,
+  error,
+}: {
+  tables: OpenLobbies
+  onJoin: (roomId: string) => void
+  joining: boolean
+  error: string | null
+}) {
   const t = useTranslations('onlineLobby')
-  const { lobbies, liveGames, liveGamesTotal, recentLaunches, loading } = useOpenLobbies()
-  const { joinRoom, loading: joining, error } = useOnlineRoom()
+  const { lobbies, liveGames, liveGamesTotal, recentLaunches, loading } = tables
   const [open, setOpen] = useState(false)
   const detailId = useId()
 
@@ -140,20 +142,12 @@ export function OpenLobbiesList() {
     return map
   }, [lobbies])
 
-  const handleJoin = async (roomId: string, gameId: string) => {
-    const room = await joinRoom({ roomId })
-    if (room) {
-      const game = GAMES.find((g) => g.id === gameId)
-      if (game) router.push(game.path)
-    }
-  }
-
   // Même hauteur que la ligne : rien ne saute à l'arrivée de la réponse.
   if (loading && lobbies.length === 0 && liveGamesTotal === 0 && recentLaunches.length === 0) {
     return (
       <div
         aria-busy="true"
-        className="mb-3 min-h-[48px] rounded-2xl border border-gold/20 bg-felt-deep/70 motion-safe:animate-pulse"
+        className="mb-3 min-h-[48px] rounded-[18px] border-[2.5px] border-line bg-sheet motion-safe:animate-pulse"
       />
     )
   }
@@ -166,19 +160,20 @@ export function OpenLobbiesList() {
     lobbies.length > 0 ? t('compact.waiting', { count: lobbies.length }) : null,
     liveGamesTotal > 0 ? t('compact.live', { count: liveGamesTotal }) : null,
   ]
-    .filter(Boolean)
-    .join(' · ')
+    .filter((line) => line !== null)
   const hasDetail = lobbies.length > 0 || liveGamesTotal > 0 || recentLaunches.length > 0
   const lineContent = (
     <>
-      {liveGamesTotal > 0 ? <LiveDot /> : <Globe className="h-4 w-4 shrink-0 text-gold" aria-hidden />}
-      <span className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-cream">
-        {summary || t('compact.empty')}
+      {liveGamesTotal > 0 && <LiveDot />}
+      <span className="flex min-w-0 flex-1 flex-wrap gap-x-3 text-[15px] font-bold leading-snug">
+        {(summary.length > 0 ? summary : [t('compact.empty')]).map((line) => (
+          <span key={line}>{line}</span>
+        ))}
       </span>
     </>
   )
   const lineClass =
-    'flex min-h-[48px] w-full items-center gap-2.5 rounded-2xl border border-gold/20 bg-felt-deep/70 px-3 py-2 text-left'
+    'flex min-h-[52px] w-full items-center gap-2.5 rounded-2xl border-[2.5px] border-line bg-sheet py-1.5 pl-4 pr-3 text-left'
 
   return (
     <div className="mb-3">
@@ -188,16 +183,17 @@ export function OpenLobbiesList() {
           aria-expanded={open}
           aria-controls={open ? detailId : undefined}
           onClick={() => setOpen((o) => !o)}
-          className={cn(lineClass, 'transition-colors hover:border-gold/40 active:bg-gold/10')}
+          className={cn(lineClass, 'transition-colors hover:bg-gold/40')}
         >
           {lineContent}
           {lobbies.length > 0 && (
-            <span className="shrink-0 rounded-full bg-amber-500 px-3 py-1 text-xs font-bold text-[#24201A]">
+            <span className="shrink-0 rounded-xl border-2 border-coal bg-action px-3 py-1.5 font-poster text-[20px] leading-none text-cream">
               {t('join')}
             </span>
           )}
           <ChevronDown
-            className={cn('h-4 w-4 shrink-0 text-cream/70 transition-transform', open && 'rotate-180')}
+            strokeWidth={2.6}
+            className={cn('h-5 w-5 shrink-0 transition-transform', open && 'rotate-180')}
             aria-hidden
           />
         </button>
@@ -205,66 +201,50 @@ export function OpenLobbiesList() {
         <p className={lineClass}>{lineContent}</p>
       )}
 
-      {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-2 text-[15px] font-bold text-red-300">
+          {error}
+        </p>
+      )}
 
       {hasDetail && open && (
-        <div id={detailId} className="mt-3 space-y-4">
+        <div id={detailId} className="mt-4 space-y-6">
           <LiveGamesPanel games={liveGames} total={liveGamesTotal} />
 
           {lobbies.length === 0 ? (
-            <p className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-gold/20 px-4 py-2.5 text-xs text-cream/70">
-              <Globe className="h-4 w-4 shrink-0 text-gold" aria-hidden />
-              {t('list.empty')}
-            </p>
+            <p className="rounded-2xl border-2 border-dashed border-line/50 px-4 py-3 text-center text-[15px] font-medium">{t('list.empty')}</p>
           ) : (
             <>
-              <div className="flex items-center gap-2 text-sm font-semibold text-gold">
-                <Globe className="h-4 w-4" aria-hidden />
-                {t('list.title', { count: lobbies.length })}
-              </div>
+              <p className="font-poster text-[28px] leading-none text-pop">{t('list.title', { count: lobbies.length })}</p>
 
               {Array.from(byGame.entries()).map(([gameId, gameLobbies]) => {
                 const game = GAMES.find((g) => g.id === gameId)
                 return (
-                  <div key={gameId} className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-                    <div className="mb-3 flex items-center gap-2">
-                      <GameIconById id={gameId} surface="felt" className="h-5 w-5 shrink-0" />
-                      <p className="text-xs font-semibold uppercase tracking-widest text-gold">
-                        {game?.title ?? gameId}
-                      </p>
+                  <div key={gameId} className="rounded-[18px] border-[2.5px] border-line bg-sheet p-4">
+                    <div className="flex items-center gap-3">
+                      <GameBadge gameId={gameId} size="sm" />
+                      <p className="font-poster text-[28px] leading-none">{game?.title ?? gameId}</p>
                     </div>
-                    <ul className="space-y-2">
+                    <ul className="mt-2">
                       {gameLobbies.map((lobby) => {
                         const readyCount = lobby.members.filter((m) => m.isReady).length
                         return (
                           <li
                             key={lobby.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/20 bg-felt/40 px-4 py-3"
+                            className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-line/40 py-3 last:pb-0"
                           >
-                            <div className="flex min-w-0 items-center gap-3">
-                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gold/20 bg-gold/10">
-                                <Crown className="h-4 w-4 text-gold" aria-hidden />
-                              </span>
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-mono text-sm font-bold tracking-wider text-cream">
-                                    {lobby.code}
-                                  </span>
-                                  <span className="truncate text-sm text-cream/80">{lobby.hostName}</span>
-                                </div>
-                                <p className="mt-1 flex items-center gap-2 text-xs text-cream/70">
-                                  <Users className="h-3.5 w-3.5" aria-hidden />
-                                  {t('playersCount', { count: lobby.memberCount })}
-                                  <span aria-hidden>·</span>
-                                  {t('readyCount', { ready: readyCount, total: lobby.memberCount })}
-                                </p>
-                              </div>
+                            <div className="min-w-0">
+                              <p className="truncate text-base font-bold">{lobby.hostName}</p>
+                              <p className="flex flex-wrap gap-x-3 text-[15px] font-medium">
+                                <span>{t('playersCount', { count: lobby.memberCount })}</span>
+                                <span>{t('readyCount', { ready: readyCount, total: lobby.memberCount })}</span>
+                              </p>
                             </div>
                             <Button
                               variant="primary"
                               size="game"
                               disabled={joining}
-                              onClick={() => handleJoin(lobby.id, lobby.gameId)}
+                              onClick={() => onJoin(lobby.id)}
                               className="shrink-0"
                             >
                               {t('join')}

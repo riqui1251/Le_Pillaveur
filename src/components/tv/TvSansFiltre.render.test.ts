@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import fr from '../../../messages/fr.json'
+import { typeset } from '@/i18n/typography'
 import type { SFClientView } from '@/lib/sans-filtre/engine'
 import { SF_WHITES_FR } from '@/lib/sans-filtre/data'
 import { build } from '@/app/[locale]/tv/apercu-dev/fixtures/sans-filtre'
@@ -43,7 +44,7 @@ describe('TvSansFiltre — écran TV de Sans Filtre', () => {
       expect(view.myPlayed).toBeNull()
       expect(view.submissions).toBeNull()
       expect(view.crowned).toBeNull()
-      for (const card of SF_WHITES_FR) expect(html).not.toContain(escape(card.text))
+      for (const card of SF_WHITES_FR) expect(html).not.toContain(escape(typeset(card.text)))
     }
   })
 
@@ -53,7 +54,7 @@ describe('TvSansFiltre — écran TV de Sans Filtre', () => {
       if (view.phase !== 'judging') continue
       expect(JSON.stringify(view.submissions)).not.toMatch(/playerId/)
       expect(view.crowned).toBeNull()
-      for (const s of view.submissions ?? []) expect(html).toContain(escape(s.text))
+      for (const s of view.submissions ?? []) expect(html).toContain(escape(typeset(s.text)))
       expect(html).not.toContain('Signée')
     }
   })
@@ -66,7 +67,7 @@ describe('TvSansFiltre — écran TV de Sans Filtre', () => {
         expect(html).toContain('Personne n’a joué')
         continue
       }
-      expect(html).toContain(escape(view.crowned.text))
+      expect(html).toContain(escape(typeset(view.crowned.text)))
       expect(html).toContain(escape(`Signée ${view.crowned.playerName}`))
     }
   })
@@ -77,7 +78,7 @@ describe('TvSansFiltre — écran TV de Sans Filtre', () => {
     expect(ends.some((r) => !r.view.winnerId)).toBe(true)
     for (const { html, view } of ends) {
       const winner = view.players.find((p) => p.id === view.winnerId)
-      expect(html).toContain(winner ? escape(`${winner.name} gagne la soirée`) : 'Égalité')
+      expect(html).toContain(winner ? escape(`${winner.name} gagne la partie`) : 'Égalité')
     }
   })
 
@@ -85,7 +86,7 @@ describe('TvSansFiltre — écran TV de Sans Filtre', () => {
     const leaving = steps.map(render).filter((r) => r.view.players.some((p) => p.leftAt))
     expect(leaving.some((r) => r.view.phase === 'judging')).toBe(true)
     for (const { html } of leaving) {
-      expect(html).toContain('En attente du retour')
+      expect(html).toContain('On attend ')
       expect(html).not.toMatch(/\bopacity-\d+/)
     }
   })

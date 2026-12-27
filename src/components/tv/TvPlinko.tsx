@@ -1,5 +1,6 @@
 "use client"
 
+import { CirclePlus } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import type { PlinkoCastState, PlinkoCastFrame, PlinkoCastLive, PlinkoCastLiveBall } from '@/lib/cast-types'
@@ -7,7 +8,7 @@ import { SPECIAL_PIN_COLORS, type SpecialPinType } from '@/lib/plinko-pins'
 import { cn } from '@/lib/utils'
 import { JACKPOT_VALUE, previewSlotValues } from '@/app/[locale]/games/plinko/plinko-scoring'
 import { ballsInCategory, modifierSummary, type ModifierToken } from '@/app/[locale]/games/plinko/plinko-live'
-import { TvAvatar } from './tv-shared'
+import { TvAvatar, TvPill, tvFit } from './tv-shared'
 
 const SLOT_COUNT = 10
 const DISPLAY_CAP = 999
@@ -18,7 +19,14 @@ type Category = 'red' | 'green'
 type Hit = PlinkoCastLiveBall['hits'][number]
 type ScoreRow = PlinkoCastState['scoreboard'][number]
 
-const BALL_RGB = { red: '239,68,68', green: '34,197,94' } as const
+/** Les deux balles et les cases, aux couleurs du téléphone. */
+const BALL_COLOR = { red: '#d2353f', green: '#1c8f63' } as const
+const SLOT_TONES: Record<number, string> = {
+  1: 'bg-carton text-coal',
+  2: 'bg-gold text-coal',
+  3: 'bg-chip-blue text-cream',
+  4: 'bg-coal text-cream',
+}
 
 function usePlinkoText() {
   const t = useTranslations('games.plinko')
@@ -37,7 +45,7 @@ function usePlinkoText() {
       case 'multiplier': return `×${token.factor}`
       case 'add': return `+${token.n}`
       case 'subtract': return `−${token.n}`
-      case 'swapped': return `🔄 ${t('game.live.swapped')}`
+      case 'swapped': return t('game.live.swapped')
     }
   }
   return { t, pinLabel, categoryLabel, shortLabel, formatModifier }
@@ -61,11 +69,9 @@ function hasPlayed(row: ScoreRow): boolean {
 export function TvPlinko({ state, frame }: { state: PlinkoCastState; frame: PlinkoCastFrame | null }) {
   if (state.phase === 'finished') return <PlinkoResults state={state} />
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center px-8 py-3">
-      <div className="flex h-full max-h-[40rem] w-full min-w-0 gap-8">
-        <PlinkoBoard state={state} frame={frame} />
-        <PlinkoSidePanel state={state} />
-      </div>
+    <div className="flex min-h-0 flex-1 gap-6 px-6 pb-5 pt-3">
+      <PlinkoBoard state={state} frame={frame} />
+      <PlinkoSidePanel state={state} />
     </div>
   )
 }
@@ -85,11 +91,14 @@ function PlinkoBoard({ state, frame }: { state: PlinkoCastState; frame: PlinkoCa
       : (live?.extras.filter((b) => b.landed && b.slot !== null).slice(-1)[0]?.slot ?? null)
 
   return (
-    <div className="relative h-full shrink-0 overflow-hidden rounded-3xl border-2 border-gold/20 bg-felt-deep" style={{ aspectRatio: '17 / 20' }}>
+    <div
+      className="on-felt relative h-full shrink-0 overflow-hidden rounded-[1.75rem] border-[0.1875rem] border-coal bg-felt text-cream"
+      style={{ aspectRatio: '17 / 20' }}
+    >
       {state.board.normalPins.map((p, i) => (
         <div
           key={`n${i}`}
-          className="absolute h-3 w-3 rounded-full bg-cream/40"
+          className="absolute h-3 w-3 rounded-full bg-cream/50"
           style={{ left: `${p.x}%`, top: `${p.y}%`, transform: 'translate(-50%,-50%)' }}
         />
       ))}
@@ -99,58 +108,62 @@ function PlinkoBoard({ state, frame }: { state: PlinkoCastState; frame: PlinkoCa
         return (
           <div
             key={`s${i}`}
-            className={cn('absolute z-10 flex h-9 w-9 items-center justify-center rounded-full border-2', c?.border, c?.bg)}
+            className={cn(
+              'absolute z-10 flex h-10 w-10 items-center justify-center rounded-full border-[0.1875rem] text-xl leading-none',
+              // Le bleu se perd sur le tapis bleu du « Sans alcool » : cerné de crème.
+              c?.family === 'path' ? 'border-cream' : 'border-coal',
+              c?.bg,
+            )}
             style={{ left: `${p.x}%`, top: `${p.y}%`, transform: 'translate(-50%,-50%)' }}
           >
-            <span className="text-lg font-black leading-none text-black/80">{c?.glyph}</span>
+            {c?.glyph}
           </div>
         )
       })}
 
-      <div className="absolute bottom-0 flex w-full">
+      <div className="absolute bottom-0 flex w-full border-t-[0.1875rem] border-coal">
         {slots.map((v, i) => {
           const isRed = redSlot === i
           const isGreen = greenSlot === i
-          const isExtra = extraSlot === i
+          const isHit = isRed || isGreen || extraSlot === i
           return (
             <div
               key={i}
               className={cn(
-                'flex h-14 flex-col items-center justify-center gap-1 border-x border-t border-gold/20 px-0.5 transition-colors duration-200',
+                'flex h-14 flex-col items-center justify-center gap-0.5 border-l-[0.125rem] border-coal px-0.5 transition-colors duration-200 first:border-l-0',
                 isRed && isGreen
-                  ? 'bg-gradient-to-r from-suit-red/60 to-emerald-700/60'
+                  ? 'bg-felt-deep text-cream'
                   : isRed
-                    ? 'bg-suit-red/60'
+                    ? 'bg-suit-red text-cream'
                     : isGreen
-                      ? 'bg-emerald-700/60'
-                      : isExtra
-                        ? 'bg-gold/40'
-                        : 'bg-black/30',
+                      ? 'bg-emerald-600 text-cream'
+                      : extraSlot === i
+                        ? 'bg-felt text-cream'
+                        : SLOT_TONES[v] ?? 'bg-felt text-cream',
               )}
               style={{ width: `${100 / SLOT_COUNT}%` }}
             >
               {live ? (
                 <LiveSlotChips live={live} slot={i} base={v} redValue={redPreview[i] ?? v} greenValue={greenPreview[i] ?? v} />
               ) : (
-                <span className={cn('text-2xl font-black', isRed || isGreen ? 'text-cream' : 'text-cream/80')}>{v}</span>
+                <span className={cn('font-poster', isHit ? 'text-[2.75rem]' : 'text-[2.25rem]', 'leading-none')}>{v}</span>
               )}
             </div>
           )
         })}
       </div>
 
-      {/* Billes : transition CSS pour lisser les trames (~12/s). */}
+      {/* Billes : transition CSS pour lisser les trames (~12/s). Cernées de crème : la verte se perdrait sur le tapis. */}
       {state.phase === 'dropping' &&
         frame?.balls.map((b, i) => (
           <div
             key={i}
-            className="absolute z-20 h-5 w-5 rounded-full"
+            className="absolute z-20 h-7 w-7 rounded-full border-[0.1875rem] border-cream"
             style={{
               left: `${b.x}%`,
               top: `${b.y}%`,
               transform: 'translate(-50%,-50%)',
-              backgroundColor: `rgb(${BALL_RGB[b.color]})`,
-              boxShadow: `0 0 0.875rem rgba(${BALL_RGB[b.color]},0.8)`,
+              backgroundColor: BALL_COLOR[b.color],
               transition: 'left 90ms linear, top 90ms linear',
             }}
           />
@@ -177,12 +190,13 @@ function LiveSlotChips({ live, slot, base, redValue, greenValue }: { live: Plink
         <span
           key={ball.id}
           className={cn(
-            'flex h-6 w-full max-w-[2.75rem] items-center justify-center rounded-md border-2 text-lg font-black leading-none tabular-nums text-cream transition-opacity duration-300',
+            'flex h-[1.625rem] w-full max-w-[2.75rem] items-center justify-center rounded-md border-[0.125rem] font-poster text-[1.5rem] leading-none tabular-nums text-cream transition-opacity duration-300',
             ball.category === 'red' ? 'bg-suit-red' : 'bg-emerald-700',
-            ball.category !== ball.id ? 'border-dashed border-cream/80' : 'border-transparent',
+            // Pointillé : la balle a changé de camp. Filet jaune : sa valeur diffère de celle de la case.
+            ball.category !== ball.id ? 'border-dashed' : 'border-solid',
+            differs ? 'border-gold' : ball.category !== ball.id ? 'border-cream' : 'border-coal',
             faded && 'opacity-0',
-            differs && 'ring-2 ring-gold',
-            atLanding && (differs ? 'scale-110 ring-2 ring-gold' : 'scale-110 ring-2 ring-cream/80'),
+            atLanding && 'outline outline-[0.125rem] outline-coal',
           )}
         >
           {value > DISPLAY_CAP ? `${DISPLAY_CAP}+` : value}
@@ -191,6 +205,9 @@ function LiveSlotChips({ live, slot, base, redValue, greenValue }: { live: Plink
     </>
   )
 }
+
+/** Largeur (rem) de la colonne à droite du plateau. */
+const PANEL_REM = 43.5
 
 function PlinkoSidePanel({ state }: { state: PlinkoCastState }) {
   const { t, categoryLabel } = usePlinkoText()
@@ -208,43 +225,36 @@ function PlinkoSidePanel({ state }: { state: PlinkoCastState }) {
       ? state.currentPlayerIndex - 1
       : state.scoreboard.findIndex((p) => p.name === state.lastDrop?.playerName)
     : -1
+  const dropping = state.phase === 'dropping'
+  const headName = isResult && state.lastDrop ? state.lastDrop.playerName : (current?.name ?? state.currentPlayerName ?? '—')
+  const headIndex = Math.max(0, isResult ? playedIndex : currentIndex)
+  // Ce qui partage la ligne du nom : la pastille « En chute… » et la tournée générale.
+  const nameWidth = PANEL_REM - 6.5 - (dropping ? 9.5 : 0) - (state.roundDrinks > 0 ? 8 : 0)
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      {isResult && state.lastDrop ? (
-        <div className="flex min-w-0 shrink-0 flex-col gap-3">
-          <div className="flex min-w-0 items-center gap-4">
-            <TvAvatar name={state.lastDrop.playerName} index={Math.max(0, playedIndex)} size={64} />
-            <p className="min-w-0 flex-1 truncate text-5xl font-black leading-tight">{state.lastDrop.playerName}</p>
-            {next && <NextUp name={next.name} index={nextIndex} label={t('game.nextUp')} className="max-w-[18rem] shrink-0" />}
-          </div>
-          {/* Une seule ligne : un retour à la ligne (tournée, « Distribuisce »…) pousserait la grille des joueurs hors de la toile. */}
-          <motion.div
-            key={JSON.stringify(state.lastDrop)}
-            initial={{ scale: 0.92, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="flex min-w-0 flex-nowrap items-center gap-3"
-          >
-            <ResultSips category="red" value={state.lastDrop.redSips} />
-            <ResultSips category="green" value={state.lastDrop.greenSips} />
-            {state.roundDrinks > 0 && <RoundDrinksBadge count={state.roundDrinks} />}
-          </motion.div>
+      <div className="flex min-w-0 shrink-0 items-center gap-4">
+        <TvAvatar name={headName} index={headIndex} size={80} />
+        <div className="min-w-0 flex-1">
+          {!isResult && <p className="text-2xl font-bold leading-none text-pop">{tv('turnOf')}</p>}
+          <p className="truncate font-poster leading-[1.1]" style={{ fontSize: `${tvFit(headName, nameWidth, isResult ? 5.25 : 4.5, 2)}rem` }}>
+            {headName}
+          </p>
         </div>
-      ) : (
-        <div className="flex min-w-0 shrink-0 flex-col gap-2">
-          <div className="flex min-w-0 items-center gap-5">
-            <TvAvatar name={state.currentPlayerName ?? '?'} index={Math.max(0, currentIndex)} size={80} active />
-            <div className="min-w-0 flex-1">
-              <p className="flex items-baseline gap-4 text-lg font-semibold uppercase tracking-[0.25em] text-gold/90">
-                {tv('turnOf')}
-                {state.phase === 'dropping' && <span className="normal-case tracking-normal text-gold">{t('game.inGame')}</span>}
-              </p>
-              <p className="truncate text-6xl font-black leading-tight">{current?.name ?? state.currentPlayerName ?? '—'}</p>
-            </div>
-            {state.roundDrinks > 0 && <RoundDrinksBadge count={state.roundDrinks} />}
-          </div>
-          {state.phase !== 'dropping' && next && <NextUp name={next.name} index={nextIndex} label={t('game.nextUp')} />}
-        </div>
+        {dropping && <TvPill active>{t('game.inGame')}</TvPill>}
+        {state.roundDrinks > 0 && <RoundDrinksBadge count={state.roundDrinks} />}
+      </div>
+
+      {isResult && state.lastDrop && (
+        <motion.div
+          key={JSON.stringify(state.lastDrop)}
+          initial={{ scale: 0.92, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="flex min-w-0 shrink-0 flex-nowrap items-center gap-3"
+        >
+          <SipBox category="red" value={state.lastDrop.redSips} size="md" />
+          <SipBox category="green" value={state.lastDrop.greenSips} size="md" />
+        </motion.div>
       )}
 
       {live && (
@@ -252,7 +262,7 @@ function PlinkoSidePanel({ state }: { state: PlinkoCastState }) {
         <div
           role="group"
           aria-label={t('game.live.effectsLabel')}
-          className="grid shrink-0 items-start gap-x-4 gap-y-3 rounded-3xl border-2 border-gold/20 bg-black/25 px-5 py-3"
+          className="grid shrink-0 items-start gap-x-4 gap-y-2 rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-5 py-2.5"
           style={{ gridTemplateColumns: 'auto minmax(0, 1fr)' }}
         >
           {(['red', 'green'] as const).map((category) => (
@@ -268,45 +278,34 @@ function PlinkoSidePanel({ state }: { state: PlinkoCastState }) {
         </div>
       )}
 
+      {/* À la chute, toute la place va aux effets et aux joueurs. */}
+      {!dropping && !(isResult && live) && next && <NextUp name={next.name} index={nextIndex} label={t('game.nextUp')} />}
+
       <Scoreboard rows={state.scoreboard} currentIndex={currentIndex} withLive={!!live} />
     </div>
   )
 }
 
-function NextUp({ name, index, label, className }: { name: string; index: number; label: string; className?: string }) {
+function NextUp({ name, index, label }: { name: string; index: number; label: string }) {
   return (
-    <div className={cn('flex min-w-0 items-center gap-3 text-2xl', className)}>
-      <span className="shrink-0 font-semibold uppercase tracking-[0.2em] text-gold/90">{label}</span>
+    <p className="flex min-w-0 shrink-0 items-center gap-3 text-2xl font-bold">
+      <span className="shrink-0 text-pop">{label}</span>
       <TvAvatar name={name} index={index} size={36} />
-      <span className="min-w-0 truncate font-bold text-white/90">{name}</span>
-    </div>
+      <span className="min-w-0 truncate">{name}</span>
+    </p>
   )
 }
 
-function ResultSips({ category, value }: { category: Category; value: number }) {
-  const { categoryLabel } = usePlinkoText()
-  const red = category === 'red'
-  return (
-    <span
-      className={cn(
-        'flex min-w-0 items-baseline gap-3 whitespace-nowrap rounded-2xl px-5 py-1 font-black',
-        red ? 'bg-suit-red/40 text-red-300' : 'bg-emerald-700/50 text-emerald-300',
-      )}
-    >
-      <span className="min-w-0 truncate text-2xl">{categoryLabel(category)}</span>
-      <span className="shrink-0 text-4xl tabular-nums">{value} 🍺</span>
-    </span>
-  )
-}
-
+/** Tournées générales de la partie : le pion qui les donne, et combien. */
 function RoundDrinksBadge({ count }: { count: number }) {
   const { t } = usePlinkoText()
   return (
     <span
       title={t('game.roundDrinksShort')}
-      className="shrink-0 whitespace-nowrap rounded-2xl border-2 border-gold/40 bg-gold/10 px-4 py-0.5 text-3xl font-black text-gold"
+      className="flex h-14 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-[0.1875rem] border-coal bg-gold pl-1.5 pr-4 font-poster text-[2.5rem] leading-none tabular-nums text-coal"
     >
-      🥂 ×{count}
+      <PinDot type="roundDrinks" />
+      ×{count}
     </span>
   )
 }
@@ -322,16 +321,17 @@ function LiveCategoryRow({ live, category, label, cumulative, maxSegments }: {
   const segments = ballsInCategory(live, category).filter((b) => !b.isMain || b.hits.length > 0)
   const shown = segments.slice(0, maxSegments)
   const hidden = segments.length - shown.length
-  const color = category === 'red' ? 'text-red-300' : 'text-emerald-300'
+  const color = category === 'red' ? 'text-red-300' : 'text-emerald-600'
+  const second = category === 'green' && 'border-t-[0.125rem] border-dashed border-line/40 pt-2'
   return (
     <>
-      <span className={cn('flex h-11 items-center gap-2 whitespace-nowrap text-2xl font-black', color)}>
+      <span className={cn('flex h-10 items-center gap-2 whitespace-nowrap font-poster text-[2.25rem] leading-none', color, second && 'box-content', second)}>
         <span aria-hidden className={cn('h-4 w-4 shrink-0 rounded-full', category === 'red' ? 'bg-suit-red' : 'bg-emerald-700')} />
         {label}
       </span>
-      <div className="flex min-w-0 flex-col gap-2">
+      <div className={cn('-ml-4 flex min-w-0 flex-col gap-1.5 pl-4', second)}>
         {segments.length === 0 ? (
-          <span className="flex h-11 items-center text-2xl italic text-white/70">{t('game.live.none')}</span>
+          <span className="flex h-10 items-center text-2xl font-medium">{t('game.live.none')}</span>
         ) : (
           shown.map((ball, i) => (
             <LiveSegment
@@ -353,16 +353,27 @@ function LiveSegment({ ball, cumulative, colorClass, moreBalls }: { ball: Plinko
   const reduceMotion = !!useReducedMotion()
   const summary = modifierSummary(ball.effects, cumulative, ball.isMain, JACKPOT_VALUE).map(formatModifier)
   if (!ball.isMain && ball.landed && ball.finalSips !== null) summary.push(`= ${ball.finalSips}`)
-  const start = Math.max(0, ball.hits.length - (summary.length > 0 ? CHIPS_WITH_SUMMARY : CHIPS_PER_SEGMENT))
+  const summaryText = summary.join(', ')
+  // Un résumé long (« compte inversé ») ne laisse la place que du dernier pion et de son libellé.
+  const chips = !summaryText ? CHIPS_PER_SEGMENT : summaryText.length > 12 ? 1 : CHIPS_WITH_SUMMARY
+  const start = Math.max(0, ball.hits.length - chips)
   return (
-    <div className="flex h-11 min-w-0 items-center gap-2 overflow-hidden">
-      {!ball.isMain && <span role="img" aria-label={t('game.live.extraBall')} className="shrink-0 text-3xl leading-none">🎱</span>}
-      {start > 0 && <span className="shrink-0 text-xl font-bold text-white/70">+{start}</span>}
+    <div className="flex h-10 min-w-0 items-center gap-2 overflow-hidden">
+      {!ball.isMain && (
+        <span role="img" aria-label={t('game.live.extraBall')} className="flex shrink-0">
+          <CirclePlus aria-hidden className="h-7 w-7" strokeWidth={2.4} />
+        </span>
+      )}
+      {start > 0 && <span className="shrink-0 text-xl font-bold">+{start}</span>}
       {/* Les pions rognent avant le résumé (c'est lui qui dit ce que vaudra la balle), et
           calés à droite : faute de place, ce sont les plus anciens qui disparaissent, pas le dernier et son libellé. */}
       <div className="flex min-w-0 items-center justify-end gap-2 overflow-hidden">
         {ball.hits.slice(start).map((hit, i) => {
           const last = start + i === ball.hits.length - 1
+          const label = shortLabel(hit)
+          const shownType = hit.type === 'mystery' && hit.resolved ? hit.resolved : hit.type
+          // « +1 », « −1 », « ×2 » : la pastille le dit déjà.
+          const repeatsGlyph = !hit.inert && label === SPECIAL_PIN_COLORS[shownType].text
           return (
             <motion.span
               key={start + i}
@@ -376,22 +387,24 @@ function LiveSegment({ ball, cumulative, colorClass, moreBalls }: { ball: Plinko
               <PinDot type={hit.type} />
               {(hit.type === 'mystery' || hit.inert) && (
                 <>
-                  <span aria-hidden className="text-xl font-bold text-white/70">→</span>
+                  <span aria-hidden className="text-xl font-bold">→</span>
                   {(hit.type === 'mystery' && !hit.resolved) || hit.inert
-                    ? <span aria-hidden className="text-xl font-bold text-white/70">∅</span>
+                    ? <span aria-hidden className="text-xl font-bold">∅</span>
                     : hit.resolved && <PinDot type={hit.resolved} />}
                 </>
               )}
-              {hit.doubled && <span aria-hidden className="rounded-full bg-gold px-1.5 text-lg font-black leading-tight text-black">×2</span>}
-              {last && <span className="ml-1 whitespace-nowrap text-xl font-bold text-white/90">{shortLabel(hit)}</span>}
+              {hit.doubled && (
+                <span aria-hidden className="rounded-full border-[0.125rem] border-coal bg-gold px-1.5 font-poster text-[1.5rem] leading-none text-coal">×2</span>
+              )}
+              {last && !repeatsGlyph && <span className="ml-1 whitespace-nowrap text-xl font-bold">{label}</span>}
             </motion.span>
           )
         })}
       </div>
-      {summary.length > 0 && (
-        <span className={cn('ml-auto shrink-0 whitespace-nowrap pl-2 text-2xl font-black tabular-nums', colorClass)}>{summary.join(' · ')}</span>
+      {summaryText && (
+        <span className={cn('ml-auto shrink-0 whitespace-nowrap pl-2 font-poster text-[2rem] tabular-nums', colorClass, 'leading-none')}>{summaryText}</span>
       )}
-      {moreBalls > 0 && <span className="shrink-0 text-xl font-bold text-white/70">+{moreBalls}</span>}
+      {moreBalls > 0 && <span className="shrink-0 text-xl font-bold">+{moreBalls}</span>}
     </div>
   )
 }
@@ -402,8 +415,9 @@ function PinDot({ type, small = false }: { type: SpecialPinType; small?: boolean
     <span
       aria-hidden
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-full border-2 font-black leading-none text-black/80',
-        small ? 'h-8 w-8 text-lg' : 'h-10 w-10 text-xl',
+        'flex shrink-0 items-center justify-center rounded-full border-[0.125rem] font-sans leading-none',
+        small ? 'h-8 w-8 text-lg' : 'h-9 w-9 text-xl',
+        'leading-none',
         c?.border,
         c?.bg,
       )}
@@ -413,59 +427,75 @@ function PinDot({ type, small = false }: { type: SpecialPinType; small?: boolean
   )
 }
 
+/** Ce que veulent dire les deux chiffres d'une rangée. */
+function SipsLegend() {
+  const { categoryLabel } = usePlinkoText()
+  return (
+    <span className="ml-auto flex shrink-0 items-center gap-5 text-xl font-bold">
+      <span className="flex items-center gap-2 text-red-300">
+        <span aria-hidden className="h-3.5 w-3.5 rounded-full bg-suit-red" />
+        {categoryLabel('red')}
+      </span>
+      <span className="flex items-center gap-2 text-emerald-600">
+        <span aria-hidden className="h-3.5 w-3.5 rounded-full bg-emerald-700" />
+        {categoryLabel('green')}
+      </span>
+    </span>
+  )
+}
+
 /**
  * Pendant un lancer, la bande d'effets passe avant : joueurs en rangées serrées
- * (4 au plus par colonne) et sans légende, que la bande porte déjà ; sinon le
+ * (6 au plus par colonne) et sans légende, que la bande porte déjà ; sinon le
  * panneau déborde de la toile à 12 joueurs.
  */
 function Scoreboard({ rows, currentIndex, withLive }: { rows: ScoreRow[]; currentIndex: number; withLive: boolean }) {
-  const { categoryLabel } = usePlinkoText()
   const tv = useTranslations('tv')
   const n = rows.length
-  const cols = withLive ? Math.min(n > 12 ? 4 : 3, Math.max(1, Math.ceil(n / 4))) : n <= 4 ? 1 : n <= 8 ? 2 : 3
-  const compact = withLive
+  const cols = withLive ? Math.min(4, Math.max(1, Math.ceil(n / 6))) : n <= 6 ? 1 : n <= 16 ? 2 : 3
+  const perCol = Math.ceil(n / cols)
+  // Trois colonnes et plus : l'initiale cède sa place au nom qu'elle répète.
+  const avatars = cols <= 2
+  const colRem = (PANEL_REM - 2 - (cols - 1)) / cols
+  const nameRem = tvFit(rows.map((p) => p.name), colRem - 1 - (avatars ? 3 : 0) - (withLive ? 3.75 : 5.5), withLive ? 2 : n <= 4 ? 3.25 : 2.5, 1.25)
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
+    <div className="flex min-h-0 flex-col rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-3 py-2">
       {!withLive && (
-        <div className="flex shrink-0 items-center gap-5 text-lg font-semibold uppercase tracking-[0.2em]">
-          <span className="text-gold/90">{tv('players')}</span>
-          <span className="ml-auto flex items-center gap-2 text-red-300">
-            <span aria-hidden className="h-3 w-3 rounded-full bg-suit-red" />
-            {categoryLabel('red')}
-          </span>
-          <span className="flex items-center gap-2 text-emerald-300">
-            <span aria-hidden className="h-3 w-3 rounded-full bg-emerald-700" />
-            {categoryLabel('green')}
-          </span>
+        <div className="flex shrink-0 items-center gap-5 px-2 pb-1.5 pt-1.5">
+          <span className="font-poster text-[2.25rem] leading-none text-pop">{tv('players')}</span>
+          <SipsLegend />
         </div>
       )}
-      <div className="grid min-h-0 content-start gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      <ul
+        className="grid min-h-0 grid-flow-col gap-x-4"
+        style={{
+          gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${perCol}, minmax(0, ${withLive ? 2.5 : n <= 4 ? 5.5 : 3.5}rem))`,
+        }}
+      >
         {rows.map((p, i) => {
           const active = i === currentIndex
           const played = hasPlayed(p)
           return (
-            <div
+            <li
               key={`${p.name}-${i}`}
               className={cn(
-                'flex min-w-0 items-center gap-2.5 rounded-2xl border-2 px-3',
-                compact ? 'py-1' : 'py-1.5',
-                active ? 'border-gold/60 bg-gold/[0.15]' : 'border-white/10 bg-white/[0.04]',
+                'flex min-w-0 items-center gap-2 px-2',
+                active ? 'rounded-xl bg-gold text-coal' : i % perCol > 0 && i - 1 !== currentIndex && 'border-t-[0.125rem] border-dashed border-line/40',
               )}
             >
-              <TvAvatar name={p.name} index={i} size={compact ? 32 : 40} />
-              <span className={cn('min-w-0 flex-1 truncate text-xl font-bold', !played && !active && 'text-white/70')}>{p.name}</span>
-              {played ? (
-                <span className={cn('flex shrink-0 items-center gap-2 font-black tabular-nums', compact ? 'text-lg' : 'text-xl')}>
-                  <span className="text-red-300">{p.totalRed}</span>
-                  <span className="text-emerald-300">{p.totalGreen}</span>
+              {avatars && <TvAvatar name={p.name} index={i} size={withLive ? 30 : 38} />}
+              <span className="min-w-0 flex-1 truncate font-poster leading-[1.15]" style={{ fontSize: `${nameRem}rem` }}>{p.name}</span>
+              {played && (
+                <span className={cn('flex shrink-0 items-center font-poster tabular-nums', withLive ? 'text-[1.75rem]' : 'text-[2.25rem]', 'leading-none')}>
+                  <span className={cn('text-right text-red-300', withLive ? 'w-[1.625rem]' : 'w-[2.25rem]')}>{p.totalRed}</span>
+                  <span className={cn('text-right text-emerald-600', withLive ? 'w-9' : 'w-11')}>{p.totalGreen}</span>
                 </span>
-              ) : (
-                <span className="shrink-0 text-lg font-bold text-white/70">—</span>
               )}
-            </div>
+            </li>
           )
         })}
-      </div>
+      </ul>
     </div>
   )
 }
@@ -474,27 +504,17 @@ function PlinkoResults({ state }: { state: PlinkoCastState }) {
   const { t } = usePlinkoText()
   // Sans `results` (téléphone plus ancien), l'écran des totaux d'avant.
   const phase = state.results?.phase ?? 'final'
-  const title =
-    phase === 'tournees'
-      ? t('game.results.roundDrinksPhase')
-      : phase === 'details'
-        ? t('game.results.detailsPhase')
-        : t('game.results.finalPhase')
+  if (phase === 'tournees') return <RoundDrinksScreen count={state.roundDrinks} />
+  if (phase === 'details') return <PlayerDetail rows={state.scoreboard} index={state.results?.playerIndex ?? 0} />
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center gap-4 px-8 py-4">
-      <div className="flex shrink-0 flex-wrap items-baseline justify-center gap-x-8 gap-y-1">
-        <p className="text-xl font-semibold uppercase tracking-[0.3em] text-gold/90">{title}</p>
-        {phase === 'final' && state.roundDrinks > 0 && (
-          <p className="text-3xl font-black text-gold">{t('game.results.roundDrinksAll', { count: state.roundDrinks })}</p>
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-8 pb-5 pt-3">
+      <div className="shrink-0 text-center">
+        <h2 className="font-poster text-[4.5rem] leading-[0.95]">{t('game.results.finalPhase')}</h2>
+        {state.roundDrinks > 0 && (
+          <p className="mt-1 text-3xl font-bold text-pop">{t('game.results.roundDrinksAll', { count: state.roundDrinks })}</p>
         )}
       </div>
-      {phase === 'tournees' ? (
-        <RoundDrinksScreen count={state.roundDrinks} />
-      ) : phase === 'details' ? (
-        <PlayerDetail rows={state.scoreboard} index={state.results?.playerIndex ?? 0} />
-      ) : (
-        <FinalTotals rows={state.scoreboard} />
-      )}
+      <FinalTotals rows={state.scoreboard} />
     </div>
   )
 }
@@ -502,31 +522,32 @@ function PlinkoResults({ state }: { state: PlinkoCastState }) {
 function RoundDrinksScreen({ count }: { count: number }) {
   const { t } = usePlinkoText()
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-center">
-      <p className="text-7xl" aria-hidden>🥂</p>
-      <p className="text-9xl font-black leading-none text-gold">{count > 0 ? count : '—'}</p>
-      <p className="max-w-[60rem] text-4xl font-bold text-white/90">
-        {count > 0
-          ? t('roundDrinksBanner', { label: count === 1 ? t('roundDrinksSingular') : t('roundDrinksPlural'), count })
-          : t('noRoundDrinks')}
-      </p>
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-8 py-4">
+      <div className="flex w-[56rem] flex-col items-center gap-6 rounded-[1.75rem] border-[0.1875rem] border-coal bg-suit-red px-10 pb-10 pt-12 text-center text-cream">
+        <p className="font-poster text-[17rem] leading-[0.8] tabular-nums">{count}</p>
+        <h2 className="text-balance font-poster text-[5.5rem] leading-[0.9]">
+          {count === 1 ? t('roundDrinksSingular') : t('roundDrinksPlural')}
+        </h2>
+        <p className="text-balance text-3xl font-bold">
+          {count > 0 ? t('game.results.roundDrinksEach', { count }) : t('noRoundDrinks')}
+        </p>
+      </div>
     </div>
   )
 }
 
 function SipBox({ category, value, size }: { category: Category; value: number; size: 'xl' | 'lg' | 'md' }) {
   const { categoryLabel } = usePlinkoText()
-  const red = category === 'red'
   return (
     <div
       className={cn(
-        'flex min-w-0 flex-1 items-center justify-center rounded-2xl border-2 text-center',
-        red ? 'border-suit-red/40 bg-suit-red/20 text-red-300' : 'border-emerald-700/50 bg-emerald-700/25 text-emerald-300',
-        size === 'xl' ? 'flex-col gap-2 py-5' : size === 'lg' ? 'flex-col py-2' : 'gap-2 py-1',
+        'flex min-w-0 flex-1 items-center justify-center rounded-[1.75rem] border-[0.1875rem] border-coal text-cream',
+        category === 'red' ? 'bg-suit-red' : 'bg-emerald-700',
+        size === 'xl' ? 'flex-col gap-4 pb-5 pt-8' : size === 'lg' ? 'flex-col gap-2 pb-3 pt-5' : 'h-[4.5rem] flex-row-reverse gap-4 px-4',
       )}
     >
-      <p className={cn('truncate font-bold uppercase tracking-[0.15em]', size === 'xl' ? 'text-3xl' : 'text-lg')}>{categoryLabel(category)}</p>
-      <p className={cn('shrink-0 font-black leading-none tabular-nums', size === 'xl' ? 'text-9xl' : size === 'lg' ? 'text-6xl' : 'text-3xl')}>{value}</p>
+      <p className={cn('shrink-0 font-poster tabular-nums', size === 'xl' ? 'text-[11rem]' : size === 'lg' ? 'text-[6.5rem]' : 'text-[4.25rem]', 'leading-[0.8]')}>{value}</p>
+      <p className={cn('truncate', size === 'xl' ? 'text-3xl font-bold' : size === 'lg' ? 'text-2xl font-bold' : 'font-poster text-[2.5rem] leading-[1.1]')}>{categoryLabel(category)}</p>
     </div>
   )
 }
@@ -535,7 +556,7 @@ function SipBox({ category, value, size }: { category: Category; value: number; 
  * Les pions touchés tiennent sur un nombre de rangées connu d'avance : au-delà de
  * `max` types, « +n » dit qu'il en reste plutôt que de les rogner sans prévenir.
  */
-function PowerupChips({ powerups, labeled, small = false, max }: { powerups: SpecialPinType[]; labeled: boolean; small?: boolean; max: number }) {
+function PowerupChips({ powerups, labeled, max }: { powerups: SpecialPinType[]; labeled: boolean; max: number }) {
   const { pinLabel } = usePlinkoText()
   if (powerups.length === 0 || max <= 0) return null
   const counts = new Map<SpecialPinType, number>()
@@ -544,19 +565,15 @@ function PowerupChips({ powerups, labeled, small = false, max }: { powerups: Spe
   const visible = entries.length > max ? entries.slice(0, max - 1) : entries
   const hidden = entries.length - visible.length
   return (
-    <div className={cn('flex min-h-0 flex-wrap content-start overflow-hidden', small ? 'gap-1.5' : 'gap-2')}>
+    <div className={cn('flex shrink-0 items-center', labeled ? 'min-w-0 flex-wrap content-start gap-x-5 gap-y-2' : 'gap-1.5')}>
       {visible.map(([type, count]) => (
-        <span key={type} className={cn('flex min-w-0 items-center gap-2 rounded-full border-2 border-white/10 bg-black/25 pl-1 pr-3', small ? 'py-0.5' : 'py-1')}>
-          <PinDot type={type} small={small} />
-          {labeled && <span className="min-w-0 max-w-[11rem] truncate text-xl font-bold text-white/90">{pinLabel(type)}</span>}
-          {count > 1 && <span className="shrink-0 text-xl font-black text-gold">×{count}</span>}
+        <span key={type} className="flex min-w-0 items-center gap-1.5 text-xl font-bold">
+          <PinDot type={type} small={!labeled} />
+          {labeled && <span className="min-w-0 truncate">{pinLabel(type)}</span>}
+          {count > 1 && <span className="shrink-0">×{count}</span>}
         </span>
       ))}
-      {hidden > 0 && (
-        <span className="flex shrink-0 items-center self-stretch rounded-full border-2 border-white/10 bg-black/25 px-3 text-xl font-black text-white/80">
-          +{hidden}
-        </span>
-      )}
+      {hidden > 0 && <span className="shrink-0 text-xl font-bold">+{hidden}</span>}
     </div>
   )
 }
@@ -568,30 +585,30 @@ function PlayerDetail({ rows, index }: { rows: ScoreRow[]; index: number }) {
   const turns = player.turns ?? [{ redSips: player.totalRed, greenSips: player.totalGreen, powerups: [] }]
   const single = turns.length <= 1
   return (
-    <div className="flex min-h-0 w-full max-w-[64rem] flex-1 flex-col justify-center gap-6">
-      <div className="flex min-w-0 items-center gap-6">
-        <TvAvatar name={player.name} index={index} size={112} active />
-        <p className="min-w-0 flex-1 truncate text-7xl font-black leading-tight">{player.name}</p>
-        <p className="shrink-0 text-4xl font-black tabular-nums text-white/80">
-          {index + 1} / {rows.length}
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-8 py-4">
+      <div className="flex w-[62rem] min-w-0 items-center gap-6">
+        <TvAvatar name={player.name} index={index} size={112} />
+        <h2 className="min-w-0 flex-1 truncate font-poster leading-[1.1]" style={{ fontSize: `${tvFit(player.name, 44, 7, 3)}rem` }}>{player.name}</h2>
+        <p className="shrink-0 font-poster text-[3rem] leading-none tabular-nums">
+          {index + 1}/{rows.length}
         </p>
       </div>
       {turns.length === 0 ? (
-        <div className="flex gap-6">
+        <div className="flex w-[62rem] gap-6">
           <SipBox category="red" value={0} size="xl" />
           <SipBox category="green" value={0} size="xl" />
         </div>
       ) : (
         // Un lancer par joueur en jeu local ; plusieurs tours se rangent côte à côte pour tenir en hauteur.
-        <div className="flex min-h-0 gap-6">
+        <div className="flex min-h-0 w-[62rem] gap-6">
           {turns.slice(0, 2).map((turn, i) => (
-            <div key={i} className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-              {!single && <p className="text-2xl font-bold text-white/80">{t('game.results.turn', { n: i + 1 })}</p>}
+            <div key={i} className="flex min-h-0 min-w-0 flex-1 flex-col gap-5">
+              {!single && <p className="text-2xl font-bold text-pop">{t('game.results.turn', { n: i + 1 })}</p>}
               <div className="flex gap-6">
                 <SipBox category="red" value={turn.redSips} size={single ? 'xl' : 'lg'} />
                 <SipBox category="green" value={turn.greenSips} size={single ? 'xl' : 'lg'} />
               </div>
-              {/* 3 rangées de 3 pions libellés (≤ 17,5 rem chacun) sur 64 rem ; 4 rangées de 1 en deux colonnes. */}
+              {/* 3 rangées de 3 pions libellés (≤ 17,5 rem chacun) sur 62 rem ; 4 rangées de 1 en deux colonnes. */}
               <PowerupChips powerups={turn.powerups} labeled max={single ? 9 : 4} />
             </div>
           ))}
@@ -601,58 +618,71 @@ function PlayerDetail({ rows, index }: { rows: ScoreRow[]; index: number }) {
   )
 }
 
-type TotalsLayout = {
-  cols: number
-  rows: number
-  /** Une seule rangée de cartes : contenu centré, plus gros. */
-  tall: boolean
-  sip: 'xl' | 'lg' | 'md'
-  avatar: number
-  nameClass: string
-  chips: { labeled: boolean; small: boolean; max: number }
-}
-
-/** Bilans faits sur la toile 80 × 39 rem (cellule, en-tête, gorgées, puis rangées de pions qui restent). */
-function totalsLayout(n: number): TotalsLayout {
-  if (n <= 2) return { cols: Math.max(1, n), rows: 1, tall: true, sip: 'xl', avatar: 56, nameClass: 'text-4xl', chips: { labeled: true, small: false, max: 6 } }
-  if (n <= 4) return { cols: n, rows: 1, tall: true, sip: 'lg', avatar: n === 3 ? 56 : 48, nameClass: n === 3 ? 'text-4xl' : 'text-3xl', chips: { labeled: true, small: false, max: 5 } }
-  if (n <= 6) return { cols: 3, rows: 2, tall: false, sip: 'md', avatar: 40, nameClass: 'text-2xl', chips: { labeled: false, small: true, max: 12 } }
-  if (n <= 8) return { cols: 4, rows: 2, tall: false, sip: 'md', avatar: 40, nameClass: 'text-2xl', chips: { labeled: false, small: true, max: 9 } }
-  if (n <= 12) return { cols: 4, rows: 3, tall: false, sip: 'md', avatar: 40, nameClass: 'text-2xl', chips: { labeled: false, small: true, max: 3 } }
-  return { cols: 4, rows: Math.ceil(n / 4), tall: false, sip: 'md', avatar: 40, nameClass: 'text-2xl', chips: { labeled: false, small: true, max: 0 } }
+/** Totaux de 5 joueurs et plus, en liste : colonnes, largeur (rem) et pions montrés par rangée. */
+function totalsLayout(n: number) {
+  if (n <= 6) return { cols: 1, width: 56, chips: 8 }
+  if (n <= 16) return { cols: 2, width: 76, chips: 3 }
+  return { cols: 3, width: 76, chips: 0 }
 }
 
 function FinalTotals({ rows }: { rows: ScoreRow[] }) {
-  const layout = totalsLayout(rows.length)
-  return (
-    <div className="flex min-h-0 w-full flex-1 flex-col">
-      <div
-        className="grid min-h-0 flex-1 gap-3"
-        style={{ gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${layout.rows}, minmax(0, 1fr))` }}
-      >
-        {rows.map((p, i) => {
-          const powerups = (p.turns ?? []).flatMap((turn) => turn.powerups)
-          return (
-            <div
-              key={`${p.name}-${i}`}
-              className={cn(
-                'flex min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl border-2 border-gold/20 bg-black/25',
-                layout.tall ? 'justify-center gap-3 p-4' : 'gap-1.5 p-2.5',
-              )}
-            >
-              <div className="flex min-w-0 shrink-0 items-center gap-3">
-                <TvAvatar name={p.name} index={i} size={layout.avatar} />
-                <p className={cn('min-w-0 flex-1 truncate font-black', layout.nameClass)}>{p.name}</p>
-              </div>
-              <div className="flex shrink-0 gap-2">
-                <SipBox category="red" value={p.totalRed} size={layout.sip} />
-                <SipBox category="green" value={p.totalGreen} size={layout.sip} />
-              </div>
-              <PowerupChips powerups={powerups} labeled={layout.chips.labeled} small={layout.chips.small} max={layout.chips.max} />
+  const { t } = usePlinkoText()
+  const n = rows.length
+  const powerupsOf = (p: ScoreRow) => (p.turns ?? []).flatMap((turn) => turn.powerups)
+
+  if (n <= 4) {
+    const width = n <= 2 ? 30 : n === 3 ? 24 : 18
+    const nameRem = tvFit(rows.map((p) => p.name), width - 6.5, 3, 1.75)
+    return (
+      <div className="flex shrink-0 justify-center gap-4">
+        {rows.map((p, i) => (
+          <div
+            key={`${p.name}-${i}`}
+            className="flex flex-col gap-4 rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet p-4"
+            style={{ width: `${width}rem` }}
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <TvAvatar name={p.name} index={i} size={52} />
+              <p className="min-w-0 flex-1 truncate font-poster leading-[1.15]" style={{ fontSize: `${nameRem}rem` }}>{p.name}</p>
             </div>
-          )
-        })}
+            <div className="flex gap-3">
+              <SipBox category="red" value={p.totalRed} size="lg" />
+              <SipBox category="green" value={p.totalGreen} size="lg" />
+            </div>
+            <PowerupChips powerups={powerupsOf(p)} labeled max={n <= 2 ? 6 : 5} />
+          </div>
+        ))}
       </div>
-    </div>
+    )
+  }
+
+  const { cols, width, chips } = totalsLayout(n)
+  const perCol = Math.ceil(n / cols)
+  const colRem = (width - 3.5 - (cols - 1) * 2.5) / cols
+  const nameRem = tvFit(rows.map((p) => p.name), colRem - 12 - chips * 2.4, 2.75, 1.5)
+  return (
+    <section className="flex min-h-0 flex-col rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-6 pb-2 pt-3.5" style={{ width: `${width}rem` }}>
+      <div className="flex shrink-0 items-center pb-1">
+        <h3 className="font-poster text-[2.25rem] leading-none text-pop">{t('game.results.tally')}</h3>
+        <SipsLegend />
+      </div>
+      <ul
+        className="grid min-h-0 grid-flow-col gap-x-10"
+        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${perCol}, minmax(0, 4rem))` }}
+      >
+        {rows.map((p, i) => (
+          <li
+            key={`${p.name}-${i}`}
+            className={cn('flex min-w-0 items-center gap-3', i % perCol > 0 && 'border-t-[0.125rem] border-dashed border-line/40')}
+          >
+            <TvAvatar name={p.name} index={i} size={40} />
+            <span className="min-w-0 flex-1 truncate font-poster leading-[1.15]" style={{ fontSize: `${nameRem}rem` }}>{p.name}</span>
+            <PowerupChips powerups={powerupsOf(p)} labeled={false} max={chips} />
+            <span className="w-10 shrink-0 text-right font-poster text-[2.5rem] leading-none tabular-nums text-red-300">{p.totalRed}</span>
+            <span className="w-10 shrink-0 text-right font-poster text-[2.5rem] leading-none tabular-nums text-emerald-600">{p.totalGreen}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

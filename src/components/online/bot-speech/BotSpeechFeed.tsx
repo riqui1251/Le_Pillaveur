@@ -11,6 +11,11 @@ import { TV_FEED_SIZE, botLine, speechFeedItems, type LineTranslator } from './b
 
 export type FeedPlayer = { id: string; name: string; isBot: boolean }
 
+/** La pointe d'une bulle : un coin de carton tourné vers la tête de celui qui parle, du même fond qu'elle. */
+function BubbleTail({ className }: { className?: string }) {
+  return <span aria-hidden className={cn('absolute -left-[7px] h-3 w-3 rotate-45 border-b-2 border-l-2 bg-inherit', className)} />
+}
+
 /** Sous cet écart au bas du fil (px), le lecteur est « en bas » : le fil suit les nouvelles paroles. */
 const STICK_THRESHOLD_PX = 24
 
@@ -163,23 +168,33 @@ export function BotSpeechFeed<K extends string>({
     setAnnounced({ name: lastAimedName, line: lastAimedLine, badge: lastAimedBadge })
   }, [lastAimedKey, lastAimedName, lastAimedLine, lastAimedBadge])
 
+  // La TV ne défile pas : la dernière parole est en bas, et les plus anciennes
+  // qui ne tiennent pas entières passent dans une deuxième colonne, hors du
+  // cadre rogné par l'appelant. Jamais une bulle coupée à mi-hauteur.
   if (tv) {
     return (
-      <ul ref={listRef} aria-live="polite" aria-label={feedAria} className="w-full max-w-3xl space-y-2 text-left">
-        {bubbles.map(({ key, author, authorName, line, badge }) => (
+      <ul
+        ref={listRef}
+        aria-live="polite"
+        aria-label={feedAria}
+        className="flex min-h-0 w-full max-w-3xl flex-col-reverse flex-wrap content-start gap-y-2 text-left"
+      >
+        {bubbles.map(({ key, author, authorName, line, badge }, i) => (
           <motion.li
             key={key}
+            style={{ order: bubbles.length - i }}
             initial={reduced ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18 }}
-            className="flex items-start gap-3"
+            className="flex w-full items-start gap-3"
           >
             <span aria-hidden className="mt-1 shrink-0 text-3xl leading-none">
               {author && <PlayerAvatarGlyph value={iconOf(author)} />}
             </span>
-            <div className="min-w-0 flex-1 rounded-xl rounded-tl-sm border border-white/10 bg-white/5 px-3 py-1.5 text-xl text-cream">
+            <div className="relative min-w-0 flex-1 rounded-2xl border-2 border-line bg-sheet px-4 py-2 text-xl font-medium leading-snug text-ink">
+              <BubbleTail className="top-3 border-line" />
               <span className="font-bold">{authorName}</span> {line}
-              {badge && <span className="ml-1 font-bold text-gold">{badge}</span>}
+              {badge && <span className="ml-1 font-bold text-pop">{badge}</span>}
             </div>
           </motion.li>
         ))}
@@ -194,7 +209,7 @@ export function BotSpeechFeed<K extends string>({
         aria-live={aimedOnly ? 'off' : 'polite'}
         aria-label={feedAria}
         onScroll={onScroll}
-        className="max-h-48 space-y-1.5 overflow-y-auto overscroll-contain"
+        className="max-h-[13rem] space-y-2 overflow-y-auto overscroll-contain"
       >
         {bubbles.map(({ key, author, authorName, line, badge, aimsAtMe }) => (
           <motion.li
@@ -204,25 +219,24 @@ export function BotSpeechFeed<K extends string>({
             transition={{ duration: 0.18 }}
             className="flex items-start gap-2"
           >
-            <span aria-hidden className="mt-1 shrink-0 text-xl leading-none">
+            <span aria-hidden className="mt-1.5 shrink-0 text-2xl leading-none">
               {author && <PlayerAvatarGlyph value={iconOf(author)} />}
             </span>
-            {/* L'auteur sur sa ligne, en or : à une parole de bot toutes les
-                quelques secondes, le nom fondu dans la phrase ne se
-                retrouvait plus. L'espace qui le suit garde le même texte
-                que la bulle TV (lecteurs d'écran, copie). Sur le fond or de
-                la bulle qui me vise, l'or pur tombe à 4,4:1 : or pâle. */}
+            {/* Une bulle en carton, l'auteur en gras sur sa ligne : à une parole
+                de bot toutes les quelques secondes, le nom fondu dans la phrase
+                ne se retrouvait plus. L'espace qui le suit garde le même texte
+                que la bulle TV (lecteurs d'écran, copie). Qui me vise passe au
+                jaune, à l'encre. */}
             <div
               className={cn(
-                'min-w-0 flex-1 rounded-xl rounded-tl-sm border px-3 py-1.5 text-sm leading-snug',
-                aimsAtMe ? 'border-gold/40 bg-gold/20 text-cream' : 'border-cream/10 bg-black/20 text-cream/90'
+                'relative min-w-0 flex-1 rounded-2xl border-2 px-3 py-1.5 text-base font-medium leading-snug',
+                aimsAtMe ? 'border-coal bg-gold text-coal' : 'border-line bg-sheet text-ink'
               )}
             >
-              <span className={cn('block font-bold leading-tight', aimsAtMe ? 'text-amber-200' : 'text-gold')}>
-                {authorName}
-              </span>{' '}
+              <BubbleTail className={cn('top-2.5', aimsAtMe ? 'border-coal' : 'border-line')} />
+              <span className="block font-bold leading-snug">{authorName}</span>{' '}
               {line}
-              {badge && <span className="ml-1 font-bold text-amber-200">{badge}</span>}
+              {badge && <span className="ml-1 font-bold">{badge}</span>}
             </div>
           </motion.li>
         ))}
@@ -234,7 +248,7 @@ export function BotSpeechFeed<K extends string>({
             <button
               type="button"
               onClick={scrollToEnd}
-              className="inline-flex h-11 items-center gap-1.5 rounded-full border border-gold/40 bg-felt-deep px-4 text-sm font-semibold text-gold shadow-[0_6px_14px_-6px_rgba(0,0,0,0.7)] transition-colors hover:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="inline-flex h-11 items-center gap-1.5 rounded-full border-2 border-coal bg-gold px-4 text-[15px] font-bold text-coal"
             >
               <ArrowDown aria-hidden className="h-4 w-4" />
               {t('newer')}

@@ -100,28 +100,28 @@ const KNOWN_SCHEDULER_JOBS: readonly string[] = ['retention', 'tables', 'reminde
 const STATE_STYLES: Record<OpsJobState, { icon: IconType; pill: string; row: string }> = {
   ok: {
     icon: CircleCheck,
-    pill: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200',
-    row: 'border-white/10 bg-white/[0.02]',
+    pill: 'border-emerald-700/60 bg-emerald-500/[0.15] text-emerald-200',
+    row: 'border-line/50 bg-paper',
   },
   late: {
     icon: Clock3,
-    pill: 'border-amber-400/40 bg-amber-500/10 text-amber-200',
-    row: 'border-amber-400/30 bg-amber-500/[0.05]',
+    pill: 'border-line bg-gold/30 text-ink',
+    row: 'border-line bg-gold/20',
   },
   failed: {
     icon: CircleX,
-    pill: 'border-suit-red/50 bg-suit-red/20 text-red-200',
-    row: 'border-suit-red/40 bg-suit-red/[0.07]',
+    pill: 'border-suit-red bg-suit-red/25 text-red-200',
+    row: 'border-suit-red/60 bg-suit-red/10',
   },
   skipped: {
     icon: CircleMinus,
-    pill: 'border-white/20 bg-white/[0.06] text-white/70',
-    row: 'border-white/10 bg-white/[0.02]',
+    pill: 'border-line bg-paper text-ink/80',
+    row: 'border-line/50 bg-paper',
   },
   unknown: {
     icon: CircleDashed,
-    pill: 'border-dashed border-white/25 text-white/70',
-    row: 'border-dashed border-white/10 bg-white/[0.01]',
+    pill: 'border-dashed border-line/50 text-ink/80',
+    row: 'border-dashed border-line/50 bg-paper',
   },
 }
 
@@ -151,7 +151,7 @@ function StatePill({ state, label }: { state: OpsJobState; label: string }) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold uppercase tracking-wide',
+        'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold',
         pill
       )}
     >
@@ -264,13 +264,13 @@ export function OpsStatusPanel() {
   const headerActions = (
     <>
       {refreshedAt && (
-        <span className="text-[11px] tabular-nums text-white/60">{t('refreshedAt', { time: refreshedAt })}</span>
+        <span className="text-[11px] tabular-nums text-ink/75">{t('refreshedAt', { time: refreshedAt })}</span>
       )}
       <button
         type="button"
         onClick={() => void load()}
         aria-busy={refreshing}
-        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.15] bg-white/[0.06] px-2.5 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg border-[1.5px] border-line bg-paper px-2.5 text-xs font-medium text-ink/90 transition-colors hover:bg-gold/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} aria-hidden />
         {t('refresh')}
@@ -295,7 +295,7 @@ export function OpsStatusPanel() {
         title={t('jobs.title')}
         // La description de SectionCard est en /45 : trop pâle pour un texte
         // qu'on doit lire, on la remonte ici.
-        description={<span className="text-white/60">{t('jobs.desc')}</span>}
+        description={<span className="text-ink/75">{t('jobs.desc')}</span>}
         actions={headerActions}
         bodyClassName="space-y-3"
       >
@@ -313,7 +313,7 @@ export function OpsStatusPanel() {
             {error && (
               <div
                 role="status"
-                className="flex flex-wrap items-center gap-2 rounded-xl border border-suit-red/40 bg-suit-red/10 px-3 py-2 text-xs text-red-200"
+                className="flex flex-wrap items-center gap-2 rounded-xl border border-suit-red/60 bg-suit-red/[0.15] px-3 py-2 text-xs text-red-200"
               >
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 <span className="min-w-0 flex-1 break-words">
@@ -323,11 +323,11 @@ export function OpsStatusPanel() {
             )}
 
             {!data.statusDirFound && (
-              <div className="flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2.5 text-amber-100">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden />
+              <div className="flex items-start gap-2 rounded-xl border-[1.5px] border-line bg-gold/30 px-3 py-2.5 text-ink">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-pop" aria-hidden />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold">{t('jobs.noStatusDir')}</p>
-                  <p className="mt-0.5 text-xs text-amber-100/80">{t('jobs.noStatusDirHint')}</p>
+                  <p className="mt-0.5 text-xs text-ink/90">{t('jobs.noStatusDirHint')}</p>
                 </div>
               </div>
             )}
@@ -345,7 +345,7 @@ export function OpsStatusPanel() {
               ))}
             </ul>
 
-            <p className="flex items-start gap-1.5 text-xs leading-relaxed text-white/60">
+            <p className="flex items-start gap-1.5 text-xs leading-relaxed text-ink/75">
               <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
               <span className="min-w-0">{t('jobs.alertNote')}</span>
             </p>
@@ -412,8 +412,8 @@ function JobRow({ view, now, statusDirFound }: { view: OpsJobView; now: number; 
     <li className={cn('min-w-0 rounded-xl border px-3 py-2.5', STATE_STYLES[view.state].row)}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-white">{t(`job.${key}.name`)}</p>
-          <p className="flex items-center gap-1 text-xs text-white/60">
+          <p className="text-sm font-semibold text-ink">{t(`job.${key}.name`)}</p>
+          <p className="flex items-center gap-1 text-xs text-ink/75">
             <CalendarClock className="h-3 w-3 shrink-0" aria-hidden />
             {t(`job.${key}.cadence`)}
           </p>
@@ -422,27 +422,27 @@ function JobRow({ view, now, statusDirFound }: { view: OpsJobView; now: number; 
       </div>
 
       {view.state === 'late' && view.maxAgeMs > 0 && (
-        <p className="mt-2 text-xs font-medium text-amber-200">
+        <p className="mt-2 text-xs font-medium text-ink">
           {t('jobs.lateHint', { duration: formatPresenceDuration(view.maxAgeMs / 1000, units) })}
         </p>
       )}
 
       {record ? (
         <>
-          {phrase && <p className="mt-2 break-words text-sm text-white/80">{phrase}</p>}
-          <p className="mt-1 text-xs text-white/60">
+          {phrase && <p className="mt-2 break-words text-sm text-ink/90">{phrase}</p>}
+          <p className="mt-1 text-xs text-ink/75">
             {last ? t('jobs.lastRun', { date: last.date, relative: last.relative }) : t('jobs.lastRunUnreadable')}
           </p>
           {record.detail && (
             // Complément technique écrit par le script (ASCII, sans donnée
             // personnelle) : affiché tel quel, en petit.
-            <p className="mt-1 break-all font-mono text-[11px] text-white/60" title={t('jobs.detailLabel')}>
+            <p className="mt-1 break-all font-mono text-[11px] text-ink/75" title={t('jobs.detailLabel')}>
               {record.detail}
             </p>
           )}
         </>
       ) : (
-        <p className="mt-2 text-xs text-white/60">{t(statusDirFound ? 'jobs.noRecord' : 'jobs.noRecordNoDir')}</p>
+        <p className="mt-2 text-xs text-ink/75">{t(statusDirFound ? 'jobs.noRecord' : 'jobs.noRecordNoDir')}</p>
       )}
     </li>
   )
@@ -486,7 +486,7 @@ function LiveSection({
     <SectionCard
       icon={Activity}
       title={t('live.title')}
-      description={<span className="text-white/60">{t('live.desc')}</span>}
+      description={<span className="text-ink/75">{t('live.desc')}</span>}
       bodyClassName="space-y-4"
     >
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -555,9 +555,9 @@ function LiveSection({
       </div>
 
       <div className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-white/60">{t('scheduler.title')}</h3>
+        <h3 className="text-xs font-semibold text-ink/75">{t('scheduler.title')}</h3>
         {live.scheduler.length === 0 ? (
-          <p className="text-xs text-white/60">{t('scheduler.empty')}</p>
+          <p className="text-xs text-ink/75">{t('scheduler.empty')}</p>
         ) : (
           <ul className="space-y-1.5">
             {live.scheduler.map((job) => {
@@ -567,20 +567,20 @@ function LiveSection({
               return (
                 <li
                   key={job.name}
-                  className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                  className="flex min-w-0 flex-col gap-1.5 rounded-xl border-[1.5px] border-line bg-paper px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white">
+                    <p className="text-sm font-semibold text-ink">
                       {known ? t(`scheduler.names.${job.name}`) : job.name}
                     </p>
-                    <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-white/60">
+                    <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink/75">
                       {known && <span>{t(`scheduler.cadence.${job.name}`)}</span>}
                       <span className="font-mono">{job.cron}</span>
                       {!known && <span>{job.tz}</span>}
                     </p>
                   </div>
                   {lastRun ? (
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-white/70">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-ink/80">
                       {lastRun.outcome in OUTCOME_STATE ? (
                         <StatePill state={OUTCOME_STATE[lastRun.outcome]} label={t(`scheduler.outcome.${lastRun.outcome}`)} />
                       ) : (
@@ -595,20 +595,20 @@ function LiveSection({
                       </span>
                     </div>
                   ) : (
-                    <p className="text-xs text-white/60">{t('scheduler.noRunYet')}</p>
+                    <p className="text-xs text-ink/75">{t('scheduler.noRunYet')}</p>
                   )}
                 </li>
               )
             })}
           </ul>
         )}
-        <p className="text-xs leading-relaxed text-white/60">{t('scheduler.note')}</p>
+        <p className="text-xs leading-relaxed text-ink/75">{t('scheduler.note')}</p>
       </div>
 
       <div className={cn('min-w-0 rounded-xl border px-3 py-2.5', STATE_STYLES[retentionState].row)}>
         <div className="flex flex-wrap items-center gap-2">
           <StatePill state={retentionState} label={t(`state.${retentionState}`)} />
-          <span className="min-w-0 break-words text-xs text-white/80">
+          <span className="min-w-0 break-words text-xs text-ink/90">
             {!retention
               ? t('retention.never')
               : retentionWhen
@@ -618,7 +618,7 @@ function LiveSection({
         </div>
         {retention && !retention.ok && <p className="mt-1.5 text-xs text-red-200">{t('retention.failedHint')}</p>}
         {retentionStale && (
-          <p className="mt-1.5 text-xs text-amber-200">
+          <p className="mt-1.5 text-xs text-ink">
             {t('retention.staleHint', { hours: Math.round(RETENTION_RUN_STALE_MS / 3_600_000) })}
           </p>
         )}

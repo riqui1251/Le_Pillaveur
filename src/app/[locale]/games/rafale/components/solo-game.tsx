@@ -2,14 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, RotateCcw, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
 import { GameShell } from '@/components/game/GameShell'
 import { EndActionDock } from '@/components/game/EndActionDock'
+import { EndHeading } from '@/components/game/EndScores'
 import { PrelobbySection } from '@/components/game/LocalGamePrelobby'
 import { CONFETTI_COLORS, fireConfetti, preloadConfetti } from '@/components/online/EndConfetti'
 import { RafaleLeaderboard } from '@/components/rafale/RafaleLeaderboard'
+import { Notice } from '@/components/ui/Notice'
 import { useAuth } from '@/hooks/useAuth'
 import { useDeadline } from '@/hooks/useDeadline'
 import { useRafaleSubmission } from '@/hooks/useRafaleSubmission'
@@ -141,11 +142,10 @@ function Interrupted({ onReplay, onExit }: { onReplay: () => void; onExit: () =>
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
   return (
-    <GameShell title={t('solo.title')} onBack={onExit} maxWidth={560} center headerRight={<span aria-hidden className="h-11 w-11" />}>
-      <h2 ref={heading} tabIndex={-1} className="text-center font-display text-3xl font-black focus:outline-none">
-        {t('solo.interrupted.title')}
-      </h2>
-      <p className="mx-auto mt-2 max-w-xs [text-wrap:balance] text-center text-cream/80">{t('solo.interrupted.text')}</p>
+    <GameShell title={t('solo.title')} onBack={onExit} maxWidth={560} center>
+      <EndHeading ref={heading} title={t('solo.interrupted.title')}>
+        <p>{t('solo.interrupted.text')}</p>
+      </EndHeading>
       <EndActionDock voiceGutter={false}>
         <Button variant="primary" size="gameLg" className="w-full" onClick={onReplay}>
           {t('solo.interrupted.restart')}
@@ -206,20 +206,19 @@ function SoloResult({ outcome, onReplay, onExit }: { outcome: Outcome; onReplay:
       headerSubtitle={t('solo.series', { date: dates.series(week) })}
       onBack={onExit}
       maxWidth={560}
-      headerRight={<span aria-hidden className="h-11 w-11" />}
     >
       <div className="text-center">
-        <h2 ref={heading} tabIndex={-1} className="font-display text-5xl font-black lining-nums tabular-nums text-cream focus:outline-none">
-          {points} <span className="text-2xl font-bold text-cream/80">{t('solo.outOf', { max: RAFALE_MAX_POINTS })}</span>
+        <h2 ref={heading} tabIndex={-1} className="font-poster text-[112px] leading-[0.8] text-pop focus:outline-none">
+          {points} <span className="-ml-1 text-[34px] text-ink">{t('solo.outOf', { max: RAFALE_MAX_POINTS })}</span>
         </h2>
-        <p className="mt-1 [text-wrap:balance] text-cream/80">{improved ? t('solo.best') : t('solo.bestStays', { points: best })}</p>
+        <p className="mt-3 text-balance text-[16.5px] font-semibold">{improved ? t('solo.best') : t('solo.bestStays', { points: best })}</p>
       </div>
 
       <div className="mt-4">
         {pending ? (
           <ScoreStatus submission={submission} points={pending.points} />
         ) : (
-          <p className="[text-wrap:balance] rounded-2xl border border-gold/20 bg-felt-deep/70 p-4 text-center text-sm text-cream/80">{t('solo.unranked')}</p>
+          <Notice tone="plain">{t('solo.unranked')}</Notice>
         )}
       </div>
 
@@ -236,19 +235,17 @@ function SoloResult({ outcome, onReplay, onExit }: { outcome: Outcome; onReplay:
         feedback={asksFeedback && <FirstGameFeedbackCard variant="banner" mode="local" gameId="rafale" />}
       >
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="quiet" size="gameLg" className="whitespace-normal px-2 leading-tight" disabled={held} onClick={onReplay}>
-            <RotateCcw aria-hidden className="mr-2 h-5 w-5 shrink-0" />
+          <Button variant="quiet" size="gameLg" className="whitespace-normal px-2 leading-[0.95]" disabled={held} onClick={onReplay}>
             {tc('replay')}
           </Button>
-          {/* Un seul bouton doré par écran : le pseudo d'abord, le défi ensuite. */}
+          {/* Un seul bouton rouge par écran : le pseudo d'abord, le défi ensuite. */}
           <Button
             variant={submission.status === 'guest' ? 'quiet' : 'primary'}
             size="gameLg"
-            className="whitespace-normal px-2 leading-tight"
+            className="whitespace-normal px-2 leading-[0.95]"
             disabled={held}
             onClick={share}
           >
-            {shared === 'copied' ? <Check aria-hidden className="mr-2 h-5 w-5 shrink-0" /> : <Share2 aria-hidden className="mr-2 h-5 w-5 shrink-0" />}
             <span aria-live="polite">{shared ? t(`solo.share.${shared}`) : t('solo.share.cta')}</span>
           </Button>
         </div>

@@ -1,5 +1,5 @@
 import type { UnlockContext } from '@/lib/online/cosmetics'
-import { PAWN_CATALOG, PAWN_SLOTS, findPawnPiece, isPawnPieceUnlocked, type PawnSlot } from './catalog'
+import { PAWN_CATALOG, PAWN_SLOTS, PAWN_STYLES, findPawnPiece, isPawnPieceUnlocked, type PawnSlot } from './catalog'
 
 /** Le « look » d'un pion : un id de pièce par emplacement. */
 export type PawnLook = Record<PawnSlot, string>
@@ -46,7 +46,8 @@ export function gatePawnLook(look: PawnLook, ctx: UnlockContext | null, fallback
   return out
 }
 
-const FREE_SHAPES = PAWN_CATALOG.shape.filter((p) => p.unlock.t === 'free').map((p) => p.id)
+/** Les silhouettes que tout le monde peut porter. */
+export const FREE_SHAPES = PAWN_CATALOG.shape.filter((p) => p.unlock.t === 'free').map((p) => p.id)
 const FREE_FINISHES = PAWN_CATALOG.finish.filter((p) => p.unlock.t === 'free').map((p) => p.id)
 
 /* FNV-1a puis le brassage final de murmur3 : les seeds proches (« Joueur 1 », « Joueur 2 ») doivent donner des pions éloignés. */
@@ -71,7 +72,24 @@ export function defaultPawnLook(seed: string): PawnLook {
     ...DEFAULT_PAWN_LOOK,
     shape: FREE_SHAPES[h % FREE_SHAPES.length],
     finish: FREE_FINISHES[Math.floor(h / FREE_SHAPES.length) % FREE_FINISHES.length],
+    style: PAWN_STYLES[Math.floor(h / (FREE_SHAPES.length * FREE_FINISHES.length)) % PAWN_STYLES.length],
   }
+}
+
+/** Vives : l'ivoire et l'encre se perdent dans une rangée posée sur le papier. */
+const LINEUP_FINISHES = ['rouge', 'violet', 'vert', 'rose', 'bleu', 'ambre'].filter((id) => FREE_FINISHES.includes(id))
+
+/** Une rangée de pions gratuits, tous différents, dans les trois styles : pour montrer une bande qui n'a pas encore de noms. */
+export function lineupPawns(count: number): PawnLook[] {
+  return Array.from({ length: count }, (_, i) => {
+    const round = Math.floor(i / FREE_SHAPES.length)
+    return {
+      ...DEFAULT_PAWN_LOOK,
+      shape: FREE_SHAPES[i % FREE_SHAPES.length],
+      finish: LINEUP_FINISHES[(i + round) % LINEUP_FINISHES.length],
+      style: PAWN_STYLES[(i + round) % PAWN_STYLES.length],
+    }
+  })
 }
 
 export function samePawnLook(a: PawnLook, b: PawnLook): boolean {

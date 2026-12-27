@@ -5,13 +5,14 @@ import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Input, fieldLabel, pageField } from '@/components/ui/input'
+import { Notice } from '@/components/ui/Notice'
+import { PageTitle } from '@/components/layout/PageTitle'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { GOOGLE_CLIENT_ID, getGoogleAccountsId } from '@/lib/google-auth'
 import { enterLocalPlay } from '@/lib/local-play-client'
 import { isNativeGoogleAvailable } from '@/lib/native-google-login'
 import { NativeGoogleButton } from '@/components/auth/NativeGoogleButton'
-import { LogIn, UserPlus, Gamepad2 } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { validateAccountDisplayName, nameValidationI18nKey } from '@/lib/name-moderation'
 import { apiErrorMessage } from '@/lib/api-response'
@@ -31,6 +32,8 @@ import {
 } from '@/components/ui/dialog'
 
 export type AuthFormMode = 'login' | 'register'
+
+const TEXT_LINK = 'font-bold underline decoration-line/40 decoration-2 underline-offset-4 transition-colors hover:decoration-line'
 
 /**
  * Sans props : la page /compte. La feuille de connexion (AuthSheet) passe
@@ -299,70 +302,66 @@ export function AuthForm({ redirectTo: redirectProp, intent, compact = false, in
     }
   }
 
+  const switchMode = (tab: AuthFormMode) => {
+    setMode(tab)
+    setError(null)
+  }
+
   const tabs = (
-    <div className="flex rounded-xl border border-white/10 bg-white/[0.03] p-1">
-      {(['login', 'register'] as const).map((tab) => {
-        const Icon = tab === 'login' ? LogIn : UserPlus
-        return (
-          <button
-            key={tab}
-            type="button"
-            aria-pressed={mode === tab}
-            onClick={() => { setMode(tab); setError(null) }}
-            className={cn(
-              'flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-medium transition-colors',
-              compact && 'min-h-[44px]',
-              mode === tab ? 'bg-amber-500/20 text-amber-100' : 'text-white/50 hover:text-white/80'
-            )}
-          >
-            <Icon className="h-4 w-4" aria-hidden />
-            {t(`${tab}.tab`)}
-          </button>
-        )
-      })}
+    <div className="grid grid-cols-2 gap-[2.5px] overflow-hidden rounded-2xl border-[2.5px] border-line bg-line">
+      {(['login', 'register'] as const).map((tab) => (
+        <button
+          key={tab}
+          type="button"
+          aria-pressed={mode === tab}
+          onClick={() => switchMode(tab)}
+          className={cn(
+            'flex h-[3.25rem] items-center justify-center px-2 font-poster text-2xl leading-none transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[5px] focus-visible:outline-focus',
+            mode === tab ? 'bg-gold text-coal' : 'bg-sheet text-ink hover:bg-paper'
+          )}
+        >
+          {t(`${tab}.tab`)}
+        </button>
+      ))}
     </div>
   )
 
   // Google D'ABORD : c'est le chemin sans friction (zéro champ) — le
   // formulaire email reste dessous pour qui n'a pas de compte Google.
   const providers = (
-    <div className="space-y-3">
-      {nativeGoogle ? (
-        <NativeGoogleButton
+    <div className="space-y-4">
+      <div className="space-y-2">
+        {nativeGoogle ? (
+          <NativeGoogleButton
+            disabled={loading}
+            onCredential={(credential) => googleCallbackRef.current(credential)}
+          />
+        ) : (
+          <div ref={googleButtonRef} className="flex min-h-[44px] justify-center" />
+        )}
+        <OAuthButtons
+          intent="login"
+          redirect={redirectTo}
           disabled={loading}
-          onCredential={(credential) => googleCallbackRef.current(credential)}
+          onError={setError}
         />
-      ) : (
-        <div ref={googleButtonRef} className="flex min-h-[44px] justify-center" />
-      )}
-      <OAuthButtons
-        intent="login"
-        redirect={redirectTo}
-        disabled={loading}
-        onError={setError}
-      />
+      </div>
       <div className="flex items-center gap-3" aria-hidden>
-        <span className="h-px flex-1 bg-white/10" />
-        <span className="text-xs uppercase tracking-wide text-white/[0.35]">{t('orDivider')}</span>
-        <span className="h-px flex-1 bg-white/10" />
+        <span className="flex-1 border-t-2 border-dashed border-line/40" />
+        <span className="font-poster text-xl leading-none">{t('orDivider')}</span>
+        <span className="flex-1 border-t-2 border-dashed border-line/40" />
       </div>
     </div>
   )
 
   return (
-    <div className={compact ? 'w-full space-y-4' : 'mx-auto w-full max-w-md space-y-6'}>
+    <div className={compact ? 'w-full space-y-5' : 'mx-auto w-full max-w-md space-y-6'}>
       {!compact && (
-        <div className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-300/70">
-            {t('brand')}
-          </p>
-          <h1 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
-            {mode === 'login' ? t('login.title') : t('register.title')}
-          </h1>
-          <p className="mt-2 text-sm text-white/50">
-            {mode === 'login' ? t('login.subtitle') : t('register.subtitle')}
-          </p>
-        </div>
+        <PageTitle
+          size="long"
+          title={mode === 'login' ? t('login.title') : t('register.title')}
+          lead={mode === 'login' ? t('login.subtitle') : t('register.subtitle')}
+        />
       )}
 
       {/* Dans la feuille, son titre dit déjà Connexion ou Inscription : les
@@ -379,13 +378,10 @@ export function AuthForm({ redirectTo: redirectProp, intent, compact = false, in
         </>
       )}
 
-      <form
-        onSubmit={handleSubmit}
-        className={compact ? 'space-y-4' : 'space-y-4 rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-md'}
-      >
+      <form onSubmit={handleSubmit} className="space-y-4">
         {mode === 'register' && (
           <div>
-            <label htmlFor={`${fieldId}-name`} className="mb-1.5 block text-xs font-medium text-white/60">{t('register.displayNameLabel')}</label>
+            <label htmlFor={`${fieldId}-name`} className={fieldLabel}>{t('register.displayNameLabel')}</label>
             <Input
               id={`${fieldId}-name`}
               autoComplete="nickname"
@@ -394,12 +390,12 @@ export function AuthForm({ redirectTo: redirectProp, intent, compact = false, in
               placeholder={t('register.displayNamePlaceholder')}
               maxLength={30}
               required
-              className="border-white/10 bg-white/[0.05] text-white"
+              className={pageField}
             />
           </div>
         )}
         <div>
-          <label htmlFor={`${fieldId}-email`} className="mb-1.5 block text-xs font-medium text-white/60">{t('emailLabel')}</label>
+          <label htmlFor={`${fieldId}-email`} className={fieldLabel}>{t('emailLabel')}</label>
           <Input
             id={`${fieldId}-email`}
             type="email"
@@ -408,27 +404,11 @@ export function AuthForm({ redirectTo: redirectProp, intent, compact = false, in
             onChange={(e) => setEmail(e.target.value)}
             placeholder={t('emailPlaceholder')}
             required
-            className="border-white/10 bg-white/[0.05] text-white"
+            className={pageField}
           />
         </div>
         <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <label htmlFor={`${fieldId}-password`} className="text-xs font-medium text-white/60">{t('passwordLabel')}</label>
-            {mode === 'login' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setForgotEmail(email)
-                  setForgotOpen(true)
-                  setForgotMessage(null)
-                  setForgotError(null)
-                }}
-                className="text-xs text-amber-300/70 hover:text-amber-200"
-              >
-                {t('login.forgotPassword')}
-              </button>
-            )}
-          </div>
+          <label htmlFor={`${fieldId}-password`} className={fieldLabel}>{t('passwordLabel')}</label>
           <Input
             id={`${fieldId}-password`}
             type="password"
@@ -438,28 +418,40 @@ export function AuthForm({ redirectTo: redirectProp, intent, compact = false, in
             placeholder={mode === 'register' ? t('register.passwordPlaceholder') : t('passwordPlaceholderLogin')}
             required
             minLength={mode === 'register' ? 8 : 1}
-            className="border-white/10 bg-white/[0.05] text-white"
+            className={pageField}
           />
+          {mode === 'login' && (
+            <button
+              type="button"
+              onClick={() => {
+                setForgotEmail(email)
+                setForgotOpen(true)
+                setForgotMessage(null)
+                setForgotError(null)
+              }}
+              className={cn(TEXT_LINK, 'mt-1 inline-flex min-h-[2.75rem] items-center text-[15px]')}
+            >
+              {t('login.forgotPassword')}
+            </button>
+          )}
         </div>
 
-        {error && (
-          <p role="alert" className="rounded-lg bg-red-500/[0.15] px-3 py-2 text-sm text-red-300">{error}</p>
-        )}
+        {error && <Notice tone="error" role="alert">{error}</Notice>}
 
         {mode === 'register' && (
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-white/10 bg-white/[0.02] p-3">
+          <label className="flex cursor-pointer items-start gap-3">
             <Checkbox
               checked={acceptedTerms}
               onCheckedChange={(v) => setAcceptedTerms(v === true)}
-              className="mt-0.5 border-white/30 data-[state=checked]:bg-amber-500 data-[state=checked]:text-black"
+              className="h-7 w-7 rounded-lg border-[2.5px]"
             />
-            <span className="text-xs leading-relaxed text-white/60">
+            <span className="pt-0.5 text-[15px] font-medium leading-snug">
               {t('register.termsPrefix')}{' '}
-              <Link href="/legal/cgu" className="text-amber-400 underline underline-offset-2 hover:text-amber-300">
+              <Link href="/legal/cgu" className={TEXT_LINK}>
                 {tNav('cgu')}
               </Link>{' '}
               {t('register.termsAnd')}{' '}
-              <Link href="/legal/confidentialite" className="text-amber-400 underline underline-offset-2 hover:text-amber-300">
+              <Link href="/legal/confidentialite" className={TEXT_LINK}>
                 {tNav('confidentialite')}
               </Link>
               {t('register.termsSuffix')}
@@ -469,8 +461,10 @@ export function AuthForm({ redirectTo: redirectProp, intent, compact = false, in
 
         <Button
           type="submit"
+          variant="primary"
+          size="page"
           disabled={loading || (mode === 'register' && !acceptedTerms)}
-          className="w-full bg-amber-500 text-black hover:bg-amber-400"
+          className="w-full"
         >
           {loading
             ? tCommon('loading')
@@ -481,39 +475,37 @@ export function AuthForm({ redirectTo: redirectProp, intent, compact = false, in
       </form>
 
       {!compact && (
-        <div className="space-y-3 text-center">
-          <p className="text-xs text-white/[0.35]">{t('localPlay.hint')}</p>
-          <p className="text-xs text-white/30">
+        <section className="space-y-3 border-t-2 border-dashed border-line/40 pt-5">
+          <p className="text-[16px] font-semibold leading-snug">{t('localPlay.hint')}</p>
+          <Button
+            type="button"
+            variant="quiet"
+            size="gameLg"
+            disabled={localLoading}
+            onClick={handleLocalPlay}
+            className="w-full"
+          >
+            {localLoading ? tCommon('loading') : t('localPlay.button')}
+          </Button>
+          <p className="text-sm font-medium leading-snug text-ink/80">
             {t('localPlay.termsPrefix')}{' '}
-            <Link href="/legal/cgu" className="text-amber-400/80 underline underline-offset-2 hover:text-amber-300">
+            <Link href="/legal/cgu" className={TEXT_LINK}>
               {tNav('cgu')}
             </Link>{' '}
             {t('localPlay.termsAnd')}{' '}
-            <Link href="/legal/confidentialite" className="text-amber-400/80 underline underline-offset-2 hover:text-amber-300">
+            <Link href="/legal/confidentialite" className={TEXT_LINK}>
               {tNav('confidentialite')}
             </Link>
             {t('localPlay.termsSuffix')}
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={localLoading}
-            onClick={handleLocalPlay}
-            className="w-full border-white/[0.15] bg-transparent text-white/70 hover:bg-white/[0.06] hover:text-white"
-          >
-            <Gamepad2 className="mr-2 h-4 w-4" />
-            {localLoading ? tCommon('loading') : t('localPlay.button')}
-          </Button>
-        </div>
+        </section>
       )}
 
       <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
-        <DialogContent className="border-white/10 bg-felt-deep text-white">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('forgot.title')}</DialogTitle>
-            <DialogDescription className="text-white/50">
-              {t('forgot.description')}
-            </DialogDescription>
+            <DialogDescription>{t('forgot.description')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleForgotSubmit} className="space-y-4">
             <Input
@@ -521,20 +513,18 @@ export function AuthForm({ redirectTo: redirectProp, intent, compact = false, in
               value={forgotEmail}
               onChange={(e) => setForgotEmail(e.target.value)}
               placeholder={t('emailPlaceholder')}
+              aria-label={t('emailLabel')}
               required
-              className="border-white/10 bg-white/[0.05] text-white"
+              className={pageField}
             />
-            {forgotError && (
-              <p className="rounded-lg bg-red-500/[0.15] px-3 py-2 text-sm text-red-300">{forgotError}</p>
-            )}
-            {forgotMessage && (
-              <p className="rounded-lg bg-emerald-500/[0.15] px-3 py-2 text-sm text-emerald-300">{forgotMessage}</p>
-            )}
+            {forgotError && <Notice tone="error" role="alert">{forgotError}</Notice>}
+            {forgotMessage && <Notice tone="success" role="status">{forgotMessage}</Notice>}
             <DialogFooter>
               <Button
                 type="submit"
+                variant="primary"
+                size="game"
                 disabled={forgotLoading || Boolean(forgotMessage)}
-                className="bg-amber-500 text-black hover:bg-amber-400"
               >
                 {forgotLoading ? tCommon('sending') : t('forgot.submit')}
               </Button>

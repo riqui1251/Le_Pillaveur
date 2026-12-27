@@ -1,16 +1,15 @@
 "use client"
 
-import { useId } from "react"
 import { useTranslations } from "next-intl"
 import { motion, useReducedMotion } from "framer-motion"
-import { cn } from "@/lib/utils"
 
 /**
  * Les deux dés du 1220 et leur somme, partagés par le jeu local et la version
  * en ligne : la table qui passe d'un mode à l'autre retrouve les mêmes dés.
  */
 
-const DIE_BOX = "relative h-20 w-20 sm:h-24 sm:w-24"
+const DIE_BOX = "relative h-[5.75rem] w-[5.75rem] sm:h-28 sm:w-28"
+const DIE_LETTERS = { fontFamily: "var(--font-poster)" }
 
 function polygon(sides: number, radius: number): string {
   return Array.from({ length: sides }, (_, i) => {
@@ -19,21 +18,8 @@ function polygon(sides: number, radius: number): string {
   }).join(" ")
 }
 
-/** Id de dégradé propre à chaque dé monté, sans les « : » de useId, que
- *  `url(#…)` ne sait pas toujours relire. */
-function useGradientId() {
-  return `die-grad-${useId().replace(/:/g, "")}`
-}
-
-function dieShadow(rolling: boolean) {
-  return rolling
-    ? "drop-shadow(0 0 12px rgb(var(--gold-rgb) / 0.6))"
-    : "drop-shadow(0 8px 14px rgba(0,0,0,0.45))"
-}
-
-/** D12 : pentagone (face de dodécaèdre), liseré or. */
+/** D12 : pentagone (face de dodécaèdre), aplat or. */
 function DieD12({ value, rolling, still }: { value: number | null; rolling: boolean; still: boolean }) {
-  const gradientId = useGradientId()
   return (
     <motion.div
       animate={rolling && !still
@@ -41,18 +27,11 @@ function DieD12({ value, rolling, still }: { value: number | null; rolling: bool
         : {}}
       transition={{ duration: 0.7, ease: "easeInOut" }}
       className={DIE_BOX}
-      style={{ filter: dieShadow(rolling) }}
     >
       <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden>
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="rgb(var(--cream-rgb))" />
-            <stop offset="100%" stopColor="#E6D9B8" />
-          </linearGradient>
-        </defs>
-        <polygon points={polygon(5, 44)} fill={`url(#${gradientId})`} stroke="rgb(var(--gold-rgb))" strokeWidth="2.5" />
-        <polygon points={polygon(5, 30)} fill="none" stroke="rgb(36 32 26 / 0.15)" strokeWidth="1" />
-        <text x="50" y="50" dominantBaseline="central" textAnchor="middle" fontSize="26" fontWeight="900" fontFamily="inherit" fill="#24201A">
+        <polygon points={polygon(5, 47)} fill="var(--gold)" stroke="var(--coal)" strokeWidth="3.5" strokeLinejoin="round" />
+        <polygon points={polygon(5, 34)} fill="none" stroke="var(--coal)" strokeOpacity="0.25" strokeWidth="2" />
+        <text x="50" y="53" dominantBaseline="central" textAnchor="middle" fontSize="44" style={DIE_LETTERS} fill="var(--coal)">
           {value ?? "?"}
         </text>
       </svg>
@@ -60,9 +39,8 @@ function DieD12({ value, rolling, still }: { value: number | null; rolling: bool
   )
 }
 
-/** D20 : triangle (face d'icosaèdre), liseré crème. */
+/** D20 : triangle (face d'icosaèdre), aplat de la couleur d'action. */
 function DieD20({ value, rolling, still }: { value: number | null; rolling: boolean; still: boolean }) {
-  const gradientId = useGradientId()
   return (
     <motion.div
       animate={rolling && !still
@@ -70,24 +48,10 @@ function DieD20({ value, rolling, still }: { value: number | null; rolling: bool
         : {}}
       transition={{ duration: 0.7, ease: "easeInOut" }}
       className={DIE_BOX}
-      style={{ filter: dieShadow(rolling) }}
     >
-      <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden>
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="rgb(var(--cream-rgb))" />
-            <stop offset="100%" stopColor="#E6D9B8" />
-          </linearGradient>
-        </defs>
-        <polygon points={polygon(3, 46)} fill={`url(#${gradientId})`} stroke="#D8CCAE" strokeWidth="2.5" />
-        {Array.from({ length: 3 }, (_, i) => {
-          const a1 = (Math.PI * 2 * i) / 3 - Math.PI / 2
-          const a2 = (Math.PI * 2 * ((i + 1) % 3)) / 3 - Math.PI / 2
-          const mx = (100 + 46 * Math.cos(a1) + 46 * Math.cos(a2)) / 2
-          const my = (100 + 46 * Math.sin(a1) + 46 * Math.sin(a2)) / 2
-          return <line key={i} x1="50" y1="50" x2={mx} y2={my} stroke="rgb(36 32 26 / 0.15)" strokeWidth="1" />
-        })}
-        <text x="50" y="54" dominantBaseline="central" textAnchor="middle" fontSize={value !== null && value >= 10 ? "22" : "26"} fontWeight="900" fontFamily="inherit" fill="#24201A">
+      <svg viewBox="0 0 100 88" className="h-full w-full" aria-hidden>
+        <polygon points="50,4 96,83 4,83" fill="var(--action)" stroke="var(--coal)" strokeWidth="3.5" strokeLinejoin="round" />
+        <text x="50" y="59" dominantBaseline="central" textAnchor="middle" fontSize="38" style={DIE_LETTERS} fill="var(--cream)">
           {value ?? "?"}
         </text>
       </svg>
@@ -111,31 +75,28 @@ export function DiceBoard({ d12, d20, rolling, announce, className }: DiceBoardP
   const still = Boolean(useReducedMotion())
   const total = d12 !== null && d20 !== null ? d12 + d20 : null
   return (
-    <div className={cn("rounded-2xl border border-gold/20 bg-felt-deep/70 p-4", className)}>
-      <div className="flex items-end justify-center gap-4 sm:gap-6">
-        <div className="flex flex-col items-center gap-1.5">
-          <span className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-gold">D12</span>
+    <div className={className}>
+      <div className="flex items-center justify-center gap-2 sm:gap-6">
+        <div className="flex flex-col items-center gap-1">
           <DieD12 value={d12} rolling={rolling} still={still} />
+          <span className="text-[15px] font-bold">D12</span>
         </div>
 
-        <div className="flex flex-col items-center gap-1 pb-3">
-          <span className="text-xl text-gold/60" aria-hidden>+</span>
-          <div className="min-w-[4.5rem] rounded-xl border border-gold/30 bg-black/20 px-3 py-2 text-center">
-            <p className="font-display text-xs uppercase tracking-[0.2em] text-gold">{t("sum")}</p>
-            <motion.p
-              key={rolling ? "rolling" : total ?? "none"}
-              initial={still ? false : { scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="font-display text-3xl font-black tabular-nums text-gold"
-            >
-              {rolling ? "?" : total ?? "–"}
-            </motion.p>
-          </div>
+        <div className="min-w-[8rem] text-center">
+          <p className="text-[15px] font-bold text-pop">{t("sum")}</p>
+          <motion.p
+            key={rolling ? "rolling" : total ?? "none"}
+            initial={still ? false : { scale: 0.85, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="font-poster text-[132px] leading-[0.9] tabular-nums text-pop"
+          >
+            {rolling ? "?" : total ?? "–"}
+          </motion.p>
         </div>
 
-        <div className="flex flex-col items-center gap-1.5">
-          <span className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-cream/80">D20</span>
+        <div className="flex flex-col items-center gap-1">
           <DieD20 value={d20} rolling={rolling} still={still} />
+          <span className="text-[15px] font-bold">D20</span>
         </div>
       </div>
       <p className="sr-only" aria-live="polite" aria-atomic="true">

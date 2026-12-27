@@ -108,11 +108,16 @@ export type GameMeta = {
   /**
    * Sur UN téléphone, le jeu se joue à un seul joueur, en points, et son score
    * va au classement en ligne du jeu (La Rafale) ; à plusieurs, c'est en ligne,
-   * chacun le sien. Sa page locale s'ouvre donc sans passer par /joueurs, le
-   * catalogue local dit « En solo » à la place de la jauge « Fait boire », et
-   * le Mode Soirée ne le propose jamais.
+   * chacun le sien. Sa page locale s'ouvre donc sans demander qui joue, son
+   * affiche dit « En solo » au lieu de « Sur ce téléphone », et le Mode Soirée
+   * ne le propose jamais.
    */
   soloRanked?: boolean;
+  /**
+   * Jeu local qui se joue sans prénoms (Le Doigt du Destin : les doigts posés
+   * sur l'écran sont les joueurs) : on y entre sans demander qui joue.
+   */
+  nameless?: boolean;
   /**
    * Jeu phare choisi à la main. La mise en avant du site suit la popularité
    * des 30 derniers jours (src/lib/game-catalog.ts) ; ces jeux ne servent plus
@@ -939,6 +944,7 @@ export const GAMES: GameMeta[] = [
     drinkLevel: 2,
     localMinPlayers: 2,
     localSoftReady: true,
+    nameless: true,
   },
 ];
 
@@ -960,20 +966,6 @@ export function hasContentIn(
 
 
 
-
-/**
- * Hub en mode solo : les jeux « parfaits en solo » d'abord, tous les autres
- * ensuite — dans l'ordre reçu (celui du registre), sans en retirer aucun. Un
- * jeu sans `soloFit` tombe dans les autres : il n'a pas fait ses preuves seul.
- */
-export function splitBySoloFit<T extends Pick<GameMeta, 'soloFit'>>(
-  games: readonly T[]
-): { great: T[]; others: T[] } {
-  return {
-    great: games.filter((g) => g.soloFit === 'great'),
-    others: games.filter((g) => g.soloFit !== 'great'),
-  };
-}
 
 /** Bots posés sur la table solo de « Essayer avec des bots » (voir `soloBots`). */
 export function soloBotsCount(game: Pick<GameMeta, 'soloBots' | 'minPlayers'>): number {

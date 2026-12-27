@@ -152,3 +152,15 @@ export function lobbyLaunchStatus<S extends LaunchSeat>({
     launchable: total > 0 && late.length === 0 && missingPlayers === 0 && !tooMany,
   }
 }
+
+/**
+ * Les sièges de `count` bots, à partir de ceux déjà à table : personne ne
+ * change de place, un bot de plus prend le plus petit numéro libre.
+ */
+export function fitBotSeats(seated: readonly number[], count: number): number[] {
+  const bots = seated.slice(0, Math.max(0, count))
+  for (let next = 0; bots.length < count; next += 1) {
+    if (!bots.includes(next)) bots.push(next)
+  }
+  return bots
+}

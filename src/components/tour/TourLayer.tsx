@@ -4,11 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import dynamic from 'next/dynamic'
 import { useLocale, useTranslations, type AbstractIntlMessages } from 'next-intl'
-import { usePathname, useRouter } from '@/i18n/navigation'
+import { useRouter } from '@/i18n/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { ClientMessages } from '@/components/i18n/ClientMessages'
-import { enterLocalPlay } from '@/lib/local-play-client'
-import { screenOfPath } from '@/lib/tour/steps'
 import { markTourSeen, setTourRunning, type TourOutcome } from '@/lib/tour/storage'
 import { TourLocal } from './TourLocal'
 import { TourBubble, TourModal, TourSpot, TourStage, useAnchorBox, useViewport } from './TourUi'
@@ -60,7 +58,6 @@ export function TourLayer({ resume, onClose }: { resume: boolean; onClose: () =>
 
 function TourFlow({ resume, onClose }: { resume: boolean; onClose: () => void }) {
   const t = useTranslations('tour')
-  const pathname = usePathname()
   const router = useRouter()
   const { user, setPlayMode } = useAuth()
 
@@ -82,17 +79,14 @@ function TourFlow({ resume, onClose }: { resume: boolean; onClose: () => void })
   )
 
   const startLocal = useCallback(async () => {
-    // Le premier temps se joue sur un téléphone : un compte resté en mode
-    // « en ligne » verrait un hub sans les jeux locaux que le tuto montre.
+    // Le premier temps se joue sur un téléphone : à un compte assis à une table
+    // en ligne, l'affiche proposerait celle-là au lieu de demander qui joue.
     if (user?.playMode === 'online') await setPlayMode('local')
     setTourRunning(true)
-    if (screenOfPath(pathname) !== 'players') {
-      // /joueurs est fermée au visiteur sans marque de jeu local : on la pose d'abord.
-      if (!user) await enterLocalPlay().catch(() => undefined)
-      router.push('/joueurs')
-    }
+    // Même déjà sur la page des jeux : le tuto part du début, rien d'ouvert et tous les jeux affichés.
+    router.push('/jeux')
     setPhase('local')
-  }, [user, setPlayMode, pathname, router])
+  }, [user, setPlayMode, router])
 
   const skipNow = useCallback(() => {
     setConfirmSkip(false)
@@ -122,7 +116,7 @@ function TourFlow({ resume, onClose }: { resume: boolean; onClose: () => void })
           body={t('welcome.body')}
           note={t('welcome.foot')}
           actions={[
-            { label: t('welcome.start'), onClick: () => void startLocal(), primary: true, withArrow: true },
+            { label: t('welcome.start'), onClick: () => void startLocal(), primary: true },
             { label: t('skip'), onClick: skipNow },
           ]}
         />
@@ -150,7 +144,7 @@ function TourFlow({ resume, onClose }: { resume: boolean; onClose: () => void })
           body={t('bridge.body')}
           onSkip={() => setConfirmSkip(true)}
           actions={[
-            { label: t('bridge.continue'), onClick: () => setPhase('demo'), primary: true, withArrow: true },
+            { label: t('bridge.continue'), onClick: () => setPhase('demo'), primary: true },
             {
               label: t('bridge.stop'),
               onClick: () => {
@@ -180,8 +174,8 @@ function TourFlow({ resume, onClose }: { resume: boolean; onClose: () => void })
           kicker={t('end.kicker')}
           title={t('end.title')}
           items={[
-            t('end.itemPlayers'),
             t('end.itemGame'),
+            t('end.itemPlayers'),
             t('end.itemRules'),
             ...(demoSeen ? [t('end.itemOnline')] : []),
           ]}

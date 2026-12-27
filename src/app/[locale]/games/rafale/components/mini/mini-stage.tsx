@@ -20,7 +20,7 @@ import { MINI_SCENES } from './scenes'
 import '@/styles/rafale-mini.css'
 
 /** Le bouquet d'une manche presque parfaite. */
-const CHEER = { points: 90, colors: ['#efc872', '#fff2cf', '#d9a441'], count: 34 }
+const CHEER = { points: 90, colors: ['#fcbb28', '#fff2cf', '#bd2c37'], count: 34 }
 
 /** TypeScript ne voit pas que l'id d'un plan désigne toujours sa propre scène. */
 const sceneOf = (id: RafaleMiniId) => MINI_SCENES[id] as unknown as MiniScene<RafaleMiniId>

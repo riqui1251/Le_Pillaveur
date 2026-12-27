@@ -3,9 +3,12 @@
 import { useState, useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { ResumeGamePrompt } from '@/components/game/ResumeGamePrompt'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
+import { cn } from '@/lib/utils'
 import { Player } from '@/types/game'
-import { Play, RotateCcw, Settings, ArrowLeft, Home } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import { Slider } from '@/components/ui/slider'
 import { GameShell } from '@/components/game/GameShell'
@@ -119,7 +122,6 @@ const playerColors = [
 
 export default function Game({ players, onGameEnd, difficulty, updatePlayerStats }: GameProps) {
   const t = useTranslations('games.petits-points')
-  const tCommon = useTranslations('common')
   const [gameState, setGameState] = useState<GameState>('placing')
   const statsFlushedRef = useRef(false)
   const [pawns, setPawns] = useState<Pawn[]>([])
@@ -390,31 +392,17 @@ export default function Game({ players, onGameEnd, difficulty, updatePlayerStats
   if (!session.ready) return null
 
   if (session.pending) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center p-4 text-white">
-        <div className="w-full max-w-sm space-y-4 rounded-3xl border border-amber-500/20 bg-amber-950/20 p-6 text-center">
-          <h2 className="text-xl font-extrabold">{tCommon('resumeGame.title')}</h2>
-          <p className="text-sm text-white/55">{tCommon('resumeGame.body')}</p>
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={resumeSavedGame}
-              className="min-h-[44px] w-full rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 py-3 text-sm font-bold text-white hover:from-amber-400 hover:to-orange-500"
-            >
-              {tCommon('resumeGame.resume')}
-            </button>
-            <button
-              type="button"
-              onClick={session.discard}
-              className="min-h-[44px] w-full rounded-2xl border border-white/[0.15] bg-white/[0.05] py-3 text-sm font-semibold text-white/70 hover:bg-white/10"
-            >
-              {tCommon('resumeGame.newGame')}
-            </button>
-          </div>
-        </div>
-      </div>
-    )
+    return <ResumeGamePrompt onResume={resumeSavedGame} onDiscard={session.discard} />
   }
+
+  const panel = 'rounded-[18px] border-[2.5px] border-line bg-sheet p-4 sm:p-5'
+  // Le plateau : bord de 4 px, dont dépend le calcul des positions.
+  const board = 'relative game-square max-w-[440px] rounded-full border-4 border-coal bg-felt text-cream on-felt'
+  const boardTag = 'absolute bottom-4 left-1/2 -translate-x-1/2 transform whitespace-nowrap rounded-full bg-coal px-3 py-1 text-[15px] font-semibold text-cream'
+  const sectionTitle = 'font-poster text-[28px] leading-none text-pop'
+  const pawnDot = (color: string) => (
+    <span aria-hidden className="inline-block h-4 w-4 shrink-0 rounded-full border-2 border-coal" style={{ backgroundColor: color }} />
+  )
 
   if (gameState === 'placing') {
     const placedPawns = pawns.filter(p => p.x !== 50 || p.y !== 50).length
@@ -422,58 +410,48 @@ export default function Game({ players, onGameEnd, difficulty, updatePlayerStats
     const currentPlayer = players[currentPlayerIndex]
 
     return (
-      <div className="space-y-6">
+      <div className="space-y-4">
         <div className="text-center">
-          <h2 className="text-2xl font-bold mb-4">{t('game.placingTitle')}</h2>
-          <p className="text-muted-foreground mb-4">
+          <p className="text-[15px] font-bold text-pop">{t('game.placingTitle')}</p>
+          <h2 className="text-balance font-poster text-[30px] leading-[0.95]">
             {currentPlayer ? t('game.placingTurn', { name: currentPlayer.name }) : t('game.allPlaced')}
-          </p>
-           <div className="flex justify-center gap-4 mb-4">
-             {players.map((player, index) => {
-               const pawn = pawns[index]
-               const isPlaced = pawn && (pawn.x !== 50 || pawn.y !== 50)
-               const isCurrentPlayer = index === currentPlayerIndex
-               
-               return (
-                 <div
-                   key={player.id}
-                   className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-all ${
-                     isCurrentPlayer && !isPlaced 
-                       ? 'border-yellow-400 bg-yellow-400/10' 
-                       : isPlaced 
-                         ? 'border-green-500 bg-green-500/10' 
-                         : 'border-gray-600 bg-gray-800'
-                   }`}
-                 >
-                   <div 
-                     className={`w-4 h-4 rounded-full ${isCurrentPlayer && !isPlaced ? 'animate-pulse' : ''}`}
-                     style={{ backgroundColor: playerColors[index % playerColors.length] }}
-                   />
-                   <span className={`text-sm font-medium ${
-                     isCurrentPlayer && !isPlaced ? 'text-yellow-400' : 
-                     isPlaced ? 'text-green-400' : 'text-gray-400'
-                   }`}>
-                     {player.name}
-                   </span>
-                   {isPlaced && <span className="text-green-400">✓</span>}
-                 </div>
-               )
-             })}
-           </div>
-         </div>
+          </h2>
+        </div>
 
-                 <div className="flex justify-center">
-           <div 
-             ref={boardRef}
-             className="relative game-square max-w-[440px] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border-4 border-gray-600 cursor-pointer"
-             onClick={handleBoardClick}
-           >
+        <ul className="flex flex-wrap justify-center gap-2">
+          {players.map((player, index) => {
+            const pawn = pawns[index]
+            const isPlaced = pawn && (pawn.x !== 50 || pawn.y !== 50)
+            const isCurrentPlayer = index === currentPlayerIndex
+
+            return (
+              <li
+                key={player.id}
+                className={cn(
+                  'flex max-w-full items-center gap-2 rounded-full border-2 border-line bg-sheet px-3 py-1 text-[15px] font-semibold',
+                  isCurrentPlayer && !isPlaced && 'bg-gold text-coal'
+                )}
+              >
+                {pawnDot(playerColors[index % playerColors.length])}
+                <span className="truncate">{player.name}</span>
+                {isPlaced && <span className="font-bold">✓</span>}
+              </li>
+            )
+          })}
+        </ul>
+
+        <div className="flex justify-center">
+          <div
+            ref={boardRef}
+            className={cn(board, 'cursor-pointer')}
+            onClick={handleBoardClick}
+          >
              {/* Cercle de placement */}
-             <div className="absolute inset-4 border-2 border-dashed border-gray-500 rounded-full"></div>
+             <div className="absolute inset-4 rounded-full border-2 border-dashed border-cream/[0.45]"></div>
              
                            {/* Zone d'exemple pour visualiser la taille */}
               <div
-                className="absolute rounded-full border-2 border-yellow-400/30 bg-yellow-400/5"
+                className="absolute rounded-full border-2 border-gold bg-gold/20"
                 style={{
                   left: '50%',
                   top: '50%',
@@ -491,7 +469,7 @@ export default function Game({ players, onGameEnd, difficulty, updatePlayerStats
                return (
                  <div
                    key={pawn.id}
-                   className={`absolute w-6 h-6 rounded-full border-2 border-white transform -translate-x-1/2 -translate-y-1/2 transition-all duration-300 ${
+                   className={`absolute w-6 h-6 rounded-full border-2 border-line transform -translate-x-1/2 -translate-y-1/2 transition-all duration-300 ${
                      isPlaced ? 'opacity-100' : 'opacity-30'
                    } ${isCurrentPlayer && !isPlaced ? 'animate-pulse' : ''}`}
                    style={{
@@ -504,43 +482,42 @@ export default function Game({ players, onGameEnd, difficulty, updatePlayerStats
              })}
              
              {/* Indicateur de taille */}
-             <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black/70 px-3 py-1 rounded-full text-sm">
+             <div className={boardTag}>
               {t('game.zoneSize', { size: config.zoneRadius })}
             </div>
            </div>
          </div>
 
-                 <div className="text-center">
-           <Button 
-             onClick={goToConfig} 
-             disabled={!allPawnsPlaced}
-             className="px-8"
-           >
-             <Play className="h-4 w-4 mr-2" />
-            {t('game.configureGame')}
-           </Button>
-         </div>
+        <Button
+          variant="primary"
+          size="gameLg"
+          onClick={goToConfig}
+          disabled={!allPawnsPlaced}
+          className="mx-auto flex w-full max-w-md"
+        >
+          {t('game.configureGame')}
+        </Button>
       </div>
-         )
-   }
+    )
+  }
 
        if (gameState === 'config') {
       return (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <div className="text-center">
-            <h2 className="text-2xl font-bold mb-4">{t('game.configTitle')}</h2>
-            <p className="text-muted-foreground mb-6">
+            <h2 className="text-balance font-poster text-[34px] leading-[0.95]">{t('game.configTitle')}</h2>
+            <p className="mt-1.5 text-pretty text-base font-medium leading-snug">
               {t('game.configSubtitle')}
             </p>
           </div>
 
-          <Card className="p-6">
-            <h3 className="text-lg font-semibold mb-4 text-center">{t('game.previewTitle')}</h3>
+          <div className={panel}>
+            <h3 className={cn(sectionTitle, 'mb-3 text-center')}>{t('game.previewTitle')}</h3>
              <div className="flex justify-center">
-               <div className="relative game-square max-w-[440px] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border-4 border-gray-600">
+               <div className={board}>
                                    {/* Zone d'aperçu statique */}
                   <div
-                    className="absolute rounded-full border-2 border-yellow-400/50 bg-yellow-400/10"
+                    className="absolute rounded-full border-2 border-gold bg-gold/20"
                     style={{
                       left: '50%',
                       top: '50%',
@@ -553,7 +530,7 @@ export default function Game({ players, onGameEnd, difficulty, updatePlayerStats
                                    {/* Zone d'aperçu animée (si activée) */}
                   {showPreview && previewZone && (
                     <div
-                      className="absolute rounded-full border-2 border-yellow-400 bg-yellow-400/20 animate-pulse"
+                      className="absolute rounded-full border-2 border-cream bg-gold/[0.65] animate-pulse"
                       style={{
                         left: `${previewZone.x}%`,
                         top: `${previewZone.y}%`,
@@ -568,7 +545,7 @@ export default function Game({ players, onGameEnd, difficulty, updatePlayerStats
                   {pawns.map((pawn) => (
                    <div
                      key={pawn.id}
-                     className="absolute w-6 h-6 rounded-full border-2 border-white transform -translate-x-1/2 -translate-y-1/2"
+                     className="absolute w-6 h-6 rounded-full border-2 border-line transform -translate-x-1/2 -translate-y-1/2"
                      style={{
                        backgroundColor: pawn.color,
                        left: `${pawn.x}%`,
@@ -578,7 +555,7 @@ export default function Game({ players, onGameEnd, difficulty, updatePlayerStats
                  ))}
                  
                  {/* Indicateur de durée */}
-                 <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black/70 px-3 py-1 rounded-full text-sm">
+                 <div className={boardTag}>
                   {t('game.zoneVisible', { seconds: customConfig.zoneDuration / 1000 })}
                 </div>
                </div>
@@ -604,176 +581,118 @@ export default function Game({ players, onGameEnd, difficulty, updatePlayerStats
                    }
                  }}
                  disabled={showPreview}
-                 variant="outline"
-                 size="sm"
+                 variant="quiet"
+                 size="game"
                >
                  {showPreview ? t('game.testInProgress') : t('game.testZone')}
               </Button>
             </div>
-            <p className="text-center text-sm text-muted-foreground mt-4">
+            <p className="mt-3 text-pretty text-center text-[15px] font-medium">
               {t('game.previewHint')}
             </p>
-          </Card>
+          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-           <Card className="p-4">
-             <div className="space-y-4">
-               <div className="flex items-center gap-2">
-                 <Settings className="h-5 w-5" />
-                 <h3 className="text-lg font-semibold">{t('game.zoneCount')}</h3>
-               </div>
-               <div className="space-y-2">
-                 <Label htmlFor="zoneCount">{t('game.zoneCountLabel', { count: customConfig.zoneCount })}</Label>
-                 <Slider
-                   id="zoneCount"
-                   min={3}
-                   max={20}
-                   step={1}
-                   value={[customConfig.zoneCount]}
-                   onValueChange={(value) => setCustomConfig(prev => ({ ...prev, zoneCount: value[0] }))}
-                   className="w-full"
-                 />
-                 <p className="text-sm text-muted-foreground">
-                   {t('game.zoneCountHint')}
-                 </p>
-               </div>
-             </div>
-           </Card>
+          <div className={panel}>
+            <div className="border-t-2 border-dashed border-line/40 py-3 first:border-t-0 first:pt-0">
+              <h3 className={sectionTitle}>{t('game.zoneCount')}</h3>
+              <Label htmlFor="zoneCount" className="mt-2 block text-base font-bold">{t('game.zoneCountLabel', { count: customConfig.zoneCount })}</Label>
+              <Slider
+                id="zoneCount"
+                min={3}
+                max={20}
+                step={1}
+                value={[customConfig.zoneCount]}
+                onValueChange={(value) => setCustomConfig(prev => ({ ...prev, zoneCount: value[0] }))}
+                className="w-full py-2"
+              />
+              <p className="text-[15px] font-medium">{t('game.zoneCountHint')}</p>
+            </div>
+            <div className="border-t-2 border-dashed border-line/40 py-3 first:border-t-0 first:pt-0">
+              <h3 className={sectionTitle}>{t('game.zoneRadius')}</h3>
+              <Label htmlFor="zoneRadius" className="mt-2 block text-base font-bold">{t('game.zoneRadiusLabel', { radius: customConfig.zoneRadius })}</Label>
+              <Slider
+                id="zoneRadius"
+                min={0}
+                max={250}
+                step={5}
+                value={[customConfig.zoneRadius]}
+                onValueChange={(value) => setCustomConfig(prev => ({ ...prev, zoneRadius: value[0] }))}
+                className="w-full py-2"
+              />
+              <p className="text-[15px] font-medium">{t('game.zoneRadiusHint')}</p>
+            </div>
+            <div className="border-t-2 border-dashed border-line/40 py-3 first:border-t-0 first:pt-0">
+              <h3 className={sectionTitle}>{t('game.sipsPerZone')}</h3>
+              <Label htmlFor="sipsPerZone" className="mt-2 block text-base font-bold">{t('game.sipsPerZoneLabel', { count: customConfig.sipsPerZone })}</Label>
+              <Slider
+                id="sipsPerZone"
+                min={1}
+                max={10}
+                step={1}
+                value={[customConfig.sipsPerZone]}
+                onValueChange={(value) => setCustomConfig(prev => ({ ...prev, sipsPerZone: value[0] }))}
+                className="w-full py-2"
+              />
+              <p className="text-[15px] font-medium">{t('game.sipsPerZoneHint')}</p>
+            </div>
+            <div className="border-t-2 border-dashed border-line/40 py-3 first:border-t-0 first:pt-0">
+              <h3 className={sectionTitle}>{t('game.zoneDuration')}</h3>
+              <Label htmlFor="zoneDuration" className="mt-2 block text-base font-bold">{t('game.zoneDurationLabel', { seconds: customConfig.zoneDuration / 1000 })}</Label>
+              <Slider
+                id="zoneDuration"
+                min={1000}
+                max={5000}
+                step={500}
+                value={[customConfig.zoneDuration]}
+                onValueChange={(value) => setCustomConfig(prev => ({ ...prev, zoneDuration: value[0] }))}
+                className="w-full py-2"
+              />
+              <p className="text-[15px] font-medium">{t('game.zoneDurationHint')}</p>
+            </div>
+            <div className="border-t-2 border-dashed border-line/40 py-3 first:border-t-0 first:pt-0">
+              <h3 className={sectionTitle}>{t('game.spawnDelay')}</h3>
+              <Label htmlFor="spawnDelay" className="mt-2 block text-base font-bold">{t('game.spawnDelayLabel', { seconds: customConfig.spawnDelay / 1000 })}</Label>
+              <Slider
+                id="spawnDelay"
+                min={500}
+                max={3000}
+                step={100}
+                value={[customConfig.spawnDelay]}
+                onValueChange={(value) => setCustomConfig(prev => ({ ...prev, spawnDelay: value[0] }))}
+                className="w-full py-2"
+              />
+              <p className="text-[15px] font-medium">{t('game.spawnDelayHint')}</p>
+            </div>
+          </div>
 
-           <Card className="p-4">
-             <div className="space-y-4">
-               <div className="flex items-center gap-2">
-                 <Settings className="h-5 w-5" />
-                 <h3 className="text-lg font-semibold">{t('game.zoneRadius')}</h3>
-               </div>
-               <div className="space-y-2">
-                 <Label htmlFor="zoneRadius">{t('game.zoneRadiusLabel', { radius: customConfig.zoneRadius })}</Label>
-                                   <Slider
-                    id="zoneRadius"
-                    min={0}
-                    max={250}
-                    step={5}
-                    value={[customConfig.zoneRadius]}
-                    onValueChange={(value) => setCustomConfig(prev => ({ ...prev, zoneRadius: value[0] }))}
-                    className="w-full"
-                  />
-                 <p className="text-sm text-muted-foreground">
-                   {t('game.zoneRadiusHint')}
-                 </p>
-               </div>
-             </div>
-           </Card>
+          <div className={panel}>
+            <h3 className={sectionTitle}>{t('game.configSummary')}</h3>
+            <ul className="mt-2">
+              {[
+                [t('game.summaryZones'), customConfig.zoneCount],
+                [t('game.summarySize'), `${customConfig.zoneRadius}px`],
+                [t('game.summarySipsPerZone'), customConfig.sipsPerZone],
+                [t('game.summaryTotalDuration'), `${Math.round((customConfig.zoneCount * (customConfig.zoneDuration + customConfig.spawnDelay)) / 1000)}s`],
+              ].map(([label, value]) => (
+                <li key={label} className="flex items-baseline gap-2 border-t-2 border-dashed border-line/40 py-1 first:border-t-0">
+                  <span className="text-base font-bold">{label}</span>
+                  <span aria-hidden className="dots-leader" />
+                  <span className="font-poster text-[29px] leading-[1.1]">{value}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-           <Card className="p-4">
-             <div className="space-y-4">
-               <div className="flex items-center gap-2">
-                 <Settings className="h-5 w-5" />
-                 <h3 className="text-lg font-semibold">{t('game.sipsPerZone')}</h3>
-               </div>
-               <div className="space-y-2">
-                 <Label htmlFor="sipsPerZone">{t('game.sipsPerZoneLabel', { count: customConfig.sipsPerZone })}</Label>
-                 <Slider
-                   id="sipsPerZone"
-                   min={1}
-                   max={10}
-                   step={1}
-                   value={[customConfig.sipsPerZone]}
-                   onValueChange={(value) => setCustomConfig(prev => ({ ...prev, sipsPerZone: value[0] }))}
-                   className="w-full"
-                 />
-                 <p className="text-sm text-muted-foreground">
-                   {t('game.sipsPerZoneHint')}
-                 </p>
-               </div>
-             </div>
-           </Card>
-
-           <Card className="p-4">
-             <div className="space-y-4">
-               <div className="flex items-center gap-2">
-                 <Settings className="h-5 w-5" />
-                 <h3 className="text-lg font-semibold">{t('game.zoneDuration')}</h3>
-               </div>
-               <div className="space-y-2">
-                 <Label htmlFor="zoneDuration">{t('game.zoneDurationLabel', { seconds: customConfig.zoneDuration / 1000 })}</Label>
-                 <Slider
-                   id="zoneDuration"
-                   min={1000}
-                   max={5000}
-                   step={500}
-                   value={[customConfig.zoneDuration]}
-                   onValueChange={(value) => setCustomConfig(prev => ({ ...prev, zoneDuration: value[0] }))}
-                   className="w-full"
-                 />
-                 <p className="text-sm text-muted-foreground">
-                   {t('game.zoneDurationHint')}
-                 </p>
-               </div>
-             </div>
-           </Card>
-
-           <Card className="p-4">
-             <div className="space-y-4">
-               <div className="flex items-center gap-2">
-                 <Settings className="h-5 w-5" />
-                 <h3 className="text-lg font-semibold">{t('game.spawnDelay')}</h3>
-               </div>
-               <div className="space-y-2">
-                 <Label htmlFor="spawnDelay">{t('game.spawnDelayLabel', { seconds: customConfig.spawnDelay / 1000 })}</Label>
-                 <Slider
-                   id="spawnDelay"
-                   min={500}
-                   max={3000}
-                   step={100}
-                   value={[customConfig.spawnDelay]}
-                   onValueChange={(value) => setCustomConfig(prev => ({ ...prev, spawnDelay: value[0] }))}
-                   className="w-full"
-                 />
-                 <p className="text-sm text-muted-foreground">
-                   {t('game.spawnDelayHint')}
-                 </p>
-               </div>
-             </div>
-           </Card>
-
-           <Card className="p-4 md:col-span-2">
-             <div className="space-y-4">
-               <h3 className="text-lg font-semibold">{t('game.configSummary')}</h3>
-               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                 <div className="text-center p-2 bg-gray-800 rounded">
-                   <div className="font-semibold">{customConfig.zoneCount}</div>
-                   <div className="text-muted-foreground">{t('game.summaryZones')}</div>
-                 </div>
-                 <div className="text-center p-2 bg-gray-800 rounded">
-                   <div className="font-semibold">{customConfig.zoneRadius}px</div>
-                   <div className="text-muted-foreground">{t('game.summarySize')}</div>
-                 </div>
-                 <div className="text-center p-2 bg-gray-800 rounded">
-                   <div className="font-semibold">{customConfig.sipsPerZone}</div>
-                   <div className="text-muted-foreground">{t('game.summarySipsPerZone')}</div>
-                 </div>
-                 <div className="text-center p-2 bg-gray-800 rounded">
-                   <div className="font-semibold">{Math.round((customConfig.zoneCount * (customConfig.zoneDuration + customConfig.spawnDelay)) / 1000)}s</div>
-                   <div className="text-muted-foreground">{t('game.summaryTotalDuration')}</div>
-                 </div>
-               </div>
-             </div>
-           </Card>
-         </div>
-
-         <div className="flex justify-center gap-4">
-           <Button onClick={() => setGameState('placing')} variant="outline">
-             <ArrowLeft className="h-4 w-4 mr-2" />
-             {t('game.backToPlacing')}
-           </Button>
-           <Button onClick={startGame} className="px-8">
-             <Play className="h-4 w-4 mr-2" />
-             {t('game.launchGame')}
-           </Button>
-         </div>
-       </div>
-     )
-   }
+          <Button variant="primary" size="page" onClick={startGame} className="mx-auto flex w-full max-w-md">
+            {t('game.launchGame')}
+          </Button>
+          <Button variant="quiet" size="gameLg" onClick={() => setGameState('placing')} className="mx-auto flex w-full max-w-md gap-2">
+            <ArrowLeft aria-hidden className="h-5 w-5" strokeWidth={2.6} />
+            {t('game.backToPlacing')}
+          </Button>
+        </div>
+      )
+    }
 
            if (gameState === 'finished') {
       // Copie triée : trier la prop en place changerait l'ordre de la table,
@@ -784,130 +703,81 @@ export default function Game({ players, onGameEnd, difficulty, updatePlayerStats
       const averageGorgées = Math.round(totalGorgées / players.length)
 
      return (
-       <div className="space-y-6">
-         <div className="text-center">
-           <h2 className="text-3xl font-bold mb-4">{t('game.finishedTitle')}</h2>
-           <div className="text-xl mb-6">
-             <span className="text-yellow-400">{t('game.winner', { name: winner.name })}</span>
-             <br />
-             <span className="text-muted-foreground">{t('game.winnerSips', { count: totalSips[winner.id] })}</span>
+       <div className="space-y-5">
+         <EndHeading title={t('game.finishedTitle')}>
+           <p>{t('game.winner', { name: winner.name })}</p>
+           <p>{t('game.winnerSips', { count: totalSips[winner.id] })}</p>
+         </EndHeading>
+
+         <EndScores title={t('game.finalRanking')}>
+           {sortedPlayers.map((player, index) => {
+             const playerIndex = players.findIndex(p => p.id === player.id)
+             // Trouver le pion correspondant à ce joueur pour obtenir la bonne couleur
+             const pawn = pawns.find(p => p.playerId === player.id)
+             const playerColor = pawn ? pawn.color : playerColors[playerIndex % playerColors.length]
+             return (
+               <RankingRow
+                 key={player.id}
+                 position={index + 1}
+                 figure={pawnDot(playerColor)}
+                 name={player.name}
+                 value={totalSips[player.id]}
+                 note={`${t('game.sipsCount', { count: totalSips[player.id] })} (${t('game.percentOfTotal', { percent: Math.round((totalSips[player.id] / totalGorgées) * 100) })})`}
+               />
+             )
+           })}
+         </EndScores>
+
+         <div className={cn(panel, 'mx-auto max-w-md')}>
+           <h3 className={sectionTitle}>{t('game.summaryTitle')}</h3>
+           <ul className="mt-2">
+             {[
+               [t('game.zonesPlayed'), config.zoneCount],
+               [t('game.totalSips'), totalGorgées],
+               [t('game.averagePerPlayer'), averageGorgées],
+               [t('game.zoneSizeLabel'), `${config.zoneRadius}px`],
+             ].map(([label, value]) => (
+               <li key={label} className="flex items-baseline gap-2 border-t-2 border-dashed border-line/40 py-1 first:border-t-0">
+                 <span className="text-base font-bold">{label}</span>
+                 <span aria-hidden className="dots-leader" />
+                 <span className="font-poster text-[29px] leading-[1.1]">{value}</span>
+               </li>
+             ))}
+           </ul>
+         </div>
+
+         <div className={cn(panel, 'mx-auto max-w-md space-y-4')}>
+           <h3 className={sectionTitle}>{t('game.statsTitle')}</h3>
+           <div>
+             <h4 className="mb-1 text-base font-bold">{t('game.configUsed')}</h4>
+             <ul className="space-y-1 text-[15px] font-medium">
+               <li>{t('game.configUsedZones', { count: config.zoneCount })}</li>
+               <li>{config.sipsPerZone > 1
+                 ? t('game.configUsedSipsPlural', { count: config.sipsPerZone })
+                 : t('game.configUsedSips', { count: config.sipsPerZone })}</li>
+               <li>{t('game.configUsedRadius', { radius: config.zoneRadius })}</li>
+               <li>{t('game.configUsedDuration', { seconds: config.zoneDuration / 1000 })}</li>
+               <li>{t('game.configUsedDelay', { seconds: config.spawnDelay / 1000 })}</li>
+             </ul>
+           </div>
+           <div className="border-t-2 border-dashed border-line/40 pt-3">
+             <h4 className="mb-1 text-base font-bold">{t('game.performance')}</h4>
+             <ul className="space-y-1 text-[15px] font-medium">
+               <li>{t('game.perfTotalDuration', { seconds: Math.round((config.zoneCount * (config.zoneDuration + config.spawnDelay)) / 1000) })}</li>
+               <li>{t('game.perfSipsPerZone', { count: config.sipsPerZone })}</li>
+               <li>{t('game.perfMaxSips', { count: config.zoneCount * config.sipsPerZone * players.length })}</li>
+               <li>{t('game.perfEfficiency', { percent: Math.round((totalGorgées / (config.zoneCount * config.sipsPerZone * players.length)) * 100) })}</li>
+             </ul>
            </div>
          </div>
 
-         <Card className="p-6">
-           <h3 className="text-xl font-semibold mb-4">{t('game.summaryTitle')}</h3>
-           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-             <div className="text-center p-3 bg-gray-800 rounded">
-               <div className="text-2xl font-bold text-blue-400">{config.zoneCount}</div>
-               <div className="text-sm text-muted-foreground">{t('game.zonesPlayed')}</div>
-             </div>
-             <div className="text-center p-3 bg-gray-800 rounded">
-               <div className="text-2xl font-bold text-green-400">{totalGorgées}</div>
-               <div className="text-sm text-muted-foreground">{t('game.totalSips')}</div>
-             </div>
-             <div className="text-center p-3 bg-gray-800 rounded">
-               <div className="text-2xl font-bold text-yellow-400">{averageGorgées}</div>
-               <div className="text-sm text-muted-foreground">{t('game.averagePerPlayer')}</div>
-             </div>
-             <div className="text-center p-3 bg-gray-800 rounded">
-               <div className="text-2xl font-bold text-purple-400">{config.zoneRadius}px</div>
-               <div className="text-sm text-muted-foreground">{t('game.zoneSizeLabel')}</div>
-             </div>
-           </div>
-         </Card>
-
-         <Card className="p-6">
-           <h3 className="text-xl font-semibold mb-4">{t('game.finalRanking')}</h3>
-           <div className="space-y-3">
-             {sortedPlayers.map((player, index) => {
-               const playerIndex = players.findIndex(p => p.id === player.id)
-               const isWinner = index === 0
-               const isLast = index === sortedPlayers.length - 1
-               
-               return (
-                 <div 
-                   key={player.id} 
-                   className={`flex justify-between items-center p-3 rounded-lg border-2 transition-all ${
-                     isWinner 
-                       ? 'bg-yellow-500/10 border-yellow-500/30' 
-                       : isLast 
-                         ? 'bg-red-500/10 border-red-500/30'
-                         : 'bg-gray-800 border-gray-700'
-                   }`}
-                 >
-                                     <div className="flex items-center gap-3">
-                    <div className={`text-lg font-bold ${
-                      isWinner ? 'text-yellow-400' : 
-                      isLast ? 'text-red-400' : 'text-gray-400'
-                    }`}>
-                      {index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}`}
-                    </div>
-                    {(() => {
-                      // Trouver le pion correspondant à ce joueur pour obtenir la bonne couleur
-                      const pawn = pawns.find(p => p.playerId === player.id)
-                      const playerColor = pawn ? pawn.color : playerColors[playerIndex % playerColors.length]
-                      return (
-                        <div 
-                          className="w-5 h-5 rounded-full border-2 border-white"
-                          style={{ backgroundColor: playerColor }}
-                        />
-                      )
-                    })()}
-                    <span className={`font-medium ${
-                      isWinner ? 'text-yellow-400' : 
-                      isLast ? 'text-red-400' : 'text-white'
-                    }`}>
-                      {player.name}
-                    </span>
-                  </div>
-                   <div className="text-right">
-                     <div className="font-bold text-lg">{t('game.sipsCount', { count: totalSips[player.id] })}</div>
-                     <div className="text-sm text-muted-foreground">
-                       {t('game.percentOfTotal', { percent: Math.round((totalSips[player.id] / totalGorgées) * 100) })}
-                     </div>
-                   </div>
-                 </div>
-               )
-             })}
-           </div>
-         </Card>
-
-         <Card className="p-6">
-           <h3 className="text-xl font-semibold mb-4">{t('game.statsTitle')}</h3>
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-             <div>
-               <h4 className="font-semibold mb-2 text-green-400">{t('game.configUsed')}</h4>
-               <ul className="space-y-1 text-sm text-muted-foreground">
-                 <li>{t('game.configUsedZones', { count: config.zoneCount })}</li>
-                 <li>{config.sipsPerZone > 1
-                   ? t('game.configUsedSipsPlural', { count: config.sipsPerZone })
-                   : t('game.configUsedSips', { count: config.sipsPerZone })}</li>
-                 <li>{t('game.configUsedRadius', { radius: config.zoneRadius })}</li>
-                 <li>{t('game.configUsedDuration', { seconds: config.zoneDuration / 1000 })}</li>
-                 <li>{t('game.configUsedDelay', { seconds: config.spawnDelay / 1000 })}</li>
-               </ul>
-             </div>
-             <div>
-               <h4 className="font-semibold mb-2 text-blue-400">{t('game.performance')}</h4>
-               <ul className="space-y-1 text-sm text-muted-foreground">
-                 <li>{t('game.perfTotalDuration', { seconds: Math.round((config.zoneCount * (config.zoneDuration + config.spawnDelay)) / 1000) })}</li>
-                 <li>{t('game.perfSipsPerZone', { count: config.sipsPerZone })}</li>
-                 <li>{t('game.perfMaxSips', { count: config.zoneCount * config.sipsPerZone * players.length })}</li>
-                 <li>{t('game.perfEfficiency', { percent: Math.round((totalGorgées / (config.zoneCount * config.sipsPerZone * players.length)) * 100) })}</li>
-               </ul>
-             </div>
-           </div>
-         </Card>
-
          <FirstGameFeedbackCard mode="local" gameId="petits-points" className="mx-auto max-w-md" />
 
-         <div className="flex justify-center gap-4">
-           <Button onClick={restartGame} variant="outline" className="px-6">
-             <RotateCcw className="h-4 w-4 mr-2" />
+         <div className="mx-auto flex max-w-md flex-col gap-2.5">
+           <Button variant="primary" size="page" onClick={restartGame} className="w-full">
              {t('game.replay')}
            </Button>
-           <Button onClick={quitGame} className="px-6">
-             <Home className="h-4 w-4 mr-2" />
+           <Button variant="quiet" size="gameLg" onClick={quitGame} className="w-full">
              {t('game.backToMenu')}
            </Button>
          </div>
@@ -918,26 +788,26 @@ export default function Game({ players, onGameEnd, difficulty, updatePlayerStats
   return (
     <GameShell
       title={t('game.title')}
+      headerSubtitle={t('game.zoneProgress', { current: currentRound, total: config.zoneCount })}
       onBack={quitGame}
-      headerRight={<span className="text-sm font-semibold">{t('game.zoneProgress', { current: currentRound, total: config.zoneCount })}</span>}
       actionBar={
         <Button
+          variant="primary"
+          size="gameLg"
           onClick={currentRound >= config.zoneCount ? () => setGameState('finished') : nextZone}
-          className="mx-auto w-full max-w-xs py-3 text-lg"
+          className="mx-auto mb-1 w-full max-w-md"
         >
           {currentRound >= config.zoneCount ? t('game.endGame') : t('game.nextZone')}
         </Button>
       }
     >
-             <div className="flex justify-center">
-         <div 
-           ref={boardRef}
-           className="relative game-square max-w-[440px] bg-gradient-to-br from-gray-800 to-gray-900 rounded-full border-4 border-gray-600"
-         >
-                      {/* Zone active */}
+      <div className="space-y-4">
+        <div className="flex justify-center">
+          <div ref={boardRef} className={board}>
+            {/* Zone active */}
             {currentZone && (
               <div
-                className="absolute rounded-full border-2 border-yellow-400 bg-yellow-400/20 animate-pulse"
+                className="absolute rounded-full border-2 border-cream bg-gold/[0.65] animate-pulse"
                 style={{
                   left: `${currentZone.x}%`,
                   top: `${currentZone.y}%`,
@@ -947,70 +817,69 @@ export default function Game({ players, onGameEnd, difficulty, updatePlayerStats
                 }}
               />
             )}
-           
-                       {/* Pions */}
+
+            {/* Pions */}
             {pawns.map((pawn) => {
-             const player = players.find(p => p.id === pawn.playerId)
-             const isInZone = playersInZone.includes(pawn.playerId)
-             
-             return (
-               <div
-                 key={pawn.id}
-                 className={`absolute w-6 h-6 rounded-full border-2 border-white transform -translate-x-1/2 -translate-y-1/2 transition-all duration-300 ${
-                   isInZone ? 'scale-125 shadow-lg shadow-yellow-400/50' : ''
-                 }`}
-                 style={{
-                   backgroundColor: pawn.color,
-                   left: `${pawn.x}%`,
-                   top: `${pawn.y}%`
-                 }}
-                 title={player?.name}
-               />
-             )
-           })}
-         </div>
-       </div>
+              const player = players.find(p => p.id === pawn.playerId)
+              const isInZone = playersInZone.includes(pawn.playerId)
+
+              return (
+                <div
+                  key={pawn.id}
+                  className={`absolute w-6 h-6 rounded-full border-2 border-coal transform -translate-x-1/2 -translate-y-1/2 transition-all duration-300 ${
+                    isInZone ? 'scale-125' : ''
+                  }`}
+                  style={{
+                    backgroundColor: pawn.color,
+                    left: `${pawn.x}%`,
+                    top: `${pawn.y}%`
+                  }}
+                  title={player?.name}
+                />
+              )
+            })}
+          </div>
+        </div>
 
         {/* Joueurs dans la zone */}
         {playersInZone.length > 0 && (
-          <Card className="p-4 bg-yellow-500/10 border-yellow-500/20">
-            <h3 className="text-lg font-semibold mb-2 text-yellow-400">{t('game.playersInZone')}</h3>
-            <div className="flex flex-wrap gap-2">
+          <div className="rounded-2xl border-[2.5px] border-line bg-gold px-3.5 py-3 text-coal">
+            <h3 className="font-poster text-[28px] leading-none">{t('game.playersInZone')}</h3>
+            <ul className="mt-1.5 space-y-0.5">
               {playersInZone.map(playerId => {
                 const player = players.find(p => p.id === playerId)
                 return (
-                  <div key={playerId} className="px-3 py-1 bg-yellow-500/20 rounded-full text-yellow-300">
+                  <li key={playerId} className="font-poster text-[26px] leading-[1.1]">
                     {config.sipsPerZone > 1
                       ? t('game.playerSipsPlural', { name: player?.name ?? '', count: config.sipsPerZone })
                       : t('game.playerSips', { name: player?.name ?? '', count: config.sipsPerZone })}
-                  </div>
+                  </li>
                 )
               })}
-            </div>
-          </Card>
+            </ul>
+          </div>
         )}
 
-        <Card className="p-4">
-          <h3 className="text-lg font-semibold mb-3">{t('game.totalSipsTitle')}</h3>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+        <div className={panel}>
+          <h3 className={sectionTitle}>{t('game.totalSipsTitle')}</h3>
+          <ul className="mt-2">
             {players.map((player, index) => {
               // Trouver le pion correspondant à ce joueur pour obtenir la bonne couleur
               const pawn = pawns.find(p => p.playerId === player.id)
               const playerColor = pawn ? pawn.color : playerColors[index % playerColors.length]
-              
+
               return (
-                <div key={player.id} className="flex items-center gap-2 p-2 bg-gray-800 rounded">
-                  <div 
-                    className="w-3 h-3 rounded-full"
-                    style={{ backgroundColor: playerColor }}
-                  />
-                  <span className="text-sm">{player.name}</span>
-                  <span className="ml-auto font-semibold">{t('game.sipsCount', { count: totalSips[player.id] })}</span>
-                </div>
+                <li key={player.id} className="flex items-baseline gap-2 border-t-2 border-dashed border-line/40 py-1 first:border-t-0">
+                  <span className="self-center">{pawnDot(playerColor)}</span>
+                  <span className="min-w-0 truncate text-base font-bold">{player.name}</span>
+                  <span aria-hidden className="dots-leader" />
+                  <span className="shrink-0 font-poster text-[29px] leading-[1.1]">{totalSips[player.id]}</span>
+                </li>
               )
             })}
-          </div>
-        </Card>
+          </ul>
+        </div>
+      </div>
     </GameShell>
   )
-} 
+}

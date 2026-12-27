@@ -3,14 +3,19 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
+import { chipClass } from '@/components/ui/chip'
+import { cn } from '@/lib/utils'
+import { GameShell } from '@/components/game/GameShell'
+import { ResumeGamePrompt } from '@/components/game/ResumeGamePrompt'
+import { EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { Player as BasePlayer, PlayerPreferences } from '@/lib/players'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { EndConfetti } from '@/components/online/EndConfetti'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
-import { RefreshCw, Trophy, Home, Skull, Heart, Star } from 'lucide-react'
+import { Heart } from 'lucide-react'
 import { isSameLocalTable, useResumableLocalGame } from '@/lib/game-session'
 import {
   advancePenduGame,
@@ -65,78 +70,15 @@ type HangmanStyle = 'classic' | 'modern' | 'space'
 // Types de thèmes de couleur
 type ColorTheme = 'default' | 'ocean' | 'sunset' | 'forest' | 'galaxy' | 'fire' | 'ice'
 
-// Configuration des thèmes de couleur (styles CSS uniquement — noms via i18n)
+// Aplat derrière le dessin, au choix (noms via i18n)
 const COLOR_THEME_STYLES = {
-  default: {
-    background: 'from-purple-900 via-blue-900 to-indigo-900',
-    cardBg: 'bg-white/10',
-    cardBorder: 'border-white/20',
-    title: 'from-yellow-400 to-orange-400',
-    subtitle: 'text-purple-200',
-    wordText: 'from-green-400 to-blue-400',
-    category: 'text-yellow-400',
-    hangmanBg: 'from-sky-100 to-sky-200'
-  },
-  ocean: {
-    background: 'from-blue-900 via-cyan-900 to-teal-900',
-    cardBg: 'bg-cyan-500/10',
-    cardBorder: 'border-cyan-300/20',
-    title: 'from-cyan-300 to-blue-300',
-    subtitle: 'text-cyan-200',
-    wordText: 'from-teal-300 to-cyan-300',
-    category: 'text-cyan-300',
-    hangmanBg: 'from-cyan-100 to-blue-100'
-  },
-  sunset: {
-    background: 'from-orange-900 via-red-900 to-pink-900',
-    cardBg: 'bg-orange-500/10',
-    cardBorder: 'border-orange-300/20',
-    title: 'from-orange-300 to-pink-300',
-    subtitle: 'text-orange-200',
-    wordText: 'from-yellow-300 to-orange-300',
-    category: 'text-orange-300',
-    hangmanBg: 'from-orange-100 to-pink-100'
-  },
-  forest: {
-    background: 'from-green-900 via-emerald-900 to-teal-900',
-    cardBg: 'bg-green-500/10',
-    cardBorder: 'border-green-300/20',
-    title: 'from-green-300 to-emerald-300',
-    subtitle: 'text-green-200',
-    wordText: 'from-lime-300 to-green-300',
-    category: 'text-green-300',
-    hangmanBg: 'from-green-100 to-emerald-100'
-  },
-  galaxy: {
-    background: 'from-purple-900 via-violet-900 to-indigo-900',
-    cardBg: 'bg-purple-500/10',
-    cardBorder: 'border-purple-300/20',
-    title: 'from-purple-300 to-pink-300',
-    subtitle: 'text-purple-200',
-    wordText: 'from-violet-300 to-purple-300',
-    category: 'text-purple-300',
-    hangmanBg: 'from-purple-100 to-violet-100'
-  },
-  fire: {
-    background: 'from-red-900 via-orange-900 to-yellow-900',
-    cardBg: 'bg-red-500/10',
-    cardBorder: 'border-red-300/20',
-    title: 'from-red-300 to-yellow-300',
-    subtitle: 'text-red-200',
-    wordText: 'from-orange-300 to-red-300',
-    category: 'text-red-300',
-    hangmanBg: 'from-red-100 to-orange-100'
-  },
-  ice: {
-    background: 'from-blue-900 via-indigo-900 to-slate-900',
-    cardBg: 'bg-blue-500/10',
-    cardBorder: 'border-blue-300/20',
-    title: 'from-blue-300 to-slate-300',
-    subtitle: 'text-blue-200',
-    wordText: 'from-slate-300 to-blue-300',
-    category: 'text-blue-300',
-    hangmanBg: 'from-blue-100 to-slate-100'
-  }
+  default: 'bg-sheet',
+  ocean: 'bg-sky-100',
+  sunset: 'bg-orange-100',
+  forest: 'bg-green-100',
+  galaxy: 'bg-purple-100',
+  fire: 'bg-red-100',
+  ice: 'bg-blue-100',
 }
 
 // Composant SVG pour chaque étape du pendu
@@ -397,7 +339,6 @@ const HangmanStage = ({
 
 export default function Game({ players: initialPlayers, onGameEnd, difficulty = 'normal', updatePlayerStats }: GameProps) {
   const t = useTranslations('games.pendu')
-  const tCommon = useTranslations('common')
   const simCompliments = t.raw('compliments') as string[]
   const debMessages = t.raw('debMessages') as string[]
   const statsFlushedRef = useRef(false)
@@ -425,7 +366,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
   const [showThemeMenu, setShowThemeMenu] = useState(false)
 
   const config = DIFFICULTY_CONFIG[difficulty]
-  const theme = COLOR_THEME_STYLES[colorTheme]
+  const drawingFill = COLOR_THEME_STYLES[colorTheme]
 
   // Profils de la table (prop) + compteurs de la partie (moteur), dans l'ordre du moteur
   const players = useMemo<GamePlayer[]>(() => {
@@ -463,24 +404,8 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
     onGameEnd()
   }
 
-  // Calculer les seuils de couleur proportionnels à la durée du minuteur
-  const getTimerColor = (timeLeft: number) => {
-    const redThreshold = Math.floor(config.timerDuration * 0.17) // ~17% du temps (10/60 = 0.17)
-    const orangeThreshold = Math.floor(config.timerDuration * 0.33) // ~33% du temps (20/60 = 0.33)
-
-    if (timeLeft <= redThreshold) return 'text-red-500'
-    if (timeLeft <= orangeThreshold) return 'text-orange-500'
-    return 'text-green-500'
-  }
-
-  const getTimerTextColor = (timeLeft: number) => {
-    const redThreshold = Math.floor(config.timerDuration * 0.17)
-    const orangeThreshold = Math.floor(config.timerDuration * 0.33)
-
-    if (timeLeft <= redThreshold) return 'text-red-400 animate-pulse'
-    if (timeLeft <= orangeThreshold) return 'text-orange-400'
-    return 'text-green-400'
-  }
+  // Dernier sixième du temps : le chiffre passe au rouge.
+  const isTimeShort = (left: number) => left <= Math.floor(config.timerDuration * 0.17)
 
   // Démarrer le minuteur (plein, ou depuis le temps restant d'une partie reprise)
   const startTimer = useCallback((from: number = config.timerDuration) => {
@@ -754,30 +679,7 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
   if (!session.ready) return null
 
   if (session.pending) {
-    return (
-      <div className={`relative flex min-h-screen items-center justify-center bg-gradient-to-b ${theme.background} p-4 text-white`}>
-        <div className="w-full max-w-sm space-y-4 rounded-3xl border border-white/[0.15] bg-white/10 p-6 text-center">
-          <h2 className="text-xl font-extrabold">{tCommon('resumeGame.title')}</h2>
-          <p className="text-sm text-white/70">{tCommon('resumeGame.body')}</p>
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={resumeSavedGame}
-              className="min-h-[44px] w-full rounded-2xl bg-gradient-to-r from-yellow-500 to-orange-500 py-3 text-sm font-bold text-black hover:from-yellow-400 hover:to-orange-400"
-            >
-              {tCommon('resumeGame.resume')}
-            </button>
-            <button
-              type="button"
-              onClick={session.discard}
-              className="min-h-[44px] w-full rounded-2xl border border-white/20 bg-white/5 py-3 text-sm font-semibold text-white/80 hover:bg-white/10"
-            >
-              {tCommon('resumeGame.newGame')}
-            </button>
-          </div>
-        </div>
-      </div>
-    )
+    return <ResumeGamePrompt onResume={resumeSavedGame} onDiscard={session.discard} />
   }
 
   // Première donne pas encore distribuée (un rendu, le temps de l'effet)
@@ -793,436 +695,282 @@ export default function Game({ players: initialPlayers, onGameEnd, difficulty = 
     showCompleteHangman,
   } = game
 
+  const panel = 'rounded-[18px] border-[2.5px] border-line bg-sheet p-4 sm:p-5'
+  const choice = (active: boolean) => chipClass(false, cn('h-11 text-[15px]', active && 'bg-gold text-coal hover:bg-gold'))
+
   return (
-    <div className={`relative min-h-screen bg-gradient-to-b ${theme.background} text-white`}>
-      {/* Rideau de fin (200 pièces recyclées, l'ancien défaut) ; z-[2] : au-dessus
-          des cartes positionnées, comme le posait react-confetti. `relative` sur
-          la racine : le canevas se borne au jeu au lieu de s'ancrer sur la page
-          entière (et de grandir avec elle). */}
+    <GameShell
+      title={t('title')}
+      headerSubtitle={t('game.roundInfo', { round, max: maxRounds })}
+      onBack={onGameEnd}
+      maxWidth={640}
+    >
       {showConfetti && <EndConfetti rain pieces={200} className="z-[2]" />}
-      
-      <div className="container mx-auto max-w-6xl px-2 py-4 space-y-4 md:space-y-6 md:px-4">
-        {/* Header - Responsive */}
-        <div className="text-center space-y-1 md:space-y-2">
-          <h1 className={`text-2xl md:text-4xl font-bold bg-gradient-to-r ${theme.title} bg-clip-text text-transparent`}>
-            {t('game.title')}
-          </h1>
-          <p className={`text-sm md:text-lg ${theme.subtitle}`}>
-            {t('game.roundInfo', {
-              round,
-              max: maxRounds,
-              difficulty: t(`difficulty.${difficulty}`),
-            })}
-          </p>
-          
-          <div className="flex justify-center mt-4">
-            <Button
-              onClick={() => setShowThemeMenu(!showThemeMenu)}
-              className="px-4 py-2 bg-white/20 text-white hover:bg-white/30 rounded-lg transition-all"
-            >
-              {t('game.themesButton')}
-            </Button>
+
+      <div className="space-y-3">
+        <div className="flex items-center gap-3">
+          <PlayerCoaster player={currentPlayer} className="h-16 w-16 text-3xl" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-bold text-pop">{t('game.yourTurn')}</p>
+            <p className="truncate font-poster text-[44px] leading-[1.1]">
+              <PlayerName player={currentPlayer} />
+            </p>
           </div>
+          <span className={cn('font-poster text-[52px] leading-[0.8] tabular-nums', isTimeShort(timeLeft) && 'animate-pulse text-red-300')}>
+            {timeLeft}
+          </span>
+        </div>
+        <div className="h-4 overflow-hidden rounded-full border-[2.5px] border-line bg-sheet">
+          <div
+            className="h-full border-r-[2.5px] border-line bg-gold transition-[width] duration-1000"
+            style={{ width: `${Math.max(0, Math.min(100, (timeLeft / config.timerDuration) * 100))}%` }}
+          />
         </div>
 
-        {/* Menu des thèmes et styles */}
-        {showThemeMenu && (
-          <Card className={`${theme.cardBg} backdrop-blur-sm ${theme.cardBorder} p-4 md:p-6 mb-4`}>
-            <div className="space-y-4">
-              <h3 className="text-lg font-bold text-center mb-4">{t('game.themesMenuTitle')}</h3>
-              
-              <div className="space-y-2">
-                <span className={`${theme.subtitle} text-sm font-semibold`}>{t('game.hangmanStyleLabel')}</span>
-                <div className="flex flex-wrap gap-2">
-                  {(['classic', 'modern', 'space'] as HangmanStyle[]).map(style => (
-                    <Button
-                      key={style}
-                      onClick={() => setHangmanStyle(style)}
-                      className={`px-3 py-2 text-sm rounded transition-all ${
-                        hangmanStyle === style 
-                          ? 'bg-purple-600 text-white' 
-                          : 'bg-white/20 text-white hover:bg-white/30'
-                      }`}
-                    >
-                      {t(`game.styles.${style}`)}
-                    </Button>
-                  ))}
+        <div className={cn(panel, 'space-y-3 text-center')}>
+          <div className="relative flex justify-center">
+            {/* Pendu complet en fond si le temps est écoulé */}
+            {showCompleteHangman && (
+              <div className="absolute inset-0 z-0 flex items-center justify-center opacity-30">
+                <div className="h-36 w-28 md:h-72 md:w-60">
+                  <HangmanStage stage={8} style={hangmanStyle} errorLabel={t('game.robotError')} />
                 </div>
               </div>
-
-              <div className="space-y-2">
-                <span className={`${theme.subtitle} text-sm font-semibold`}>{t('game.colorThemeLabel')}</span>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                  {(['default', 'ocean', 'sunset', 'forest', 'galaxy', 'fire', 'ice'] as ColorTheme[]).map(themeKey => (
-                    <Button
-                      key={themeKey}
-                      onClick={() => setColorTheme(themeKey)}
-                      className={`px-2 py-2 text-xs rounded transition-all ${
-                        colorTheme === themeKey 
-                          ? 'bg-purple-600 text-white' 
-                          : 'bg-white/20 text-white hover:bg-white/30'
-                      }`}
-                    >
-                      {t(`themes.${themeKey}`)}
-                    </Button>
-                  ))}
-                </div>
+            )}
+            <div className={cn('rounded-xl border-2 border-line p-2', drawingFill, showCompleteHangman && 'relative z-10')}>
+              <div className="h-36 w-28 md:h-72 md:w-60">
+                <HangmanStage
+                  stage={penduHangmanStage(wrongLetters.length, config.maxErrors)}
+                  style={hangmanStyle}
+                  errorLabel={t('game.robotError')}
+                />
               </div>
+            </div>
+          </div>
 
-              <div className="flex justify-center pt-2">
+          <div>
+            <p className="text-[15px] font-bold text-pop">
+              {t('game.categoryLabel', {
+                category: t(`categories.${currentCategory}` as 'categories.animaux'),
+              })}
+            </p>
+            <p className="mt-1 break-words font-poster text-[40px] leading-[1.1] tracking-[0.06em] md:text-[52px]">
+              {displayWord}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <span className="text-base font-bold">
+              {t('game.errors', { count: wrongLetters.length, max: config.maxErrors })}
+            </span>
+            <span aria-hidden className="flex gap-1">
+              {Array.from({ length: config.maxErrors }).map((_, i) => (
+                <Heart
+                  key={i}
+                  className={cn('h-5 w-5', i < config.maxErrors - wrongLetters.length ? 'text-red-300' : 'text-ink/[0.35]')}
+                  fill={i < config.maxErrors - wrongLetters.length ? 'currentColor' : 'none'}
+                />
+              ))}
+            </span>
+          </div>
+
+          {wrongLetters.length > 0 && (
+            <p className="text-[15px] font-semibold text-red-300">
+              {t('game.wrongLetters', {
+                letters: wrongLetters.map(letter =>
+                  letter === TIMEOUT_MARK ? t('game.timeExpired') : letter
+                ).join(', '),
+              })}
+            </p>
+          )}
+        </div>
+
+        <div className={panel}>
+          <h3 className="sr-only">{t('game.keyboard')}</h3>
+          <div className="grid grid-cols-7 gap-1.5 md:grid-cols-13">
+            {PENDU_ALPHABET.map(letter => {
+              const isCorrect = guessedLetters.includes(letter)
+              const isWrong = wrongLetters.includes(letter)
+              const isUsed = isCorrect || isWrong
+
+              return (
                 <Button
-                  onClick={() => setShowThemeMenu(false)}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-all"
+                  key={letter}
+                  variant="quiet"
+                  size="game"
+                  onClick={() => handleLetterGuess(letter)}
+                  disabled={isUsed || gameState !== 'playing' || !isTimerActive}
+                  className={cn(
+                    'min-w-0 touch-manipulation rounded-xl px-0 text-[26px]',
+                    isCorrect && 'bg-emerald-600 text-cream disabled:opacity-100',
+                    isWrong && 'bg-suit-red text-cream disabled:opacity-100'
+                  )}
                 >
-                  {t('game.closeMenu')}
+                  {letter}
                 </Button>
-              </div>
-            </div>
-          </Card>
-        )}
-
-
-        {/* Zone de jeu principale */}
-        <div className="space-y-3 md:space-y-6">
-          {/* Pendu et mot - Centré */}
-          <Card className={`${theme.cardBg} backdrop-blur-sm ${theme.cardBorder} p-4 md:p-8 relative`}>
-            {/* Joueur actuel - En haut à gauche de la card */}
-            <div className="absolute top-4 left-4 flex items-center space-x-2">
-              <Avatar className="w-8 h-8 border-2 border-yellow-400">
-                <AvatarImage src={currentPlayer.preferences?.avatar} />
-                <AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-white text-xs font-bold">
-                  {currentPlayer.name.charAt(0).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <div className="text-left">
-                <div className="text-sm font-semibold">
-                  <PlayerName player={currentPlayer} />
-                </div>
-                <div className="text-xs text-purple-200">{t('game.yourTurn')}</div>
-              </div>
-            </div>
-
-            {/* Minuteur en haut à droite de la card */}
-            <div className="absolute top-2 right-2 md:top-4 md:right-4">
-              <div className="relative w-12 h-12 md:w-16 md:h-16">
-                {/* Cercle de fond */}
-                <svg className="w-12 h-12 md:w-16 md:h-16 transform -rotate-90" viewBox="0 0 64 64">
-                  <circle
-                    cx="32"
-                    cy="32"
-                    r="28"
-                    stroke="currentColor"
-                    strokeWidth="5"
-                    fill="none"
-                    className="text-gray-700"
-                  />
-                  {/* Cercle de progression */}
-                  <circle
-                    cx="32"
-                    cy="32"
-                    r="28"
-                    stroke="currentColor"
-                    strokeWidth="5"
-                    fill="none"
-                    strokeLinecap="round"
-                    className={`transition-all duration-1000 ${getTimerColor(timeLeft)}`}
-                    strokeDasharray={`${2 * Math.PI * 28}`}
-                    strokeDashoffset={`${2 * Math.PI * 28 * (1 - timeLeft / config.timerDuration)}`}
-                  />
-                </svg>
-                {/* Texte du minuteur */}
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className={`text-xs md:text-sm font-bold ${getTimerTextColor(timeLeft)}`}>
-                    {timeLeft}
-                  </span>
-                </div>
-              </div>
-            </div>
-            
-
-            <div className="text-center space-y-4 md:space-y-8 mt-2 md:mt-4">
-              {/* Dessin du pendu - Version SVG */}
-              <div className="flex justify-center relative">
-                {/* Pendu complet en fond si timeout */}
-                {showCompleteHangman && (
-                  <div className="absolute inset-0 flex justify-center items-center opacity-30 z-0">
-                    <div className={`bg-gradient-to-b ${theme.hangmanBg} rounded-lg p-3 md:p-6 shadow-lg border-2 ${theme.cardBorder}`}>
-                      <div className="w-48 h-60 md:w-64 md:h-80">
-                        <HangmanStage 
-                          stage={8} // Pendu complet
-                          style={hangmanStyle}
-                          errorLabel={t('game.robotError')}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-                
-                {/* Pendu normal */}
-                <div className={`bg-gradient-to-b ${theme.hangmanBg} rounded-lg p-3 md:p-6 shadow-lg border-2 ${theme.cardBorder} ${showCompleteHangman ? 'relative z-10' : ''}`}>
-                  <div className="w-48 h-60 md:w-64 md:h-80">
-                    <HangmanStage 
-                      stage={penduHangmanStage(wrongLetters.length, config.maxErrors)} 
-                      style={hangmanStyle}
-                      errorLabel={t('game.robotError')}
-                    />
-                  </div>
-                </div>
-              </div>
-              
-              {/* Catégorie */}
-              <div className={`text-lg md:text-xl ${theme.category} font-semibold`}>
-                {t('game.categoryLabel', {
-                  category: t(`categories.${currentCategory}` as 'categories.animaux'),
-                })}
-              </div>
-              
-              {/* Mot à deviner */}
-              <div className={`text-2xl md:text-4xl font-bold tracking-widest font-mono bg-gradient-to-r ${theme.wordText} bg-clip-text text-transparent break-all`}>
-                {displayWord}
-              </div>
-              
-              {/* Erreurs et Indices */}
-              <div className="flex flex-col items-center space-y-3 md:space-y-4">
-                {/* Erreurs */}
-                <div className="flex items-center justify-center space-x-2 md:space-x-3">
-                  <Skull className="w-5 h-5 md:w-6 md:h-6 text-red-400" />
-                  <span className="text-red-400 text-base md:text-lg">
-                    {t('game.errors', { count: wrongLetters.length, max: config.maxErrors })}
-                  </span>
-                  <div className="flex space-x-1">
-                    {Array.from({ length: config.maxErrors }).map((_, i) => (
-                      <Heart 
-                        key={i} 
-                        className={`w-4 h-4 md:w-5 md:h-5 ${i < config.maxErrors - wrongLetters.length ? 'text-red-500' : 'text-gray-600'}`}
-                        fill={i < config.maxErrors - wrongLetters.length ? 'currentColor' : 'none'}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                {/* Système d'indices */}
-                <div className="flex items-center space-x-4">
-                  <Button
-                    onClick={requestHint}
-                    disabled={hintsUsed >= MAX_HINTS || gameState !== 'playing' || !isTimerActive || timeLeft <= HINT_COST_SECONDS}
-                    className="bg-yellow-600 hover:bg-yellow-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg transition-all"
-                  >
-                    {t('game.hint', { used: hintsUsed, max: MAX_HINTS })}
-                  </Button>
-                  <span className="text-yellow-400 text-sm">
-                    {t('game.hintCost')}
-                  </span>
-                </div>
-
-              </div>
-
-              {/* Lettres fausses */}
-              {wrongLetters.length > 0 && (
-                <div className="text-red-400 text-sm md:text-lg px-2 text-center">
-                  {t('game.wrongLetters', {
-                    letters: wrongLetters.map(letter =>
-                      letter === TIMEOUT_MARK ? t('game.timeExpired') : letter
-                    ).join(', '),
-                  })}
-                </div>
-              )}
-            </div>
-          </Card>
-
-          {/* Clavier - En dessous et centré */}
-          <Card className={`${theme.cardBg} backdrop-blur-sm ${theme.cardBorder} p-3 md:p-6`}>
-            <h3 className="text-lg md:text-2xl font-bold mb-3 md:mb-6 text-center">{t('game.keyboard')}</h3>
-            <div className="max-w-4xl mx-auto">
-              {/* Clavier mobile optimisé */}
-              <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-13 gap-1 md:gap-2 justify-center">
-                {PENDU_ALPHABET.map(letter => {
-                  const isUsed = guessedLetters.includes(letter) || wrongLetters.includes(letter)
-                  const isCorrect = guessedLetters.includes(letter)
-                  const isWrong = wrongLetters.includes(letter)
-                  
-                  return (
-                    <Button
-                      key={letter}
-                      onClick={() => handleLetterGuess(letter)}
-                      disabled={isUsed || gameState !== 'playing' || !isTimerActive}
-                      className={`
-                        aspect-square text-sm md:text-xl font-bold transition-all 
-                        min-w-[40px] min-h-[40px] md:min-w-[50px] md:min-h-[50px]
-                        touch-manipulation
-                        ${isCorrect ? 'bg-green-600 hover:bg-green-700 text-white' :
-                          isWrong ? 'bg-red-600 hover:bg-red-700 text-white' :
-                          !isTimerActive && gameState === 'playing' ? 'bg-gray-600 text-gray-300 cursor-not-allowed' :
-                          'bg-white/20 hover:bg-white/30 text-white border-white/30'}
-                        ${isUsed || !isTimerActive ? 'cursor-not-allowed opacity-50' : ''}
-                      `}
-                    >
-                      {letter}
-                    </Button>
-                  )
-                })}
-              </div>
-            </div>
-          </Card>
-
+              )
+            })}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <Button
+              variant="quiet"
+              size="game"
+              onClick={requestHint}
+              disabled={hintsUsed >= MAX_HINTS || gameState !== 'playing' || !isTimerActive || timeLeft <= HINT_COST_SECONDS}
+            >
+              {t('game.hint', { used: hintsUsed, max: MAX_HINTS })}
+            </Button>
+            <span className="text-[15px] font-semibold">{t('game.hintCost')}</span>
+          </div>
         </div>
 
-        {/* Tableau des scores */}
-        <Card className={`${theme.cardBg} backdrop-blur-sm ${theme.cardBorder} p-4 md:p-6`}>
-          <h3 className="text-lg md:text-xl font-bold mb-3 md:mb-4 text-center">{t('game.scoreboard')}</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <div className={panel}>
+          <h3 className="font-poster text-[28px] leading-none text-pop">{t('game.scoreboard')}</h3>
+          <ol className="mt-2">
             {players.map((player, index) => (
-              <div 
-                key={player.id} 
-                className={`p-4 rounded-lg border-2 transition-all ${
-                  index === currentPlayerIndex 
-                    ? 'border-yellow-400 bg-yellow-400/10' 
-                    : 'border-white/20 bg-white/5'
-                }`}
-              >
-                <div className="flex items-center space-x-3">
-                  <Avatar className="w-12 h-12">
-                    <AvatarImage src={player.preferences?.avatar} />
-                    <AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-white font-bold">
-                      {player.name.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1">
-                    <div className="font-semibold">
-                      <PlayerName player={player} />
-                    </div>
-                    <div className="text-sm space-y-1">
-                      <div className="flex items-center space-x-1">
-                        <Star className="w-3 h-3 text-yellow-400" />
-                        <span>{t('game.points', { count: player.score })}</span>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <Trophy className="w-3 h-3 text-green-400" />
-                        <span>{t('game.wins', { count: player.wins })}</span>
-                      </div>
-                      {player.drinks > 0 && (
-                        <div className="text-red-400">{t('game.drinks', { count: player.drinks })}</div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <RankingRow
+                key={player.id}
+                figure={<PlayerCoaster player={player} className="h-11 w-11 text-xl" />}
+                name={<PlayerName player={player} />}
+                value={t('game.points', { count: player.score })}
+                mine={index === currentPlayerIndex}
+                lead={false}
+                note={
+                  <span className="flex flex-wrap gap-x-3">
+                    <span>{t('game.wins', { count: player.wins })}</span>
+                    {player.drinks > 0 && <span>{t('game.drinks', { count: player.drinks })}</span>}
+                  </span>
+                }
+              />
             ))}
-          </div>
-        </Card>
+          </ol>
+        </div>
 
-        {/* Boutons d'action */}
-        <div className="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4 px-4">
-          <Button 
-            onClick={handleFinish}
-            variant="outline"
-            className="border-white/20 text-white hover:bg-white/10 w-full sm:w-auto"
-          >
-            <Home className="w-4 h-4 mr-2" />
-            {t('game.quit')}
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button variant="quiet" size="game" onClick={() => setShowThemeMenu(!showThemeMenu)} aria-expanded={showThemeMenu}>
+            {t('game.themesButton')}
           </Button>
-          <Button 
-            onClick={restartGame}
-            className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 w-full sm:w-auto"
-          >
-            <RefreshCw className="w-4 h-4 mr-2" />
+          <Button variant="quiet" size="game" onClick={restartGame}>
             {t('game.newGame')}
           </Button>
+          <button
+            type="button"
+            onClick={handleFinish}
+            className="min-h-[44px] text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line"
+          >
+            {t('game.quit')}
+          </button>
         </div>
+
+        {showThemeMenu && (
+          <div className={cn(panel, 'space-y-4')}>
+            <h3 className="font-poster text-[28px] leading-none text-pop">{t('game.themesMenuTitle')}</h3>
+            <div className="space-y-2">
+              <p className="text-[15px] font-bold">{t('game.hangmanStyleLabel')}</p>
+              <div className="flex flex-wrap gap-2">
+                {(['classic', 'modern', 'space'] as HangmanStyle[]).map(style => (
+                  <button
+                    key={style}
+                    type="button"
+                    aria-pressed={hangmanStyle === style}
+                    onClick={() => setHangmanStyle(style)}
+                    className={choice(hangmanStyle === style)}
+                  >
+                    {t(`game.styles.${style}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <p className="text-[15px] font-bold">{t('game.colorThemeLabel')}</p>
+              <div className="flex flex-wrap gap-2">
+                {(['default', 'ocean', 'sunset', 'forest', 'galaxy', 'fire', 'ice'] as ColorTheme[]).map(themeKey => (
+                  <button
+                    key={themeKey}
+                    type="button"
+                    aria-pressed={colorTheme === themeKey}
+                    onClick={() => setColorTheme(themeKey)}
+                    className={choice(colorTheme === themeKey)}
+                  >
+                    {t(`themes.${themeKey}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Button variant="quiet" size="game" onClick={() => setShowThemeMenu(false)}>
+              {t('game.closeMenu')}
+            </Button>
+          </div>
+        )}
       </div>
 
-      {/* Dialog de résultat du round */}
       <Dialog open={showRoundDialog} onOpenChange={setShowRoundDialog}>
-        <DialogContent className="bg-gray-900 border-white/20">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-center text-2xl">
+            <DialogTitle className="px-10 text-center">
               {gameState === 'won' ? t('game.roundDialog.wonTitle') : t('game.roundDialog.lostTitle')}
             </DialogTitle>
           </DialogHeader>
-          <div className="text-center space-y-4">
-            <p className="text-lg">{roundResult}</p>
+          <div className="space-y-3 text-center">
+            <p className="text-pretty text-base font-medium leading-snug">{roundResult}</p>
             {gameState === 'won' && (
-              <p className="text-green-400">{t('game.roundDialog.bonusPoints', { count: config.bonusPoints })}</p>
+              <p className="rounded-2xl border-2 border-coal bg-emerald-600 px-4 py-2 font-poster text-[26px] leading-[0.95] text-cream">
+                {t('game.roundDialog.bonusPoints', { count: config.bonusPoints })}
+              </p>
             )}
             {gameState === 'lost' && currentPlayer.drinks > 0 && (
-              <p className="text-red-400">
+              <p className="font-poster text-[34px] leading-[0.95] text-red-300">
                 {t('game.roundDialog.drinks', { count: Math.ceil(config.drinkMultiplier * 2) })}
               </p>
             )}
           </div>
           <DialogFooter>
-            <Button onClick={nextPlayer} className="w-full">
+            <Button variant="primary" size="gameLg" onClick={nextPlayer} className="w-full">
               {round >= maxRounds ? t('game.roundDialog.seeResults') : t('game.roundDialog.nextPlayer')}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Dialog de fin de partie */}
       <Dialog open={showEndDialog} onOpenChange={setShowEndDialog}>
         {/* Hauteur bornée et défilante : classement + avis de première partie
             peuvent dépasser un petit écran, et le pied (Rejouer) doit rester atteignable. */}
-        <DialogContent className="max-h-[90dvh] overflow-y-auto bg-gray-900 border-white/20">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto [&>*]:min-w-0">
           <DialogHeader>
-            <DialogTitle className="text-center text-3xl">
+            <DialogTitle className="px-10 text-center">
               {t('game.endDialog.title')}
             </DialogTitle>
           </DialogHeader>
-          <div className="text-center space-y-6">
-            {winner && (
-              <div className="space-y-2">
-                <p className="text-2xl">{t('game.endDialog.winner')}</p>
-                <div className="flex items-center justify-center space-x-3">
-                  <Avatar className="w-16 h-16 border-4 border-yellow-400">
-                    <AvatarImage src={winner.preferences?.avatar} />
-                    <AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-500 text-white text-xl font-bold">
-                      {winner.name.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <div className="text-xl font-bold">
-                      <PlayerName player={winner} />
-                    </div>
-                    <div className="text-yellow-400">{t('game.endDialog.points', { count: winner.score })}</div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Classement final */}
-            <div className="space-y-2">
-              <h4 className="text-lg font-semibold">{t('game.endDialog.finalRanking')}</h4>
-              <div className="space-y-2">
-                {[...players]
-                  .sort((a, b) => b.score - a.score)
-                  .map((player, index) => (
-                    <div key={player.id} className="flex items-center justify-between p-2 rounded bg-white/10">
-                      <div className="flex items-center space-x-2">
-                        <span className="text-lg">{index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`}</span>
-                        <PlayerName player={player} />
-                      </div>
-                      <div className="text-right">
-                        <div>{t('game.points', { count: player.score })}</div>
-                        {player.drinks > 0 && (
-                          <div className="text-red-400 text-sm">{t('game.drinks', { count: player.drinks })}</div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          </div>
+          {winner && (
+            <p className="text-center text-base font-semibold">
+              {t('game.endDialog.winner')} <PlayerName player={winner} />
+            </p>
+          )}
+          <EndScores title={t('game.endDialog.finalRanking')}>
+            {[...players]
+              .sort((a, b) => b.score - a.score)
+              .map((player, index) => (
+                <RankingRow
+                  key={player.id}
+                  position={index + 1}
+                  figure={<PlayerCoaster player={player} className="h-11 w-11 text-xl" />}
+                  name={<PlayerName player={player} />}
+                  value={t('game.points', { count: player.score })}
+                  note={player.drinks > 0 ? t('game.drinks', { count: player.drinks }) : undefined}
+                />
+              ))}
+          </EndScores>
           <FirstGameFeedbackCard mode="local" gameId="pendu" />
-          <DialogFooter className="flex-col space-y-2">
-            <Button onClick={restartGame} className="w-full">
+          <DialogFooter className="flex-col sm:flex-col">
+            <Button variant="primary" size="page" onClick={restartGame} className="w-full">
               {t('game.endDialog.replay')}
             </Button>
-            <Button onClick={handleFinish} variant="outline" className="w-full">
+            <Button variant="quiet" size="game" onClick={handleFinish} className="w-full">
               {t('game.endDialog.backToMenu')}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </GameShell>
   )
 }

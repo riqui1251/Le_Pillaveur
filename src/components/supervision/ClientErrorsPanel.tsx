@@ -125,7 +125,7 @@ export function ClientErrorsPanel() {
         <>
           {t('desc')}
           {summary && (
-            <span className="mt-0.5 block font-medium text-amber-200/80">
+            <span className="mt-0.5 block font-medium text-ink/90">
               {t('last24h', { count: summary.total24h })}
             </span>
           )}
@@ -135,14 +135,14 @@ export function ClientErrorsPanel() {
       {lastAck && (
         <div
           role="status"
-          className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/[0.35] bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100"
+          className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-700/60 bg-emerald-500/[0.15] px-3 py-2 text-xs text-emerald-100"
         >
           <span className="min-w-0 break-words">{t('acknowledged', { name: lastAck.key.name })}</span>
           <button
             type="button"
             onClick={() => void undo()}
             disabled={busyKey !== null}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/[0.15] bg-white/5 px-2.5 py-1 font-semibold text-white/80 transition-colors hover:bg-white/10 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+            className="inline-flex items-center gap-1 rounded-lg border-[1.5px] border-line bg-paper px-2.5 py-1 font-semibold text-ink/90 transition-colors hover:bg-gold/40 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             {busyKey === keyId(lastAck.key) ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -165,9 +165,9 @@ export function ClientErrorsPanel() {
       ) : summary.groups.length === 0 ? (
         <EmptyState icon={CheckCheck} title={t('empty')} hint={t('emptyHint')} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-white/10">
+        <div className="overflow-x-auto rounded-xl border border-line/40">
           <table className={`w-full text-left text-sm ${summary.canAcknowledge ? 'min-w-[840px]' : 'min-w-[720px]'}`}>
-            <thead className="border-b border-white/10 bg-white/[0.04] text-xs uppercase tracking-wide text-white/45">
+            <thead className="border-b border-line/50 bg-paper text-xs text-ink/60">
               <tr>
                 <th className="px-3 py-2">{t('colError')}</th>
                 <th className="px-3 py-2">{t('colPage')}</th>
@@ -195,32 +195,32 @@ export function ClientErrorsPanel() {
                 return (
                   <tr
                     key={`${group.name}|${group.message}|${group.path}|${group.buildSha ?? ''}|${group.device}`}
-                    className="border-b border-white/5 align-top text-white/85"
+                    className="border-b border-line/20 align-top text-ink/90"
                   >
                     <td className="max-w-md px-3 py-2">
-                      <span className="font-mono text-xs text-amber-200">{group.name}</span>
+                      <span className="font-mono text-xs text-ink">{group.name}</span>
                       {group.lastAcknowledgedAt && (
-                        <span className="ml-2 rounded-full border border-red-400/40 bg-red-500/10 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-red-300">
+                        <span className="ml-2 rounded-full border border-red-700/60 bg-red-500/[0.15] px-1.5 py-px text-[10px] font-semibold text-red-300">
                           {t('reopened')}
                         </span>
                       )}
                       {/* Message complet au survol : la cellule n'en montre que le début. */}
-                      <p className="mt-0.5 break-words text-xs text-white/65" title={group.message}>
+                      <p className="mt-0.5 break-words text-xs text-ink/75" title={group.message}>
                         {preview || '—'}
                       </p>
                       {group.lastAcknowledgedAt && (
-                        <p className="mt-0.5 text-[11px] text-red-300/80">
+                        <p className="mt-0.5 text-[11px] text-red-300">
                           {t('reopenedHint', { date: formatDate(group.lastAcknowledgedAt) })}
                         </p>
                       )}
                     </td>
-                    <td className="max-w-[16rem] break-all px-3 py-2 font-mono text-xs text-white/70">{group.path}</td>
+                    <td className="max-w-[16rem] break-all px-3 py-2 font-mono text-xs text-ink/80">{group.path}</td>
                     <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">×{group.count}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-xs text-white/55">{formatDate(group.lastSeenAt)}</td>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-white/55">{group.buildSha ?? '—'}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-xs text-white/55">
+                    <td className="whitespace-nowrap px-3 py-2 text-xs text-ink/70">{formatDate(group.lastSeenAt)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-ink/70">{group.buildSha ?? '—'}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-xs text-ink/70">
                       <span className="inline-flex items-center gap-1.5">
-                        <DeviceIcon className="h-3.5 w-3.5 shrink-0 text-white/40" />
+                        <DeviceIcon className="h-3.5 w-3.5 shrink-0 text-ink/60" />
                         {isDeviceFamily(group.device) ? t(`device.${group.device}`) : group.device}
                       </span>
                     </td>
@@ -231,7 +231,7 @@ export function ClientErrorsPanel() {
                           onClick={() => void acknowledge(key)}
                           disabled={busyKey !== null}
                           title={t('acknowledgeHint')}
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/[0.35] bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/20 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-700/60 bg-emerald-500/[0.15] px-2.5 py-1 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         >
                           {busyKey === keyId(key) ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -33,9 +33,9 @@ export function LocationGuessGrid({
   const t = useTranslations('games.espion.game')
 
   return (
-    <div className="space-y-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-      <p className="text-center font-display text-base font-bold text-gold">{t('guessWhich')}</p>
-      <p className={cn('text-center text-sm', guessing ? 'font-bold text-gold' : 'text-cream/80')}>
+    <div className="space-y-2.5 border-t-2 border-dashed border-line/40 pt-3">
+      <p className="text-balance text-center font-poster text-[34px] leading-[0.95]">{t('guessWhich')}</p>
+      <p className={cn('text-pretty text-center text-base leading-snug', guessing ? 'font-bold text-pop' : 'font-medium')}>
         {guessing ? t('guess.pickHint') : t('guess.strikeHint')}
       </p>
       <div className="grid grid-cols-2 gap-2">
@@ -52,20 +52,14 @@ export function LocationGuessGrid({
               disabled={disabled || locked}
               aria-pressed={guessing ? chosen : out}
               className={cn(
-                'flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-center text-sm font-semibold leading-tight transition-all',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep',
-                out
-                  ? 'border-cream/20 bg-black/20 text-cream/70 line-through'
-                  : 'border-[#D8CCAE] bg-cream text-[#24201A] shadow-[0_4px_10px_-6px_rgba(0,0,0,0.5)]',
-                chosen
-                  ? '-translate-y-0.5 border-suit-red ring-[3px] ring-red-400'
-                  : guessing && !out && 'ring-1 ring-gold/60',
+                'flex min-h-[3rem] items-center justify-center gap-1.5 rounded-xl border-2 border-line px-2 py-1.5 text-center text-base font-semibold leading-snug transition-colors',
+                chosen ? 'bg-gold text-coal' : out ? 'border-dashed bg-transparent text-ink/75 line-through' : 'bg-sheet hover:bg-gold/40',
                 locked && 'opacity-40',
                 !locked && 'active:scale-95'
               )}
             >
               {chosen && (
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-suit-red text-cream" aria-hidden>
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-coal text-cream" aria-hidden>
                   <Check className="h-3.5 w-3.5" strokeWidth={3} />
                 </span>
               )}

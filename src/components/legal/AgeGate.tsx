@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 import { Link, usePathname } from '@/i18n/navigation'
+import { BrandMark } from '@/components/brand/BrandLogo'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -81,7 +82,7 @@ function announceAgeGateResult(verified: boolean) {
  * (landing, règles, légal). Le portail s'ouvre alors sur place, sans quitter
  * la page. Le hub (/jeux) s'en sert aussi, à l'inverse : le portail s'y
  * affiche déjà, et l'appel ne fait qu'ATTENDRE la déclaration avant de monter
- * le guichet JoinGate — sinon le champ pseudo prenait le focus sous le
+ * « J'ai un code » — sinon le champ prénom prenait le focus sous le
  * portail. Résout `true` si l'âge est (ou vient d'être) certifié, `false` si
  * le visiteur renonce (bouton Annuler, navigation vers une autre page).
  *
@@ -393,7 +394,7 @@ export function AgeGate() {
         role="region"
         aria-label={tNav('analytics')}
         tabIndex={-1}
-        className="fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-md rounded-2xl border border-gold/25 bg-felt-deep/95 p-3 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.8)] outline-none backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-gold/60"
+        className="fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-md rounded-[20px] border-[2.5px] border-line bg-sheet p-4 text-ink outline-none"
       >
         {/* Le span porte la position, le bouton la cible : `.touch-target`
             pose `position: relative` au doigt, qui écraserait `absolute`
@@ -405,45 +406,45 @@ export function AgeGate() {
               onClick={() => setConsentRequested(false)}
               disabled={loading}
               aria-label={tCommon('close')}
-              className="touch-target flex h-8 w-8 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white"
+              className="touch-target flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:text-pop"
             >
-              <X className="h-4 w-4" aria-hidden />
+              <X className="h-5 w-5" strokeWidth={2.4} aria-hidden />
             </button>
           </span>
         )}
-        {/* Contraste : /70 sur le feutre profond passait sous le seuil AA en
-            12px — remonté à /85 (le texte porte l'information légale). Le
-            détail (durées, droits, retrait) est dans la politique liée. */}
-        <p className={`text-xs leading-relaxed text-white/85 ${canDismissBanner ? 'pr-7' : ''}`}>
+        {/* Le détail (durées, droits, retrait) est dans la politique liée. */}
+        <p className={`text-pretty text-[15px] font-medium leading-snug ${canDismissBanner ? 'pr-7' : ''}`}>
           {t('cookiesBanner')}{' '}
           <Link
             href="/legal/confidentialite"
-            className="text-amber-300 underline underline-offset-2 hover:text-amber-200"
+            className="font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line"
           >
             {t('privacyLink')}
           </Link>
         </p>
         {consentRequested && currentChoice && (
-          <p className="mt-1.5 text-xs font-semibold text-cream/90">
+          <p className="mt-2 text-[15px] font-bold text-pop">
             {currentChoice === 'granted' ? t('currentChoiceGranted') : t('currentChoiceRefused')}
           </p>
         )}
         {/* Accepter et Refuser strictement au même niveau visuel (même
             style, même taille) : refuser doit être aussi simple qu'accepter. */}
-        <div className="mt-2 flex gap-2">
+        <div className="mt-3 flex gap-2.5">
           <Button
             onClick={() => void submit(true, true)}
             disabled={loading}
-            variant="outline"
-            className="h-11 flex-1 border-white/30 bg-white/[0.06] text-xs font-semibold text-cream hover:bg-white/[0.15] hover:text-cream"
+            variant="quiet"
+            size="game"
+            className="flex-1"
           >
             {t('accept')}
           </Button>
           <Button
             onClick={() => void submit(false, true)}
             disabled={loading}
-            variant="outline"
-            className="h-11 flex-1 border-white/30 bg-white/[0.06] text-xs font-semibold text-cream hover:bg-white/[0.15] hover:text-cream"
+            variant="quiet"
+            size="game"
+            className="flex-1"
           >
             {t('refuse')}
           </Button>
@@ -455,7 +456,7 @@ export function AgeGate() {
   if (!showGate) return null
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/40 p-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-paper p-4">
       {/* `role="dialog"` est un rôle INTERACTIF : posé tel quel sur une simple
           div, il annonçait une boîte de dialogue que le clavier ne pouvait
           jamais atteindre. `tabIndex={-1}` en fait une cible de focus par
@@ -467,30 +468,33 @@ export function AgeGate() {
         aria-modal="true"
         aria-labelledby="age-gate-title"
         tabIndex={-1}
-        className="my-auto w-full max-w-sm rounded-2xl border border-gold/30 bg-felt-deep p-5 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)] outline-none focus-visible:ring-2 focus-visible:ring-gold/60"
+        className="my-auto w-full max-w-md rounded-[22px] border-[3px] border-line bg-sheet p-5 text-ink outline-none sm:p-6"
       >
-        <h2 id="age-gate-title" className="text-center font-display text-lg font-bold text-cream">
+        <div className="mx-auto h-[76px] w-[60px]">
+          <BrandMark className="h-full w-full" />
+        </div>
+        <h2 id="age-gate-title" className="mt-3 text-balance text-center font-poster text-[42px] leading-[0.92]">
           {t('title')}
         </h2>
-        {/* Contrastes remontés (/55 → /80, /75 → crème) : c'est l'avertissement
-            sanitaire, il doit se lire du premier coup en 12px. */}
-        <p className="mt-2 text-center text-xs leading-relaxed text-white/80">
-          <strong className="text-cream">{t('healthWarning')}</strong> {t('moderation')}
+        <p className="mt-3 text-balance text-center text-base font-medium leading-snug">
+          <strong className="font-bold">{t('healthWarning')}</strong> {t('moderation')}
         </p>
 
-        <label className="mt-4 flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+        <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-3 border-y-2 border-dashed border-line/40 py-3">
           <Checkbox
             checked={analyticsChecked}
             onCheckedChange={(v) => setAnalyticsChecked(v === true)}
-            className="border-white/40 data-[state=checked]:bg-amber-500 data-[state=checked]:text-black"
+            className="mt-px h-6 w-6"
           />
-          <span className="text-xs text-white/85">{t('analyticsLabel')}</span>
+          <span className="text-pretty text-sm font-medium leading-snug">{t('analyticsLabel')}</span>
         </label>
 
         <Button
           onClick={() => void submit(analyticsChecked, false)}
           disabled={loading}
-          className="mt-4 h-11 w-full bg-amber-500 font-semibold text-black hover:bg-amber-400"
+          variant="primary"
+          size="page"
+          className="mt-4 w-full text-[30px]"
         >
           {loading ? t('validating') : t('enterAdult')}
         </Button>
@@ -500,25 +504,24 @@ export function AgeGate() {
         {readingPage && requestedHere && (
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet"
+            size="game"
             onClick={cancelRequest}
             disabled={loading}
-            className="mt-2 h-auto min-h-[44px] w-full text-white/70 hover:bg-white/10 hover:text-white"
+            className="mt-2.5 w-full"
           >
             {tCommon('cancel')}
           </Button>
         )}
 
-        {/* Mentions légales : 11px à /40 était illisible sur le feutre — /70
-            (et liens en ambre plein) sans changer la hiérarchie visuelle. */}
-        <p className="mt-3 text-center text-[11px] leading-relaxed text-white/70">
+        <p className="mt-4 text-pretty text-center text-sm font-medium leading-relaxed text-ink/80">
           {t('termsPrefix')}{' '}
-          <Link href="/legal/cgu" className="text-amber-300 underline underline-offset-2 hover:text-amber-200">
+          <Link href="/legal/cgu" className="font-bold text-ink underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line">
             {tNav('cgu')}
           </Link>{' '}
           {t('termsAnd')}
           {t('termsAnd').endsWith("'") ? '' : ' '}
-          <Link href="/legal/confidentialite" className="text-amber-300 underline underline-offset-2 hover:text-amber-200">
+          <Link href="/legal/confidentialite" className="font-bold text-ink underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line">
             {tNav('confidentialite')}
           </Link>
           {t('termsSuffix')} {t('minorWarning')}

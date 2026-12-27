@@ -29,26 +29,22 @@ import { countdownSnapshot, formatCountdown, nextSecondTickMs, type CountdownSna
  */
 
 /** Piste de la barre des téléphones (bandeau de phase). */
-const BAR_TRACK_CLASS = 'mt-2 h-1.5 overflow-hidden rounded-full bg-white/10'
+const BAR_TRACK_CLASS = 'mt-2 h-3 overflow-hidden rounded-full border-2 border-line bg-sheet'
 /** Barre chiffrée : rangée piste + chiffre (reçoit `className`). */
-const DIGITS_ROW_CLASS = 'mt-2 flex items-center gap-3'
+const DIGITS_ROW_CLASS = 'mt-1.5 flex items-center gap-3'
 /** Barre chiffrée : piste plus haute, qui prend la place laissée par le chiffre. */
-const DIGITS_TRACK_CLASS = 'h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10'
-/** Chiffre « 0:23 » : chasse fixe, il ne danse pas d'une seconde à l'autre. */
-const DIGITS_CLASS = 'shrink-0 text-lg font-bold leading-none tabular-nums'
-/**
- * Urgence par défaut. Le rouge carreau `bg-suit-red` tombe à 2,1:1 sur la
- * piste posée sur le feutre : la barre s'effaçait au moment où elle devait
- * crier. red-400 y tient 4,6:1.
- */
-const DEFAULT_DANGER_CLASS = 'bg-red-400'
+const DIGITS_TRACK_CLASS = 'h-4 min-w-0 flex-1 overflow-hidden rounded-full border-[2.5px] border-line bg-sheet'
+/** Chiffre « 0:23 » : calé à droite, la barre ne danse pas d'une seconde à l'autre. */
+const DIGITS_CLASS = 'min-w-[3rem] shrink-0 text-right font-poster text-[28px] leading-none tabular-nums'
+/** Urgence par défaut, sur la feuille blanche de la piste. Sur un feutre (TV) : `bg-red-400`. */
+const DEFAULT_DANGER_CLASS = 'bg-suit-red'
 /**
  * Remplissage de la barre des téléphones — la couleur vient des props. Pas de
  * transition CSS : la largeur est écrite à chaque image, et une transition de
  * 500 ms redémarrée à chaque image ne faisait que traîner d'une demi-seconde
  * derrière l'horloge.
  */
-const BAR_FILL_CLASS = 'h-full rounded-full'
+const BAR_FILL_CLASS = 'h-full border-r-[2.5px] border-line'
 
 export type PhaseCountdownProps = {
   /** Échéance serveur (epoch ms). Absente : rien ne tourne. */
@@ -73,10 +69,9 @@ export type PhaseCountdownProps = {
    */
   tickMs?: number
   /**
-   * Barre : affiche aussi le temps restant en chiffres (« 0:23 », crème, qui
-   * passe en rouge et pulse sous `dangerMs`), à droite d'une piste plus haute.
-   * Pour une barre posée sur le FEUTRE (chiffre crème). Ignoré en `text` et
-   * avec `children`. Sans `endsAt`, seule la piste vide est rendue.
+   * Barre : affiche aussi le temps restant en chiffres (« 0:23 », qui passe en
+   * rouge et pulse sous `dangerMs`), à droite d'une piste plus haute. Ignoré en
+   * `text` et avec `children`. Sans `endsAt`, seule la piste vide est rendue.
    */
   showDigits?: boolean
   /** Barre : sous ce reste (ms), `dangerClassName` remplace `colorClassName`. */
@@ -86,17 +81,13 @@ export type PhaseCountdownProps = {
    * de la RANGÉE piste + chiffre (la piste se règle par `trackClassName`).
    */
   className?: string
-  /** Barre chiffrée : classes de la piste (défaut h-2.5, prend la place restante). */
+  /** Barre chiffrée : classes de la piste (défaut h-4, prend la place restante). */
   trackClassName?: string
   /** Barre : classes fixes du remplissage. */
   barClassName?: string
   /** Barre : couleur du remplissage. */
   colorClassName?: string
-  /**
-   * Barre : couleur d'urgence — défaut `bg-red-400`. Sur le feutre, ne pas
-   * passer `bg-suit-red` (2,1:1, la barre disparaît) ; il reste lisible sur
-   * une piste posée sur crème.
-   */
+  /** Barre : couleur d'urgence — défaut `bg-suit-red`, à passer en `bg-red-400` sur un feutre (2,1:1 sinon). */
   dangerClassName?: string
 }
 
@@ -218,7 +209,7 @@ export function PhaseCountdown({
             role="timer"
             className={cn(
               DIGITS_CLASS,
-              danger ? 'text-red-300' : 'text-cream',
+              danger ? 'text-red-300' : 'text-ink',
               danger && !snapshot.expired && 'motion-safe:animate-pulse'
             )}
           >

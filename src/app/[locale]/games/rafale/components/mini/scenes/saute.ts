@@ -6,7 +6,7 @@ import { GOLD, INK, at, easeOut, group, linear, pick, pickAll, place, show } fro
 const GROUND = 408
 const PAWN_X = 84
 const PANEL = 74
-const DUST = '#d8ccae'
+const DUST = '#1a100b'
 /** Un toucher donné juste avant d'atterrir compte : le saut part au sol. */
 const EARLY_MS = 110
 

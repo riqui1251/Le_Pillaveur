@@ -8,8 +8,8 @@ import { GameShell } from '@/components/game/GameShell'
 import { ResumeGamePrompt } from '@/components/game/ResumeGamePrompt'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { EndActionDock } from '@/components/game/EndActionDock'
+import { EndHeading } from '@/components/game/EndScores'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
-import { GameIconById } from '@/components/hub/GameIconById'
 import { Button } from '@/components/ui/button'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { useSoireeCap } from '@/components/soiree/useSoiree'
@@ -25,11 +25,20 @@ import {
   type BjAction,
   type BjState,
 } from '@/lib/blackjack/engine'
-import { BjStakePicker, useBjUnits } from './blackjack-ui'
+import { BjStakePicker, bjTotalLabel, useBjUnits } from './blackjack-ui'
 import { BjResultsList, BjSeatPawn, BjTable } from './blackjack-table'
 import { useLocalTablePawns } from '@/hooks/useTablePawns'
 import { tablePawnOf } from '@/lib/table-pawns'
-import { BjLandscapeButton, BjLandscapeHint, BjLandscapeShell, useLandscapeSwitch, usePhoneLandscape } from './landscape'
+import {
+  BjLandscapeButton,
+  BjLandscapeHint,
+  BjLandscapeShell,
+  BjRoomyTable,
+  useLandscapeSwitch,
+  usePhoneLandscape,
+  useRoomyTable,
+  useTallPhone,
+} from './landscape'
 import { BjTally, bjWinnerIds } from './blackjack-tally'
 import { PawnFxLayer, WinPawn } from '@/components/game/PawnFxLayer'
 
@@ -44,8 +53,8 @@ const SAVE_VERSION = 1
 
 type BlackjackSave = { playerIds: string[]; state: BjState }
 
-// Barre d'action à 2 rangées (Tirer/Rester puis Doubler/Séparer) + zone sûre.
-const ACTIONS_PADDING = 'pb-[calc(10rem+env(safe-area-inset-bottom,0px))]'
+// Barre d'action : à qui le tour, puis 2 rangées (Tirer/Rester, Doubler/Séparer) + zone sûre.
+const ACTIONS_PADDING = 'pb-[calc(13rem+env(safe-area-inset-bottom,0px))]'
 
 function newGame(players: Player[]): BjState {
   return createBjState(
@@ -68,6 +77,8 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
   )
   const countedRef = useRef(false)
   const landscape = usePhoneLandscape()
+  const roomy = useRoomyTable()
+  const tall = useTallPhone()
   const units = useBjUnits()
   const switcher = useLandscapeSwitch()
   const tablePawns = useLocalTablePawns(players)
@@ -184,11 +195,9 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
     return (
       <PawnFxLayer>
         <GameShell title={t('title')} onBack={quit} maxWidth={576} contentClassName="gap-4">
-          <div className="flex flex-col items-center gap-2 pt-2 text-center">
-            <GameIconById id="blackjack" surface="felt" className="h-12 w-12" />
-            <h2 className="font-display text-3xl font-bold text-gold">{t('finishedTitle')}</h2>
-            <p className="text-sm text-cream/80">{t('roundsPlayed', { count: state.phase === 'results' ? state.round : state.round - 1 })}</p>
-          </div>
+          <EndHeading title={t('finishedTitle')}>
+            <p>{t('roundsPlayed', { count: state.phase === 'results' ? state.round : state.round - 1 })}</p>
+          </EndHeading>
           <BjTally
             rows={players.map((p) => ({
               id: p.id,
@@ -202,8 +211,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
             }))}
           />
           <EndActionDock voiceGutter={false} feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="blackjack" />}>
-            <Button variant="primary" size="gameLg" className="w-full" onClick={replay}>
-              <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
+            <Button variant="primary" size="page" className="w-full" onClick={replay}>
               {tCommon('replay')}
             </Button>
             <Button variant="quiet" size="game" className="w-full" onClick={quit}>
@@ -240,7 +248,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
       <Button
         variant="quiet"
         size="game"
-        className={landscape ? 'px-1 text-xs' : undefined}
+        className={landscape ? 'px-1' : undefined}
         disabled={!canDouble(current.hand)}
         onClick={() => dispatch({ type: 'DOUBLE', playerId: current.player.id })}
       >
@@ -249,7 +257,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
       <Button
         variant="quiet"
         size="game"
-        className={landscape ? 'px-1 text-xs' : undefined}
+        className={landscape ? 'px-1' : undefined}
         disabled={!canSplit(current.player, current.hand)}
         onClick={() => dispatch({ type: 'SPLIT', playerId: current.player.id })}
       >
@@ -285,7 +293,8 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
 
   const table = (
     <BjTable
-      variant={landscape ? 'tv' : 'phone'}
+      variant={landscape || roomy ? 'wide' : 'phone'}
+      tall={tall}
       dealer={toBjClientView(state).dealer}
       dealerBlackjack={state.dealerBlackjack}
       showResults={state.phase === 'results'}
@@ -317,8 +326,8 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
           onExit={() => void switcher.exit()}
           status={
             <>
-              <span className="block text-gold">{roundLabel}</span>
-              <span className="flex items-center justify-center gap-1.5 text-sm text-cream">
+              <span className="block text-[15px] font-bold text-pop">{roundLabel}</span>
+              <span className="flex items-center justify-center gap-1.5 font-poster text-[24px] leading-none text-ink">
                 {bettor && pawnOf(bettor.id, bettor.name, 20)}
                 {prompt}
               </span>
@@ -326,12 +335,11 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
           }
           extra={
             <Button
-              variant="ghost"
+              variant="outline"
               size="gameIcon"
               onClick={() => void askFinish()}
               aria-label={t('endConfirm.title')}
               title={t('endConfirm.title')}
-              className="border border-gold/20 bg-black/20 text-cream/80 hover:text-gold"
             >
               <Flag aria-hidden className="h-5 w-5" />
             </Button>
@@ -344,21 +352,16 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
 
   const actionBar =
     moveButtons || picker ? (
-      <div className="flex w-full flex-col gap-2">
-        <p
-          className={
-            bettor
-              ? 'flex items-center justify-center gap-2 text-center font-display text-lg font-bold text-cream'
-              : 'text-center text-sm text-cream/80'
-          }
-        >
-          {bettor && pawnOf(bettor.id, bettor.name, 26)}
-          {prompt}
+      <div className="mx-auto flex w-full max-w-[700px] flex-col gap-3">
+        <p className="flex items-center gap-2.5 font-poster text-[34px] leading-none">
+          {bettor && pawnOf(bettor.id, bettor.name, 38)}
+          <span className="min-w-0 flex-1 truncate py-0.5">{prompt}</span>
+          {current && <span className="text-[48px] leading-[0.8] text-pop">{bjTotalLabel(current.hand.cards)}</span>}
         </p>
         {moveButtons ?? picker}
       </div>
     ) : (
-      nextButton ?? undefined
+      nextButton ? <div className="mx-auto w-full max-w-[700px]">{nextButton}</div> : undefined
     )
 
   return (
@@ -367,19 +370,18 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
       <BjLandscapeHint show={switcher.hint} />
       <GameShell
         title={t('title')}
-        headerSubtitle={<span className="text-xs text-cream/70">{roundLabel}</span>}
+        headerSubtitle={roundLabel}
         onBack={() => void askFinish()}
-        maxWidth={700}
+        maxWidth={roomy ? 1000 : 700}
         headerRight={
           <div className="flex items-center gap-2">
             <BjLandscapeButton onClick={() => void switcher.enter()} />
             <Button
-              variant="ghost"
+              variant="outline"
               size="gameIcon"
               onClick={() => void askRestart()}
               aria-label={tCommon('confirmRestart.confirm')}
               title={tCommon('confirmRestart.confirm')}
-              className="border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold"
             >
               <RotateCcw aria-hidden className="h-5 w-5" />
             </Button>
@@ -388,8 +390,8 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
         actionBar={actionBar}
         contentClassName={current || bettor ? ACTIONS_PADDING : undefined}
       >
-        <div className="space-y-3 text-cream">
-          {table}
+        <div className="space-y-3 text-ink">
+          {roomy ? <BjRoomyTable>{table}</BjRoomyTable> : table}
           {liveStatus}
           {state.phase === 'results' && (
             <BjResultsList
@@ -401,7 +403,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
               }))}
             />
           )}
-          <p className="text-center text-xs text-cream/60">{t('shoe', { count: state.shoe.length })}</p>
+          <p className="text-center text-[15px] font-semibold text-ink/75 [@media(max-height:700px)]:hidden">{t('shoe', { count: state.shoe.length })}</p>
         </div>
       </GameShell>
     </>

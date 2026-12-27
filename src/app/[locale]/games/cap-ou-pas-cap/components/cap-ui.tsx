@@ -6,7 +6,7 @@ import type { Player } from '@/lib/players'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { PlayingCard, PlayingCardBack } from '@/components/ui/PlayingCard'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { cn } from '@/lib/utils'
 import { CAP_PRICE_MAX, splitPlayerToken, type CapCard, type CapKind } from '@/lib/cap-ou-pas-cap/engine'
@@ -18,7 +18,7 @@ function CapPricePips({ price }: { price: number }) {
       {Array.from({ length: CAP_PRICE_MAX }, (_, i) => (
         <span
           key={i}
-          className={cn('h-2.5 w-2.5 rounded-full', i < price ? 'bg-suit-red' : 'border border-[#24201A]/30')}
+          className={cn('h-4 w-4 rounded-full border-2 border-coal', i < price && 'bg-suit-red')}
         />
       ))}
     </span>
@@ -31,7 +31,7 @@ function CapCardText({ text, targetName }: { text: string; targetName: string | 
     <>
       {splitPlayerToken(text).map((part, i) => (
         <Fragment key={i}>
-          {i > 0 && <strong className="font-bold">{targetName ?? ''}</strong>}
+          {i > 0 && <strong className="font-normal text-suit-red">{targetName ?? ''}</strong>}
           {part}
         </Fragment>
       ))}
@@ -39,7 +39,7 @@ function CapCardText({ text, targetName }: { text: string; targetName: string | 
   )
 }
 
-/** Face de la carte tirée : type (rouge carreau), thème, texte en Playfair, prix. */
+/** Face de la carte tirée : type (rouge carreau), thème, texte en lettres d'affiche, prix. */
 export function CapCardFace({
   card,
   targetName,
@@ -58,28 +58,28 @@ export function CapCardFace({
 }) {
   const t = useTranslations('games.cap-ou-pas-cap')
   return (
-    <PlayingCard
-      suit="heart"
-      rank="8"
-      className={cn('flex flex-col items-center gap-4 px-6 pb-7 pt-8 text-center', className)}
-    >
-      <div className="flex flex-col items-center gap-1">
-        <p className="font-display text-sm font-bold uppercase tracking-[0.22em] text-suit-red">
-          {t(`kinds.${card.kind}`)}
-        </p>
-        <p className="text-xs font-semibold text-[#24201A]/70">{t(`themes.${card.theme}`)}</p>
+    <PlayingCard className={cn('flex flex-col items-center gap-3 rounded-[22px] border-[3px] px-4 py-4 text-center', className)}>
+      <div className="flex flex-col items-center">
+        <p className="font-poster text-[34px] leading-none text-suit-red">{t(`kinds.${card.kind}`)}</p>
+        <p className="text-[15px] font-bold">{t(`themes.${card.theme}`)}</p>
       </div>
-      <p className="flex flex-1 items-center break-words font-display text-xl font-semibold leading-snug text-[#24201A]">
+      {/* Les questions longues (et leurs traductions) passent un cran plus petit pour tenir sur la carte. */}
+      <p
+        className={cn(
+          'flex flex-1 items-center text-balance break-words font-poster',
+          card.text.length > 110 ? 'text-[length:min(1.8125rem,3.8dvh)] leading-[1.08]' : 'text-[length:min(2.25rem,4.5dvh)] leading-[1.05]'
+        )}
+      >
         <span>
           <CapCardText text={card.text} targetName={targetName} />
         </span>
       </p>
-      <div className="flex flex-col items-center gap-1.5">
+      <div className="flex flex-col items-center gap-1.5 self-stretch border-t-2 border-dashed border-coal/40 pt-2.5">
         <CapPricePips price={card.price} />
-        <p className="flex flex-wrap items-center justify-center gap-2 text-sm font-bold text-[#24201A]">
+        <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-poster text-[34px] leading-none">
           {t(soft ? 'soft.game.price' : 'game.price', { count: stake })}
           {doubled && (
-            <span className="rounded-full bg-suit-red px-2 py-0.5 text-xs font-bold text-cream">
+            <span className="rounded-full border-2 border-coal bg-suit-red px-2.5 py-0.5 text-[20px] text-cream">
               {t('game.doubled')}
             </span>
           )}
@@ -105,11 +105,11 @@ export function CapChoiceBack({
       type="button"
       onClick={onPick}
       disabled={disabled}
-      className="group flex min-w-0 flex-col items-center gap-2 rounded-2xl p-1.5 text-cream transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold active:scale-[0.98] disabled:opacity-40"
+      className="group flex min-w-0 flex-col items-center rounded-2xl p-1 transition-transform active:scale-[0.98] disabled:opacity-40"
     >
-      <PlayingCardBack className="aspect-[5/7] w-full max-w-[9.5rem] transition-transform duration-200 motion-safe:group-hover:-translate-y-1" />
-      <span className="font-display text-xl font-bold leading-tight">{t(`kinds.${kind}`)}</span>
-      <span className="text-xs text-cream/70">{t(`game.hints.${kind}`)}</span>
+      <PlayingCardBack className="aspect-[5/7] w-full max-w-[min(12rem,23dvh)] transition-transform duration-200 motion-safe:group-hover:-translate-y-1" />
+      <span className="mt-2 font-poster text-[36px] leading-none">{t(`kinds.${kind}`)}</span>
+      <span className="text-base font-semibold">{t(`game.hints.${kind}`)}</span>
     </button>
   )
 }
@@ -160,10 +160,10 @@ export function CapJokerDialog({
           const target = opener?.isConnected ? opener : fallbackFocus()
           target?.focus({ preventScroll: true })
         }}
-        className="max-h-[92dvh] max-w-sm gap-0 overflow-y-auto rounded-2xl border-gold/20 bg-felt-deep p-5 text-cream shadow-2xl sm:rounded-2xl"
+        className="max-h-[92dvh] max-w-sm gap-0 overflow-y-auto border-[3px] p-5"
       >
-        <DialogTitle className="font-display text-xl font-bold text-gold">{t('joker.title')}</DialogTitle>
-        <DialogDescription className="mt-2 text-sm leading-snug text-cream/80">
+        <DialogTitle>{t('joker.title')}</DialogTitle>
+        <DialogDescription className="mt-2">
           {t(soft ? 'soft.joker.body' : 'joker.body', { count: price * 2 })}
         </DialogDescription>
         <ul className="mt-4 space-y-2">
@@ -172,10 +172,12 @@ export function CapJokerDialog({
               <button
                 type="button"
                 onClick={() => onPick(player.id)}
-                className="flex min-h-[48px] w-full items-center gap-3 rounded-xl border border-gold/20 bg-black/20 px-3 py-2 text-left transition-colors hover:border-gold/60 hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                className="flex min-h-[3.5rem] w-full items-center gap-3 rounded-xl border-2 border-line bg-sheet px-3 py-2 text-left transition-colors hover:bg-gold/40"
               >
-                <PlayerIcon player={player} size="md" />
-                <PlayerName player={player} className="min-w-0 truncate text-base font-semibold text-cream" />
+                <PlayerCoaster player={player} className="h-10 w-10 text-xl" />
+                <span className="min-w-0 truncate font-poster text-[28px] leading-[1.15]">
+                  <PlayerName player={player} />
+                </span>
               </button>
             </li>
           ))}

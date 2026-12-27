@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, Flag, Gamepad2, MessageCircle, Send, UserX, Users, X } from 'lucide-react'
+import { ArrowLeft, Flag, Send, UserX } from 'lucide-react'
+import { BarPanel, panelIconButton, panelTitle } from '@/components/layout/BarPanel'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
+import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
 import type { Friend } from '@/hooks/useFriends'
 import { usePagePresence } from '@/hooks/usePagePresence'
 import type { ChatUnread } from '@/hooks/useChatUnread'
@@ -143,7 +145,7 @@ function ChatConversation({
 
   if (noRoom) {
     return (
-      <div className="flex h-64 items-center justify-center px-6 text-center text-sm text-cream/70">
+      <div className="flex h-64 items-center justify-center text-balance px-6 text-center text-base font-medium">
         {t('noRoom')}
       </div>
     )
@@ -153,20 +155,18 @@ function ChatConversation({
     <div className="flex h-[50vh] flex-col">
       <div ref={listRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
         {messages.length === 0 ? (
-          <p className="pt-10 text-center text-sm text-cream/60">{t('empty')}</p>
+          <p className="pt-10 text-center text-base font-medium">{t('empty')}</p>
         ) : (
           messages.map((m) => (
             <div key={m.id} className={cn('flex', m.self ? 'justify-end' : 'justify-start')}>
               <div
                 className={cn(
-                  'max-w-[80%] rounded-2xl px-3 py-2',
-                  m.self
-                    ? 'rounded-br-sm bg-gold/[0.18] text-cream'
-                    : 'rounded-bl-sm bg-white/[0.07] text-cream'
+                  'max-w-[80%] rounded-2xl border-2 border-line px-3 py-1.5',
+                  m.self ? 'rounded-br-[4px] bg-gold text-coal' : 'rounded-bl-[4px] bg-paper'
                 )}
               >
                 {!m.self && (
-                  <p className="mb-0.5 flex items-center gap-1 text-xs font-semibold text-gold">
+                  <p className="flex items-center gap-1 text-[15px] font-bold text-pop">
                     {m.senderIcon && (
                       <span aria-hidden>
                         <PlayerAvatarGlyph value={m.senderIcon} />
@@ -189,14 +189,14 @@ function ChatConversation({
                       }
                       aria-label={t('report')}
                       title={t('report')}
-                      className="touch-target ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-cream/60 transition-colors hover:bg-red-500/[0.15] hover:text-red-300"
+                      className="touch-target -mr-1.5 ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink transition-colors hover:text-red-300"
                     >
-                      <Flag className="h-3.5 w-3.5" />
+                      <Flag className="h-4 w-4" strokeWidth={2.4} />
                     </button>
                   </p>
                 )}
-                <p className="whitespace-pre-wrap break-words text-sm">{m.body}</p>
-                <p className={cn('mt-0.5 text-right text-[11px] tabular-nums', m.self ? 'text-amber-100/70' : 'text-cream/60')}>
+                <p className="whitespace-pre-wrap break-words text-base font-medium leading-snug">{m.body}</p>
+                <p className="mt-0.5 text-right text-sm tabular-nums text-ink/80">
                   {new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
@@ -205,11 +205,11 @@ function ChatConversation({
         )}
       </div>
       {sendError && (
-        <p role="status" className="border-t border-gold/20 px-3 py-1.5 text-center text-xs text-red-300">
+        <p role="status" className="border-t-2 border-dashed border-line/40 px-3 py-2 text-center text-[15px] font-bold text-red-300">
           {sendError}
         </p>
       )}
-      <div className="flex items-center gap-2 border-t border-gold/20 p-2.5">
+      <div className="flex items-center gap-2 border-t-2 border-dashed border-line/40 p-2.5">
         <input
           value={draft}
           onChange={(e) => {
@@ -225,17 +225,17 @@ function ChatConversation({
           maxLength={500}
           placeholder={t('placeholder')}
           aria-label={t('placeholder')}
-          className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-gold/20 bg-black/20 px-3 py-2 text-sm text-cream placeholder:text-cream/60 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40"
+          className="h-12 min-w-0 flex-1 rounded-xl border-[2.5px] border-line bg-paper px-3 text-base font-medium text-ink placeholder:text-ink/75"
         />
-        <button
-          type="button"
+        <Button
+          variant="primary"
           onClick={() => { void send() }}
           disabled={!draft.trim() || sending}
           aria-label={t('send')}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-[#24201A] transition-colors hover:bg-amber-400 disabled:opacity-40"
+          className="h-12 w-12 shrink-0 px-0"
         >
-          <Send className="h-4 w-4" />
-        </button>
+          <Send className="h-5 w-5" strokeWidth={2.4} aria-hidden />
+        </Button>
       </div>
     </div>
   )
@@ -258,7 +258,6 @@ interface ChatPanelProps {
 /** Panneau de chat (bouton header) : onglet Partie (salle en cours) + onglet Amis (conversations privées). */
 export function ChatPanel({ open, onClose, unread, onRead, friends, refreshFriends }: ChatPanelProps) {
   const t = useTranslations('chat')
-  const tNav = useTranslations('nav')
   const { user } = useAuth()
   const tCommon = useTranslations('common')
   const [tab, setTab] = useState<'game' | 'friends'>('game')
@@ -303,189 +302,124 @@ export function ChatPanel({ open, onClose, unread, onRead, friends, refreshFrien
     }
   }
 
+  const unreadDot = (count: number) => (
+    <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-full border-[1.5px] border-line bg-suit-red px-1.5 text-sm font-bold tabular-nums text-cream">
+      {count > 9 ? '9+' : count}
+    </span>
+  )
+
   return (
-    <AnimatePresence>
-      {open && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm"
-            aria-hidden
-          />
-          <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.97 }}
-            transition={{ type: 'spring', damping: 26, stiffness: 340 }}
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('title')}
-            className="fixed left-3 right-3 top-16 z-[61] mx-auto max-w-sm overflow-hidden rounded-2xl border border-gold/20 bg-felt-deep/95 text-cream shadow-2xl backdrop-blur-xl sm:left-16 sm:right-auto sm:top-[4.25rem] sm:w-96 sm:max-w-[24rem]"
-          >
-            <div className="flex items-center justify-between border-b border-gold/20 px-4 py-3">
-              <div className="flex min-w-0 items-center gap-2">
-                {activeFriend ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setFriendId(null)}
-                      aria-label={t('back')}
-                      className="touch-target flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-cream/70 transition-colors hover:bg-gold/10 hover:text-cream"
-                    >
-                      <ArrowLeft className="h-4 w-4" />
-                    </button>
-                    <h2 className="truncate text-sm font-bold text-cream">{activeFriend.displayName}</h2>
-                  </>
-                ) : (
-                  <>
-                    <MessageCircle className="h-4 w-4 shrink-0 text-gold" />
-                    <h2 className="font-display text-base font-bold text-cream">{t('title')}</h2>
-                  </>
-                )}
-              </div>
-              <div className="flex shrink-0 items-center gap-1">
-                {activeFriend && (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmBlockId(activeFriend.userId)}
-                    aria-label={t('block')}
-                    title={t('block')}
-                    className="touch-target flex h-7 w-7 items-center justify-center rounded-lg text-cream/70 transition-colors hover:bg-red-500/[0.15] hover:text-red-300"
-                  >
-                    <UserX className="h-4 w-4" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label={tNav('closeMenu')}
-                  className="touch-target flex h-7 w-7 items-center justify-center rounded-lg text-cream/70 transition-colors hover:bg-gold/10 hover:text-cream"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            {confirmBlockId && activeFriend && (
-              <div className="border-b border-red-400/20 bg-red-500/10 px-3 py-2.5">
-                <p className="text-xs text-red-100">{t('blockConfirm')}</p>
-                <div className="mt-2 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void blockActiveFriend()}
-                    disabled={blocking}
-                    className="min-h-[44px] flex-1 rounded-lg bg-suit-red py-1.5 text-xs font-bold text-cream transition-colors hover:bg-[#9E2F26] disabled:opacity-50"
-                  >
-                    {t('block')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmBlockId(null)}
-                    className="min-h-[44px] flex-1 rounded-lg border border-gold/25 bg-felt-deep/60 py-1.5 text-xs font-semibold text-cream transition-colors hover:bg-gold/10"
-                  >
-                    {tCommon('cancel')}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {!activeFriend && (
-              <div className="grid grid-cols-2 border-b border-gold/20">
-                <button
-                  type="button"
-                  onClick={() => setTab('game')}
-                  className={cn(
-                    'flex min-h-[44px] items-center justify-center gap-1.5 py-2.5 text-xs font-semibold transition-colors',
-                    tab === 'game'
-                      ? 'border-b-2 border-gold text-gold'
-                      : 'border-b-2 border-transparent text-cream/70 hover:text-cream'
-                  )}
-                >
-                  <Gamepad2 className="h-3.5 w-3.5" />
-                  {t('tabGame')}
-                  {(unread?.room ?? 0) > 0 && (
-                    <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-suit-red px-1 text-[11px] font-bold tabular-nums text-cream">
-                      {unread!.room > 9 ? '9+' : unread!.room}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab('friends')}
-                  className={cn(
-                    'flex min-h-[44px] items-center justify-center gap-1.5 py-2.5 text-xs font-semibold transition-colors',
-                    tab === 'friends'
-                      ? 'border-b-2 border-gold text-gold'
-                      : 'border-b-2 border-transparent text-cream/70 hover:text-cream'
-                  )}
-                >
-                  <Users className="h-3.5 w-3.5" />
-                  {t('tabFriends')}
-                  {Object.values(unread?.friends ?? {}).some((n) => n > 0) && (
-                    <span className="h-2.5 w-2.5 rounded-full bg-suit-red" />
-                  )}
-                </button>
-              </div>
-            )}
-
-            {/* `key` par cible : les deux conversations occupent le même
-                emplacement, sans elle React réutiliserait l'instance (et sa
-                liste) en passant d'un ami à la partie. */}
-            {activeFriend ? (
-              <ChatConversation
-                key={`friend:${activeFriend.userId}`}
-                target={{ scope: 'friend', friendUserId: activeFriend.userId }}
-                onRead={onRead}
-                onReport={setReportTarget}
-              />
-            ) : tab === 'game' ? (
-              <ChatConversation
-                key="room"
-                target={{ scope: 'room' }}
-                onRead={onRead}
-                onReport={setReportTarget}
-              />
-            ) : friends.length === 0 ? (
-              <div className="flex h-64 items-center justify-center px-6 text-center text-sm text-cream/70">
-                {t('noFriends')}
-              </div>
-            ) : (
-              <ul className="max-h-[50vh] space-y-1 overflow-y-auto p-2">
-                {[...friends]
-                  .sort((a, b) => Number(b.isOnline) - Number(a.isOnline))
-                  .map((f) => (
-                    <li key={f.friendshipId}>
-                      <button
-                        type="button"
-                        onClick={() => setFriendId(f.userId)}
-                        className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-gold/10"
-                      >
-                        <span className={cn('h-2 w-2 shrink-0 rounded-full', f.isOnline ? 'bg-emerald-400' : 'bg-cream/30')} />
-                        <span className={cn('truncate text-sm font-medium', f.isOnline ? 'text-cream' : 'text-cream/70')}>
-                          {f.displayName}
-                        </span>
-                        {(unread?.friends?.[f.userId] ?? 0) > 0 ? (
-                          <span className="ml-auto flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-full bg-suit-red px-1 text-[11px] font-bold tabular-nums text-cream">
-                            {unread!.friends[f.userId] > 9 ? '9+' : unread!.friends[f.userId]}
-                          </span>
-                        ) : (
-                          <MessageCircle aria-hidden className="ml-auto h-3.5 w-3.5 shrink-0 text-cream/40" />
-                        )}
-                      </button>
-                    </li>
-                  ))}
-              </ul>
-            )}
-
-            {reportTarget && (
-              <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
-            )}
-          </motion.div>
-        </>
+    <BarPanel
+      open={open}
+      onClose={onClose}
+      label={t('title')}
+      header={
+        activeFriend ? (
+          <>
+            <button type="button" onClick={() => setFriendId(null)} aria-label={t('back')} className={cn(panelIconButton, '-ml-3')}>
+              <ArrowLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden />
+            </button>
+            <h2 className={cn(panelTitle, 'flex-1')}>{activeFriend.displayName}</h2>
+            <button
+              type="button"
+              onClick={() => setConfirmBlockId(activeFriend.userId)}
+              aria-label={t('block')}
+              title={t('block')}
+              className={cn(panelIconButton, 'hover:text-red-300')}
+            >
+              <UserX className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+            </button>
+          </>
+        ) : (
+          <h2 className={panelTitle}>{t('title')}</h2>
+        )
+      }
+    >
+      {confirmBlockId && activeFriend && (
+        <Notice tone="error" className="m-3 mb-0">
+          <p>{t('blockConfirm')}</p>
+          <div className="mt-2.5 grid grid-cols-2 gap-2">
+            <Button variant="danger" size="game" onClick={() => void blockActiveFriend()} disabled={blocking}>
+              {t('block')}
+            </Button>
+            <Button variant="quiet" size="game" onClick={() => setConfirmBlockId(null)}>
+              {tCommon('cancel')}
+            </Button>
+          </div>
+        </Notice>
       )}
-    </AnimatePresence>
+
+      {!activeFriend && (
+        <div className="grid grid-cols-2 gap-[2.5px] border-b-[2.5px] border-line bg-line">
+          {(['game', 'friends'] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={tab === id}
+              onClick={() => setTab(id)}
+              className={cn(
+                'flex min-h-[48px] items-center justify-center gap-2 px-2 text-base font-bold transition-colors focus-visible:-outline-offset-4',
+                tab === id ? 'bg-gold text-coal' : 'bg-sheet hover:bg-paper'
+              )}
+            >
+              {t(id === 'game' ? 'tabGame' : 'tabFriends')}
+              {id === 'game'
+                ? (unread?.room ?? 0) > 0 && unreadDot(unread!.room)
+                : Object.values(unread?.friends ?? {}).some((n) => n > 0) && (
+                    <span className="h-3 w-3 rounded-full border-[1.5px] border-line bg-suit-red" />
+                  )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* `key` par cible : les deux conversations occupent le même
+          emplacement, sans elle React réutiliserait l'instance (et sa
+          liste) en passant d'un ami à la partie. */}
+      {activeFriend ? (
+        <ChatConversation
+          key={`friend:${activeFriend.userId}`}
+          target={{ scope: 'friend', friendUserId: activeFriend.userId }}
+          onRead={onRead}
+          onReport={setReportTarget}
+        />
+      ) : tab === 'game' ? (
+        <ChatConversation
+          key="room"
+          target={{ scope: 'room' }}
+          onRead={onRead}
+          onReport={setReportTarget}
+        />
+      ) : friends.length === 0 ? (
+        <div className="flex h-64 items-center justify-center text-balance px-6 text-center text-base font-medium">
+          {t('noFriends')}
+        </div>
+      ) : (
+        <ul className="max-h-[50vh] overflow-y-auto px-4 py-1">
+          {[...friends]
+            .sort((a, b) => Number(b.isOnline) - Number(a.isOnline))
+            .map((f) => (
+              <li key={f.friendshipId} className="border-t-2 border-dashed border-line/40 first:border-t-0">
+                <button
+                  type="button"
+                  onClick={() => setFriendId(f.userId)}
+                  className="flex min-h-[52px] w-full items-center gap-2.5 py-2 text-left transition-colors hover:text-pop"
+                >
+                  <span
+                    aria-hidden
+                    className={cn('h-3 w-3 shrink-0 rounded-full border-2 border-line', f.isOnline ? 'bg-emerald-600' : 'bg-transparent')}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-[17px] font-bold">{f.displayName}</span>
+                  {(unread?.friends?.[f.userId] ?? 0) > 0 && unreadDot(unread!.friends[f.userId])}
+                </button>
+              </li>
+            ))}
+        </ul>
+      )}
+
+      {reportTarget && (
+        <ReportDialog target={reportTarget} onClose={() => setReportTarget(null)} />
+      )}
+    </BarPanel>
   )
 }

@@ -41,24 +41,24 @@ describe('TvMotsCodes — vue spectateur', () => {
     }
   })
 
-  it('une tuile non révélée reste crème à la TV', () => {
+  it('une tuile non révélée reste blanche à la TV', () => {
     const { html, view } = render('table-16', 3)
-    const cream = (html.match(/bg-cream text-\[#24201A\]/g) ?? []).length
-    expect(cream).toBe(view.tiles.filter((t) => !t.revealed).length)
+    const plain = (html.match(/bg-carton text-coal/g) ?? []).length
+    expect(plain).toBe(view.tiles.filter((t) => !t.revealed).length)
   })
 
   it("indice, essais restants et Maître-mot affichés comme sur le téléphone", () => {
     const guess = render('table-16', 2)
     expect(guess.html).toContain(guess.view.clue!.word)
-    expect(guess.html).toContain('essai(s) restant(s)')
+    expect(guess.html).toMatch(/essais? restants?/)
     const clue = render('table-16', 1)
     expect(clue.html).toContain('prépare son indice')
     expect(clue.html).toContain('lucide-key-round')
-    expect(render('table-16', 6).html).toContain('En attente du retour de')
+    expect(render('table-16', 6).html).toContain('On attend ')
     const tight = render('table-16', 7)
     expect(tight.view.phase).toBe('clue')
     expect(tight.html).toMatch(/Marie-Charlotte(<!-- -->)? \((<!-- -->)?Rouge(<!-- -->)?\) prépare son indice/)
-    expect(tight.html).toContain('En attente du retour de')
+    expect(tight.html).toContain('On attend ')
   })
 
   it("fin sur l'assassin : vainqueur et raison", () => {
@@ -70,8 +70,8 @@ describe('TvMotsCodes — vue spectateur', () => {
   it("le décompte ne montre pas les mots restants (9 contre 8 trahirait l'équipe qui commence)", () => {
     const { html, view } = render('table-16', 0)
     expect(view.phase).toBe('countdown')
-    expect(html).not.toMatch(/font-display[^"]*tabular-nums[^"]*">\d+</)
-    expect(render('table-16', 1).html).toMatch(/font-display[^"]*tabular-nums[^"]*">\d+</)
+    expect(html).not.toMatch(/font-poster[^"]*tabular-nums[^"]*">\d+</)
+    expect(render('table-16', 1).html).toMatch(/font-poster[^"]*tabular-nums[^"]*">\d+</)
   })
 
   it('revanche : votes affichés en fin de partie', () => {
@@ -80,10 +80,11 @@ describe('TvMotsCodes — vue spectateur', () => {
     expect(html).toMatch(/2\/16/)
   })
 
-  it('14 joueurs dans une équipe : noms toujours en text-xl, en-tête resserré', () => {
+  it('14 joueurs dans une équipe : noms jamais sous 1,25 rem, en-tête resserré', () => {
     const { html } = render('equipes-14-2', 1)
-    expect(html).not.toContain('text-lg font-bold')
-    expect(html).toContain('py-2')
+    const sizes = [...html.matchAll(/font-size:([\d.]+)rem/g)].map((m) => Number(m[1]))
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(1.25)
+    expect(html).not.toContain('text-[7rem]')
     expect(render('equipes-14-2', 1).view.players.length).toBe(16)
   })
 

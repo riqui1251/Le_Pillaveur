@@ -92,31 +92,27 @@ export const GAME_ICONS: Record<string, ComponentType<IconProps>> = {
 /**
  * Surface sur laquelle l'icône est posée — décide la couleur du corps ET de
  * l'accent, pour ne jamais retomber sur un accord illisible :
- * - `card` : carte crème. Corps encre #24201A (13,5:1), accent rouge carreau
- *   pour ♥♦ (5,0:1), monochrome pour ♠♣.
- * - `felt` : feutre (vert ou bleu nuit en Soft). Corps crème, accent or.
- * - `feltGold` : feutre, corps or (puces, listes discrètes). Accent crème :
- *   jamais d'or sur or.
- * - `gold` : pastille ou bouton or. Corps encre, accent monochrome (le rouge
- *   y tombe à 2,65:1, la crème à 1,9:1).
+ * - `auto` : le support courant. Encre et accent rouge sur le papier, crème et
+ *   accent or sur le feutre.
+ * - `card` : une carte à jouer. Encre, accent rouge pour ♥♦, monochrome pour ♠♣.
+ * - `gold` : pastille ou bouton or. Encre, monochrome (le rouge y tombe à
+ *   2,65:1, la crème à 1,9:1).
  */
-export type GameIconSurface = 'card' | 'felt' | 'feltGold' | 'gold'
+export type GameIconSurface = 'auto' | 'card' | 'gold'
 
 /** Teinte de l'accent quand on la force (`none` = monochrome). */
-export type GameIconAccent = 'red' | 'gold' | 'cream' | 'none'
+export type GameIconAccent = 'pop' | 'red' | 'none'
 
 const ACCENT_VALUE: Record<GameIconAccent, string> = {
+  pop: 'rgb(var(--pop-rgb))',
   red: 'rgb(var(--suit-red-rgb))',
-  gold: 'rgb(var(--gold-rgb))',
-  cream: 'rgb(var(--cream-rgb))',
   none: 'currentColor',
 }
 
 const SURFACE_BODY: Record<GameIconSurface, string> = {
-  card: 'text-[#24201A]',
-  felt: 'text-cream',
-  feltGold: 'text-gold',
-  gold: 'text-[#24201A]',
+  auto: 'text-ink',
+  card: 'text-coal',
+  gold: 'text-coal',
 }
 
 function surfaceAccent(surface: GameIconSurface, id: string): GameIconAccent {
@@ -124,9 +120,7 @@ function surfaceAccent(surface: GameIconSurface, id: string): GameIconAccent {
     const suit = getGameById(id)?.suit
     return suit && suitIsRed(suit) ? 'red' : 'none'
   }
-  if (surface === 'felt') return 'gold'
-  if (surface === 'feltGold') return 'cream'
-  return 'none'
+  return surface === 'auto' ? 'pop' : 'none'
 }
 
 /**

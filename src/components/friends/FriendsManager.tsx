@@ -2,8 +2,10 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Trash2, UserPlus, X } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import { Trash2, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input, pageField } from '@/components/ui/input'
+import { Notice } from '@/components/ui/Notice'
 import { useFriends } from '@/hooks/useFriends'
 import { apiErrorMessage } from '@/lib/api-response'
 import { cn } from '@/lib/utils'
@@ -109,7 +111,7 @@ function FriendsManagerView({
 
   return (
     <div className={compact ? 'space-y-3' : 'space-y-4'}>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex gap-2">
         <Input
           value={codeInput}
           onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
@@ -118,50 +120,42 @@ function FriendsManagerView({
           }}
           maxLength={12}
           placeholder={tFriends('addPlaceholder')}
-          className="h-9 border-amber-300/25 bg-black/20 font-mono text-sm text-white placeholder:text-white/35"
+          aria-label={tFriends('title')}
+          className={cn(pageField, 'min-w-0 flex-1 font-mono text-base uppercase sm:text-base')}
         />
-        <button
+        <Button
           type="button"
+          variant="primary"
+          size="game"
           onClick={() => { void handleAdd() }}
           disabled={!codeInput.trim()}
-          className="flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-amber-500/25 px-3 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-500/[0.35] disabled:opacity-40"
+          className="h-[58px] shrink-0"
         >
-          <UserPlus className="h-3.5 w-3.5" />
           {tFriends('add')}
-        </button>
+        </Button>
       </div>
       {error && (
-        <p className="text-xs text-orange-300">
-          {apiErrorMessage(error, tApiErrors, tCommon('error'))}
-        </p>
+        <Notice tone="error" role="alert">{apiErrorMessage(error, tApiErrors, tCommon('error'))}</Notice>
       )}
-      {feedback && <p className="text-xs text-emerald-300">{feedback}</p>}
+      {feedback && <Notice tone="success" role="status">{feedback}</Notice>}
 
       {incoming.length > 0 && (
-        <div className="border-t border-white/10 pt-3">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-amber-300/70">
-            {tFriends('incomingRequests')}
-          </p>
-          <ul className="space-y-2">
+        <div>
+          <p className="font-poster text-[26px] leading-none text-pop">{tFriends('incomingRequests')}</p>
+          <ul>
             {incoming.map((r) => (
               <li
                 key={r.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2"
+                className="flex items-center justify-between gap-3 border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0"
               >
-                <span className="truncate text-sm font-medium text-white">{r.displayName}</span>
+                <span className="truncate text-[17px] font-bold">{r.displayName}</span>
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <button
-                    onClick={() => acceptRequest(r.id)}
-                    className="rounded-lg bg-emerald-500/20 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/30"
-                  >
+                  <Button className="touch-target" onClick={() => acceptRequest(r.id)}>
                     {tFriends('accept')}
-                  </button>
-                  <button
-                    onClick={() => declineRequest(r.id)}
-                    className="rounded-lg bg-white/[0.06] px-2.5 py-1.5 text-xs font-medium text-white/60 hover:bg-white/10"
-                  >
+                  </Button>
+                  <Button variant="outline" className="touch-target" onClick={() => declineRequest(r.id)}>
                     {tFriends('decline')}
-                  </button>
+                  </Button>
                 </div>
               </li>
             ))}
@@ -170,75 +164,74 @@ function FriendsManagerView({
       )}
 
       {outgoing.length > 0 && (
-        <div className="border-t border-white/10 pt-3">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-white/40">
-            {tFriends('outgoingRequests')}
-          </p>
-          <ul className="space-y-1.5">
+        <div>
+          <p className="font-poster text-[26px] leading-none">{tFriends('outgoingRequests')}</p>
+          <ul>
             {outgoing.map((r) => (
-              <li key={r.id} className="flex items-center justify-between gap-2 px-1 text-sm text-white/50">
-                <span className="truncate">{r.displayName}</span>
-                <button
+              <li key={r.id} className="flex items-center justify-between gap-3 border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0">
+                <span className="truncate text-[17px] font-medium">{r.displayName}</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="touch-target"
                   onClick={() => removeFriend(r.id)}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-white/30 hover:bg-white/10 hover:text-white/60"
                   aria-label={tCommon('cancel')}
                 >
-                  <X className="h-3.5 w-3.5" />
-                </button>
+                  <X className="h-5 w-5" strokeWidth={2.4} />
+                </Button>
               </li>
             ))}
           </ul>
         </div>
       )}
 
-      <div className="border-t border-white/10 pt-3">
+      <div>
         {sortedFriends.length === 0 ? (
-          <p className="py-2 text-center text-sm text-white/40">{tFriends('empty')}</p>
+          <p className="text-[15px] font-medium text-ink/80">{tFriends('empty')}</p>
         ) : (
-          <ul className="space-y-2">
+          <ul>
             {sortedFriends.map((f) => {
               const isConfirming = confirmRemoveId === f.friendshipId
               return (
                 <li
                   key={f.friendshipId}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2"
+                  className="flex items-center justify-between gap-3 border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0"
                 >
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <span
-                      className={cn('h-2 w-2 shrink-0 rounded-full', f.isOnline ? 'bg-emerald-400' : 'bg-white/20')}
+                      aria-hidden
+                      className={cn('h-3 w-3 shrink-0 rounded-full border-2 border-line', f.isOnline ? 'bg-emerald-600' : 'bg-transparent')}
                     />
-                    <span className={cn('truncate text-sm font-medium', f.isOnline ? 'text-white' : 'text-white/80')}>
-                      {f.displayName}
-                    </span>
+                    <span className="truncate text-[17px] font-bold">{f.displayName}</span>
                     {f.isOnline && (
-                      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-emerald-400/80">
+                      <span className="shrink-0 text-[15px] font-bold text-emerald-300">
                         {tFriends('online')}
                       </span>
                     )}
                   </div>
                   {isConfirming ? (
                     <div className="flex shrink-0 items-center gap-1.5">
-                      <button
+                      <Button
+                        variant="destructive"
+                        className="touch-target"
                         onClick={() => handleRemoveFriend(f.friendshipId)}
-                        className="rounded-lg bg-red-500/20 px-2.5 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/30"
                       >
                         {tCommon('confirm')}
-                      </button>
-                      <button
-                        onClick={() => setConfirmRemoveId(null)}
-                        className="rounded-lg bg-white/[0.06] px-2.5 py-1.5 text-xs font-medium text-white/60 hover:bg-white/10"
-                      >
+                      </Button>
+                      <Button variant="outline" className="touch-target" onClick={() => setConfirmRemoveId(null)}>
                         {tCommon('cancel')}
-                      </button>
+                      </Button>
                     </div>
                   ) : (
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="touch-target shrink-0"
                       onClick={() => handleRemoveFriend(f.friendshipId)}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white/30 transition-colors hover:bg-red-500/[0.15] hover:text-red-400"
                       title={tFriends('remove')}
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                      <Trash2 className="h-5 w-5" strokeWidth={2.2} />
+                    </Button>
                   )}
                 </li>
               )

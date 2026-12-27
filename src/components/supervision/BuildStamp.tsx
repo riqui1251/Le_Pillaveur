@@ -20,9 +20,9 @@ export default async function BuildStamp({ locale }: { locale: string }) {
   const t = await getTranslations({ locale, namespace: 'supervision' })
   const sha = process.env.NEXT_PUBLIC_BUILD_SHA || 'dev'
   return (
-    <footer className="mx-auto max-w-6xl px-3 pb-6 text-center text-[11px] text-white/35 sm:px-6">
-      <span className="font-display uppercase tracking-[0.18em]">{t('buildStamp')}</span>
-      <span className="ml-2 font-mono text-white/50">{sha}</span>
+    <footer className="mx-auto max-w-6xl px-3 pb-6 text-center text-[11px] text-ink/60 sm:px-6">
+      <span className="font-display">{t('buildStamp')}</span>
+      <span className="ml-2 font-mono text-ink/70">{sha}</span>
     </footer>
   )
 }

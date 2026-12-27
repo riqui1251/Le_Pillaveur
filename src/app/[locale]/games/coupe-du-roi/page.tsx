@@ -78,7 +78,7 @@ export default function CoupeDuRoiPage() {
     <LocalGamePrelobby gameId="coupe-du-roi" players={selectedPlayers} onStart={start}>
       <PrelobbySection label={t('page.cup')}>
         {soft ? (
-          <p className="text-sm text-cream/80">{t('page.softCup')}</p>
+          <p className="text-pretty text-base font-medium leading-snug">{t('page.softCup')}</p>
         ) : (
           <div className="grid grid-cols-2 gap-2">
             {COUPE_CUP_MODES.map((value) => (
@@ -95,7 +95,7 @@ export default function CoupeDuRoiPage() {
       </PrelobbySection>
 
       <PrelobbyDisclosure label={t('page.howTo')} open={showHowTo} onToggle={() => setShowHowTo((v) => !v)}>
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-cream/70">
+        <ol className="list-decimal space-y-1.5 pl-5 text-base font-medium leading-snug">
           {HOW_TO_STEPS.map((step) => (
             <li key={step}>{soft && step === 'kings' ? t('page.steps.kingsSoft') : t(`page.steps.${step}`)}</li>
           ))}

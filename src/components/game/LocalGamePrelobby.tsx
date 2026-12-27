@@ -1,24 +1,23 @@
 "use client"
 
-import { useId, type ReactNode } from 'react'
+import { Children, useId, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, ChevronDown, ChevronRight, Users } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import type { Player } from '@/lib/players'
 import { getGameById } from '@/lib/games'
-import { useLocalizedGame } from '@/lib/games-i18n'
+import { gameTableHref } from '@/lib/moods/view'
+import { defaultPawnLook } from '@/lib/pawns/look'
+import { getColorFromClass } from '@/lib/playerUtils'
 import { cn } from '@/lib/utils'
-import { Link, usePathname, useRouter } from '@/i18n/navigation'
-import { useAuth } from '@/hooks/useAuth'
-import { resolveNextGamePath } from '@/lib/next-game-path'
-import { enterLocalPlay } from '@/lib/local-play-client'
-import { GameIconById } from '@/components/hub/GameIconById'
-import { DifficultyBadge } from '@/components/game/DifficultyBadge'
-import { DrinkLevelBadge } from '@/components/game/DrinkLevelBadge'
-import { useGameDifficulty, useGameDrinkLevel } from '@/hooks/useGameCatalog'
+import { Link } from '@/i18n/navigation'
+import { GameHeading } from '@/components/game/GameHeading'
 import { GameFixedActionBar, gameActionBarPadding } from '@/components/game/GameFixedActionBar'
-import { Button } from '@/components/ui/button'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
-import { PlayerName } from '@/components/ui/PlayerName'
+import { BackLink } from '@/components/layout/BackLink'
+import { SectionTitle } from '@/components/layout/PageTitle'
+import { CoasterDisc, PawnCoaster } from '@/components/pawns/PawnCoaster'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { tileClass } from '@/components/ui/chip'
+import { useLocalTablePawns } from '@/hooks/useTablePawns'
 
 interface LocalGamePrelobbyProps {
   gameId: string
@@ -35,15 +34,13 @@ interface LocalGamePrelobbyProps {
 }
 
 /**
- * Pré-lobby commun des jeux locaux « un seul téléphone ». Le layout parent
- * (games/layout.tsx) fournit la coquille feutre + filet or : ni fond ni
- * min-h ici.
+ * Avant-partie commun des jeux locaux « un seul téléphone » : l'affiche du
+ * jeu, la table, puis ses réglages.
  *
  * L'action du moment (« Commencer la partie », ou « Sélectionner les joueurs »
  * tant qu'il en manque) vit dans une barre FIXE en bas, dans la zone du
  * pouce : en fin de flux, après l'en-tête, les joueurs et les options du jeu,
- * elle tombait vers 840-900 px à 375×667, hors de l'écran du joueur qui
- * reçoit le téléphone.
+ * elle tombait hors de l'écran du joueur qui reçoit le téléphone.
  */
 export function LocalGamePrelobby({
   gameId,
@@ -59,141 +56,82 @@ export function LocalGamePrelobby({
 }: LocalGamePrelobbyProps) {
   const tCommon = useTranslations('common')
   const tPlayers = useTranslations('players')
-  const game = useLocalizedGame(gameId)
-  const difficultyOf = useGameDifficulty()
-  const drinkLevelOf = useGameDrinkLevel()
-  const router = useRouter()
-  const pathname = usePathname()
-  const { user, loading: authLoading } = useAuth()
+  const { looks } = useLocalTablePawns(players)
 
   const min = minPlayers ?? getGameById(gameId)?.localMinPlayers ?? 2
-  const next = resolveNextGamePath(pathname)
-  const playersHref = next ? `/joueurs?next=${encodeURIComponent(next)}` : '/joueurs'
-  // Visiteur sans cookie de mode local : /joueurs est protégée, on pose le
-  // cookie d'abord et on navigue même si la pose échoue (cf. SelectedPlayersDisplay).
-  const isVisitor = !authLoading && !user
-  const goToPlayers = () => {
-    void enterLocalPlay()
-      .catch(() => undefined)
-      .then(() => router.push(playersHref))
-  }
-
+  // « Qui joue ? », sur l'affiche du jeu : la table se change là où elle s'est faite.
+  const playersHref = gameTableHref(gameId)
   const needMore = !alone && players.length < min
   const empty = players.length === 0
   const tall = !needMore && Boolean(secondaryAction)
-
-  // Lien « Modifier » de la section Joueurs. À 0 joueur il n'existe pas : le
-  // bouton de la barre fait exactement la même chose, et le même geste
-  // apparaissait deux fois, flèche « retour » en prime.
-  const playersLinkClass =
-    'inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-gold hover:text-gold-strong'
-  const playersLinkContent = (
-    <>
-      {tCommon('modify')}
-      <ChevronRight className="h-4 w-4" aria-hidden />
-    </>
-  )
-  const playersLink = empty ? undefined : isVisitor ? (
-    <button type="button" onClick={goToPlayers} className={playersLinkClass}>
-      {playersLinkContent}
-    </button>
-  ) : (
-    <Link href={playersHref} className={playersLinkClass}>
-      {playersLinkContent}
-    </Link>
-  )
-
-  const selectContent = (
-    <>
-      <Users className="mr-2 h-5 w-5" aria-hidden />
-      {tPlayers('selectTitle')}
-    </>
-  )
+  const hasSettings = Children.toArray(children).length > 0
 
   return (
     // Pas de `py`/`sm:py-*` : un `sm:py-8` l'emportait dès 640 px sur le
-    // padding de la barre fixe, qui recouvrait alors la fin du pré-lobby.
-    <div className={cn('mx-auto w-full max-w-lg px-1 pt-4 sm:pt-8', gameActionBarPadding(tall ? 'tall' : 'default'))}>
-      <header className="flex items-center gap-3">
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-gold/30 bg-felt-deep">
-          <GameIconById id={gameId} surface="felt" className="h-8 w-8" />
-        </div>
-        <div className="min-w-0">
-          <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-cream">{game?.title}</h1>
-          <p className="mt-0.5 text-[13px] leading-snug text-cream/70">{description ?? game?.description}</p>
-          {game && (
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <DifficultyBadge level={difficultyOf(game.id)} tone="felt" />
-              {!alone && <DrinkLevelBadge level={drinkLevelOf(game.id)} tone="felt" />}
-            </p>
+    // padding de la barre fixe, qui recouvrait alors la fin de la page.
+    <div className={cn('mx-auto w-full max-w-lg', hasSettings && 'lg:max-w-5xl', gameActionBarPadding(tall ? 'tall' : 'default'))}>
+      <BackLink href="/jeux">{tCommon('backToGames')}</BackLink>
+
+      <div className={cn('mt-1 space-y-7', hasSettings && 'lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:space-y-0')}>
+        <div className="space-y-6">
+          <GameHeading gameId={gameId} description={description} drinks={!alone} />
+
+          {!alone && (
+            <section>
+              <div className="mb-2.5 flex items-baseline justify-between gap-3">
+                <SectionTitle>{tCommon('players')}</SectionTitle>
+                {/* À 0 joueur, le bouton de la barre fait exactement ce geste : le lien l'aurait répété. */}
+                {!empty && (
+                  <Link
+                    href={playersHref}
+                    className="relative text-base font-bold underline decoration-line/40 decoration-2 underline-offset-4 after:absolute after:-inset-3 after:content-[''] hover:decoration-line"
+                  >
+                    {tCommon('modify')}
+                  </Link>
+                )}
+              </div>
+              <ul className="grid grid-cols-4 gap-x-2 gap-y-1 sm:grid-cols-5">
+                {players.map((p) => (
+                  <li key={p.id} className="min-w-0">
+                    <PawnCoaster
+                      look={looks.get(p.id) ?? defaultPawnLook(p.id)}
+                      name={p.name}
+                      color={getColorFromClass(p.preferences.color)}
+                      tick={false}
+                      small
+                    />
+                  </li>
+                ))}
+                {/* Les places vides : la table attend ses joueurs. */}
+                {Array.from({ length: Math.min(Math.max(min - players.length, 0), 4) }, (_, i) => (
+                  <li key={`place-${i}`} aria-hidden className="min-w-0 opacity-50">
+                    <CoasterDisc color="" on={false} className="aspect-square w-full" />
+                  </li>
+                ))}
+              </ul>
+              {needMore && (
+                <p className="mt-2 text-base font-semibold leading-snug">
+                  {tPlayers('selectionStatus.needMore', { min, current: players.length })}
+                </p>
+              )}
+            </section>
           )}
         </div>
-      </header>
 
-      <div className="mt-5 space-y-4">
-        {!alone && (
-          <PrelobbySection
-            label={empty ? tCommon('players') : `${tCommon('players')} — ${players.length}`}
-            action={playersLink}
-          >
-            {empty ? (
-              // Places vides en pointillé : la table attend ses joueurs.
-              <div aria-hidden className="mb-2 flex flex-wrap gap-2">
-                {Array.from({ length: Math.min(min, 3) }, (_, i) => (
-                  <span key={i} className="h-9 w-24 rounded-full border border-dashed border-gold/40" />
-                ))}
-              </div>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {players.map((p) => (
-                  <span
-                    key={p.id}
-                    className="flex items-center gap-1.5 rounded-full border border-gold/[0.15] bg-black/25 px-3 py-1.5 text-sm font-medium text-cream"
-                  >
-                    <PlayerIcon player={p} size="sm" className="h-6 w-6 text-sm" />
-                    <PlayerName player={p} />
-                  </span>
-                ))}
-              </div>
-            )}
-            {/* Le seul endroit qui dit ce qui manque (il était répété dans un
-                encadré or juste au-dessus du bouton). */}
-            {needMore && (
-              <p className={cn('text-sm text-cream/80', !empty && 'mt-3')}>
-                {tPlayers('selectionStatus.needMore', { min, current: players.length })}
-              </p>
-            )}
-          </PrelobbySection>
-        )}
-
-        {children}
+        {hasSettings && <div className="space-y-5">{children}</div>}
       </div>
-
-      <Link
-        href="/jeux"
-        className="mx-auto mt-6 flex w-fit min-h-[44px] items-center gap-1.5 text-sm text-cream/70 transition-colors hover:text-cream"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden />
-        {tCommon('backToGames')}
-      </Link>
 
       <GameFixedActionBar maxWidthClass="max-w-lg">
         {needMore ? (
-          isVisitor ? (
-            <Button type="button" variant="primary" size="gameLg" onClick={goToPlayers} className="w-full">
-              {selectContent}
-            </Button>
-          ) : (
-            <Button asChild variant="primary" size="gameLg" className="w-full">
-              <Link href={playersHref}>{selectContent}</Link>
-            </Button>
-          )
+          <Link href={playersHref} className={buttonVariants({ variant: 'primary', size: 'page', className: 'w-full' })}>
+            {tPlayers('selectTitle')}
+          </Link>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <Button
               type="button"
               variant="primary"
-              size="gameLg"
+              size="page"
               data-tour="prelobby-start"
               onClick={onStart}
               disabled={startDisabled}
@@ -218,13 +156,9 @@ interface PrelobbySectionProps {
 
 export function PrelobbySection({ label, action, children, className }: PrelobbySectionProps) {
   return (
-    <section className={cn('rounded-2xl border border-gold/15 bg-felt-deep/70 p-4', className)}>
-      {/* Intertitre en 12 px or plein (6,7:1) : en 11 px à 75 %, il tombait
-          sous 4,5:1 sur le feutre. */}
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-          {label}
-        </h2>
+    <section className={cn('rounded-[18px] border-[2.5px] border-line bg-sheet p-4 sm:p-5', className)}>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="font-poster text-[28px] leading-none text-pop sm:text-[32px]">{label}</h2>
         {action}
       </div>
       {children}
@@ -248,18 +182,19 @@ interface PrelobbyDisclosureProps {
 export function PrelobbyDisclosure({ label, open, onToggle, children, className }: PrelobbyDisclosureProps) {
   const panelId = useId()
   return (
-    <section data-tour="prelobby-rules" className={cn('rounded-2xl border border-gold/15 bg-felt-deep/70 px-4 py-2', className)}>
-      <h2 className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+    <section data-tour="prelobby-rules" className={cn('rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-1.5 sm:px-5', className)}>
+      <h2 className="font-poster text-[28px] leading-none text-pop sm:text-[32px]">
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={panelId}
-          className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left transition-colors hover:text-cream"
+          className="flex min-h-[3rem] w-full items-center justify-between gap-3 text-left"
         >
           {label}
           <ChevronDown
-            className={cn('h-4 w-4 shrink-0 text-cream/70 transition-transform duration-200', open && 'rotate-180')}
+            className={cn('h-6 w-6 shrink-0 text-ink transition-transform duration-200', open && 'rotate-180')}
+            strokeWidth={3}
             aria-hidden
           />
         </button>
@@ -273,7 +208,7 @@ export function PrelobbyDisclosure({ label, open, onToggle, children, className 
         )}
       >
         <div className="overflow-hidden">
-          <div className="border-t border-gold/[0.15] pb-2 pt-3">{children}</div>
+          <div className="border-t-2 border-dashed border-line/40 pb-3 pt-3.5">{children}</div>
         </div>
       </div>
     </section>
@@ -302,23 +237,15 @@ export function PrelobbyChoice({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={cn(
-        'flex min-h-[44px] w-full flex-col items-start gap-0.5 rounded-xl border px-3 py-3 text-left transition-colors',
-        active
-          ? 'border-gold/60 bg-gold/[0.15] text-cream'
-          : 'border-gold/[0.15] bg-black/20 text-cream/75 hover:border-gold/40 hover:text-cream',
-        className
-      )}
+      className={tileClass(active, cn('flex min-h-[3.25rem] w-full flex-col items-start justify-center gap-0.5 px-3 py-2.5 text-left', className))}
     >
       {icon && (
-        <span aria-hidden className="text-xl leading-none">
+        <span aria-hidden className="mb-0.5 text-xl leading-none">
           {icon}
         </span>
       )}
-      <span className="text-sm font-bold">{title}</span>
-      {description && (
-        <span className={cn('text-xs', active ? 'text-cream/80' : 'text-cream/60')}>{description}</span>
-      )}
+      <span className="text-base font-bold leading-tight">{title}</span>
+      {description && <span className="text-sm font-medium leading-snug">{description}</span>}
     </button>
   )
 }

@@ -5,7 +5,9 @@ import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft } from 'lucide-react'
 import { useRouter } from '@/i18n/navigation'
+import { GameBanner } from '@/components/game/GameBanner'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/Spinner'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import { usePlayers } from '@/hooks/usePlayers'
@@ -171,15 +173,14 @@ export function SoireeApp() {
     save(created)
   }
 
-  if (!ready || !arrived) return <SoireeShell><p className="text-cream/60">{t('loading')}</p></SoireeShell>
+  if (!ready || !arrived) return <SoireeShell><Spinner label={t('loading')} className="pt-24" /></SoireeShell>
 
   if (launching) {
     const game = games.find((g) => g.id === launching)
     return (
       <SoireeShell accent={launching}>
-        <p role="status" className="pt-10 text-center font-display text-2xl font-bold text-cream">
-          {t('launching', { game: game?.title ?? launching })}
-        </p>
+        <GameBanner gameId={launching} title={game?.title ?? launching} as="p" className="mt-6" />
+        <Spinner label={t('launching', { game: game?.title ?? launching })} />
       </SoireeShell>
     )
   }
@@ -216,7 +217,7 @@ export function SoireeApp() {
           }
         />
         <SoireeCta>
-          <Button variant="primary" size="gameLg" className="w-full" disabled={program.length === 0} onClick={() => setIntro(true)}>
+          <Button variant="primary" size="page" className="w-full" disabled={program.length === 0} onClick={() => setIntro(true)}>
             {program.length === 1 ? t('programme.launchOne') : t('programme.launch')}
           </Button>
           <Button variant="quiet" size="game" onClick={() => save(null)}>
@@ -290,8 +291,8 @@ export function SoireeApp() {
         />
       ) : (
         <>
-          <button type="button" onClick={() => setStep('bande')} className="inline-flex items-center gap-1.5 self-start text-sm font-bold text-amber-200 hover:text-amber-100">
-            <ArrowLeft aria-hidden className="h-4 w-4" />
+          <button type="button" onClick={() => setStep('bande')} className="-mb-3 inline-flex items-center gap-2 self-start py-1 text-[15px] font-bold underline-offset-4 hover:underline">
+            <ArrowLeft aria-hidden className="h-5 w-5" strokeWidth={2.6} />
             {t('backToBande')}
           </button>
           <AmbianceStep value={ambiance} onChange={setAmbiance} onDone={createProgramme} />

@@ -13,12 +13,12 @@ function act(state: BjState, actorId: string, body: Record<string, unknown>): Bj
 
 const c = (rank: BjCard['rank'], suit: BjCard['suit']): BjCard => ({ rank, suit })
 
-/** Table de 4 humains + 2 bots, sabot truqué pour montrer séparation, double et Black Jack. */
-function table() {
-  const members = previewMembers(4, PREVIEW_NAMES)
+/** Humains + 2 bots, sabot truqué (table de 6) pour montrer séparation, double et Black Jack. */
+function table(humans = 4) {
+  const members = previewMembers(humans, PREVIEW_NAMES)
   const players = [
     ...members.map((m) => ({ id: m.userId, name: m.displayName, isBot: false })),
-    ...[0, 1].map((i) => ({ id: `bot-${i + 1}`, name: botDisplayName(BOT_PERSONAS[i]), isBot: true })),
+    ...[0, 1].slice(0, humans > 2 ? 2 : 0).map((i) => ({ id: `bot-${i + 1}`, name: botDisplayName(BOT_PERSONAS[i]), isBot: true })),
   ]
   const base = createBjState(players, 'apercu-blackjack')
   // Donne : 6 joueurs puis croupier, deux fois.
@@ -41,6 +41,23 @@ function step(label: string, state: BjState, members: ReturnType<typeof previewM
   }
 }
 
+/** Une manche où chacun tire deux fois quand il le peut : les mains les plus longues. */
+function longRound(humans: number) {
+  const { members, betting } = table(humans)
+  let s = betting
+  for (const m of members) s = act(s, m.userId, { action: 'bet', stake: 3 })
+  const dealt = s
+  let guard = 0
+  while (s.phase === 'playing' && guard < 40) {
+    const actor = currentBjActorId(s)
+    const hand = s.turn && s.players[s.turn.player]?.hands[s.turn.hand]
+    if (actor && members.some((m) => m.userId === actor)) s = act(s, actor, { action: hand && hand.cards.length < 4 ? 'hit' : 'stand' })
+    else s = applyBjBotTurn(s) ?? s
+    guard += 1
+  }
+  return { members, dealt, results: s }
+}
+
 export function build(): TvPreviewFixture[] {
   const { members, betting } = table()
   const halfBet = act(betting, 'u1', { action: 'bet', stake: 2 })
@@ -59,7 +76,11 @@ export function build(): TvPreviewFixture[] {
   }
   const results = play
   const finished = { ...act(results, 'u1', { action: 'end' }), rematchVotes: ['u2'] }
+  const full = longRound(5)
+  const duo = longRound(2)
   return [
+    { id: 'pleine-7', label: '7 joueurs : mains longues', steps: [step('donne', full.dealt, full.members), step('résultats', full.results, full.members)] },
+    { id: 'duo-2', label: '2 joueurs', steps: [step('donne', duo.dealt, duo.members), step('résultats', duo.results, duo.members)] },
     { id: 'mises-6', label: '6 joueurs : mises en cours', steps: [step('mises', halfBet, members)] },
     {
       id: 'manche-6',

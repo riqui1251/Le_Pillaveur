@@ -4,8 +4,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Lightbulb, X } from 'lucide-react'
+import { ChevronLeft, Lightbulb, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { StepDots } from './StepDots'
 import { cn } from '@/lib/utils'
 import { TUTORIAL_VISUALS } from '@/lib/online/tutorial-visuals'
 
@@ -71,11 +72,11 @@ export function TutorialReopenButton({
       onClick={onClick}
       aria-label={t('reopenAria')}
       className={cn(
-        'touch-target flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gold/20 bg-felt-deep/60 text-gold transition-colors hover:bg-gold/10',
+        'touch-target flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-line bg-sheet text-ink transition-colors hover:bg-gold/40',
         className
       )}
     >
-      <Lightbulb className="h-4 w-4" />
+      <Lightbulb className="h-5 w-5" />
     </button>
   )
 }
@@ -142,7 +143,7 @@ export function GameTutorialModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-coal/70 p-4"
       onClick={onClose}
     >
       <motion.div
@@ -155,19 +156,19 @@ export function GameTutorialModal({
         exit={reduceMotion ? { opacity: 0 } : { scale: 0.95, opacity: 0 }}
         transition={reduceMotion ? { duration: 0.15 } : { type: 'spring', stiffness: 300, damping: 26 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-sm rounded-2xl border border-[#D8CCAE] bg-cream p-5 text-[#24201A] shadow-2xl"
+        className="relative max-h-full w-full max-w-sm overflow-y-auto rounded-[22px] border-[3px] border-line bg-sheet p-5 text-ink"
       >
         <div className="flex items-center justify-between">
-          <span className="rounded-full border border-[#24201A]/[0.12] bg-[#24201A]/5 px-2 py-0.5 font-display text-xs font-bold text-[#4A443A]">
+          <span className="text-[15px] font-bold text-pop">
             {t('stepCounter', { n: idx + 1, total: steps.length })}
           </span>
           <button
             type="button"
             onClick={onClose}
             aria-label={t('close')}
-            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-xl text-[#6B6455] transition-colors hover:bg-[#24201A]/[0.08] hover:text-[#24201A]"
+            className="-mr-2 -mt-2 flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-gold/40"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" strokeWidth={2.6} />
           </button>
         </div>
 
@@ -180,32 +181,17 @@ export function GameTutorialModal({
           transition={{ duration: 0.2 }}
           className="mt-3 min-h-[5.5rem] space-y-1.5 text-center"
         >
-          <h3 id={titleId} className="font-display text-lg font-bold">{step.title}</h3>
-          <p className="text-sm leading-relaxed text-[#4A443A]">{step.body}</p>
+          <h3 id={titleId} className="text-balance font-poster text-[34px] leading-[0.95]">{step.title}</h3>
+          <p className="text-pretty text-base font-medium leading-[1.38]">{step.body}</p>
         </motion.div>
 
         <div className="mt-4 flex items-center justify-between gap-2">
-          <div aria-hidden className="flex gap-1">
-            {steps.map((_, i) => (
-              <span
-                key={i}
-                className={cn(
-                  'h-1.5 w-1.5 rounded-full transition-colors',
-                  i === idx ? 'bg-gold' : 'bg-[#24201A]/20'
-                )}
-              />
-            ))}
-          </div>
+          <StepDots count={steps.length} current={idx} />
           <div className="flex gap-2">
             {idx > 0 && (
-              <button
-                type="button"
-                onClick={() => setIdx((v) => v - 1)}
-                aria-label={t('prev')}
-                className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#24201A]/[0.12] bg-[#24201A]/5 text-[#4A443A] hover:bg-[#24201A]/10"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
+              <Button type="button" variant="quiet" size="game" onClick={() => setIdx((v) => v - 1)} aria-label={t('prev')}>
+                <ChevronLeft aria-hidden className="h-5 w-5" strokeWidth={3} />
+              </Button>
             )}
             <Button
               ref={nextRef}
@@ -213,10 +199,8 @@ export function GameTutorialModal({
               variant="primary"
               size="game"
               onClick={() => (isLast ? onClose() : setIdx((v) => v + 1))}
-              className="gap-1"
             >
               {isLast ? t('gotIt') : t('next')}
-              {!isLast && <ChevronRight className="h-4 w-4" />}
             </Button>
           </div>
         </div>

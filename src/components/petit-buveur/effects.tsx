@@ -7,8 +7,8 @@ import { cn } from '@/lib/utils'
  *
  * Les emojis servaient d'icônes d'interface (🛡️ 👻 🔗 ⏭️ ⚓ 🪞, 🌱 🌟 🔥 💀) :
  * dessin variable d'un téléphone à l'autre, 💀 noir sur le feutre, rien de
- * l'or ni de la crème du thème. Icônes lucide en currentColor à la place,
- * avec la même teinte de famille que les pastilles.
+ * l'encre ni du papier du thème. Icônes lucide en currentColor à la place :
+ * la teinte dit la famille, la pastille reste celle de la maison.
  */
 
 export type PbEffectKind = PetitBuveurCastEffectKind
@@ -22,14 +22,14 @@ export const PB_EFFECT_ICON: Record<PbEffectKind, LucideIcon> = {
   mirror: FlipHorizontal2,
 }
 
-/** Pastille (bordure + fond) et couleur d'icône de chaque effet, lisibles sur le feutre. */
+/** Pastille (bordure + fond) et couleur d'icône de chaque effet. */
 export const PB_EFFECT_STYLE: Record<PbEffectKind, { chip: string; icon: string }> = {
-  protection: { chip: 'border-chip-blue/60 bg-chip-blue/30', icon: 'text-sky-200' },
-  curse: { chip: 'border-suit-red/50 bg-suit-red/[0.15]', icon: 'text-red-300' },
-  chain: { chip: 'border-gold/50 bg-gold/[0.12]', icon: 'text-gold' },
-  skip: { chip: 'border-gold/20 bg-black/20', icon: 'text-cream/80' },
-  anchor: { chip: 'border-chip-blue/60 bg-chip-blue/30', icon: 'text-sky-200' },
-  mirror: { chip: 'border-suit-red/50 bg-suit-red/[0.15]', icon: 'text-red-300' },
+  protection: { chip: 'border-line bg-sheet', icon: 'text-sky-300' },
+  curse: { chip: 'border-line bg-sheet', icon: 'text-red-300' },
+  chain: { chip: 'border-line bg-sheet', icon: 'text-violet-300' },
+  skip: { chip: 'border-line bg-sheet', icon: 'text-ink' },
+  anchor: { chip: 'border-line bg-sheet', icon: 'text-sky-300' },
+  mirror: { chip: 'border-line bg-sheet', icon: 'text-red-300' },
 }
 
 const KIND_BY_PREFIX: Record<string, PbEffectKind> = {

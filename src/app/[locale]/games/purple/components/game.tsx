@@ -11,12 +11,14 @@ import { ResumeGamePrompt } from '@/components/game/ResumeGamePrompt'
 import { PassPhoneOverlay } from '@/components/game/PassPhoneOverlay'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { EndActionDock } from '@/components/game/EndActionDock'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
-import { GameIconById } from '@/components/hub/GameIconById'
 import { Button } from '@/components/ui/button'
 import { GameMode } from '../page'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { PlayerIcon } from '@/components/ui/PlayerIcon'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
 import { useSoireeCap } from '@/components/soiree/useSoiree'
 import { isSameLocalTable, useResumableLocalGame } from '@/lib/game-session'
 import {
@@ -374,36 +376,28 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
   if (ended) {
     const tally = [...players].sort((a, b) => (gameResults[b.id] ?? 0) - (gameResults[a.id] ?? 0))
     return (
-      <GameShell title={t('title')} onBack={quitGame} maxWidth={576} contentClassName="gap-4">
-        <div className="flex flex-col items-center gap-2 pt-2 text-center">
-          <GameIconById id="purple" surface="felt" className="h-12 w-12" />
-          <h2 className="font-display text-3xl font-bold text-gold">{t('online.finishedTitle')}</h2>
-          <p className="text-sm text-cream/80">{t('online.totalCards', { count: totalCardsDrawn })}</p>
-        </div>
+      <GameShell title={t('title')} onBack={quitGame} maxWidth={576} contentClassName="gap-6">
+        <EndHeading title={t('online.finishedTitle')}>
+          <p>{t('online.totalCards', { count: totalCardsDrawn })}</p>
+        </EndHeading>
 
-        <section className="space-y-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <h3 className="px-1 text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('tallyTitle')}</h3>
-          <ol className="space-y-2">
-            {tally.map(p => (
-              <li key={p.id} className="flex items-center gap-3 rounded-xl border border-gold/20 bg-black/20 px-3 py-2.5">
-                <PlayerIcon player={p} size="md" className="h-10 w-10 text-xl" />
-                <span className="min-w-0 flex-1 truncate text-base font-semibold text-cream">
-                  <PlayerName player={p} />
-                </span>
-                <span className="shrink-0 rounded-full bg-amber-500 px-2.5 py-1 text-sm font-bold tabular-nums text-[#24201A]">
-                  {tCommon('sipsCount', { count: gameResults[p.id] ?? 0 })}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <EndScores title={t('tallyTitle')}>
+          {tally.map((p, index) => (
+            <RankingRow
+              key={p.id}
+              lead={index === 0 && (gameResults[p.id] ?? 0) > 0}
+              figure={<PlayerCoaster player={p} className="h-11 w-11 text-xl" />}
+              name={<PlayerName player={p} />}
+              value={tCommon('sipsCount', { count: gameResults[p.id] ?? 0 })}
+            />
+          ))}
+        </EndScores>
 
         <EndActionDock
           voiceGutter={false}
           feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="purple" />}
         >
-          <Button variant="primary" size="gameLg" className="w-full" onClick={replay}>
-            <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
+          <Button variant="primary" size="page" className="w-full" onClick={replay}>
             {tCommon('replay')}
           </Button>
           <Button variant="quiet" size="game" className="w-full" onClick={quitGame}>
@@ -421,24 +415,26 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
   // le compteur, ou le refiler au joueur suivant (il ne retombe pas à zéro).
   const decisionBar = deciding ? (
     <div className="flex w-full flex-col gap-2">
-      <p className="text-center text-sm text-cream/80">
+      <p className="text-balance text-center font-poster text-[28px] leading-none">
         {t('decision.stake', { count: drinkCounter, name: currentName })}
       </p>
       <Button
         variant="primary"
-        size="gameLg"
-        className="w-full whitespace-normal leading-tight"
+        size="page"
+        className="w-full whitespace-normal"
         onClick={handleContinue}
       >
-        {t('decision.continue', { name: currentName })}
+        <span className="line-clamp-2">{t('decision.continue', { name: currentName })}</span>
       </Button>
       <Button
         variant="quiet"
         size="game"
-        className="w-full whitespace-normal leading-tight"
+        className="w-full whitespace-normal leading-none"
         onClick={handlePass}
       >
-        {lastTurn ? tSoiree('seeResults') : t('decision.pass', { name: nextPlayer?.name ?? '', count: drinkCounter })}
+        <span className="line-clamp-2">
+          {lastTurn ? tSoiree('seeResults') : t('decision.pass', { name: nextPlayer?.name ?? '', count: drinkCounter })}
+        </span>
       </Button>
     </div>
   ) : undefined
@@ -457,25 +453,22 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
       <GameShell
         title={t('title')}
         headerSubtitle={
-          soireeCap !== null ? (
-            <span className="text-xs text-cream/70">
-              {tSoiree('cap.tableRounds', {
+          soireeCap !== null
+            ? tSoiree('cap.tableRounds', {
                 current: Math.min(Math.floor(turnsDone / Math.max(1, players.length)) + 1, soireeCap),
                 max: soireeCap,
-              })}
-            </span>
-          ) : undefined
+              })
+            : t('cardsLeft', { count: deck.length })
         }
         onBack={() => void askFinish()}
         maxWidth={700}
         headerRight={
           <Button
-            variant="ghost"
+            variant="outline"
             size="gameIcon"
             onClick={() => void askRestart()}
             aria-label={tCommon('confirmRestart.confirm')}
             title={tCommon('confirmRestart.confirm')}
-            className="border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold"
           >
             <RotateCcw aria-hidden className="h-5 w-5" />
           </Button>
@@ -483,17 +476,15 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
         actionBar={decisionBar}
         contentClassName={deciding ? DECISION_PADDING : undefined}
       >
-        <div className="space-y-4 text-cream">
+        <div className="space-y-3 sm:space-y-4">
 
-          {/* ── Joueur au tour + compteur ─────────────────────────────────
-              Deux rangées : le nom avait ~32 px de large à 375 px, coincé
-              entre l'avatar, le compteur et le paquet. */}
-          <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-            <div className="flex items-center gap-3">
-              {currentPlayer && <PlayerIcon player={currentPlayer} size="lg" />}
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('yourTurn')}</p>
-                <p className="break-words font-display text-xl font-bold leading-tight text-cream sm:text-2xl">
+          {/* ── Joueur au tour + compteur ──────────────────────────────── */}
+          <section className="flex flex-col items-center gap-2">
+            <div className="flex max-w-full items-center gap-3">
+              {currentPlayer && <PlayerCoaster player={currentPlayer} className="h-16 w-16 text-3xl" />}
+              <div className="min-w-0">
+                <p className="text-[15px] font-bold text-pop">{t('yourTurn')}</p>
+                <p className="break-words font-poster text-[44px] leading-[1.1]">
                   {currentPlayer && <PlayerName player={currentPlayer} />}
                 </p>
               </div>
@@ -502,24 +493,24 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
               counter={drinkCounter}
               cardsLeft={deck.length}
               newDeck={newDeckFlash}
-              className="mt-3 border-t border-gold/[0.15] pt-3"
+              showCards={soireeCap !== null}
             />
           </section>
 
           {/* ── Cartes tirées : dos le temps de la révélation, puis retournées ── */}
           {drawnCards.length > 0 && (
-            <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
+            <section className="on-felt rounded-[22px] border-[3px] border-coal bg-felt p-3 text-cream sm:p-4">
               <PurpleDrawnCards cards={drawnCards} hidden={isRevealing} drawKey={totalCardsDrawn} />
               {isRevealing && (
-                <p className="mt-3 text-center font-display text-sm text-gold motion-safe:animate-pulse">{t('revealing')}</p>
-              )}
-              {deciding && (
-                <p className="mt-4 flex items-center justify-center gap-1.5 text-center font-semibold text-emerald-300">
-                  <Check aria-hidden className="h-5 w-5 shrink-0" />
-                  {t('correct', { count: lastBet ? PURPLE_BET_META[lastBet].gulps : 0 })}
-                </p>
+                <p className="mt-3 text-center font-poster text-[28px] leading-none motion-safe:animate-pulse">{t('revealing')}</p>
               )}
             </section>
+          )}
+          {deciding && (
+            <p className="flex items-center justify-center gap-1.5 text-balance rounded-2xl border-2 border-coal bg-emerald-600 px-2 py-1.5 text-center font-poster text-[24px] leading-none text-cream sm:gap-2 sm:px-4 sm:py-2 sm:text-[26px]">
+              <Check aria-hidden className="h-5 w-5 shrink-0" strokeWidth={3} />
+              {t('correct', { count: lastBet ? PURPLE_BET_META[lastBet].gulps : 0 })}
+            </p>
           )}
 
           {/* Toujours montée : une région live créée avec son texte est souvent
@@ -532,9 +523,9 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
 
           {/* ── Paris ─────────────────────────────────────────────────── */}
           {!canContinue && !showResult && (
-            <section className="space-y-2">
-              <h2 className="text-center text-sm font-semibold text-gold">
-                {t('chooseBetFor', { name: currentName })}
+            <section data-tour="game-action" className="space-y-3">
+              <h2 className="text-center font-poster text-[30px] leading-[0.95]">
+                {t('chooseBet')}
               </h2>
               <PurpleBetGrid label={t('chooseBet')}>
                 {PURPLE_BET_TYPES.map(bet => (
@@ -559,7 +550,7 @@ export default function Game({ players, onGameEnd, updatePlayerStats }: GameProp
         <Button
           variant="primary"
           size="gameLg"
-          className="w-full whitespace-normal leading-tight"
+          className="h-auto min-h-[3.5rem] w-full whitespace-normal py-2"
           onClick={closeResult}
         >
           {lastTurn ? tSoiree('seeResults') : t('nextTurn', { name: nextPlayer?.name ?? '' })}

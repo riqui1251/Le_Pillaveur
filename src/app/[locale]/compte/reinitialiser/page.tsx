@@ -4,8 +4,11 @@ import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Link, useRouter } from '@/i18n/navigation'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { PageTitle } from '@/components/layout/PageTitle'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Input, fieldLabel, pageField } from '@/components/ui/input'
+import { Notice } from '@/components/ui/Notice'
+import { Spinner } from '@/components/ui/Spinner'
 import { apiErrorMessage } from '@/lib/api-response'
 
 function ResetPasswordForm() {
@@ -13,7 +16,6 @@ function ResetPasswordForm() {
   const searchParams = useSearchParams()
   const token = searchParams?.get('token') ?? ''
   const t = useTranslations('account.reset')
-  const tCommon = useTranslations('common')
   const tErrors = useTranslations('errors')
   // /api/auth/reset-password ne renvoie plus de phrase française mais un CODE
   // stable (`invalid_reset_token`, `invalid_password`) : c'est ici qu'il
@@ -65,56 +67,56 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <div className="space-y-4 text-center">
-        <p className="text-red-300">{t('invalidLink')}</p>
-        <Button asChild variant="outline" className="border-white/[0.15] text-white">
-          <Link href="/compte">{t('backToLogin')}</Link>
-        </Button>
+      <div className="space-y-3">
+        <Notice tone="error" role="alert">{t('invalidLink')}</Notice>
+        <Link href="/compte" className={buttonVariants({ variant: 'primary', size: 'page', className: 'w-full' })}>
+          {t('backToLogin')}
+        </Link>
       </div>
     )
   }
 
   if (success) {
-    return (
-      <div className="space-y-4 text-center">
-        <p className="text-emerald-300">{t('success')}</p>
-      </div>
-    )
+    return <Notice tone="success" role="status">{t('success')}</Notice>
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-md">
+    <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="mb-1.5 block text-xs font-medium text-white/60">{t('newPassword')}</label>
+        <label htmlFor="new-password" className={fieldLabel}>{t('newPassword')}</label>
         <Input
+          id="new-password"
           type="password"
+          autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder={t('passwordPlaceholder')}
           required
           minLength={8}
-          className="border-white/10 bg-white/[0.05] text-white"
+          className={pageField}
         />
       </div>
       <div>
-        <label className="mb-1.5 block text-xs font-medium text-white/60">{t('confirmPassword')}</label>
+        <label htmlFor="confirm-password" className={fieldLabel}>{t('confirmPassword')}</label>
         <Input
+          id="confirm-password"
           type="password"
+          autoComplete="new-password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
           placeholder="••••••••"
           required
           minLength={8}
-          className="border-white/10 bg-white/[0.05] text-white"
+          className={pageField}
         />
       </div>
-      {error && (
-        <p className="rounded-lg bg-red-500/15 px-3 py-2 text-sm text-red-300">{error}</p>
-      )}
+      {error && <Notice tone="error" role="alert">{error}</Notice>}
       <Button
         type="submit"
+        variant="primary"
+        size="page"
         disabled={loading}
-        className="w-full bg-amber-500 text-black hover:bg-amber-400"
+        className="h-auto min-h-[4rem] w-full whitespace-normal py-3"
       >
         {loading ? t('updating') : t('submit')}
       </Button>
@@ -124,35 +126,14 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   const t = useTranslations('account.reset')
-  const tAccount = useTranslations('account')
   const tCommon = useTranslations('common')
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#07060b] text-white">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-24 top-0 h-72 w-72 rounded-full bg-amber-500/20 blur-[100px]" />
-        <div className="absolute right-0 top-32 h-80 w-80 rounded-full bg-violet-600/25 blur-[110px]" />
-      </div>
-
-      <div className="relative container mx-auto max-w-md px-4 pb-16 pt-8 sm:px-6">
-        <div className="mb-6 text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-300/70">
-            {tAccount('brand')}
-          </p>
-          <h1 className="mt-2 text-2xl font-bold text-white">{t('title')}</h1>
-          <p className="mt-2 text-sm text-white/50">{t('subtitle')}</p>
-        </div>
-
-        <Suspense
-          fallback={
-            <div className="flex justify-center py-12" aria-label={tCommon('loading')}>
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-400/30 border-t-amber-400" />
-            </div>
-          }
-        >
-          <ResetPasswordForm />
-        </Suspense>
-      </div>
+    <main className="mx-auto min-h-[70vh] w-full max-w-lg px-4 pb-16 pt-6 text-ink sm:pt-10">
+      <PageTitle size="long" title={t('title')} lead={t('subtitle')} className="mb-6" />
+      <Suspense fallback={<Spinner label={tCommon('loading')} />}>
+        <ResetPasswordForm />
+      </Suspense>
     </main>
   )
 }

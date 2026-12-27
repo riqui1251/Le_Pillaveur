@@ -6,6 +6,7 @@ import {
   LOCAL_STEPS,
   TOUR_CHAPTERS,
   chapterProgress,
+  followOpened,
   hasLaterScreen,
   resolveBackward,
   resolveForward,
@@ -20,18 +21,22 @@ function env(screen: TourScreen | null, anchors: string[], locale = 'fr'): TourE
   return { screen, locale, has: (anchor) => anchors.includes(anchor) }
 }
 
-const PLAYERS = ['players-add', 'players-grid', 'players-start', 'nav-burger']
-const HUB = ['party-bar', 'hub-local-head', 'hub-local-grid', 'nav-burger']
+// Les repères présents selon ce que le joueur a ouvert ; l'envie reste montée derrière l'affiche.
+const HUB = ['hub-moods', 'nav-burger']
+const MOOD_OPEN = [...HUB, 'hub-mood-games', 'hub-mood-close']
+const POSTER_OPEN = [...MOOD_OPEN, 'hub-play', 'hub-poster-close']
+const NAMING = [...MOOD_OPEN, 'hub-poster-close', 'who-table', 'who-name', 'who-go']
+const BENCH = [...MOOD_OPEN, 'hub-poster-close', 'who-table', 'who-add', 'who-bench', 'who-go']
 
 describe('screenOfPath', () => {
-  it('reconnaît les trois écrans du parcours, et eux seuls', () => {
-    expect(screenOfPath('/joueurs')).toBe('players')
-    expect(screenOfPath('/joueurs/')).toBe('players')
+  it('reconnaît les deux écrans du parcours, et eux seuls', () => {
     expect(screenOfPath('/jeux')).toBe('hub')
+    expect(screenOfPath('/jeux/')).toBe('hub')
     expect(screenOfPath('/games/petit-buveur')).toBe('game')
     // Une page de collection n'est pas le hub ; la landing et le compte non plus.
     expect(screenOfPath('/jeux/sans-alcool')).toBeNull()
     expect(screenOfPath('/')).toBeNull()
+    expect(screenOfPath('/joueurs')).toBeNull()
     expect(screenOfPath('/compte')).toBeNull()
     expect(screenOfPath('/games/purple/extra')).toBeNull()
   })
@@ -39,20 +44,23 @@ describe('screenOfPath', () => {
 
 describe('resolveForward', () => {
   it('reste sur l’étape en cours tant que son élément est là', () => {
-    expect(resolveForward(index('cards'), env('players', PLAYERS), false)).toBe(index('cards'))
+    expect(resolveForward(index('names'), env('hub', NAMING), false)).toBe(index('names'))
   })
 
   it('passe au premier repère du nouvel écran quand la route change', () => {
-    // « Commencer la partie » vient d'ouvrir le hub : l'étape en cours est encore sur « Joueurs ».
-    expect(resolveForward(index('start'), env('hub', HUB), false)).toBe(index('partyBar'))
-    // Une carte de jeu vient d'ouvrir un pré-lobby.
-    expect(resolveForward(index('pickGame'), env('game', ['prelobby-rules', 'prelobby-start']), false)).toBe(
-      index('rules')
-    )
+    // « C'est parti » vient d'ouvrir le jeu : l'étape en cours est encore sur « Qui joue ? ».
+    expect(resolveForward(index('go'), env('game', ['prelobby-rules', 'prelobby-start']), false)).toBe(index('rules'))
+    // Un jeu sans prénoms s'ouvre dès l'affiche.
+    expect(resolveForward(index('play'), env('game', ['prelobby-start']), true)).toBe(index('launch'))
   })
 
   it('attend une étape obligatoire dont l’élément n’est pas encore monté', () => {
-    expect(resolveForward(index('start'), env('hub', []), true)).toBe(index('partyBar'))
+    expect(resolveForward(0, env('hub', []), true)).toBe(index('pickMood'))
+  })
+
+  it('après les prénoms, va au départ sans passer par le rang des joueurs', () => {
+    expect(resolveForward(index('names') + 1, env('hub', NAMING), true)).toBe(index('go'))
+    expect(resolveForward(index('bench') + 1, env('hub', BENCH), true)).toBe(index('go'))
   })
 
   it('ne saute une étape facultative absente que sur demande', () => {
@@ -76,40 +84,76 @@ describe('resolveForward', () => {
   })
 
   it('ne trouve rien hors du parcours', () => {
-    expect(resolveForward(0, env(null, PLAYERS), true)).toBeNull()
+    expect(resolveForward(0, env(null, HUB), true)).toBeNull()
   })
 
   it('signale qu’un écran reste à venir tant que le joueur n’a pas navigué', () => {
-    // Dernière étape de « Joueurs » dépassée, toujours sur « Joueurs » : le hub et le jeu restent à voir.
-    expect(resolveForward(index('start') + 1, env('players', PLAYERS), true)).toBeNull()
-    expect(hasLaterScreen(index('start') + 1, env('players', PLAYERS))).toBe(true)
+    // Le départ est donné, la page des jeux encore là : la partie reste à voir.
+    expect(resolveForward(index('go') + 1, env('hub', NAMING), true)).toBeNull()
+    expect(hasLaterScreen(index('go') + 1, env('hub', NAMING))).toBe(true)
   })
 })
 
 describe('resolveBackward', () => {
   it('revient à l’étape précédente du même écran', () => {
-    expect(resolveBackward(index('start'), env('players', PLAYERS))).toBe(index('cards'))
-    expect(resolveBackward(index('pickGame'), env('hub', HUB))).toBe(index('localSection'))
+    expect(resolveBackward(index('go'), env('hub', NAMING))).toBe(index('names'))
+    expect(resolveBackward(index('go'), env('hub', BENCH))).toBe(index('bench'))
   })
 
   it('saute une étape dont l’élément a disparu', () => {
-    // Hub en ligne : pas d'intertitre « Sur ce téléphone ».
-    expect(resolveBackward(index('pickGame'), env('hub', ['party-bar', 'hub-local-grid']))).toBe(index('partyBar'))
+    // « Qui joue ? » a remplacé le devant de l'affiche : derrière lui, il y a l'envie.
+    expect(resolveBackward(index('names'), env('hub', NAMING))).toBe(index('pickGame'))
   })
 
   it('ne franchit pas un changement d’écran', () => {
-    expect(resolveBackward(index('addRow'), env('players', PLAYERS))).toBeNull()
-    expect(resolveBackward(index('partyBar'), env('hub', HUB))).toBeNull()
+    expect(resolveBackward(index('pickMood'), env('hub', HUB))).toBeNull()
     // Partie lancée : ni volet de règles ni bouton de lancement derrière soi.
     expect(resolveBackward(index('table'), env('game', ['game-action', 'nav-burger']))).toBeNull()
   })
 })
 
+describe('followOpened', () => {
+  it('avance quand le joueur ouvre une envie, une affiche, puis « Qui joue ? »', () => {
+    expect(followOpened(index('pickMood'), env('hub', HUB))).toBe(index('pickMood'))
+    expect(followOpened(index('pickMood'), env('hub', MOOD_OPEN))).toBe(index('pickGame'))
+    expect(followOpened(index('pickGame'), env('hub', POSTER_OPEN))).toBe(index('play'))
+    expect(followOpened(index('play'), env('hub', NAMING))).toBe(index('names'))
+    expect(followOpened(index('play'), env('hub', BENCH))).toBe(index('bench'))
+  })
+
+  it('dans « Qui joue ? », suit le champ de prénom et le rang qui se remplacent', () => {
+    expect(followOpened(index('names'), env('hub', NAMING))).toBe(index('names'))
+    expect(followOpened(index('names'), env('hub', BENCH))).toBe(index('bench'))
+    expect(followOpened(index('bench'), env('hub', NAMING))).toBe(index('names'))
+    // Tout le monde est assis : ni champ ni rang, il ne reste que le départ.
+    expect(followOpened(index('bench'), env('hub', BENCH.filter((anchor) => anchor !== 'who-bench')))).toBe(index('go'))
+    expect(followOpened(index('go'), env('hub', NAMING))).toBe(index('go'))
+  })
+
+  it('recule quand il les referme', () => {
+    expect(followOpened(index('go'), env('hub', POSTER_OPEN))).toBe(index('play'))
+    expect(followOpened(index('play'), env('hub', MOOD_OPEN))).toBe(index('pickGame'))
+    expect(followOpened(index('play'), env('hub', HUB))).toBe(index('pickMood'))
+    expect(followOpened(index('pickGame'), env('hub', HUB))).toBe(index('pickMood'))
+  })
+
+  it('reprend sur l’écran déjà ouvert (page rechargée)', () => {
+    expect(followOpened(0, env('hub', MOOD_OPEN))).toBe(index('pickGame'))
+    expect(followOpened(0, env('hub', NAMING))).toBe(index('names'))
+  })
+
+  it('ne touche à rien ailleurs', () => {
+    expect(followOpened(index('launch'), env('game', ['prelobby-start']))).toBe(index('launch'))
+    // Le jeu s'ouvre : l'affiche n'est plus là, et pourtant on ne revient pas aux envies.
+    expect(followOpened(index('play'), env('game', ['prelobby-start']))).toBe(index('play'))
+  })
+})
+
 describe('chapterProgress', () => {
   it('compte les étapes dans leur chapitre', () => {
-    expect(chapterProgress(LOCAL_STEPS, index('addRow'))).toEqual({ chapter: 0, step: 1, steps: 3 })
-    expect(chapterProgress(LOCAL_STEPS, index('pickGame'))).toEqual({ chapter: 1, step: 3, steps: 3 })
-    expect(chapterProgress(DEMO_STEPS, 0)).toEqual({ chapter: 3, step: 1, steps: 6 })
+    expect(chapterProgress(LOCAL_STEPS, index('pickMood'))).toEqual({ chapter: 0, step: 1, steps: 3 })
+    expect(chapterProgress(LOCAL_STEPS, index('go'))).toEqual({ chapter: 1, step: 3, steps: 3 })
+    expect(chapterProgress(DEMO_STEPS, 0)).toEqual({ chapter: 3, step: 1, steps: 3 })
     expect(chapterProgress(DEMO_STEPS, DEMO_STEPS.length - 1)).toEqual({ chapter: 6, step: 9, steps: 9 })
   })
 

@@ -145,14 +145,14 @@ export default function FrontCollePage() {
               key={value}
               active={teamMode === value}
               onClick={() => setTeamMode(value)}
-              icon={value === 'solo' ? <User className="h-5 w-5 text-gold" /> : <Users className="h-5 w-5 text-gold" />}
+              icon={value === 'solo' ? <User className="h-5 w-5 text-pop" /> : <Users className="h-5 w-5 text-pop" />}
               title={t(`page.modes.${value}.label`)}
               description={t(`page.modes.${value}.desc`)}
             />
           ))}
         </div>
         {teamLines.length > 0 && (
-          <ul className="mt-3 space-y-1 text-sm text-cream/80">
+          <ul className="mt-3 space-y-1 text-[15px] text-ink/90">
             {teamLines.map(({ team, names }) => (
               <li key={team}>
                 {t('page.teamLine', { team: t(`teams.${team}`), names })}
@@ -161,7 +161,7 @@ export default function FrontCollePage() {
           </ul>
         )}
         {extraGroups.map((group) => (
-          <p key={group.count} className="mt-2 text-xs text-cream/70">
+          <p key={group.count} className="mt-2 text-sm text-ink/80">
             {t('page.teamExtra', { players: group.ids.length, names: group.ids.map(nameOf).join(', '), count: group.count })}
           </p>
         ))}
@@ -206,7 +206,7 @@ export default function FrontCollePage() {
               key={value}
               active={instructions === value}
               onClick={() => setInstructions(value)}
-              icon={value === 'mix' ? <Shuffle className="h-5 w-5 text-gold" /> : <MessageSquare className="h-5 w-5 text-gold" />}
+              icon={value === 'mix' ? <Shuffle className="h-5 w-5 text-pop" /> : <MessageSquare className="h-5 w-5 text-pop" />}
               title={t(`page.instructionModes.${value}.label`)}
               description={t(`page.instructionModes.${value}.desc`)}
             />
@@ -217,7 +217,7 @@ export default function FrontCollePage() {
       <PrelobbySection
         label={t('page.themes')}
         action={
-          <span aria-live="polite" className="text-xs text-cream/70">
+          <span aria-live="polite" className="text-sm text-ink/80">
             {words ? t('page.wordsCount', { count: poolSize }) : loadFailed ? '' : t('page.loading')}
           </span>
         }
@@ -226,7 +226,7 @@ export default function FrontCollePage() {
           className="mb-2"
           active={allThemes}
           onClick={() => setThemes([...FC_THEMES])}
-          icon={<Shuffle className="h-5 w-5 text-gold" />}
+          icon={<Shuffle className="h-5 w-5 text-pop" />}
           title={t('page.allThemes')}
         />
         <div className="grid grid-cols-2 gap-2">
@@ -241,7 +241,7 @@ export default function FrontCollePage() {
         </div>
         {loadFailed && (
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <p role="alert" className="min-w-0 flex-1 text-sm text-red-300">
+            <p role="alert" className="min-w-0 flex-1 text-[15px] text-red-300">
               {t('page.loadError')}
             </p>
             <Button variant="quiet" size="game" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>
@@ -252,11 +252,11 @@ export default function FrontCollePage() {
       </PrelobbySection>
 
       <PrelobbyDisclosure label={t('page.rulesTitle')} open={showRules} onToggle={() => setShowRules((open) => !open)}>
-        <div className="space-y-1.5 text-sm text-cream/70">
+        <div className="space-y-1.5 text-[15px] text-ink/80">
           {RULES.map((rule) => (
             <p key={rule}>{t(`page.rules.${rule}`)}</p>
           ))}
-          <p className="pt-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+          <p className="pt-2 text-[15px] font-bold text-pop">
             {soft ? t('soft.page.drinksTitle') : t('page.drinksTitle')}
           </p>
           {soft ? (

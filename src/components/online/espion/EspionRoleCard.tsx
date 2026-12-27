@@ -6,9 +6,6 @@ import { Eye, EyeOff } from 'lucide-react'
 import { PlayingCard, PlayingCardBack } from '@/components/ui/PlayingCard'
 import { cn } from '@/lib/utils'
 
-const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep'
-
 /**
  * Carte de rôle de L'Espion — LA MÊME carte crème pour toute la table.
  *
@@ -40,7 +37,7 @@ export function EspionRoleCard({
   // Hauteur FIXE, identique face et dos, espion ou équipe : la silhouette ne
   // trahit rien. Elle prévoit deux lignes de lieu (« Chantier de construction »
   // ne tient pas sur une à 375 px) : le nom n'est jamais coupé.
-  const height = withHint ? 'h-[12.5rem]' : 'h-[8rem]'
+  const height = withHint ? 'h-[16.5rem]' : 'h-[9.5rem]'
   const flip = {
     initial: { rotateY: reduced ? 0 : 90, opacity: 0 },
     animate: { rotateY: 0, opacity: 1 },
@@ -59,15 +56,20 @@ export function EspionRoleCard({
           <motion.div key="face" {...flip}>
             <PlayingCard suit="spade" rank="Q" className={height}>
               <div className="flex h-full flex-col items-center justify-center px-12 py-3 text-center">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#6B6455]">{t('yourLocation')}</p>
-                <p className="line-clamp-2 w-full break-words font-display text-xl font-bold leading-tight tracking-wide text-[#24201A]">
+                <p className="text-[15px] font-bold text-coal">{t('yourLocation')}</p>
+                <p
+                  className={cn(
+                    'line-clamp-2 w-full break-words py-0.5 font-poster text-coal',
+                    withHint ? 'text-[46px] leading-[0.95]' : 'text-[38px] leading-[0.95]'
+                  )}
+                >
                   {spy ? t('unknownLocation') : location}
                 </p>
-                <p className="mt-0.5 text-base font-bold leading-snug text-[#24201A]">
+                <p className="mt-0.5 text-base font-bold leading-snug text-coal">
                   {spy ? t('youAreSpy') : t('crewRole')}
                 </p>
                 {withHint && (
-                  <p className="mt-1.5 line-clamp-3 text-sm leading-snug text-[#6B6455]">
+                  <p className="mt-2 line-clamp-3 text-[15px] font-medium leading-snug text-coal">
                     {spy ? t('spyHint') : t('crewHint')}
                   </p>
                 )}
@@ -83,11 +85,7 @@ export function EspionRoleCard({
         onClick={() => onHiddenChange(!hidden)}
         aria-label={hidden ? t('showRole') : t('hideRole')}
         className={cn(
-          'absolute right-1.5 top-1.5 z-10 flex h-11 w-11 items-center justify-center rounded-xl border transition-colors',
-          hidden
-            ? 'border-gold/40 bg-felt-deep/80 text-gold hover:bg-gold/10'
-            : 'border-[#24201A]/20 text-[#24201A]/70 hover:bg-[#24201A]/10',
-          FOCUS_RING
+          'absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-xl border-2 border-coal bg-carton text-coal transition-colors hover:bg-gold'
         )}
       >
         {hidden ? <Eye className="h-5 w-5" aria-hidden /> : <EyeOff className="h-5 w-5" aria-hidden />}

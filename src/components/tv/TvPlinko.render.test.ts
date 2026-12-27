@@ -55,7 +55,7 @@ describe('TV Plinko (jeu local diffusé)', () => {
     expect(start).toContain('Boit')
     expect(start).toContain('Donne')
     const mid = render('chute-12', stepIndex('chute-12', 'mystère'))
-    expect(mid).toContain('🎱')
+    expect(mid).toContain('aria-label="balle bonus"')
     expect(mid).toContain('×2')
     expect(mid).toContain('Couleur')
   })
@@ -70,7 +70,7 @@ describe('TV Plinko (jeu local diffusé)', () => {
   it('le résultat donne les gorgées du joueur qui vient de lancer', () => {
     const html = render('chute-3', stepIndex('chute-3', 'résultat'))
     expect(html).toContain('Jean-Baptiste')
-    expect(html).toMatch(/>Boit<\/span><span[^>]*>\d+ 🍺/)
+    expect(html).toMatch(/>\d+<\/p><p[^>]*>Boit</)
   })
 
   it('en fin de partie, la TV suit l’écran du téléphone et ne devance pas les totaux', () => {
@@ -87,17 +87,17 @@ describe('TV Plinko (jeu local diffusé)', () => {
 
   it('résultat chargé à 12 joueurs : une seule ligne, tournée abrégée, noms lisibles', () => {
     const html = render('charge-12', stepIndex('charge-12', 'résultat'))
-    expect(html).toContain('flex min-w-0 flex-nowrap items-center gap-3')
-    expect(html).toContain('🥂 ×2')
-    expect(html).not.toContain('Tournée 🥂')
+    expect(html).toContain('flex min-w-0 shrink-0 flex-nowrap items-center gap-3')
+    expect(html).toMatch(/title="Tournée"[^>]*>.*?×2</)
+    expect(html).not.toMatch(/>[^<]*Tournée ×/)
     expect(html).not.toMatch(/truncate text-lg/)
   })
 
-  it('la case dorée est celle de la dernière balle bonus ARRIVÉE, comme sur le téléphone', () => {
+  it('la case mise en avant est celle de la dernière balle bonus ARRIVÉE, comme sur le téléphone', () => {
     const html = render('charge-12', stepIndex('charge-12', 'toutes arrivées'))
     const slots = html.match(/class="flex h-14 flex-col[^"]*"/g) ?? []
     expect(slots).toHaveLength(10)
-    expect(slots.findIndex((c) => c.includes('bg-gold/40'))).toBe(1)
+    expect(slots.findIndex((c) => /\bbg-felt(?!-)/.test(c))).toBe(1)
   })
 
   it('les pions touchés au-delà de la place disponible sont comptés (+n), pas rognés', () => {

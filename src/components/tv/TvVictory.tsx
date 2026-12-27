@@ -1,6 +1,6 @@
 "use client"
 
-import { Beer, Trophy } from 'lucide-react'
+import { Beer } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { TvRoomDto } from '@/lib/online-room'
 import type { TCClientView, TeamId } from '@/lib/toucher-coule/engine'
@@ -15,18 +15,17 @@ type Standing = {
   index: number
   team: TeamId
   drinks?: number
-  highlight: boolean
 }
 
 /** Jusqu'à 4 joueurs (1v1, 2v2) une colonne large ; au-delà (3v3, 4v4) deux colonnes. */
 type Density = 'roomy' | 'medium'
 
 const AVATAR_PX: Record<Density, number> = { roomy: 56, medium: 44 }
-const NAME_CLASS: Record<Density, string> = { roomy: 'text-3xl', medium: 'text-2xl' }
+const NAME_CLASS: Record<Density, string> = { roomy: 'text-[2.75rem]', medium: 'text-[2rem]' }
 
 const TEAM_CLASS: Record<TeamId, string> = {
-  A: 'bg-sky-500/20 text-sky-200',
-  B: 'bg-rose-500/20 text-rose-200',
+  A: 'bg-chip-blue text-cream',
+  B: 'bg-suit-red text-cream',
 }
 
 /**
@@ -63,7 +62,6 @@ export function TvVictory({
       index,
       team: p.team,
       drinks: soft ? undefined : p.drinks,
-      highlight: p.team === winnerTeam,
     }))
 
   const density: Density = standings.length <= 4 ? 'roomy' : 'medium'
@@ -74,68 +72,56 @@ export function TvVictory({
     <div className="relative flex min-h-0 flex-1 flex-col justify-center gap-6 px-10 py-5">
       <EndConfetti pieces={160} />
 
-      <div className="relative flex items-center gap-8">
-        <div
-          className={cn(
-            'flex h-28 w-28 shrink-0 items-center justify-center rounded-3xl shadow-xl',
-            winnerTeam === 'A'
-              ? 'bg-gradient-to-br from-sky-400 to-cyan-500'
-              : winnerTeam === 'B'
-                ? 'bg-gradient-to-br from-rose-400 to-red-500'
-                : 'bg-gradient-to-br from-amber-400 to-orange-500'
-          )}
-        >
-          <Trophy aria-hidden className="h-16 w-16 text-white" />
-        </div>
+      <div className="relative flex items-end gap-8">
         <div className="min-w-0 flex-1">
-          <p className="text-xl font-bold uppercase tracking-[0.3em] text-gold/90">{t('winnerTeam')}</p>
-          <p className="truncate font-display text-7xl font-bold leading-[1.1] text-gold">{winnerLabel}</p>
-          {winnerSub && <p className="mt-1 truncate text-2xl text-white/80">{winnerSub}</p>}
+          <p className="text-2xl font-bold text-pop">{t('winnerTeam')}</p>
+          <h2 className="truncate py-2 font-poster text-[8.5rem] leading-[0.85]">{winnerLabel}</h2>
+          {winnerSub && <p className="truncate text-2xl font-semibold">{winnerSub}</p>}
         </div>
-        <div className="flex shrink-0 gap-4">
+        <dl className="flex shrink-0 gap-10 pb-1 text-center">
           {turnCount !== null && (
-            <div className="rounded-2xl border border-white/10 bg-white/5 px-6 py-3 text-center">
-              <p className="text-4xl font-black tabular-nums text-amber-300">{turnCount}</p>
-              <p className="text-lg text-white/80">{tTc('statTurns')}</p>
+            <div className="flex flex-col-reverse">
+              <dt className="mt-2 text-xl font-bold">{tTc('statTurns')}</dt>
+              <dd className="font-poster text-[5rem] leading-[0.8] tabular-nums text-pop">{turnCount}</dd>
             </div>
           )}
-          <div className="rounded-2xl border border-white/10 bg-white/5 px-6 py-3 text-center">
-            <p className="text-4xl font-black tabular-nums text-amber-300">{standings.length}</p>
-            <p className="text-lg text-white/80">{t('players')}</p>
+          <div className="flex flex-col-reverse">
+            <dt className="mt-2 text-xl font-bold">{t('players')}</dt>
+            <dd className="font-poster text-[5rem] leading-[0.8] tabular-nums text-pop">{standings.length}</dd>
           </div>
-        </div>
+        </dl>
       </div>
 
-      <div className={cn('relative flex flex-col', density === 'roomy' && 'mx-auto w-[56rem]')}>
-        <p className="mb-3 text-lg font-bold uppercase tracking-[0.25em] text-white/80">{tTc('finalBoard')}</p>
+      <div className={cn('relative rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-7 pb-3 pt-5', density === 'roomy' && 'mx-auto w-[56rem]')}>
+        <h3 className="font-poster text-[2.5rem] leading-none text-pop">{tTc('finalBoard')}</h3>
         {/* Le téléphone trie par gorgées sans numéroter : ce n'est pas un podium. */}
         <ol
-          className={cn('grid', density === 'roomy' ? 'gap-3' : 'gap-x-4 gap-y-2')}
+          className="mt-2 grid gap-x-10"
           style={{
             gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${rows}, auto)`,
             gridAutoFlow: 'column',
           }}
         >
-          {standings.map((s) => (
+          {standings.map((s, i) => (
             <li
               key={s.id}
               className={cn(
-                'flex min-w-0 items-center gap-3 rounded-2xl border',
-                density === 'roomy' ? 'px-5 py-3' : 'px-4 py-2',
-                s.highlight ? 'border-amber-400/40 bg-amber-500/[0.15]' : 'border-white/10 bg-white/5'
+                'flex min-w-0 items-center gap-4 border-line/40',
+                density === 'roomy' ? 'py-3' : 'py-2.5',
+                i % rows > 0 && 'border-t-[0.125rem] border-dashed'
               )}
             >
               <TvAvatar name={s.name} index={s.index} size={AVATAR_PX[density]} />
-              <span className={cn('min-w-0 flex-1 truncate font-bold text-white', NAME_CLASS[density])}>{s.name}</span>
-              <span className={cn('shrink-0 rounded-full px-3 py-0.5 text-lg font-bold', TEAM_CLASS[s.team])}>
+              <span className={cn('min-w-0 flex-1 truncate py-[0.08em] font-poster', NAME_CLASS[density], 'leading-none')}>{s.name}</span>
+              <span className={cn('shrink-0 rounded-full border-[0.125rem] border-coal px-4 py-0.5 text-lg font-bold', TEAM_CLASS[s.team])}>
                 {s.team === 'A' ? t('teamA') : t('teamB')}
               </span>
               {s.drinks !== undefined && (
-                <span className="inline-flex shrink-0 items-center gap-1 text-lg font-bold tabular-nums text-amber-300">
+                <span className="flex min-w-[4.5rem] shrink-0 items-center justify-end gap-2 font-poster text-[2.75rem] leading-none tabular-nums text-pop">
                   <span className="sr-only">{tTc('statDrinks')}</span>
                   <span>{s.drinks}</span>
-                  <Beer aria-hidden className="h-6 w-6" />
+                  <Beer aria-hidden className="h-7 w-7 text-ink" strokeWidth={2.4} />
                 </span>
               )}
             </li>

@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { motion, useReducedMotion } from 'framer-motion'
 import { AlertTriangle, Flag, Loader2 } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
@@ -12,7 +11,10 @@ import { PhaseHeader } from './PhaseHeader'
 import { OnlineActionBar, onlineActionBarPadding } from './OnlineActionBar'
 import { TurnBanner } from '@/components/game/TurnBanner'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
+import { EndHeading } from '@/components/game/EndScores'
+import { Notice } from '@/components/ui/Notice'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/Spinner'
 import { cn } from '@/lib/utils'
 import { parseBlackjackState, type BlackjackSyncedState } from '@/lib/online-game-state'
 import { canDouble, canSplit } from '@/lib/blackjack/engine'
@@ -24,20 +26,23 @@ import { GameTutorialModal, TutorialReopenButton, useGameTutorial } from './Game
 import { OnlinePlayerName, RankCrest, useMemberCosmetics } from './OnlinePlayerTag'
 import { useOnlineTablePawns } from '@/hooks/useTablePawns'
 import { tablePawnOf } from '@/lib/table-pawns'
-import { GameIconById } from '@/components/hub/GameIconById'
 import { XpGainBanner } from './XpGainBanner'
 import { OnlineEndScreen } from './OnlineEndScreen'
-import { BjStakePicker, useBjUnits } from '@/app/[locale]/games/blackjack/components/blackjack-ui'
+import { BjStakePicker, bjTotalLabel, useBjUnits } from '@/app/[locale]/games/blackjack/components/blackjack-ui'
 import { BjResultsList, BjSeatPawn, BjTable } from '@/app/[locale]/games/blackjack/components/blackjack-table'
 import {
   BjLandscapeButton,
   BjLandscapeHint,
   BjLandscapeShell,
+  BjRoomyTable,
   useLandscapeSwitch,
   usePhoneLandscape,
+  useRoomyTable,
+  useTallPhone,
 } from '@/app/[locale]/games/blackjack/components/landscape'
 import { BjTally, bjWinnerIds } from '@/app/[locale]/games/blackjack/components/blackjack-tally'
 import { PawnFxLayer, WinPawn } from '@/components/game/PawnFxLayer'
+import { VoiceDockButton } from '@/components/voice/VoiceDockButton'
 
 /** Black Jack en ligne : chacun contre le croupier, manches enchaînées. Aucune
  * info propre à un joueur : seule la carte fermée du croupier est cachée, à
@@ -46,7 +51,7 @@ import { PawnFxLayer, WinPawn } from '@/components/game/PawnFxLayer'
 const AFK_WARN_AFTER_MS = ONLINE_REPLACE_GRACE_MS - 60_000
 
 // Barre d'action à mon tour : ligne d'état + deux rangées de boutons.
-const ACTIONS_PADDING = 'pb-[calc(12rem+env(safe-area-inset-bottom,0px))]'
+const ACTIONS_PADDING = 'pb-[calc(13rem+env(safe-area-inset-bottom,0px))]'
 
 type Move = 'bet' | 'hit' | 'stand' | 'double' | 'split' | 'next-round' | 'end'
 
@@ -61,13 +66,15 @@ export function BlackjackOnline() {
   const { user } = useAuth()
   const { room, voteRematch, leaveRoom } = useOnlineRoom()
   const t = useTranslations('games.blackjack')
+  const tTurn = useTranslations('gameUi.turn')
   const { busy, actionError, sendAction: postAction } = useGameAction(room?.id)
   const [confirmDialog, confirm] = useConfirmAction()
-  const reduceMotion = useReducedMotion()
   const [pending, setPending] = useState<{ move: Move; stake?: number } | null>(null)
 
   const inGame = room?.gameId === 'blackjack' && room.status === 'playing'
   const landscape = usePhoneLandscape()
+  const roomy = useRoomyTable()
+  const tall = useTallPhone()
   const units = useBjUnits()
   const switcher = useLandscapeSwitch()
   const tutorial = useGameTutorial('blackjack', inGame)
@@ -118,8 +125,8 @@ export function BlackjackOnline() {
 
   if (!view || !user || !room) {
     return (
-      <div className="flex flex-1 items-center justify-center p-6 text-cream/70">
-        <div className="h-8 w-8 rounded-full border-2 border-gold/30 border-t-gold motion-safe:animate-spin" />
+      <div className="flex flex-1 items-center justify-center p-6 text-ink/80">
+        <Spinner />
       </div>
     )
   }
@@ -152,19 +159,12 @@ export function BlackjackOnline() {
           onRematch={voteRematch}
           onLeave={leaveRoom}
           header={
-            <motion.div
-              initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-              className="flex flex-col items-center gap-2 text-center"
-            >
-              <GameIconById id="blackjack" surface="felt" className="h-12 w-12" />
-              <h2 className="font-display text-3xl font-bold text-gold">{t('finishedTitle')}</h2>
-              <p className="text-sm text-cream/70">{t('roundsPlayed', { count: view.round })}</p>
-            </motion.div>
+            <EndHeading title={t('finishedTitle')}>
+              <p>{t('roundsPlayed', { count: view.round })}</p>
+            </EndHeading>
           }
           ranking={
-            <div className="w-full max-w-sm">
+            <div className="w-full max-w-md">
               <BjTally
                 rows={view.players.map((p) => ({
                   id: p.id,
@@ -173,7 +173,7 @@ export function BlackjackOnline() {
                     <span className="flex items-center gap-1">
                       <RankCrest role={cosmetics.get(p.id)?.role} size="sm" />
                       <WinPawn win={winners.includes(p.id) ? tablePawnOf(tablePawns, p.id, p.name).look.win : null} soft={units.soft}>
-                        {pawnOf(p, 32)}
+                        {pawnOf(p, 36)}
                       </WinPawn>
                     </span>
                   ),
@@ -212,21 +212,46 @@ export function BlackjackOnline() {
   }
 
   const phaseLabel = t(`phase.${view.phase}`)
-  const barStatus =
+  const prompt =
     view.phase === 'betting'
       ? mustBet
         ? t('stakeSelf')
         : t('online.waitingBets')
       : view.phase === 'playing'
         ? myTurn
-          ? t('online.yourHand')
+          ? tTurn('mine')
           : t('turnOf', { name: turnOwner?.name ?? '' })
-        : t('phase.results')
+        : phaseLabel
+  // Aux résultats, la liste le dit déjà : la barre ne garde que son bouton, comme à la table locale.
+  const quiet = view.phase === 'results'
+  const currentHand = turnOwner && view.turn ? turnOwner.hands[view.turn.hand] : undefined
+  // Comme à la table locale : à qui le tour et son total, en grand au-dessus des boutons. Jaune quand c'est à moi.
+  const barStatus = quiet ? (
+    <span className="sr-only">{prompt}</span>
+  ) : (
+    <span
+      className={cn(
+        'flex items-center gap-2.5 text-left font-poster text-[34px] font-normal leading-none',
+        myTurn && 'rounded-xl border-2 border-coal bg-gold px-3 py-1 text-coal'
+      )}
+    >
+      {turnOwner && !myTurn && (
+        <span aria-hidden className="flex shrink-0">
+          {pawnOf(turnOwner, 36)}
+        </span>
+      )}
+      <span className="min-w-0 flex-1 text-balance py-0.5">{prompt}</span>
+      {currentHand && (
+        <span className={cn('text-[48px] leading-[0.8]', !myTurn && 'text-pop')}>{bjTotalLabel(currentHand.cards)}</span>
+      )}
+    </span>
+  )
 
   // Morceaux communs au portrait (barre du bas) et au paysage (colonne de droite).
   const table = (
     <BjTable
-      variant={landscape ? 'tv' : 'phone'}
+      variant={landscape || roomy ? 'wide' : 'phone'}
+      tall={tall}
       dealer={view.dealer}
       dealerBlackjack={view.dealerBlackjack}
       showResults={view.phase === 'results'}
@@ -246,13 +271,12 @@ export function BlackjackOnline() {
 
   const endButton = (
     <Button
-      variant="ghost"
+      variant="outline"
       size="gameIcon"
       onClick={() => void askEnd()}
       disabled={busy}
       aria-label={t('online.endGame')}
       title={t('online.endGame')}
-      className="border border-gold/20 bg-felt-deep/60 text-cream/80 hover:bg-gold/10 hover:text-gold"
     >
       {pending?.move === 'end' ? (
         <Loader2 aria-hidden className="h-5 w-5 motion-safe:animate-spin" />
@@ -265,20 +289,19 @@ export function BlackjackOnline() {
   const alerts = (
     <>
       {actionError && (
-        <div className="rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-2 text-center text-sm font-semibold text-red-200">
+        <Notice tone="error" role="alert">
           {actionError}
-        </div>
+        </Notice>
       )}
       {leftPlayer?.leftAt && (
-        <div className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
+        <Notice>
           <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
             {({ seconds }) => t('online.waitingReturn', { name: leftPlayer.name, seconds })}
           </PhaseCountdown>
-        </div>
+        </Notice>
       )}
       {afkWatch && afkTarget && (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-2 text-center text-sm font-semibold text-red-200">
-          {afkTarget.id === user.id && <AlertTriangle aria-hidden className="h-4 w-4 shrink-0" />}
+        <Notice tone="error" icon={afkTarget.id === user.id ? AlertTriangle : undefined}>
           <PhaseCountdown endsAt={turnStartedAt + ONLINE_REPLACE_GRACE_MS}>
             {({ seconds }) =>
               afkTarget.id === user.id
@@ -286,7 +309,7 @@ export function BlackjackOnline() {
                 : t('online.afkWarning', { name: afkTarget.name, seconds })
             }
           </PhaseCountdown>
-        </div>
+        </Notice>
       )}
     </>
   )
@@ -314,7 +337,7 @@ export function BlackjackOnline() {
                 variant={move === 'hit' ? 'primary' : 'quiet'}
                 size={big ? 'gameLg' : 'game'}
                 disabled={busy || !allowed}
-                className={cn(landscape && 'px-1 text-xs', pending?.move === move && 'disabled:opacity-100')}
+                className={cn(landscape && 'px-1', pending?.move === move && 'disabled:opacity-100')}
                 onClick={() => void play(move, { action: move })}
               >
                 {pending?.move === move && <Loader2 aria-hidden className="mr-1 h-4 w-4 motion-safe:animate-spin" />}
@@ -347,16 +370,18 @@ export function BlackjackOnline() {
         <BjLandscapeShell
           table={table}
           onExit={() => void switcher.exit()}
-          extra={endButton}
+          // Le micro dans la colonne : sa bulle flottante tombait sur « Rester ».
+          extra={
+            <>
+              <VoiceDockButton />
+              {endButton}
+            </>
+          }
           status={
             <>
-              <span className="block text-gold">
-                {phaseLabel} · {t('round', { count: view.round })}
-              </span>
-              {barStatus !== phaseLabel && (
-                <span className={cn('block text-sm', myTurn ? 'font-bold text-gold' : 'text-cream')}>{barStatus}</span>
-              )}
-              <div className="mt-2 space-y-1 text-left [&>div]:px-2 [&>div]:py-1 [&>div]:text-xs">{alerts}</div>
+              <span className="block text-[15px] font-bold text-pop">{t('round', { count: view.round })}</span>
+              <span className="block text-balance font-poster text-[24px] font-normal leading-none text-ink">{prompt}</span>
+              <div className="mt-2 space-y-1 text-left [&>div]:px-2 [&>div]:py-1 [&>div]:text-sm">{alerts}</div>
             </>
           }
           actions={actions}
@@ -371,12 +396,13 @@ export function BlackjackOnline() {
       <BjLandscapeHint show={switcher.hint} />
       <div
         className={cn(
-          'flex flex-1 flex-col gap-3 p-3 text-cream sm:mx-auto sm:w-full sm:max-w-lg',
+          'flex flex-1 flex-col gap-3 p-3 text-ink sm:mx-auto sm:w-full',
+          roomy ? 'sm:max-w-[1000px]' : 'sm:max-w-lg',
           myTurn || canAdvance || mustBet ? ACTIONS_PADDING : onlineActionBarPadding('default')
         )}
       >
         <PhaseHeader
-          phase={`${phaseLabel} · ${t('round', { count: view.round })}`}
+          phase={t('round', { count: view.round })}
           right={
             <>
               <BjLandscapeButton onClick={() => void switcher.enter()} className="h-11 w-11" />
@@ -387,18 +413,20 @@ export function BlackjackOnline() {
         />
         {tutorial.open && <GameTutorialModal gameId="blackjack" onClose={tutorial.close} />}
 
+        {/* Le bandeau de tour ne se voit pas (la barre le dit en grand) : il reste pour son signal au passage à moi. */}
         {turnOwner && (
-          <TurnBanner
-            mine={myTurn}
-            name={turnOwner.name}
-            avatar={pawnOf(turnOwner, 34)}
-            hint={myTurn ? t('online.yourHandHint') : undefined}
-            alertOnMine
-          />
+          <div className="sr-only">
+            <TurnBanner
+              mine={myTurn}
+              name={turnOwner.name}
+              hint={myTurn ? t('online.yourHandHint') : undefined}
+              alertOnMine
+            />
+          </div>
         )}
 
         {alerts}
-        {table}
+        {roomy ? <BjRoomyTable>{table}</BjRoomyTable> : table}
 
         {view.phase === 'results' && (
           <BjResultsList
@@ -411,7 +439,7 @@ export function BlackjackOnline() {
           />
         )}
 
-        <p className="text-center text-xs text-cream/60">{t('shoe', { count: view.shoeCount })}</p>
+        <p className="text-center text-[15px] font-semibold text-ink/75 [@media(max-height:700px)]:hidden">{t('shoe', { count: view.shoeCount })}</p>
       </div>
 
       <OnlineActionBar status={barStatus} maxWidthClass="max-w-lg">

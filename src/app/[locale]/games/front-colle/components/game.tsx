@@ -1,8 +1,8 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useFormatter, useTranslations } from 'next-intl'
-import { ArrowDown, ArrowRight, ArrowUp, Hand, RefreshCw, RotateCcw, RotateCw, Smartphone, Trophy, Volume2, VolumeX } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { ArrowDown, ArrowUp, Hand, RotateCcw, RotateCw, Volume2, VolumeX } from 'lucide-react'
 import type { Player } from '@/lib/players'
 import { Button } from '@/components/ui/button'
 import { GameShell } from '@/components/game/GameShell'
@@ -13,6 +13,9 @@ import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
 import { PlayerIcon } from '@/components/ui/PlayerIcon'
 import { PlayerName } from '@/components/ui/PlayerName'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { useGameSounds } from '@/hooks/useGameSounds'
 import { useResumableLocalGame } from '@/lib/game-session'
 import { randomSeed } from '@/lib/petit-buveur/rng'
@@ -65,13 +68,12 @@ interface GameProps {
   updatePlayerStats: (playerId: string, gameId: string, stats: { gamesPlayed: number; totalDrinks?: number; wins?: number }) => void
 }
 
-// Barre d'action à une rangée (bouton de 56 px) sous un texte court : un peu plus que le padding par défaut.
+// Barre d'action à une rangée (bouton de 64 px) : un peu plus que le padding par défaut.
 const BAR_PADDING = 'pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]'
 
 export default function Game({ players, settings, words, ambiance, onGameEnd, updatePlayerStats }: GameProps) {
   const t = useTranslations('games.front-colle')
   const tc = useTranslations('common')
-  const format = useFormatter()
   const [confirmDialog, confirm] = useConfirmAction()
   const { muted, toggleMuted } = useGameSounds()
 
@@ -300,9 +302,9 @@ export default function Game({ players, settings, words, ambiance, onGameEnd, up
     if (ok) newGame(gameRef.current)
   }
 
-  if (!session.ready) return <div className="p-6 text-center text-cream/70">{tc('loading')}</div>
+  if (!session.ready) return <div className="p-6 text-center text-base font-semibold">{tc('loading')}</div>
   if (session.pending) return <ResumeGamePrompt onResume={resumeSavedGame} onDiscard={session.discard} />
-  if (!game) return <div className="p-6 text-center text-cream/70">{tc('loading')}</div>
+  if (!game) return <div className="p-6 text-center text-base font-semibold">{tc('loading')}</div>
 
   const soft = ambiance === 'soft'
   const teams = game.settings.teamMode === 'teams'
@@ -321,20 +323,18 @@ export default function Game({ players, settings, words, ambiance, onGameEnd, up
   const headerRight = (
     <>
       <Button
-        variant="ghost"
+        variant="outline"
         size="gameIcon"
         onClick={toggleMuted}
         aria-label={muted ? t('ready.soundOn') : t('ready.soundOff')}
-        className="border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold"
       >
         {muted ? <VolumeX aria-hidden className="h-5 w-5" /> : <Volume2 aria-hidden className="h-5 w-5" />}
       </Button>
       <Button
-        variant="ghost"
+        variant="outline"
         size="gameIcon"
         onClick={() => void askRestart()}
         aria-label={tc('confirmRestart.confirm')}
-        className="border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold"
       >
         <RotateCcw aria-hidden className="h-5 w-5" />
       </Button>
@@ -349,12 +349,8 @@ export default function Game({ players, settings, words, ambiance, onGameEnd, up
     const winnerNames = winners.map(entryName).join(', ')
     screen = (
       <GameShell title={t('title')} onBack={onGameEnd} maxWidth={640}>
-        <section className="flex flex-col items-center gap-2 text-center">
-          <Trophy aria-hidden className="h-10 w-10 text-gold" />
-          <h2 ref={endTitleRef} tabIndex={-1} className="font-display text-2xl font-bold text-gold focus:outline-none">
-            {t('end.title')}
-          </h2>
-          <p className="max-w-md text-base text-cream/80">
+        <EndHeading ref={endTitleRef} title={t('end.title')}>
+          <p>
             {winners.length === 0
               ? soft
                 ? t('soft.end.noBest')
@@ -363,63 +359,46 @@ export default function Game({ players, settings, words, ambiance, onGameEnd, up
                 ? t('soft.end.bestLine', { names: winnerNames, count: FC_BEST_BONUS, winners: winners.length })
                 : t('end.bestLine', { names: winnerNames, count: FC_BEST_BONUS, winners: winners.length })}
           </p>
-        </section>
+        </EndHeading>
 
-        <section className="mt-5 w-full max-w-md self-center rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('end.results')}</h3>
-          <ol className="space-y-2">
-            {entries.map((entry) => {
-              const player = entry.team ? undefined : playerById(entry.id)
-              const members = entry.team
-                ? entry.playerIds
-                    .map((id) => playerById(id)?.name ?? '')
-                    .filter(Boolean)
-                    .join(', ')
-                : ''
-              // Alcool : le score affiché est déjà le nombre de mots trouvés.
-              const details = soft
-                ? [t('end.detail', { found: entry.found, passed: entry.passed })]
-                : [t('arena.passedCount', { count: entry.passed })]
-              if (entry.said > 0) details.push(t('end.saidCount', { count: entry.said }))
-              if (!soft && entry.drinks > 0) details.push(t('end.drinks', { count: entry.drinks }))
-              return (
-                <li
-                  key={entry.id}
-                  className={cn(
-                    'flex items-center justify-between gap-3 rounded-xl px-3 py-2',
-                    entry.best ? 'border border-gold/60 bg-gold/[0.15]' : 'bg-black/20'
-                  )}
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="w-6 shrink-0 text-center font-display text-base font-bold tabular-nums text-gold">
-                      {format.number(entry.rank)}
-                    </span>
-                    {player && <PlayerIcon player={player} size="md" />}
-                    <div className="min-w-0">
-                      {player ? (
-                        <PlayerName player={player} className="block min-w-0 truncate font-display text-base text-cream" />
-                      ) : (
-                        <span className="block truncate font-display text-base font-bold text-cream">{entryName(entry)}</span>
-                      )}
-                      {members && <span className="block truncate text-xs text-cream/70">{members}</span>}
-                      <span className="block text-xs text-cream/70">{details.join(' · ')}</span>
-                    </div>
-                  </div>
-                  <span className="shrink-0 text-right font-display text-base font-semibold tabular-nums text-gold">
-                    {entryScore(entry, true)}
-                  </span>
-                </li>
-              )
-            })}
-          </ol>
-        </section>
+        <EndScores title={t('end.results')} className="mt-6">
+          {entries.map((entry) => {
+            const player = entry.team ? undefined : playerById(entry.id)
+            const members = entry.team
+              ? entry.playerIds
+                  .map((id) => playerById(id)?.name ?? '')
+                  .filter(Boolean)
+                  .join(', ')
+              : ''
+            // Alcool : le score affiché est déjà le nombre de mots trouvés.
+            const details = soft
+              ? [t('end.detail', { found: entry.found, passed: entry.passed })]
+              : [t('arena.passedCount', { count: entry.passed })]
+            if (entry.said > 0) details.push(t('end.saidCount', { count: entry.said }))
+            if (!soft && entry.drinks > 0) details.push(t('end.drinks', { count: entry.drinks }))
+            return (
+              <RankingRow
+                key={entry.id}
+                position={entry.rank}
+                figure={player ? <PlayerCoaster player={player} className="h-11 w-11 text-xl" /> : undefined}
+                name={player ? <PlayerName player={player} /> : entryName(entry)}
+                value={entryScore(entry, true)}
+                note={
+                  <>
+                    {members && <span className="block truncate">{members}</span>}
+                    {details.join(', ')}
+                  </>
+                }
+              />
+            )
+          })}
+        </EndScores>
 
         <EndActionDock
           voiceGutter={false}
           feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="front-colle" />}
         >
-          <Button variant="primary" size="gameLg" className="w-full" onClick={() => newGame(gameRef.current)}>
-            <RefreshCw aria-hidden className="mr-2 h-5 w-5" />
+          <Button variant="primary" size="page" className="w-full" onClick={() => newGame(gameRef.current)}>
             {tc('replay')}
           </Button>
           <Button variant="quiet" size="game" className="w-full" onClick={onGameEnd}>
@@ -459,13 +438,8 @@ export default function Game({ players, settings, words, ambiance, onGameEnd, up
     const lastTurn = game.turnIndex + 1 >= game.order.length || !upcoming
     const actionBar = (
       <div ref={actionBarRef} className="flex w-full flex-col gap-2">
-        <Button variant="primary" size="gameLg" className="w-full whitespace-normal leading-tight" onClick={advance}>
+        <Button variant="primary" size="gameLg" className="w-full whitespace-normal leading-[0.95]" onClick={advance}>
           {lastTurn ? t('recap.toRanking') : t('recap.next', { name: upcoming.name })}
-          {lastTurn ? (
-            <Trophy aria-hidden className="ml-2 h-5 w-5 shrink-0" />
-          ) : (
-            <ArrowRight aria-hidden className="ml-2 h-5 w-5 shrink-0" />
-          )}
         </Button>
       </div>
     )
@@ -479,12 +453,9 @@ export default function Game({ players, settings, words, ambiance, onGameEnd, up
         maxWidth={640}
         contentClassName={BAR_PADDING}
       >
-        <section className="mb-4 flex flex-col items-center gap-1 text-center">
-          <h2 className="font-display text-2xl font-bold text-gold">{t('recap.title')}</h2>
-          <p className="text-sm text-cream/80">
-            {t('recap.summary', { name: guesser?.name ?? '', found: summary.found, passed: summary.passed })}
-          </p>
-        </section>
+        <EndHeading title={t('recap.title')} className="mb-5">
+          <p>{t('recap.summary', { name: guesser?.name ?? '', found: summary.found, passed: summary.passed })}</p>
+        </EndHeading>
         <Recap
           log={game.turnLog}
           wordsById={wordsById}
@@ -507,8 +478,7 @@ export default function Game({ players, settings, words, ambiance, onGameEnd, up
     // ─── Prêt : le devineur prend le téléphone ───────────────────────────────
     const actionBar = (
       <div ref={actionBarRef} className="flex w-full flex-col gap-2">
-        <Button variant="primary" size="gameLg" className="w-full whitespace-normal leading-tight" onClick={handleReady}>
-          <Smartphone aria-hidden className="mr-2 h-5 w-5 shrink-0" />
+        <Button variant="primary" size="page" className="w-full" onClick={handleReady}>
           {t('ready.go')}
         </Button>
       </div>
@@ -524,33 +494,31 @@ export default function Game({ players, settings, words, ambiance, onGameEnd, up
         contentClassName={BAR_PADDING}
       >
         <section className="flex flex-col items-center gap-2 text-center">
-          {guesser && <PlayerIcon player={guesser} size="lg" className="h-16 w-16 text-5xl" />}
-          <h2 className="font-display text-3xl font-bold leading-tight text-cream">
+          {guesser && <PlayerCoaster player={guesser} className="h-24 w-24 text-5xl" />}
+          <h2 className="max-w-full text-balance break-words font-poster text-[48px] leading-[0.95]">
             {t('ready.turnOf', { name: guesser?.name ?? '' })}
           </h2>
           {guesserTeam && (
-            <span className="rounded-full border border-gold/40 bg-gold/[0.15] px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+            <span className="rounded-full border-2 border-coal bg-gold px-3 py-1 text-[15px] font-semibold text-coal">
               {t(`teams.${guesserTeam}`)}
             </span>
           )}
-          <p className="text-base text-cream/80">{t('ready.lead')}</p>
+          <p className="max-w-sm text-pretty text-base font-semibold leading-snug">{t('ready.lead')}</p>
         </section>
 
-        <section className="mt-5 rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-          <h3 className="mb-3 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-            {t('ready.gesturesTitle')}
-          </h3>
-          <ul className="space-y-2 text-base font-semibold">
-            <li className="flex items-center gap-3 text-emerald-300">
-              <ArrowDown aria-hidden className="h-6 w-6 shrink-0" />
-              {t('ready.down')}
-            </li>
-            <li className="flex items-center gap-3 text-red-300">
-              <ArrowUp aria-hidden className="h-6 w-6 shrink-0" />
+        <section className="mt-5">
+          <h3 className="sr-only">{t('ready.gesturesTitle')}</h3>
+          <ul className="space-y-2">
+            <li className="flex items-center gap-3 rounded-[18px] border-[2.5px] border-coal bg-suit-red px-4 py-3 font-poster text-[26px] leading-[0.95] text-cream">
+              <ArrowUp aria-hidden className="h-7 w-7 shrink-0" strokeWidth={3} />
               {t('ready.up')}
             </li>
+            <li className="flex items-center gap-3 rounded-[18px] border-[2.5px] border-coal bg-emerald-600 px-4 py-3 font-poster text-[26px] leading-[0.95] text-cream">
+              <ArrowDown aria-hidden className="h-7 w-7 shrink-0" strokeWidth={3} />
+              {t('ready.down')}
+            </li>
           </ul>
-          <p className="mt-3 flex items-start gap-2 text-sm text-cream/70">
+          <p className="mt-3 flex items-start gap-2 text-pretty text-[15px] font-medium leading-snug">
             <Hand aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
             {permission === 'denied'
               ? t('ready.sensorDenied')
@@ -558,7 +526,7 @@ export default function Game({ players, settings, words, ambiance, onGameEnd, up
                 ? t('ready.noSensor')
                 : t('ready.touchHint')}
           </p>
-          <p className="mt-2 text-sm text-cream/70">{t('ready.forbidden')}</p>
+          <p className="mt-2 text-pretty text-[15px] font-bold leading-snug">{t('ready.forbidden')}</p>
         </section>
 
         <button
@@ -566,33 +534,32 @@ export default function Game({ players, settings, words, ambiance, onGameEnd, up
           aria-pressed={flipped}
           onClick={() => setFlipped((value) => !value)}
           className={cn(
-            'mt-4 flex min-h-[44px] w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors',
-            flipped
-              ? 'border-gold/60 bg-gold/[0.15] text-cream'
-              : 'border-gold/[0.15] bg-black/20 text-cream/80 hover:border-gold/40 hover:text-cream'
+            'mt-4 flex min-h-[44px] w-full items-center gap-3 rounded-xl border-2 border-line px-4 py-3 text-left transition-colors',
+            flipped ? 'bg-gold text-coal' : 'bg-sheet hover:bg-gold/40'
           )}
         >
-          <RotateCw aria-hidden className={cn('h-5 w-5 shrink-0 text-gold transition-transform', flipped && 'rotate-180')} />
+          <RotateCw aria-hidden className={cn('h-5 w-5 shrink-0 transition-transform', flipped && 'rotate-180')} />
           <span className="flex flex-col">
-            <span className="text-sm font-bold">{t('ready.flip')}</span>
-            <span className="text-xs text-cream/70">{t('ready.flipHint')}</span>
+            <span className="text-base font-bold leading-snug">{t('ready.flip')}</span>
+            <span className="text-sm font-medium leading-snug">{t('ready.flipHint')}</span>
           </span>
         </button>
 
         {game.turnIndex > 0 && (
-          <section className="mt-4 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-            <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-              {t('ready.scoresTitle')}
-            </h3>
-            <ul className="space-y-1.5">
-              {entries.map((entry) => (
-                <li key={entry.id} className="flex items-center justify-between gap-3 rounded-xl bg-black/20 px-3 py-1.5 text-sm">
-                  <span className="min-w-0 truncate text-cream">{entryName(entry)}</span>
-                  <span className="shrink-0 font-display font-semibold tabular-nums text-gold">{entryScore(entry, false)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <EndScores title={t('ready.scoresTitle')} className="mt-4">
+            {entries.map((entry) => {
+              const player = entry.team ? undefined : playerById(entry.id)
+              return (
+                <RankingRow
+                  key={entry.id}
+                  position={entry.rank}
+                  figure={player ? <PlayerCoaster player={player} className="h-11 w-11 text-xl" /> : undefined}
+                  name={player ? <PlayerName player={player} /> : entryName(entry)}
+                  value={entryScore(entry, false)}
+                />
+              )
+            })}
+          </EndScores>
         )}
       </GameShell>
     )

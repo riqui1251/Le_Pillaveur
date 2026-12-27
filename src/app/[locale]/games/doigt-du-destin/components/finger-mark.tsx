@@ -24,7 +24,7 @@ export const PALETTE = [
 
 export type FingerTone = 'gold' | 'blue' | 'red'
 
-// Le bleu jeton (#274B8F) disparaît en anneau sur le feutre : sa version claire
+// Le bleu jeton (#3352cc) disparaît en anneau sur le feutre : sa version claire
 // trace le cercle, le jeton lui-même reste le fond de l'étiquette.
 const TONE_RGB: Record<FingerTone, string> = {
   gold: 'var(--gold-rgb)',
@@ -33,10 +33,10 @@ const TONE_RGB: Record<FingerTone, string> = {
 }
 
 const BADGE_TONE: Record<FingerTone | 'cream', string> = {
-  gold: 'bg-gold text-[#24201A]',
-  blue: 'bg-chip-blue text-cream ring-1 ring-cream/40',
+  gold: 'bg-gold text-coal',
+  blue: 'bg-chip-blue text-cream',
   red: 'bg-suit-red text-cream',
-  cream: 'bg-cream text-[#24201A]',
+  cream: 'bg-carton text-coal',
 }
 
 const BASE_PX = 84
@@ -91,7 +91,7 @@ export const FingerMark = forwardRef<HTMLDivElement, FingerMarkProps>(function F
     >
       <motion.div
         className={cn(
-          'absolute rounded-full border-[5px] transition-[width,height,left,top,opacity] duration-200 ease-out',
+          'absolute rounded-full border-[6px] transition-[width,height,left,top,opacity] duration-200 ease-out',
           look.dashed && 'border-dashed'
         )}
         style={{
@@ -100,10 +100,9 @@ export const FingerMark = forwardRef<HTMLDivElement, FingerMarkProps>(function F
           left: -size / 2,
           top: -size / 2,
           borderColor: `rgb(${rgb})`,
-          backgroundImage: `radial-gradient(circle, rgb(${rgb} / 0.4) 0%, rgb(${rgb} / 0) 70%)`,
-          boxShadow: look.glow
-            ? `0 0 0 8px rgb(${rgb} / 0.18), 0 0 40px rgb(${rgb} / 0.65)`
-            : `0 0 22px -6px rgb(${rgb} / 0.8)`,
+          backgroundColor: `rgb(${rgb} / 0.22)`,
+          // Le désigné se distingue par un second anneau, à plat.
+          boxShadow: look.glow ? `0 0 0 9px rgb(${rgb} / 0.35)` : 'none',
           opacity: look.dim ? 0.4 : 1,
         }}
         animate={pulsing ? { scale: [1, 1.12, 1] } : { scale: 1 }}
@@ -122,10 +121,10 @@ export const FingerMark = forwardRef<HTMLDivElement, FingerMarkProps>(function F
             <span
               key={`${badge.tone}:${badge.text}`}
               className={cn(
-                'flex items-center justify-center whitespace-nowrap rounded-full font-display font-bold shadow-[0_6px_14px_-6px_rgba(0,0,0,0.8)]',
+                'flex items-center justify-center whitespace-nowrap rounded-full border-2 border-coal font-poster',
                 badge.large
-                  ? 'h-10 min-w-[2.5rem] px-2 text-2xl leading-none tabular-nums'
-                  : 'px-2.5 py-0.5 text-sm leading-tight',
+                  ? 'h-11 min-w-[2.75rem] px-2 text-[34px] leading-none tabular-nums'
+                  : 'px-2.5 py-0.5 text-[21px] leading-tight',
                 BADGE_TONE[badge.tone]
               )}
             >

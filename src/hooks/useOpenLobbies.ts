@@ -15,17 +15,17 @@ type OpenLobbiesOptions = {
    * sa propre table à part (le lobby d'un jeu : /rooms/[id] toutes les 25 s
    * flux SSE vivant, 2 s flux mort) n'a pas besoin de cette fraîcheur pour
    * ses compteurs « N tables ailleurs » et espace le sondage (15 s) — un
-   * joueur qui attend ses amis ne doit pas coûter deux requêtes en une.
+   * joueur qui attend ses amis ne doit pas coûter deux requêtes en une. Même
+   * recul sur le hub pour un compte qui joue autour d'un seul appareil.
    */
   pollMs?: number
 }
 
 export function useOpenLobbies({ pollMs = POLL_MS }: OpenLobbiesOptions = {}) {
   const { user } = useAuth()
-  // Le sondage ne dépend que de l'identité et du mode de jeu : l'objet `user`
-  // change de référence à chaque rafraîchissement de session, pas ces deux-là.
+  // Le sondage ne dépend que de l'identité : l'objet `user` change de
+  // référence à chaque rafraîchissement de session, pas elle.
   const userId = user?.id
-  const playMode = user?.playMode
   const visible = usePagePresence()
   const [lobbies, setLobbies] = useState<LobbyListItem[]>([])
   // Parties en cours : détail des tables PUBLIQUES, et total anonyme (toutes
@@ -42,15 +42,6 @@ export function useOpenLobbies({ pollMs = POLL_MS }: OpenLobbiesOptions = {}) {
 
   useEffect(() => {
     const fetchLobbies = async () => {
-      if (!userId || playMode !== 'online') {
-        setLobbies([])
-        setLiveGames([])
-        setLiveGamesTotal(0)
-        setRecentLaunches([])
-        setLoading(false)
-        initializedRef.current = true
-        return
-      }
       if (inFlightRef.current) return
       inFlightRef.current = true
       try {
@@ -82,7 +73,7 @@ export function useOpenLobbies({ pollMs = POLL_MS }: OpenLobbiesOptions = {}) {
       }
     }
 
-    if (!userId || playMode !== 'online') {
+    if (!userId) {
       setLobbies([])
       setLiveGames([])
       setLiveGamesTotal(0)
@@ -102,10 +93,10 @@ export function useOpenLobbies({ pollMs = POLL_MS }: OpenLobbiesOptions = {}) {
     return () => {
       if (pollRef.current) clearInterval(pollRef.current)
     }
-  }, [userId, playMode, visible, pollMs])
+  }, [userId, visible, pollMs])
 
   const refresh = async () => {
-    if (!userId || playMode !== 'online' || inFlightRef.current) return
+    if (!userId || inFlightRef.current) return
     inFlightRef.current = true
     try {
       const res = await fetch('/api/online/lobbies', { credentials: 'include' })
@@ -123,3 +114,5 @@ export function useOpenLobbies({ pollMs = POLL_MS }: OpenLobbiesOptions = {}) {
 
   return { lobbies, liveGames, liveGamesTotal, recentLaunches, loading, refresh }
 }
+
+export type OpenLobbies = ReturnType<typeof useOpenLobbies>

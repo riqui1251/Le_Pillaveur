@@ -7,7 +7,7 @@ import { tvRem } from './tv-shared'
 /** QR code (SVG, net sur une TV) pointant vers l'URL de join. Fond blanc obligatoire pour la lisibilité au scan. `size` en px de la toile de référence. */
 export function JoinQR({ url, size = 140, className }: { url: string; size?: number; className?: string }) {
   return (
-    <div className={cn('rounded-2xl bg-white p-2.5 shadow-xl', className)}>
+    <div className={cn('rounded-xl bg-white p-2', className)}>
       <QRCodeSVG
         value={url}
         size={size}

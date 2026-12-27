@@ -158,14 +158,14 @@ export function TargetGrid(props: TargetGridProps) {
             aria-pressed={toggles ? s.marked : undefined}
             aria-busy={s.pending || undefined}
             className={cn(
-              'flex min-h-[52px] items-center gap-2 rounded-xl border px-3 py-2 text-left text-[#24201A] transition-all',
-              'shadow-[0_6px_14px_-8px_rgba(0,0,0,0.55)]',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep',
+              'flex min-h-[52px] items-center gap-2 rounded-xl border-2 px-3 py-2 text-left text-coal transition-all',
+              '',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-paper',
               s.marked
                 ? tone === 'danger'
-                  ? '-translate-y-0.5 border-suit-red bg-cream ring-[3px] ring-red-400'
-                  : '-translate-y-0.5 border-gold bg-cream ring-[3px] ring-gold'
-                : 'border-[#D8CCAE] bg-cream',
+                  ? '-translate-y-0.5 border-suit-red bg-carton ring-[3px] ring-red-400'
+                  : '-translate-y-0.5 border-line bg-carton ring-[3px] ring-line'
+                : 'border-coal bg-carton',
               s.pickable && 'hover:-translate-y-0.5 active:scale-95',
               unavailable && 'cursor-not-allowed opacity-40',
               s.dimmed && 'opacity-60'
@@ -175,11 +175,11 @@ export function TargetGrid(props: TargetGridProps) {
               <PlayerAvatarGlyph value={iconOf(p)} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className={cn('line-clamp-2 break-words text-sm font-bold leading-tight', s.dead && 'line-through')}>
+              <span className={cn('line-clamp-2 break-words text-[15px] font-bold leading-tight', s.dead && 'line-through')}>
                 {p.name}
-                {p.id === selfId && <span className="font-semibold text-[#6B6455]"> {youLabel}</span>}
+                {p.id === selfId && <span className="font-semibold text-coal/80"> {youLabel}</span>}
               </span>
-              {hasMeta && <span className="mt-0.5 block text-xs font-semibold leading-tight text-[#6B6455]">{metaLine}</span>}
+              {hasMeta && <span className="mt-0.5 block text-sm font-semibold leading-tight text-coal/80">{metaLine}</span>}
             </span>
             <TargetMark state={s} tone={tone} />
             {/* État dit au lecteur d'écran, détaché du nom par la parenthèse. */}
@@ -195,15 +195,15 @@ export function TargetGrid(props: TargetGridProps) {
 
 /** Signe non chromatique de l'état, à droite de la carte. */
 function TargetMark({ state, tone }: { state: TargetCardState; tone: 'gold' | 'danger' }) {
-  if (state.pending) return <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#6B6455]" aria-hidden />
-  if (state.dead) return <Skull className="h-4 w-4 shrink-0 text-[#6B6455]" aria-hidden />
-  if (state.excluded) return <Ban className="h-4 w-4 shrink-0 text-[#6B6455]" aria-hidden />
+  if (state.pending) return <Loader2 className="h-4 w-4 shrink-0 animate-spin text-coal/80" aria-hidden />
+  if (state.dead) return <Skull className="h-4 w-4 shrink-0 text-coal/80" aria-hidden />
+  if (state.excluded) return <Ban className="h-4 w-4 shrink-0 text-coal/80" aria-hidden />
   if (state.marked) {
     return (
       <span
         className={cn(
           'flex h-5 w-5 shrink-0 items-center justify-center rounded-full',
-          tone === 'danger' ? 'bg-suit-red text-cream' : 'bg-amber-500 text-[#24201A]'
+          tone === 'danger' ? 'bg-suit-red text-cream' : 'bg-gold text-coal'
         )}
         aria-hidden
       >

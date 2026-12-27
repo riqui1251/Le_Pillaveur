@@ -5,24 +5,17 @@ import { BookOpen, Check, ChevronDown, CircleAlert, CircleCheck, CircleX, Info, 
 import { cn } from '@/lib/utils'
 
 /**
- * Ossature visuelle de la supervision — « Cartes sur Table » côté console :
- * le feutre du layout, un unique halo d'or discret, contours francs, accent
- * or réservé à l'essentiel. Aucun gradient agressif ni glow. Tous ces
- * composants sont purement présentationnels.
+ * Ossature visuelle de la supervision : le papier et les traits d'encre du
+ * site, en plus dense. Tous ces composants sont purement présentationnels.
  */
 
 type IconType = ComponentType<{ className?: string }>
 
-/** Fond immersif contenu + conteneur centré. */
+/** Conteneur centré. */
 export function SupervisionShell({ children }: { children: ReactNode }) {
   return (
-    <main className="relative min-h-screen overflow-x-hidden text-white">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-32 right-0 h-72 w-72 rounded-full bg-gold/10 blur-[130px]" />
-      </div>
-      <div className="relative mx-auto max-w-6xl space-y-5 px-3 pb-24 pt-4 sm:px-6 sm:pb-16 sm:pt-6">
-        {children}
-      </div>
+    <main className="min-h-screen overflow-x-hidden">
+      <div className="mx-auto max-w-6xl space-y-5 px-3 pb-24 pt-4 sm:px-6 sm:pb-16 sm:pt-6">{children}</div>
     </main>
   )
 }
@@ -66,27 +59,27 @@ export function SupervisionHeader({
   refreshing?: boolean
 }) {
   return (
-    <header className="space-y-2 border-b border-gold/[0.15] pb-4">
+    <header className="space-y-2 border-b-2 border-dashed border-line/40 pb-4">
       <div className="flex items-center gap-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gold/40 bg-gold/10 text-gold sm:h-10 sm:w-10">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-line bg-gold text-coal sm:h-10 sm:w-10">
           <ShieldGlyph />
         </span>
-        <h1 className="min-w-0 flex-1 truncate font-display text-lg font-bold text-white sm:text-xl">{title}</h1>
+        <h1 className="min-w-0 flex-1 truncate font-poster text-[30px] leading-none sm:text-[38px]">{title}</h1>
         <button
           type="button"
           onClick={onRefresh}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] text-white/70 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50 sm:w-auto sm:px-2.5"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-line bg-sheet transition-colors hover:bg-gold/40 sm:w-auto sm:px-3"
           aria-label={refreshLabel}
         >
           <RefreshGlyph spinning={refreshing} />
-          <span className="hidden text-xs font-medium sm:inline">{refreshLabel}</span>
+          <span className="hidden text-sm font-bold sm:inline">{refreshLabel}</span>
         </button>
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-        <span className="font-display text-[11px] font-semibold uppercase tracking-[0.18em] text-gold/60">{kicker}</span>
-        <span className="h-3 w-px shrink-0 bg-white/10" aria-hidden />
+        <span className="text-sm font-bold text-pop">{kicker}</span>
+        <span className="h-3 w-px shrink-0 bg-ink/10" aria-hidden />
         {!online && onlineLabel && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-200">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/60 bg-emerald-500/[0.15] px-2.5 py-1 text-xs font-medium text-emerald-200">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
             {onlineLabel}
           </span>
@@ -95,7 +88,7 @@ export function SupervisionHeader({
           <button
             type="button"
             onClick={online.onClick}
-            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-200 transition-colors hover:border-emerald-400/50 hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/60 bg-emerald-500/[0.15] px-2.5 py-1 text-xs font-medium text-emerald-200 transition-colors hover:border-emerald-700/60 hover:bg-emerald-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
             {online.label}
@@ -104,7 +97,7 @@ export function SupervisionHeader({
           </button>
         )}
         {roleBadge}
-        {updatedLabel && <span className="text-xs tabular-nums text-white/70">{updatedLabel}</span>}
+        {updatedLabel && <span className="text-xs tabular-nums text-ink/80">{updatedLabel}</span>}
       </div>
     </header>
   )
@@ -124,10 +117,10 @@ function CountBadge({ count, tone }: { count?: number | string; tone?: CountTone
       className={cn(
         'ml-0.5 rounded-full px-1.5 py-px text-xs font-semibold tabular-nums',
         tone === 'danger'
-          ? 'bg-suit-red/20 text-red-200'
+          ? 'bg-suit-red/25 text-red-200'
           : tone === 'warning'
-            ? 'bg-amber-500/20 text-amber-200'
-            : 'bg-white/10 text-white/70'
+            ? 'bg-gold/50 text-ink'
+            : 'bg-ink/10 text-ink/80'
       )}
     >
       {count}
@@ -194,39 +187,42 @@ export function SupervisionNav({
     if (nav && current) revealHorizontally(nav, current)
   }, [active, ref])
   return (
-    <nav
-      ref={ref}
-      aria-label={groupAria}
-      className="flex items-center gap-3 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] p-1.5 [-ms-overflow-style:none] [-webkit-mask-image:linear-gradient(to_right,transparent,black_14px,black_calc(100%-14px),transparent)] [mask-image:linear-gradient(to_right,transparent,black_14px,black_calc(100%-14px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      {groups.map((group) => (
-        <div key={group.label} role="group" aria-label={group.label} className="flex shrink-0 items-center gap-1">
-          {group.items.map((item) => {
-            const isActive = item.value === active
-            const Icon = item.icon
-            return (
-              <button
-                key={item.value}
-                id={supervisionNavItemId(item.value)}
-                type="button"
-                onClick={() => onSelect(item.value)}
-                aria-current={isActive ? 'page' : undefined}
-                className={cn(
-                  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50',
-                  isActive
-                    ? 'border border-amber-400/40 bg-amber-500/[0.15] text-amber-100'
-                    : 'border border-transparent text-white/70 hover:bg-white/[0.06] hover:text-white'
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="whitespace-nowrap">{item.label}</span>
-                <CountBadge count={item.count} tone={item.tone} />
-              </button>
-            )
-          })}
-        </div>
-      ))}
-    </nav>
+    /* Le cadre porte le trait, la rangée le fondu : posé sur le cadre, le fondu effaçait ses bords. */
+    <div className="overflow-hidden rounded-2xl border-2 border-line bg-sheet">
+      <nav
+        ref={ref}
+        aria-label={groupAria}
+        className="flex items-center gap-3 overflow-x-auto px-2 py-1.5 [-ms-overflow-style:none] [-webkit-mask-image:linear-gradient(to_right,transparent,black_10px,black_calc(100%-10px),transparent)] [mask-image:linear-gradient(to_right,transparent,black_10px,black_calc(100%-10px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {groups.map((group) => (
+          <div key={group.label} role="group" aria-label={group.label} className="flex shrink-0 items-center gap-1">
+            {group.items.map((item) => {
+              const isActive = item.value === active
+              const Icon = item.icon
+              return (
+                <button
+                  key={item.value}
+                  id={supervisionNavItemId(item.value)}
+                  type="button"
+                  onClick={() => onSelect(item.value)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                    isActive
+                      ? 'bg-coal text-cream'
+                      : 'hover:bg-gold/40'
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="whitespace-nowrap">{item.label}</span>
+                  <CountBadge count={item.count} tone={item.tone} />
+                </button>
+              )
+            })}
+          </div>
+        ))}
+      </nav>
+    </div>
   )
 }
 
@@ -253,15 +249,15 @@ export function SectionCard({
        piste ne peut pas descendre sous la largeur de son contenu, si bien que
        la carte débordait de l'écran et se faisait couper par l'overflow caché
        de la page (invisible sur grand écran, cassant sur téléphone). */
-    <section className={cn('min-w-0 rounded-2xl border border-white/10 bg-white/[0.02]', className)}>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.07] px-4 py-3.5 sm:px-5">
+    <section className={cn('min-w-0 rounded-2xl border-2 border-line bg-sheet', className)}>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-dashed border-line/40 px-4 py-3.5 sm:px-5">
         <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-white">
-            {Icon && <Icon className="h-[18px] w-[18px] shrink-0 text-amber-400" />}
+          <h2 className="flex items-center gap-2 font-poster text-2xl leading-none">
+            {Icon && <Icon className="h-[18px] w-[18px] shrink-0 text-pop" />}
             {title}
           </h2>
           {description && (
-            <p className="mt-0.5 text-xs leading-relaxed text-white/70">{description}</p>
+            <p className="mt-1 text-sm leading-snug">{description}</p>
           )}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
@@ -272,8 +268,7 @@ export function SectionCard({
 }
 
 /**
- * Plaque de casino : un KPI sur fond crème, tranchant sur le feutre — le
- * vocabulaire visuel du lobby (plaques de mise) appliqué à la supervision.
+ * Un chiffre clé dans son cadre.
  * `tone="alert"` bascule sur le rouge d'enseigne (file à traiter, bans…).
  * `trend` : mini-courbe posée juste sous la valeur (Sparkline du kit, en
  * teintes « surface crème ») — le chiffre avec, d'un coup d'œil, la pente des
@@ -298,10 +293,10 @@ export function KpiPlaque({
   return (
     <div
       className={cn(
-        'min-w-0 rounded-2xl border p-3 sm:p-4',
+        'min-w-0 rounded-2xl border-2 border-line p-3 sm:p-4',
         alert
-          ? 'border-suit-red/40 bg-suit-red text-cream'
-          : 'border-gold/30 bg-cream text-[#24201A] shadow-[inset_0_0_0_2px_rgba(255,255,255,0.35)]'
+          ? 'bg-suit-red text-cream'
+          : 'bg-carton text-coal'
       )}
     >
       {/* En alerte, libellé et indice en crème PLEINE : sur le rouge d'enseigne,
@@ -310,21 +305,21 @@ export function KpiPlaque({
           à ~4,3:1). L'indice porte parfois l'information d'état (« La base ne
           répond pas »). */}
       {/* 12 px : le libellé nomme le chiffre, c'est une information, pas un décor. */}
-      <p className={cn('break-words text-xs font-semibold uppercase tracking-wide', alert ? 'text-cream' : 'text-[#6B6455]')}>
+      <p className={cn('break-words text-xs font-semibold', alert ? 'text-cream' : 'text-coal/80')}>
         {label}
       </p>
       {/* flex-wrap : à 375 px, deux plaques par ligne, l'écart (« ▲ +12 % vs
           7 j. préc. ») passe sous le chiffre au lieu de déborder. */}
-      <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 font-display text-2xl font-bold tabular-nums sm:text-3xl">
+      <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 font-poster text-[34px] leading-none tabular-nums sm:text-[42px]">
         {value}
         {delta && (
-          <span className={cn('text-xs font-bold', delta.direction === 'up' ? (alert ? 'text-cream' : 'text-emerald-700') : 'text-suit-red')}>
+          <span className={cn('font-sans text-xs font-bold', alert ? 'text-cream' : delta.direction === 'up' ? 'text-emerald-700' : 'text-suit-red')}>
             {delta.direction === 'up' ? '▲' : '▼'} {delta.label}
           </span>
         )}
       </p>
       {trend && <div className="mt-1.5">{trend}</div>}
-      {hint && <p className={cn('mt-0.5 break-words text-xs', alert ? 'text-cream' : 'text-[#6B6455]')}>{hint}</p>}
+      {hint && <p className={cn('mt-0.5 break-words text-xs', alert ? 'text-cream' : 'text-coal/80')}>{hint}</p>}
     </div>
   )
 }
@@ -338,10 +333,10 @@ export function KpiPlaque({
 export type LiveTableStatus = 'waiting' | 'briefing' | 'playing' | 'cast'
 
 const LIVE_STATUS_TONE: Record<LiveTableStatus, string> = {
-  waiting: 'border-white/20 bg-white/[0.05] text-white/80',
-  briefing: 'border-gold/40 bg-gold/[0.15] text-amber-100',
-  playing: 'border-emerald-400/30 bg-emerald-500/[0.15] text-emerald-200',
-  cast: 'border-chip-blue/40 bg-chip-blue/[0.15] text-sky-200',
+  waiting: 'border-line bg-paper text-ink/90',
+  briefing: 'border-line bg-gold text-coal',
+  playing: 'border-emerald-700/60 bg-emerald-500/20 text-emerald-200',
+  cast: 'border-chip-blue/60 bg-chip-blue/20 text-sky-200',
 }
 
 /**
@@ -392,16 +387,16 @@ export function LiveTableRow({
         // Sous 640 px, le bouton passe sous le texte (comme la file « À
         // traiter ») : à côté, il ne laissait presque rien du nom du jeu.
         'flex min-w-0 flex-col gap-2 rounded-xl border px-3 py-2.5 sm:flex-row sm:items-center sm:gap-3',
-        stalled ? 'border-suit-red/50 bg-suit-red/[0.07]' : 'border-white/10 bg-white/[0.02]'
+        stalled ? 'border-suit-red bg-suit-red/10' : 'border-line/50 bg-paper'
       )}
     >
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="flex min-w-0 items-center gap-1.5 text-sm font-bold text-white">
+          <span className="flex min-w-0 items-center gap-1.5 text-sm font-bold text-ink">
             {icon}
             <span className="min-w-0 break-words">{gameTitle}</span>
           </span>
-          <span className="font-mono text-xs font-semibold tracking-widest text-cream">{code}</span>
+          <span className="font-mono text-xs font-semibold tracking-widest text-ink">{code}</span>
           <span
             className={cn(
               'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-px text-xs font-semibold',
@@ -418,14 +413,14 @@ export function LiveTableRow({
             {stalledLabel}
           </p>
         )}
-        <p className="mt-1 flex min-w-0 flex-wrap gap-x-2 gap-y-0.5 text-xs text-white/70">
+        <p className="mt-1 flex min-w-0 flex-wrap gap-x-2 gap-y-0.5 text-xs text-ink/80">
           <span className="min-w-0 break-words">{players}</span>
           <span aria-hidden>·</span>
           <span className="tabular-nums">{elapsed}</span>
           {turnLabel && (
             <>
               <span aria-hidden>·</span>
-              <span className="min-w-0 break-words font-medium text-amber-200">{turnLabel}</span>
+              <span className="min-w-0 break-words font-medium text-ink">{turnLabel}</span>
             </>
           )}
         </p>
@@ -436,10 +431,10 @@ export function LiveTableRow({
           onClick={onClose}
           disabled={closing}
           className={cn(
-            'inline-flex shrink-0 items-center gap-1 self-end rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50 sm:self-auto',
+            'inline-flex shrink-0 items-center gap-1 self-end rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:self-auto',
             stalled
-              ? 'border-suit-red/60 bg-suit-red/30 text-red-100 hover:bg-suit-red/50'
-              : 'border-suit-red/40 bg-suit-red/10 text-red-200 hover:bg-suit-red/20'
+              ? 'border-suit-red bg-suit-red/30 text-red-100 hover:bg-suit-red/50'
+              : 'border-suit-red/60 bg-suit-red/[0.15] text-red-200 hover:bg-suit-red/25'
           )}
         >
           {closing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
@@ -467,9 +462,9 @@ export type JournalKind =
 const JOURNAL_DOT: Record<JournalKind, string> = {
   ban: 'bg-suit-red',
   unban: 'bg-emerald-400',
-  'feature-ban': 'bg-amber-400',
+  'feature-ban': 'bg-gold',
   'cosmetic-grant': 'bg-chip-blue',
-  'moderation-term': 'bg-amber-400',
+  'moderation-term': 'bg-gold',
   'role-change': 'bg-gold',
   'account-delete': 'bg-suit-red',
   'room-close': 'bg-chip-blue',
@@ -485,10 +480,10 @@ export function JournalList({
   return (
     <ul className="space-y-0">
       {entries.map((e) => (
-        <li key={e.id} className="flex items-baseline gap-2.5 border-b border-dashed border-white/[0.06] py-2 text-xs last:border-0">
+        <li key={e.id} className="flex items-baseline gap-2.5 border-b border-dashed border-line/20 py-2 text-xs last:border-0">
           <span className={cn('h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full', JOURNAL_DOT[e.kind])} aria-hidden />
-          <span className="w-11 shrink-0 tabular-nums text-white/70">{e.time}</span>
-          <span className="min-w-0 flex-1 text-white/75">{e.text}</span>
+          <span className="w-11 shrink-0 tabular-nums text-ink/80">{e.time}</span>
+          <span className="min-w-0 flex-1 text-ink/80">{e.text}</span>
         </li>
       ))}
     </ul>
@@ -535,20 +530,20 @@ export function QueueList({
              restait qu'une quinzaine de caractères du signalement, donc plus
              moyen de savoir de quoi il s'agissait. On empile en dessous sous
              640 px, on revient sur une ligne au-delà. */
-          <li key={it.id} className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 sm:flex-row sm:items-center sm:gap-2.5">
+          <li key={it.id} className="flex flex-col gap-2 rounded-xl border-[1.5px] border-line bg-paper px-3 py-2.5 sm:flex-row sm:items-center sm:gap-2.5">
             {/* Icône et texte restent SOLIDAIRES quand la ligne s'empile. */}
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <span
                 className={cn(
                   'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
-                  it.danger ? 'border-suit-red/35 bg-suit-red/15 text-suit-red' : 'border-gold/25 bg-gold/10 text-gold'
+                  it.danger ? 'border-suit-red/60 bg-suit-red/20 text-suit-red' : 'border-line bg-gold/30 text-pop'
                 )}
               >
                 <Icon className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-white">{it.title}</p>
-                <p className="text-xs text-white/70 line-clamp-2 sm:truncate">{it.subtitle}</p>
+                <p className="truncate text-sm font-bold text-ink">{it.title}</p>
+                <p className="text-xs text-ink/80 line-clamp-2 sm:truncate">{it.subtitle}</p>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-auto">
@@ -559,7 +554,7 @@ export function QueueList({
                 type="button"
                 onClick={() => onView(it.id)}
                 disabled={busy}
-                className="rounded-lg border border-white/[0.15] bg-white/5 px-2.5 py-1 text-xs font-semibold text-white/70 transition-colors hover:bg-white/10 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+                className="rounded-lg border-[1.5px] border-line bg-paper px-2.5 py-1 text-xs font-semibold text-ink/80 transition-colors hover:bg-gold/40 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 {viewLabel}
                 <span className="sr-only">
@@ -572,7 +567,7 @@ export function QueueList({
                 type="button"
                 onClick={() => onAcknowledge(it.id)}
                 disabled={busy}
-                className="flex items-center gap-1 rounded-lg border border-emerald-500/[0.35] bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/20 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50"
+                className="flex items-center gap-1 rounded-lg border border-emerald-700/60 bg-emerald-500/[0.15] px-2.5 py-1 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/25 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                 {acknowledgeLabel}
@@ -598,9 +593,9 @@ export type HealthStripPill = {
 }
 
 const HEALTH_TONE: Record<HealthStripPill['tone'], { icon: IconType; className: string }> = {
-  bad: { icon: CircleX, className: 'border-suit-red/50 bg-suit-red/20 text-red-100 hover:bg-suit-red/30' },
-  warn: { icon: CircleAlert, className: 'border-amber-400/40 bg-amber-500/10 text-amber-100 hover:bg-amber-500/20' },
-  ok: { icon: CircleCheck, className: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-100 hover:bg-emerald-500/20' },
+  bad: { icon: CircleX, className: 'border-suit-red bg-suit-red/25 text-red-100 hover:bg-suit-red/30' },
+  warn: { icon: CircleAlert, className: 'border-line bg-gold/30 text-ink hover:bg-gold/50' },
+  ok: { icon: CircleCheck, className: 'border-emerald-700/60 bg-emerald-500/[0.15] text-emerald-100 hover:bg-emerald-500/25' },
 }
 
 /**
@@ -638,7 +633,7 @@ export function HealthStrip({
 }) {
   if (alerts.length === 0 && ok.length === 0) return null
   const pillClass =
-    'inline-flex max-w-full items-start gap-1.5 rounded-full border px-3 py-1 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50'
+    'inline-flex max-w-full items-start gap-1.5 rounded-full border px-3 py-1 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
   const expandedProps = (key: string) =>
     toggleKeys.includes(key) ? { 'aria-expanded': expandedKey === key } : {}
   const OkIcon = HEALTH_TONE.ok.icon
@@ -684,12 +679,12 @@ export function SkeletonRows({ rows = 4 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
-          className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3"
+          className="flex items-center gap-3 rounded-xl border-[1.5px] border-line bg-paper p-3"
         >
-          <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-white/[0.06]" />
+          <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-ink/5" />
           <div className="flex-1 space-y-2">
-            <div className="h-2.5 w-1/3 animate-pulse rounded-full bg-white/[0.06]" />
-            <div className="h-2 w-1/2 animate-pulse rounded-full bg-white/[0.05]" />
+            <div className="h-2.5 w-1/3 animate-pulse rounded-full bg-ink/5" />
+            <div className="h-2 w-1/2 animate-pulse rounded-full bg-ink/5" />
           </div>
         </div>
       ))}
@@ -708,10 +703,10 @@ export function EmptyState({
   hint?: string
 }) {
   return (
-    <div className="flex flex-col items-center gap-1.5 rounded-xl border border-dashed border-white/10 bg-white/[0.01] px-4 py-8 text-center">
-      <Icon className="h-6 w-6 text-white/30" />
-      <p className="text-sm font-medium text-white/80">{title}</p>
-      {hint && <p className="max-w-xs text-xs text-white/40">{hint}</p>}
+    <div className="flex flex-col items-center gap-1.5 rounded-xl border border-dashed border-line/50 bg-paper px-4 py-8 text-center">
+      <Icon className="h-6 w-6 text-ink/60" />
+      <p className="text-sm font-medium text-ink/90">{title}</p>
+      {hint && <p className="max-w-xs text-xs text-ink/60">{hint}</p>}
     </div>
   )
 }
@@ -729,13 +724,13 @@ export function ErrorState({
   onRetry: () => void
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-rose-500/25 bg-rose-500/[0.06] px-4 py-6 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-xl border border-rose-700/60 bg-rose-500/10 px-4 py-6 text-center">
       <Icon className="h-6 w-6 text-rose-300" />
       <p className="text-sm text-rose-100">{message}</p>
       <button
         type="button"
         onClick={onRetry}
-        className="mt-1 inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.15] bg-white/[0.06] px-3 text-xs font-medium text-white transition-colors hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+        className="mt-1 inline-flex h-8 items-center gap-1.5 rounded-lg border-[1.5px] border-line bg-paper px-3 text-xs font-medium text-ink transition-colors hover:bg-gold/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         {retryLabel}
       </button>
@@ -780,8 +775,8 @@ export function InfoToggle({
       aria-controls={controls}
       aria-label={label}
       className={cn(
-        'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50',
-        expanded ? 'bg-gold/20 text-gold' : 'text-white/70 hover:bg-white/10 hover:text-gold'
+        'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+        expanded ? 'bg-gold/50 text-pop' : 'text-ink/80 hover:bg-gold/40 hover:text-pop'
       )}
     >
       <Info className="h-4 w-4" aria-hidden />
@@ -799,7 +794,7 @@ export function InfoPanel({ id, open, children }: { id: string; open: boolean; c
     <div
       id={id}
       hidden={!open}
-      className="mt-1.5 min-w-0 break-words border-l-2 border-gold/60 pl-2.5 text-xs leading-relaxed text-cream/80"
+      className="mt-1.5 min-w-0 break-words border-l-2 border-line/20 pl-2.5 text-xs leading-relaxed text-ink/90"
     >
       {children}
     </div>
@@ -840,24 +835,24 @@ export function GrowthMetric({
       className={cn(
         // min-w-0 : posée dans une grille, la carte (et le graphe qu'elle
         // peut porter) doit pouvoir descendre sous la largeur de son contenu.
-        'min-w-0 rounded-xl border p-3',
-        tone === 'alert' ? 'border-suit-red/[0.35] bg-suit-red/[0.07]' : 'border-white/10 bg-white/[0.02]'
+        'min-w-0 rounded-xl border-[1.5px] p-3',
+        tone === 'alert' ? 'border-suit-red bg-suit-red/10' : 'border-line bg-sheet'
       )}
     >
       <div className="flex min-w-0 items-start gap-1">
-        <p className="min-w-0 break-words py-1 text-xs font-semibold uppercase tracking-wide text-white/80">{label}</p>
+        <p className="min-w-0 break-words py-1 text-xs font-semibold text-ink/90">{label}</p>
         <InfoToggle label={definitionLabel} expanded={info.open} onToggle={info.toggle} controls={info.panelId} />
       </div>
       {/* flex-wrap : à 375 px, l'écart passe sous le chiffre plutôt que de déborder. */}
-      <p className="flex flex-wrap items-baseline gap-x-1.5 break-words font-display text-2xl font-bold tabular-nums text-white">
+      <p className="flex flex-wrap items-baseline gap-x-1.5 break-words font-poster text-[34px] leading-none tabular-nums text-ink">
         {value}
         {delta && (
-          <span className={cn('text-xs font-bold', delta.direction === 'up' ? 'text-emerald-300' : 'text-red-300')}>
+          <span className={cn('font-sans text-xs font-bold', delta.direction === 'up' ? 'text-emerald-300' : 'text-red-300')}>
             {delta.direction === 'up' ? '▲' : '▼'} {delta.label}
           </span>
         )}
       </p>
-      {detail && <p className="break-words text-xs text-white/70">{detail}</p>}
+      {detail && <p className="break-words text-xs text-ink/80">{detail}</p>}
       <InfoPanel id={info.panelId} open={info.open}>
         {definition}
       </InfoPanel>
@@ -886,7 +881,7 @@ export function StatsFooter({
   onMethod: () => void
 }) {
   return (
-    <footer className="min-w-0 space-y-2 border-t border-white/[0.07] pt-3 text-xs leading-relaxed text-white/70">
+    <footer className="min-w-0 space-y-2 border-t border-line/20 pt-3 text-xs leading-relaxed text-ink/80">
       {notes && notes.length > 0 && (
         <ul className="min-w-0 space-y-1">
           {notes.map((note) => (
@@ -901,7 +896,7 @@ export function StatsFooter({
         <button
           type="button"
           onClick={onMethod}
-          className="ml-auto inline-flex min-h-[24px] shrink-0 items-center gap-1.5 rounded-md px-1.5 font-semibold text-gold transition-colors hover:bg-gold/10 hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+          className="ml-auto inline-flex min-h-[24px] shrink-0 items-center gap-1.5 rounded-md px-1.5 font-semibold text-pop transition-colors hover:bg-gold/30 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {methodLabel}
@@ -938,7 +933,7 @@ export function SegmentedControl<T extends string>({
 }) {
   return (
     <div role="group" aria-label={label} className={cn('min-w-0 max-w-full', className)}>
-      <div className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+      <div className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border-[1.5px] border-line bg-sheet p-1">
         {options.map((option) => {
           const active = option.value === value
           const Icon = option.icon
@@ -949,10 +944,10 @@ export function SegmentedControl<T extends string>({
               aria-pressed={active}
               onClick={() => onChange(option.value)}
               className={cn(
-                'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400/50',
+                'inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus',
                 active
-                  ? 'border border-amber-400/40 bg-amber-500/20 font-semibold text-amber-100'
-                  : 'border border-transparent font-medium text-white/70 hover:bg-white/[0.06] hover:text-white'
+                  ? 'border-[1.5px] border-line bg-gold font-semibold text-coal'
+                  : 'border-[1.5px] border-transparent font-medium text-ink/80 hover:bg-gold/40 hover:text-ink'
               )}
             >
               {Icon && <Icon className="h-4 w-4 shrink-0" />}
@@ -1005,24 +1000,24 @@ export function Disclosure({
   }
   const Heading = headingLevel === 2 ? 'h2' : headingLevel === 4 ? 'h4' : 'h3'
   return (
-    <div className={cn('min-w-0 rounded-xl border border-white/10 bg-white/[0.02]', className)}>
+    <div className={cn('min-w-0 rounded-xl border-[1.5px] border-line bg-paper', className)}>
       <Heading className="min-w-0">
         <button
           type="button"
           onClick={toggle}
           aria-expanded={open}
           aria-controls={panelId}
-          className="flex min-h-[44px] w-full min-w-0 items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold text-white transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400/50 sm:px-4"
+          className="flex min-h-[44px] w-full min-w-0 items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold text-ink transition-colors hover:bg-gold/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus sm:px-4"
         >
           <span className="flex min-w-0 items-center gap-2">
-            {Icon && <Icon className="h-4 w-4 shrink-0 text-amber-400" />}
+            {Icon && <Icon className="h-4 w-4 shrink-0 text-pop" />}
             <span className="min-w-0 break-words">{title}</span>
           </span>
-          <ChevronDown className={cn('h-4 w-4 shrink-0 text-white/70 transition-transform', open && 'rotate-180')} aria-hidden />
+          <ChevronDown className={cn('h-4 w-4 shrink-0 text-ink/80 transition-transform', open && 'rotate-180')} aria-hidden />
         </button>
       </Heading>
       <div id={panelId} hidden={!open}>
-        {open && <div className="min-w-0 space-y-4 border-t border-white/[0.07] p-3 sm:p-4">{children}</div>}
+        {open && <div className="min-w-0 space-y-4 border-t border-line/20 p-3 sm:p-4">{children}</div>}
       </div>
     </div>
   )
@@ -1056,11 +1051,11 @@ export function Pager({
   if (pageCount <= 1) return null
 
   const buttonClass =
-    'rounded-lg border border-white/[0.15] bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/70 transition-colors hover:bg-white/10 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50'
+    'rounded-lg border-[1.5px] border-line bg-paper px-3 py-1.5 text-xs font-semibold text-ink/80 transition-colors hover:bg-gold/40 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-3">
-      <p className="text-xs text-white/45">{summary}</p>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/20 pt-3">
+      <p className="text-xs text-ink/60">{summary}</p>
       <div className="flex items-center gap-2">
         <button type="button" className={buttonClass} disabled={busy || page <= 1} onClick={() => onPage(page - 1)}>
           {previousLabel}

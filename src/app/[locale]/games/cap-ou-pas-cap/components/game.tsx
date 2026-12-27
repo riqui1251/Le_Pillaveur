@@ -9,6 +9,7 @@ import type { Player } from '@/lib/players'
 import type { AmbianceMode } from '@/lib/ambiance-mode'
 import { Button } from '@/components/ui/button'
 import { PlayingCardBack } from '@/components/ui/PlayingCard'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
 import { PlayerIcon } from '@/components/ui/PlayerIcon'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { GameShell } from '@/components/game/GameShell'
@@ -72,13 +73,11 @@ type LastOutcome = { playerId: string; outcome: CapOutcome; stake: number }
 
 /** Morceaux lus à la suite par le lecteur d'écran : un point seulement là où il en manque. */
 const asSentence = (text: string) => (/[.!?…]$/.test(text.trim()) ? text : `${text}.`)
-
-const HEADER_BUTTON = 'border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold'
-const BIG_ANSWER = 'h-auto min-h-[3.5rem] flex-1 flex-col gap-0.5 whitespace-normal px-3 py-2 leading-tight'
+const BIG_ANSWER = 'h-auto min-h-[4.5rem] flex-1 flex-col gap-0.5 whitespace-normal px-3 py-2'
 /** Barre à deux rangées (joker au-dessus des réponses) : le contenu doit pouvoir défiler au-dessus. */
-const TWO_ROW_BAR_PADDING = 'pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))]'
+const TWO_ROW_BAR_PADDING = 'pb-[calc(10.5rem+env(safe-area-inset-bottom,0px))]'
 /** Plafonnée en hauteur d'écran : sur un iPhone, le prix passait sous la barre d'action. */
-const CARD_HEIGHT = 'min-h-[min(21rem,45dvh)] w-full'
+const CARD_HEIGHT = 'min-h-[min(22rem,40dvh)] w-full'
 
 export default function Game({ players, settings, ambiance, onGameEnd, updatePlayerStats }: GameProps) {
   const t = useTranslations('games.cap-ou-pas-cap')
@@ -305,7 +304,7 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
     return (
       <GameShell title={t('title')} onBack={onGameEnd} maxWidth={640} center>
         <div className="flex flex-col items-center gap-4 text-center">
-          <p className="max-w-sm text-base text-cream/80">{t('load.error')}</p>
+          <p className="max-w-sm text-base font-medium leading-snug">{t('load.error')}</p>
           <Button variant="primary" size="gameLg" onClick={() => setLoadAttempt(n => n + 1)}>
             {t('load.retry')}
           </Button>
@@ -313,9 +312,9 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
       </GameShell>
     )
   }
-  if (!session.ready || !cards) return <div className="p-6 text-center text-cream/70">{t('load.loading')}</div>
+  if (!session.ready || !cards) return <div className="p-6 text-center text-base font-medium">{t('load.loading')}</div>
   if (session.pending) return <ResumeGamePrompt onResume={resumeSavedGame} onDiscard={session.discard} />
-  if (!game) return <div className="p-6 text-center text-cream/70">{t('load.loading')}</div>
+  if (!game) return <div className="p-6 text-center text-base font-medium">{t('load.loading')}</div>
 
   // ─── Bilan ─────────────────────────────────────────────────────────────────
   if (game.ended) {
@@ -345,25 +344,24 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
   const jokerReady = turnPlayerId !== null && hasJoker(game, turnPlayerId)
   const jokerTargets = players.filter(p => p.id !== turnPlayerId && game.playerIds.includes(p.id))
   const levelLabel = t(`levels.${currentLevel(game)}`)
-  // Le niveau vit dans l'en-tête, comme sur la maquette : en pastille à côté du joueur au tour,
-  // il coupait son prénom en deux à 375 px. En Progressif, une flèche remplace « Progressif : ».
   const capReached = soireeCap !== null && !game.current && game.turn >= soireeCap * Math.max(1, game.playerIds.length)
-  const headerSubtitle = (
-    <>
-      {soireeCap !== null
-        ? tSoiree('cap.tableRounds', { current: Math.min(game.round, soireeCap), max: soireeCap })
-        : t('game.round', { round: game.round })}{' '}
-      ·{' '}
+  const headerSubtitle =
+    soireeCap !== null
+      ? tSoiree('cap.tableRounds', { current: Math.min(game.round, soireeCap), max: soireeCap })
+      : t('game.round', { round: game.round })
+  // En Progressif, une flèche remplace « Progressif : » à l'écran.
+  const levelLine = (
+    <p className="text-center text-[15px] font-bold text-pop">
       {game.settings.level === 'progressif' ? (
-        <span className="font-semibold text-gold">
-          <TrendingUp aria-hidden className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />
+        <>
+          <TrendingUp aria-hidden className="mr-1 inline h-4 w-4 align-[-2px]" />
           <span className="sr-only">{t('game.levelProgressive', { level: levelLabel })}</span>
-          <span aria-hidden>{levelLabel}</span>
-        </span>
+          <span aria-hidden>{t('game.levelPill', { level: levelLabel })}</span>
+        </>
       ) : (
-        <span className="font-semibold text-gold">{t('game.levelPill', { level: levelLabel })}</span>
+        t('game.levelPill', { level: levelLabel })
       )}
-    </>
+    </p>
   )
   const levelUp = capLevelUp(game)
   const levelUpText = levelUp && !capReached ? t('game.levelUp', { level: t(`levels.${levelUp}`) }) : ''
@@ -395,15 +393,21 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
         : ''
       : [lastText, levelUpText].filter(Boolean).join(' ')
 
+  // Carte sortie, l'en-tête se resserre : le prix doit rester au-dessus de la barre.
   const turnHeader = (
-    <section className="flex items-center gap-3 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-      {holder && <PlayerIcon player={holder} size="lg" />}
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.turnOf')}</p>
-        <p className="break-words font-display text-xl font-bold leading-tight text-cream">
-          {holder && <PlayerName player={holder} />}
-        </p>
+    <section className="flex flex-col items-center gap-1">
+      <div className="flex max-w-full items-center justify-center gap-3">
+        {holder && (
+          <PlayerCoaster player={holder} className={phase === 'card' ? 'h-12 w-12 text-2xl' : 'h-16 w-16 text-3xl'} />
+        )}
+        <div className="min-w-0">
+          <p className="text-[15px] font-bold leading-tight text-pop">{t('game.turnOf')}</p>
+          <p className={cn('break-words font-poster', phase === 'card' ? 'text-[34px] leading-[1.05]' : 'text-[44px] leading-[1.05]')}>
+            {holder && <PlayerName player={holder} />}
+          </p>
+        </div>
       </div>
+      {phase !== 'card' && levelLine}
     </section>
   )
 
@@ -411,7 +415,7 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
     <button
       type="button"
       onClick={() => void askFinish()}
-      className="mx-auto mt-2 flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm text-cream/70 underline-offset-4 transition-colors hover:text-cream hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+      className="mx-auto flex min-h-[44px] items-center gap-2 px-3 text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line"
     >
       <Flag aria-hidden className="h-4 w-4" />
       {t('game.finish')}
@@ -427,11 +431,11 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
           <Button
             variant="quiet"
             size="game"
-            className="w-full whitespace-normal leading-tight"
+            className="w-full whitespace-normal"
             onClick={() => setJokerOpen(true)}
             disabled={flipping}
           >
-            <Undo2 aria-hidden className="mr-2 h-5 w-5 shrink-0" />
+            <Undo2 aria-hidden className="mr-2 h-5 w-5 shrink-0" strokeWidth={2.6} />
             {t('game.joker')}
           </Button>
         )}
@@ -444,12 +448,12 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
             onClick={() => answer('done')}
             disabled={flipping}
           >
-            <span className="font-display text-lg leading-tight">{t('game.cap')}</span>
-            <span className="text-xs font-semibold leading-tight">{tg('game.capSub', { count: stake })}</span>
+            <span className="text-[32px] leading-none">{t('game.cap')}</span>
+            <span className="font-sans text-[15px] font-bold leading-tight">{tg('game.capSub', { count: stake })}</span>
           </Button>
           <Button variant="danger" size="gameLg" className={BIG_ANSWER} onClick={() => answer('refused')} disabled={flipping}>
-            <span className="font-display text-lg leading-tight">{t('game.refuse')}</span>
-            <span className="text-xs font-semibold leading-tight">{tg('game.refuseSub', { count: stake })}</span>
+            <span className="text-[32px] leading-none">{t('game.refuse')}</span>
+            <span className="font-sans text-[15px] font-bold leading-tight">{tg('game.refuseSub', { count: stake })}</span>
           </Button>
         </div>
       </div>
@@ -472,12 +476,11 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
         onBack={() => void askFinish()}
         headerRight={
           <Button
-            variant="ghost"
+            variant="outline"
             size="gameIcon"
             onClick={() => void askRestart()}
             aria-label={tc('confirmRestart.confirm')}
             title={tc('confirmRestart.confirm')}
-            className={HEADER_BUTTON}
           >
             <RotateCcw aria-hidden className="h-5 w-5" />
           </Button>
@@ -491,11 +494,11 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
         </p>
 
         {phase === 'card' ? (
-          <div className="flex flex-1 flex-col gap-4">
+          <div className="flex flex-1 flex-col gap-3">
             {turnHeader}
             {returnedText && (
-              <p className="flex items-center justify-center gap-2 rounded-xl border border-suit-red/40 bg-suit-red/20 px-3 py-2 text-center text-sm font-semibold text-red-300">
-                <Undo2 aria-hidden className="h-4 w-4 shrink-0" />
+              <p className="flex items-center justify-center gap-2 text-balance rounded-2xl border-2 border-coal bg-suit-red px-4 py-1.5 text-center font-poster text-[22px] leading-[0.95] text-cream">
+                <Undo2 aria-hidden className="h-6 w-6 shrink-0" strokeWidth={3} />
                 {returnedText}
               </p>
             )}
@@ -538,15 +541,17 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
           <div className="flex flex-1 flex-col gap-4">
             {!capReached && turnHeader}
             {levelUpText && (
-              <p className="rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-center font-display text-base font-bold text-gold">
+              <p className="text-balance rounded-2xl border-2 border-coal bg-gold px-4 py-2 text-center font-poster text-[26px] leading-[0.95] text-coal">
                 {levelUpText}
               </p>
             )}
             {lastText && last && (
               <p
                 className={cn(
-                  'rounded-xl px-3 py-2 text-center text-sm font-semibold',
-                  last.outcome === 'done' ? 'bg-emerald-500/10 text-emerald-300' : 'bg-suit-red/20 text-red-300'
+                  'text-balance text-center font-poster',
+                  last.outcome === 'done'
+                    ? 'rounded-2xl border-2 border-coal bg-emerald-600 px-4 py-2 text-[26px] leading-[0.95] text-cream'
+                    : 'text-[34px] leading-[0.95] text-red-300'
                 )}
               >
                 {lastText}
@@ -554,7 +559,7 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
             )}
             {capReached ? (
               <section className="mt-auto flex flex-col items-center gap-3 pt-2">
-                <p className="text-center font-display text-lg font-bold text-gold">{tSoiree('capReached')}</p>
+                <p className="text-balance text-center font-poster text-[30px] leading-[0.95]">{tSoiree('capReached')}</p>
                 <Button variant="primary" size="gameLg" className="w-full max-w-sm" onClick={finishCapped}>
                   {tSoiree('seeResults')}
                 </Button>
@@ -562,16 +567,21 @@ export default function Game({ players, settings, ambiance, onGameEnd, updatePla
             ) : (
             /* Les deux dos de carte, poussés vers le bas de l'écran : en zone pouce. */
             <section className="mt-auto flex flex-col items-center gap-3 pt-2">
-              <h2 className="font-display text-xl font-bold text-gold">{t('game.choose')}</h2>
-              <div ref={choiceRef} className="grid w-full max-w-sm grid-cols-2 gap-3">
+              <h2 className="text-balance text-center font-poster text-[34px] leading-[0.95] text-pop">{t('game.choose')}</h2>
+              <div ref={choiceRef} className="grid w-full max-w-md grid-cols-2 gap-3">
                 {CAP_KINDS.map(kind => (
                   <CapChoiceBack key={kind} kind={kind} disabled={poolSizes[kind] === 0} onPick={() => pick(kind)} />
                 ))}
               </div>
               {poolSizes.truth + poolSizes.dare === 0 && (
-                <p className="text-center text-sm font-semibold text-red-300">{t('game.noCards')}</p>
+                <p className="text-center text-base font-semibold text-red-300">{t('game.noCards')}</p>
               )}
-              <p className="text-center text-xs text-cream/70">
+              <p
+                className={cn(
+                  'rounded-full border-2 border-line bg-sheet px-3 py-1 text-center text-[15px] font-semibold',
+                  !jokerReady && 'border-dashed'
+                )}
+              >
                 {jokerReady ? t('game.jokerReady') : t('game.jokerUsed')}
               </p>
             </section>

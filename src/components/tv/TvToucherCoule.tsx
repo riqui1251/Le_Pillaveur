@@ -1,7 +1,8 @@
 "use client"
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Anchor, Beer, Bomb, Check, Crosshair, Hourglass, LogOut } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Anchor, Beer, Bomb, Check, Hourglass, LogOut, Skull, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { TvRoomDto } from '@/lib/online-room'
 import { TC_MODES, TC_REJOIN_GRACE_MS, otherTeam, type TCClientView, type TCPlayer, type TeamId } from '@/lib/toucher-coule/engine'
@@ -10,47 +11,64 @@ import { PhaseCountdown } from '@/components/online/PhaseCountdown'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import { botAvatarFromName } from '@/lib/online/bot-personas'
 import { cn } from '@/lib/utils'
-import { TvAvatar, tvColor, tvRem } from './tv-shared'
+import { keepName } from '@/i18n/typography'
+import { TvAvatar, TvNotice, TvPill, tvColor, tvFit, tvFitBox, tvMinutes, tvRem } from './tv-shared'
 
 /*
  * Toile de jeu ≈ 80 × 39 rem (TvStage). Budget fixe, en rem, pour que les deux
  * grilles restent carrées et entières avec 8 joueurs : colonne centrale
- * (tour + dernier tir) de 17 rem, deux panneaux d'équipe de 28 rem.
+ * (tour + dernier tir) de 18 rem, deux panneaux d'équipe de 28 rem.
  */
-const INNER_HEIGHT_REM = 36.5
+const INNER_HEIGHT_REM = 36.75
 const PANEL_WIDTH_REM = 28
-const PANEL_HEADER_REM = 2.75
+const CENTER_WIDTH_REM = 18
+const PANEL_HEADER_REM = 3
 const PANEL_GAPS_REM = 1.5
 const ROSTER_ROW_REM = 3.5
 const ROSTER_GAP_REM = 0.5
-const GRID_PAD_REM = 0.375
+const GRID_PAD_REM = 0.5
 const GRID_GAP_REM = 0.125
-
-function teamText(team: TeamId): string {
-  return team === 'A' ? 'text-sky-300' : 'text-rose-300'
-}
 
 const AVATAR_PX = 40
 
-function formatMmSs(seconds: number): string {
-  const s = Math.max(0, seconds)
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+/** Bleu contre rouge, comme sur les téléphones et les règles du jeu. */
+const TEAM_FILL: Record<TeamId, string> = { A: 'bg-chip-blue text-cream', B: 'bg-suit-red text-cream' }
+
+type CellMark = 'hit' | 'miss' | 'sunk' | undefined
+
+/** Le fond d'une case : la mer, le rouge d'un bateau touché, l'encre d'un bateau coulé. */
+const cellTone = (mark: CellMark) => (mark === 'sunk' ? 'bg-coal' : mark === 'hit' ? 'bg-suit-red' : 'bg-chip-blue')
+
+/** Les marques des téléphones : croix pour touché, crâne pour coulé, rond dans l'eau pour raté. */
+function ShotMark({ mark }: { mark: CellMark }) {
+  if (mark === 'sunk') return <Skull aria-hidden strokeWidth={2.4} className="h-[70%] w-[70%] text-cream" />
+  if (mark === 'hit') return <X aria-hidden strokeWidth={4} className="h-[84%] w-[84%] text-cream" />
+  if (mark === 'miss') return <span aria-hidden className="h-[46%] w-[46%] rounded-full border-[0.1875rem] border-cream" />
+  return null
+}
+
+function LegendItem({ mark, children }: { mark: CellMark; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span aria-hidden className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded border-[0.125rem] border-coal', cellTone(mark))}>
+        <ShotMark mark={mark} />
+      </span>
+      {children}
+    </span>
+  )
 }
 
 /** Icône publique du joueur (portrait de bot, icône du compte) comme sur le téléphone ; initiale sinon. */
-function RosterAvatar({ icon, name, index, active }: { icon: string | null; name: string; index: number; active: boolean }) {
-  if (!icon) return <TvAvatar name={name} index={index} size={AVATAR_PX} active={active} />
+function RosterAvatar({ icon, name, index }: { icon: string | null; name: string; index: number }) {
+  if (!icon) return <TvAvatar name={name} index={index} size={AVATAR_PX} />
   return (
     <span
       aria-hidden
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full bg-felt-deep leading-none',
-        active && 'ring-4 ring-white/80',
-      )}
+      className="inline-flex shrink-0 items-center justify-center rounded-full border-[0.1875rem] border-coal leading-none"
       style={{
         width: tvRem(AVATAR_PX),
         height: tvRem(AVATAR_PX),
-        border: `${tvRem(3)} solid ${tvColor(index)}`,
+        backgroundColor: tvColor(index),
         fontSize: tvRem(AVATAR_PX * 0.58),
       }}
     >
@@ -72,13 +90,14 @@ function TeamGrid({
   view,
   sideRem,
   lastCells,
-  dimmed,
+  target,
 }: {
   team: TeamId
   view: TCClientView
   sideRem: number
   lastCells: Set<number>
-  dimmed: boolean
+  /** C'est là qu'on tire : cadre jaune, comme sur les téléphones. */
+  target: boolean
 }) {
   const n = view.gridSize
   const shots = view.shotsAt?.[team] ?? {}
@@ -86,14 +105,14 @@ function TeamGrid({
   for (const ship of view.ships) {
     if (ship.team === team && ship.sunk) ship.cells.forEach((c) => sunkCells.add(c))
   }
-  const cellRem = (sideRem - 2 * GRID_PAD_REM - (n - 1) * GRID_GAP_REM) / n
   return (
     <div
-      className={cn('rounded-2xl border border-white/10 bg-felt-deep/60', dimmed && 'opacity-60')}
+      className={cn('self-center rounded-2xl border-[0.1875rem]', target ? 'border-coal bg-gold' : 'border-line bg-sheet')}
       style={{ width: `${sideRem}rem`, height: `${sideRem}rem`, padding: `${GRID_PAD_REM}rem` }}
     >
+      {/* L'encre du fond fait les lignes entre les cases. */}
       <div
-        className="grid h-full w-full"
+        className="grid h-full w-full rounded-md border-[0.125rem] border-coal bg-coal"
         style={{
           gap: `${GRID_GAP_REM}rem`,
           gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`,
@@ -101,30 +120,18 @@ function TeamGrid({
         }}
       >
         {Array.from({ length: n * n }).map((_, i) => {
-          const shot = shots[i]
-          const sunk = sunkCells.has(i)
-          const last = lastCells.has(i)
+          const mark: CellMark = sunkCells.has(i) ? 'sunk' : shots[i]
           return (
             <div
               key={i}
+              data-shot={mark}
               className={cn(
-                'relative flex items-center justify-center rounded leading-none',
-                sunk ? 'bg-red-800' : shot === 'hit' ? 'bg-red-500/90' : shot === 'miss' ? 'bg-sky-900/70' : 'bg-white/[0.07]',
-                last && 'z-10 ring-[0.2rem] ring-gold',
+                'relative flex items-center justify-center',
+                cellTone(mark),
+                lastCells.has(i) && 'z-10 ring-[0.25rem] ring-gold',
               )}
-              style={{ fontSize: `${cellRem * 0.62}rem` }}
             >
-              {sunk ? (
-                <span aria-hidden>💀</span>
-              ) : shot === 'hit' ? (
-                <span aria-hidden>💥</span>
-              ) : shot === 'miss' ? (
-                <span
-                  aria-hidden
-                  className="rounded-full bg-sky-200/70"
-                  style={{ width: `${cellRem * 0.3}rem`, height: `${cellRem * 0.3}rem` }}
-                />
-              ) : null}
+              <ShotMark mark={mark} />
             </div>
           )
         })}
@@ -140,6 +147,7 @@ function RosterRow({
   active,
   placement,
   soft,
+  nameRem,
 }: {
   player: TCPlayer
   icon: string | null
@@ -147,6 +155,7 @@ function RosterRow({
   active: boolean
   placement: boolean
   soft: boolean
+  nameRem: number
 }) {
   const t = useTranslations('tv')
   const tg = useTranslations('games.toucher-coule.game')
@@ -154,27 +163,27 @@ function RosterRow({
   return (
     <li
       className={cn(
-        'flex min-w-0 items-center gap-2.5 rounded-xl px-2.5',
-        active ? 'bg-emerald-500/20 ring-[0.15rem] ring-emerald-300/70' : 'bg-white/5',
+        'flex min-w-0 items-center gap-2 rounded-xl border-[0.1875rem] px-2',
+        active ? 'border-coal bg-gold text-coal' : gone ? 'border-dashed border-line' : 'border-line bg-sheet',
       )}
       style={{ height: `${ROSTER_ROW_REM}rem` }}
     >
-      <RosterAvatar icon={icon} name={player.name} index={index} active={active} />
+      <RosterAvatar icon={icon} name={player.name} index={index} />
       <div className="min-w-0 flex-1">
-        <p className={cn('flex min-w-0 items-center gap-1.5 text-xl font-bold leading-tight', gone ? 'text-white/70' : 'text-white')}>
-          {gone && <LogOut aria-hidden className="h-6 w-6 shrink-0 text-amber-300" />}
+        <p className="flex min-w-0 items-center gap-1.5 font-poster leading-[1.1]" style={{ fontSize: `${nameRem}rem` }}>
+          {gone && <LogOut aria-hidden className="h-5 w-5 shrink-0" strokeWidth={2.6} />}
           <span className="truncate">{player.name}</span>
         </p>
-        <div className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-lg leading-tight text-white/80">
+        <div className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-lg font-semibold leading-tight">
           {placement ? (
             player.placed ? (
-              <span className="inline-flex items-center gap-1 text-emerald-300">
-                <Check aria-hidden className="h-6 w-6" />
+              <span className="inline-flex items-center gap-1 text-emerald-600">
+                <Check aria-hidden className="h-5 w-5" strokeWidth={4} />
                 {t('ready')}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-white/70">
-                <Hourglass aria-hidden className="h-6 w-6" />
+              <span className="inline-flex items-center gap-1">
+                <Hourglass aria-hidden className="h-5 w-5" strokeWidth={2.4} />
                 {t('notReady')}
               </span>
             )
@@ -182,22 +191,22 @@ function RosterRow({
             <>
               {!soft && (
                 <span className="inline-flex items-center gap-1 tabular-nums">
-                  <Beer aria-hidden className="h-6 w-6 text-gold" />
                   {player.drinks}
+                  <Beer aria-hidden className="h-5 w-5" strokeWidth={2.4} />
                   <span className="sr-only">{t('drinks')}</span>
                 </span>
               )}
               {gone && (
-                <span className="inline-flex items-center gap-1 font-bold tabular-nums text-amber-200">
-                  <Hourglass aria-hidden className="h-6 w-6" />
+                <span className="inline-flex items-center gap-1 font-bold tabular-nums">
+                  <Hourglass aria-hidden className="h-5 w-5" strokeWidth={2.4} />
                   <PhaseCountdown endsAt={(player.leftAt ?? 0) + TC_REJOIN_GRACE_MS}>
-                    {({ seconds }) => formatMmSs(seconds)}
+                    {({ seconds }) => tvMinutes(seconds)}
                   </PhaseCountdown>
                 </span>
               )}
               {player.hasBomb && (
-                <span className="inline-flex items-center gap-1 text-rose-300">
-                  <Bomb aria-hidden className="h-6 w-6" />
+                <span className="inline-flex items-center gap-1">
+                  <Bomb aria-hidden className="h-5 w-5" strokeWidth={2.4} />
                   {gone ? <span className="sr-only">{tg('bombButton')}</span> : tg('bombButton')}
                 </span>
               )}
@@ -224,7 +233,7 @@ export function TvToucherCoule({ room, state }: { room: TvRoomDto; state: TCClie
     : (state.turnOrder[state.currentTurnIndex] ?? room.currentTurnUserId ?? null)
   const active = state.players.find((p) => p.id === activeId) ?? null
   const targetTeam = active ? otherTeam(active.team) : null
-  const nameOf = (id: string | null) => state.players.find((p) => p.id === id)?.name ?? '—'
+  const nameOf = (id: string | null) => keepName(state.players.find((p) => p.id === id)?.name ?? '—')
   const totalShips = config.playersPerTeam * config.shipSizesPerPlayer.length
   // Compté depuis les navires coulés : en placement, les navires pas encore posés ne sont pas « perdus ».
   const shipsLeft = (team: TeamId) => totalShips - state.ships.filter((s) => s.team === team && s.sunk).length
@@ -257,85 +266,89 @@ export function TvToucherCoule({ room, state }: { room: TvRoomDto; state: TCClie
   const feedTone = !lastShot
     ? ''
     : lastShot.bombResults
-      ? 'border-rose-400/40 bg-rose-500/20 text-rose-100'
+      ? 'bg-gold text-coal'
       : lastShot.result === 'miss'
-        ? 'border-sky-400/30 bg-sky-500/10 text-sky-100'
+        ? 'bg-chip-blue text-cream'
         : lastShot.result === 'hit'
-          ? 'border-amber-400/40 bg-amber-500/20 text-amber-100'
-          : 'border-red-400/40 bg-red-500/20 text-red-100'
+          ? 'bg-suit-red text-cream'
+          : 'bg-coal text-cream'
 
   const leftPlayers = state.players
     .filter((p) => !p.isBot && p.leftAt)
     .sort((a, b) => (a.leftAt ?? 0) - (b.leftAt ?? 0))
   const firstLeft = leftPlayers[0] ?? null
 
-  const panel = (team: TeamId) => {
-    const isTarget = targetTeam === team
-    return (
-      <section className="flex shrink-0 flex-col gap-3" style={{ width: `${PANEL_WIDTH_REM}rem` }}>
-        <div className="flex items-center justify-between gap-3" style={{ height: `${PANEL_HEADER_REM}rem` }}>
-          <p className={cn('flex min-w-0 items-center gap-2 text-2xl font-black', teamText(team))}>
-            {isTarget && <Crosshair aria-hidden className="h-7 w-7 shrink-0 text-emerald-300" />}
-            <span className="truncate">{teamLabel(team)}</span>
-          </p>
-          <p className="flex shrink-0 items-center gap-2 text-white/80">
-            <Anchor aria-hidden className="h-6 w-6 text-gold" />
-            <span className="text-lg font-semibold">{t('shipsLeft')}</span>
-            <span className="text-3xl font-black tabular-nums text-white">
-              {shipsLeft(team)}/{totalShips}
-            </span>
-          </p>
-        </div>
-        <div
-          className={cn(
-            'self-center rounded-[1.25rem] transition-colors',
-            isTarget ? 'ring-[0.2rem] ring-emerald-400/80' : 'ring-0',
-          )}
-        >
-          <TeamGrid team={team} view={state} sideRem={gridSide} lastCells={lastShot?.targetTeam === team ? lastCells : new Set()} dimmed={placement} />
-        </div>
-        <ul
-          className="grid gap-2"
-          style={{ gridTemplateColumns: `repeat(${roster.cols}, minmax(0, 1fr))` }}
-        >
-          {state.players.map((p, index) =>
-            p.team === team ? (
-              <RosterRow
-                key={p.id}
-                player={p}
-                icon={iconOf(p)}
-                index={index}
-                active={p.id === activeId}
-                placement={placement}
-                soft={soft}
-              />
-            ) : null,
-          )}
-        </ul>
-      </section>
-    )
-  }
+  // Deux colonnes : le portrait et les marges laissent 8,75 rem au nom, l'icône d'un parti en prend encore 1,75.
+  const nameWidth = roster.cols > 1 ? 8.75 : 22
+  const nameRem = tvFit(state.players.map((p) => p.name), nameWidth, 2, 1.5)
+  const placementTitle = tg('placementTitle')
+
+  const panel = (team: TeamId) => (
+    <section className="flex shrink-0 flex-col gap-3" style={{ width: `${PANEL_WIDTH_REM}rem` }}>
+      <div className="flex items-center justify-between gap-3" style={{ height: `${PANEL_HEADER_REM}rem` }}>
+        <h2 className={cn('rounded-xl border-[0.1875rem] border-coal px-3.5 pb-1 pt-1.5 font-poster text-[2.125rem] leading-none', TEAM_FILL[team])}>
+          {teamLabel(team)}
+        </h2>
+        <p className="flex shrink-0 items-center gap-2">
+          <Anchor aria-hidden className="h-6 w-6" strokeWidth={2.4} />
+          <span className="text-xl font-semibold">{t('shipsLeft')}</span>
+          <span className="font-poster text-[2.5rem] leading-none tabular-nums">
+            {shipsLeft(team)}/{totalShips}
+          </span>
+        </p>
+      </div>
+      <TeamGrid
+        team={team}
+        view={state}
+        sideRem={gridSide}
+        lastCells={lastShot?.targetTeam === team ? lastCells : new Set()}
+        target={targetTeam === team}
+      />
+      <ul className="grid gap-2" style={{ gridTemplateColumns: `repeat(${roster.cols}, minmax(0, 1fr))` }}>
+        {state.players.map((p, index) =>
+          p.team === team ? (
+            <RosterRow
+              key={p.id}
+              player={p}
+              icon={iconOf(p)}
+              index={index}
+              active={p.id === activeId}
+              placement={placement}
+              soft={soft}
+              nameRem={p.leftAt ? tvFit(p.name, nameWidth - 1.75, nameRem, 1.25) : nameRem}
+            />
+          ) : null,
+        )}
+      </ul>
+    </section>
+  )
 
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center gap-6 px-8 py-3">
+    <div className="flex min-h-0 flex-1 items-center justify-center gap-6 px-6 pb-4 pt-3">
       {panel('A')}
 
-      <section className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4 self-stretch text-center">
-        <span className="rounded-full border border-sky-400/40 bg-sky-500/20 px-4 py-1 text-lg font-bold text-sky-100">
-          {state.mode} · {state.gridSize}×{state.gridSize}
-        </span>
+      <section className="flex min-w-0 flex-1 flex-col items-center justify-center gap-5 self-stretch text-center">
+        <div className="flex gap-2">
+          <TvPill>{state.mode}</TvPill>
+          <TvPill>{state.gridSize}×{state.gridSize}</TvPill>
+        </div>
 
         {placement ? (
-          <div className="flex flex-col items-center gap-3">
-            <p className="text-4xl font-black leading-tight">{tg('placementTitle')}</p>
-            <p className="text-2xl font-semibold text-white/80">
+          <div className="flex flex-col items-center gap-5">
+            <p
+              className="text-balance font-poster leading-[0.92]"
+              style={{ fontSize: `${tvFitBox(placementTitle, CENTER_WIDTH_REM, 12, 5, 2.5, 0.92)}rem` }}
+            >
+              {placementTitle}
+            </p>
+            <p className="text-balance font-poster text-[2.25rem] leading-none text-emerald-600">
               {tg('placedCount', {
                 placed: state.players.filter((p) => p.placed).length,
                 total: state.players.length,
               })}
             </p>
             {state.placementEndsAt != null && (
-              <p className="text-xl font-semibold text-white/70">
+              <p className="text-balance text-xl font-semibold leading-snug">
                 <PhaseCountdown endsAt={state.placementEndsAt}>
                   {({ seconds }) => tg('placementAutoIn', { seconds })}
                 </PhaseCountdown>
@@ -343,12 +356,17 @@ export function TvToucherCoule({ room, state }: { room: TvRoomDto; state: TCClie
             )}
           </div>
         ) : active ? (
-          <div className="flex w-full min-w-0 flex-col items-center gap-2">
-            <p className="text-base font-semibold uppercase tracking-[0.25em] text-gold/90">{t('turnOf')}</p>
-            <p className={cn('line-clamp-2 w-full break-words text-4xl font-black leading-tight', teamText(active.team))}>
+          <div className="w-full min-w-0 rounded-[1.75rem] border-[0.1875rem] border-coal bg-gold px-3 pb-4 pt-3 text-coal">
+            <p className="text-2xl font-bold">{t('turnOf')}</p>
+            <p
+              className="line-clamp-2 break-words py-1 font-poster leading-[0.92]"
+              style={{ fontSize: `${tvFitBox(active.name, CENTER_WIDTH_REM - 2, 6.5, 5, 2.25, 0.92)}rem` }}
+            >
               {active.name}
             </p>
-            <p className="text-xl font-bold text-white/80">{teamLabel(active.team)}</p>
+            <p className={cn('mx-auto mt-1 w-fit rounded-full border-[0.1875rem] border-coal px-4 py-0.5 text-xl font-bold', TEAM_FILL[active.team])}>
+              {teamLabel(active.team)}
+            </p>
           </div>
         ) : null}
 
@@ -360,7 +378,8 @@ export function TvToucherCoule({ room, state }: { room: TvRoomDto; state: TCClie
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.25 }}
-              className={cn('w-full rounded-2xl border px-4 py-3 text-2xl font-bold leading-snug', feedTone)}
+              className={cn('w-full text-balance break-words rounded-2xl border-[0.1875rem] border-coal px-3 pb-3.5 pt-3 font-poster leading-none', feedTone)}
+              style={{ fontSize: `${tvFitBox(feedMessage, CENTER_WIDTH_REM - 2, firstLeft ? 5.5 : 9, 2.75, 1.75)}rem` }}
             >
               {feedMessage}
             </motion.p>
@@ -368,34 +387,23 @@ export function TvToucherCoule({ room, state }: { room: TvRoomDto; state: TCClie
         </AnimatePresence>
 
         {!placement && (
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-lg text-white/80">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-5 w-5 shrink-0 rounded bg-red-500/90" /> {tg('legendHit')}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-5 w-5 shrink-0 rounded bg-sky-900" /> {tg('legendMiss')}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-5 w-5 shrink-0 rounded bg-red-800" /> {tg('legendSunk')}
-            </span>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xl font-semibold">
+            <LegendItem mark="hit">{tg('legendHit')}</LegendItem>
+            <LegendItem mark="miss">{tg('legendMiss')}</LegendItem>
+            <LegendItem mark="sunk">{tg('legendSunk')}</LegendItem>
           </div>
         )}
 
         {/* Un seul message borné à 3 lignes (la colonne n'a pas de marge) : chaque départ garde son compte à rebours dans la liste de son équipe. */}
         {firstLeft && (
-          <div className="flex w-full min-w-0 items-start gap-2 rounded-2xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-left">
-            <LogOut aria-hidden className="mt-0.5 h-6 w-6 shrink-0 text-amber-300" />
-            <p className="line-clamp-3 min-w-0 flex-1 text-lg font-semibold leading-snug text-amber-100">
-              {leftPlayers.length > 1 && (
-                <span className="mr-2 rounded-full bg-amber-400/30 px-2 font-black tabular-nums text-amber-50">
-                  +{leftPlayers.length - 1}
-                </span>
-              )}
-              <PhaseCountdown endsAt={(firstLeft.leftAt ?? 0) + TC_REJOIN_GRACE_MS}>
-                {({ seconds }) => tg('waitingReturn', { name: firstLeft.name, seconds })}
-              </PhaseCountdown>
-            </p>
-          </div>
+          <TvNotice className="line-clamp-3 w-full px-3">
+            {leftPlayers.length > 1 && (
+              <span className="mr-2 font-poster text-[1.75rem] leading-none tabular-nums">+{leftPlayers.length - 1}</span>
+            )}
+            <PhaseCountdown endsAt={(firstLeft.leftAt ?? 0) + TC_REJOIN_GRACE_MS}>
+              {({ seconds }) => tg('waitingReturn', { name: keepName(firstLeft.name), seconds })}
+            </PhaseCountdown>
+          </TvNotice>
         )}
       </section>
 

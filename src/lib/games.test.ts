@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GAMES, getGameById, hasContentIn, soloAlternativeFor, soloBotsCount, splitBySoloFit, type GameMeta } from './games'
+import { GAMES, getGameById, hasContentIn, soloAlternativeFor, soloBotsCount, type GameMeta } from './games'
 import { locales } from '@/i18n/routing'
 
 /**
@@ -110,7 +110,7 @@ describe('langues du contenu (contentLangs)', () => {
 
   it('la rangée « incontournables » garde au moins un jeu dans chaque langue', () => {
     // Hors fr, les phares dont les cartes n'existent qu'en français sortent
-    // de la rangée (GamesGrid) : elle ne doit pas se vider pour autant.
+    // de la rangée (accueil, étoiles du hub) : elle ne doit pas se vider pour autant.
     for (const locale of locales) {
       const featured = GAMES.filter((g) => g.featured && hasContentIn(g, locale))
       expect(featured.length, locale).toBeGreaterThan(0)
@@ -192,20 +192,6 @@ describe('table solo d’« Essayer avec des bots » (soloBots)', () => {
     expect(soloBotsCount({ minPlayers: 3 })).toBe(2)
     expect(soloBotsCount({})).toBe(1)
     expect(soloBotsCount({ minPlayers: 1 })).toBe(0)
-  })
-})
-
-describe('splitBySoloFit', () => {
-  it('met les « parfaits en solo » devant, garde tous les autres dans leur ordre', () => {
-    const games = [
-      { id: 'a', soloFit: 'group' as const },
-      { id: 'b', soloFit: 'great' as const },
-      { id: 'c' },
-      { id: 'd', soloFit: 'great' as const },
-    ]
-    const { great, others } = splitBySoloFit(games)
-    expect(great.map((g) => g.id)).toEqual(['b', 'd'])
-    expect(others.map((g) => g.id)).toEqual(['a', 'c'])
   })
 })
 

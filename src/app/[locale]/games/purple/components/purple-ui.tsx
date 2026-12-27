@@ -3,7 +3,7 @@
 import { useRef, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Beer, Layers, Loader2, X } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
 import { PlayingCard as PlayingCardFace, PlayingCardBack } from '@/components/ui/PlayingCard'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import type { GameSuit } from '@/lib/games'
@@ -36,15 +36,14 @@ export const PURPLE_BET_TYPES: readonly PurpleBetType[] = [
   'rouge', 'double-rouge', 'noir', 'double-noir', 'purple', 'double-purple',
 ]
 
-// Couleurs de contenu : rouge carreau, encre et violet signature du Purple.
-// Crème dessus : 5,0:1 sur le rouge, 13,5:1 sur l'encre, 4,8:1 sur violet-600.
+// Couleurs de contenu : rouge carreau, encre et violet signature du Purple, en aplats.
 const BET_STYLE: Record<PurpleBetType, string> = {
-  'rouge':         'border-suit-red/60 bg-suit-red',
-  'double-rouge':  'border-suit-red/60 bg-suit-red',
-  'noir':          'border-gold/20 bg-[#24201A]',
-  'double-noir':   'border-gold/20 bg-[#24201A]',
-  'purple':        'border-violet-400/40 bg-gradient-to-br from-violet-600 to-purple-800',
-  'double-purple': 'border-violet-400/40 bg-gradient-to-br from-violet-600 to-fuchsia-800',
+  'rouge':         'bg-suit-red text-cream',
+  'double-rouge':  'bg-suit-red text-cream',
+  'noir':          'bg-coal text-cream',
+  'double-noir':   'bg-coal text-cream',
+  'purple':        'bg-violet-500 text-cream',
+  'double-purple': 'bg-violet-500 text-cream',
 }
 
 // Mini-cartes du bouton : un paquet par paire tirée. Les emojis 🔴 ⚫ 🟣
@@ -68,11 +67,11 @@ const CARD_SIZE: Record<PurpleCardSize, string> = {
   md: 'h-24 w-16',
   lg: 'h-32 w-20 sm:h-36 sm:w-24',
 }
-const VALUE_TEXT: Record<PurpleCardSize, string> = { sm: 'text-xs', md: 'text-2xl', lg: 'text-3xl sm:text-4xl' }
-const SUIT_TEXT: Record<PurpleCardSize, string> = { sm: 'text-sm', md: 'text-xl', lg: 'text-2xl sm:text-3xl' }
+const VALUE_TEXT: Record<PurpleCardSize, string> = { sm: 'text-[20px]', md: 'text-[34px]', lg: 'text-[46px] sm:text-[52px]' }
+const SUIT_TEXT: Record<PurpleCardSize, string> = { sm: 'text-[15px]', md: 'text-xl', lg: 'text-2xl sm:text-3xl' }
 
 export function PurpleCard({ card, size = 'lg' }: { card: PurpleCardData; size?: PurpleCardSize }) {
-  const ink = card.color === 'red' ? 'text-suit-red' : 'text-[#24201A]'
+  const ink = card.color === 'red' ? 'text-suit-red' : 'text-coal'
   return (
     <PlayingCardFace
       suit={SUIT_TO_GAME_SUIT[card.suit]}
@@ -80,7 +79,7 @@ export function PurpleCard({ card, size = 'lg' }: { card: PurpleCardData; size?:
       corners={size !== 'sm'}
       className={cn('flex shrink-0 flex-col items-center justify-center', CARD_SIZE[size])}
     >
-      <span className={cn('font-display font-bold leading-none', VALUE_TEXT[size], ink)}>{card.value}</span>
+      <span className={cn('font-poster leading-none', VALUE_TEXT[size], ink)}>{card.value}</span>
       <span className={cn('leading-tight', SUIT_TEXT[size], ink)}>{card.suit}</span>
     </PlayingCardFace>
   )
@@ -143,7 +142,7 @@ function BetGlyph({ bet }: { bet: PurpleBetType }) {
                   i > 0 && (sameSuit ? '-ml-5 rotate-6' : '-ml-2 rotate-6')
                 )}
               >
-                <span className={cn('text-base leading-none', suit === 'heart' ? 'text-suit-red' : 'text-[#24201A]')}>
+                <span className={cn('text-base leading-none', suit === 'heart' ? 'text-suit-red' : 'text-coal')}>
                   {suit === 'heart' ? '♥' : '♠'}
                 </span>
               </PlayingCardFace>
@@ -155,7 +154,7 @@ function BetGlyph({ bet }: { bet: PurpleBetType }) {
   )
 }
 
-/** Bouton de pari : mini-cartes, nom du pari, enjeu en pastille or. */
+/** Bouton de pari : mini-cartes, nom du pari en lettres d'affiche, gain dessous. */
 export function PurpleBetButton({
   bet,
   onClick,
@@ -178,18 +177,14 @@ export function PurpleBetButton({
       disabled={disabled}
       aria-busy={pending || undefined}
       className={cn(
-        'relative flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-center text-cream transition-[transform,box-shadow] enabled:hover:ring-2 enabled:hover:ring-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep motion-safe:active:scale-95 disabled:opacity-40',
+        'relative flex min-h-[7rem] flex-col items-center justify-center gap-1 rounded-2xl border-[2.5px] border-coal px-2 py-2.5 text-center transition-transform enabled:hover:-translate-y-0.5 motion-safe:active:scale-95 disabled:opacity-40',
         pending && 'disabled:opacity-100',
         BET_STYLE[bet]
       )}
     >
       <BetGlyph bet={bet} />
-      <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-        <span className="text-sm font-bold leading-tight">{t(`bets.${meta.labelKey}`)}</span>
-        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-bold leading-tight tabular-nums text-[#24201A]">
-          {tCommon('sipsCount', { count: meta.gulps })}
-        </span>
-      </span>
+      <span className="text-balance font-poster text-[27px] leading-[0.95]">{t(`bets.${meta.labelKey}`)}</span>
+      <span className="text-[15px] font-bold leading-tight tabular-nums">{tCommon('sipsCount', { count: meta.gulps })}</span>
       {pending && <Loader2 aria-hidden className="absolute right-2 top-2 h-5 w-5 motion-safe:animate-spin" />}
     </button>
   )
@@ -205,43 +200,31 @@ export function PurpleBetGrid({ label, children }: { label: string; children: Re
 }
 
 /**
- * Compteur (jeton or) et paquet. Le message « nouveau paquet » s'affiche sous
- * le nombre de cartes au lieu de le remplacer.
+ * Compteur, le plus gros chiffre de l'écran, et paquet. Le message « nouveau paquet » s'affiche
+ * sous le nombre de cartes au lieu de le remplacer. `showCards` : faux quand l'en-tête le dit déjà.
  */
 export function PurplePotRow({
   counter,
   cardsLeft,
   newDeck,
+  showCards = true,
   className,
 }: {
   counter: number
   cardsLeft: number
   newDeck: boolean
+  showCards?: boolean
   className?: string
 }) {
   const t = useTranslations('games.purple')
-  const tCommon = useTranslations('common')
   return (
-    <div className={cn('flex items-center gap-3', className)}>
-      <span
-        aria-hidden
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[#24201A]/40 bg-amber-500 font-display text-2xl font-bold tabular-nums text-[#24201A] shadow-[0_8px_18px_-10px_rgba(217,164,65,0.8)]"
-      >
-        {counter}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('counter')}</p>
-        <p className="text-sm font-semibold text-cream">{tCommon('sipsCount', { count: counter })}</p>
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-        <p className="inline-flex items-center gap-1.5 text-sm text-cream/70">
-          <Layers aria-hidden className="h-4 w-4 shrink-0 text-gold" />
-          {t('cardsLeft', { count: cardsLeft })}
-        </p>
-        {newDeck && (
-          <p className="rounded-full bg-gold/20 px-2 py-0.5 text-xs font-semibold text-gold">{t('newDeck')}</p>
-        )}
-      </div>
+    <div className={cn('flex flex-col items-center gap-1 text-center', className)}>
+      <p className="font-poster text-[104px] leading-[0.8] tabular-nums text-pop [@media(max-height:760px)]:text-[76px]">{counter}</p>
+      <p className="text-base font-bold leading-tight">{t('potUnit', { count: counter })}</p>
+      {showCards && <p className="text-[15px] font-medium text-ink/75">{t('cardsLeft', { count: cardsLeft })}</p>}
+      {newDeck && (
+        <p className="rounded-full border-2 border-coal bg-gold px-3 py-1 text-[15px] font-semibold text-coal">{t('newDeck')}</p>
+      )}
     </div>
   )
 }
@@ -251,9 +234,9 @@ export function PurpleHistory({ cards }: { cards: readonly PurpleCardData[] }) {
   const t = useTranslations('games.purple')
   if (cards.length === 0) return null
   return (
-    <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-      <h2 className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('lastCards')}</h2>
-      <div className="flex flex-wrap gap-2">
+    <section className="border-t-2 border-dashed border-line/40 pt-3 text-center">
+      <h2 className="mb-2 text-[15px] font-bold text-pop">{t('lastCards')}</h2>
+      <div className="flex flex-wrap justify-center gap-2">
         {cards.map((card, i) => (
           <PurpleCard key={i} card={card} size="sm" />
         ))}
@@ -304,24 +287,21 @@ export function PurpleVerdictDialog({
       <DialogContent
         showCloseButton={false}
         onEscapeKeyDown={onDismiss ? undefined : (e) => e.preventDefault()}
-        className="max-h-[92dvh] max-w-sm gap-0 overflow-y-auto rounded-2xl border-gold/20 bg-felt-deep p-6 text-cream shadow-2xl sm:rounded-2xl"
+        className="max-h-[92dvh] max-w-sm gap-0 overflow-y-auto rounded-[22px] border-[3px] p-5 sm:p-6"
       >
         <div className="flex flex-col items-center gap-4 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-suit-red/40 bg-suit-red/20">
-            <Beer aria-hidden className="h-8 w-8 text-red-300" />
-          </span>
-          <DialogTitle className="font-display text-xl font-bold text-gold">{t('wrongCombo')}</DialogTitle>
+          <DialogTitle className="px-10">{t('wrongCombo')}</DialogTitle>
           {shown.cards.length > 0 && (
             <div className="flex flex-wrap justify-center gap-2">
               {shown.cards.map((card, i) => (
-                <PurpleCard key={i} card={card} size="sm" />
+                <PurpleCard key={i} card={card} size={shown.cards.length > 2 ? 'sm' : 'md'} />
               ))}
             </div>
           )}
-          <DialogDescription className="break-words font-display text-2xl font-bold leading-snug text-cream">
+          <DialogDescription className="text-balance break-words font-poster text-[46px] leading-[0.95] text-red-300">
             {t('mustDrink', { name: shown.name, count: shown.amount })}
           </DialogDescription>
-          <p className="text-sm text-cream/70">{t('counterReset')}</p>
+          <p className="text-base font-medium">{t('counterReset')}</p>
           <div className="w-full">{shown.children}</div>
         </div>
         {shown.dismissible && (
@@ -329,9 +309,9 @@ export function PurpleVerdictDialog({
             type="button"
             onClick={() => onDismiss?.()}
             aria-label={tCommon('close')}
-            className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-xl text-cream/70 transition-colors hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full border-2 border-line bg-sheet text-ink transition-colors hover:bg-gold/40"
           >
-            <X aria-hidden className="h-5 w-5" />
+            <X aria-hidden className="h-4 w-4" strokeWidth={3} />
           </button>
         )}
       </DialogContent>

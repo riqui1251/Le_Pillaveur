@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
-import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { GameShell } from '@/components/game/GameShell'
 import { motion, useMotionValue, animate } from 'framer-motion'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
 
-type BasePlayer = { id: string; name: string }
+type BasePlayer = { id: string; name: string; preferences?: { color?: string; icon?: string } }
 
 type Segment = {
   id: string
@@ -95,14 +95,12 @@ export default function Game({ players, onGameEnd, updatePlayerStats, riskLevel,
     osc.stop(now + 0.08)
   }
 
-  // Couleur basée sur la valeur (0 = SAFE → vert; 1..12 → jaune→orange→rouge)
+  // Aplat selon la valeur : SAFE en vert, puis jaune, orange, rouge.
   const colorForValue = (v: number): string => {
-    if (v === 0) return '#10b981' // SAFE vert
-    const ratio = Math.max(0, Math.min(1, v / 12))
-    const hue = 60 - 60 * ratio // 60 (jaune) → 0 (rouge)
-    const saturation = 85
-    const lightness = 55 - 10 * ratio // plus élevé = plus sombre
-    return `hsl(${hue}deg ${saturation}% ${lightness}%)`
+    if (v === 0) return '#178255'
+    if (v <= 4) return '#fcbb28'
+    if (v <= 8) return '#ea580c'
+    return '#bd2c37'
   }
 
   const generateSegments = useCallback((_risk: RiskLevel, count: number): Segment[] => {
@@ -190,119 +188,119 @@ export default function Game({ players, onGameEnd, updatePlayerStats, riskLevel,
     lastTickRef.current = 0
   }
 
+  const panel = 'rounded-[18px] border-[2.5px] border-line bg-sheet p-4 sm:p-5'
+
   const actionBar = allPlayersPlayed ? (
-    <div className="flex w-full gap-2">
-      <Button onClick={onGameEnd} variant="outline" className="flex-1">
+    <div className="flex w-full items-center gap-2 pb-1">
+      <Button onClick={onGameEnd} variant="quiet" size="game" className="shrink-0">
         {t('finish')}
       </Button>
-      <Button onClick={restartRound} className="flex-1">
+      <Button onClick={restartRound} variant="primary" size="game" className="min-w-0 flex-1">
         {t('restartRound')}
       </Button>
     </div>
   ) : (
     <Button
+      variant="primary"
+      size="gameLg"
       disabled={spinning || segments.length === 0}
       onClick={spinWheel}
-      className="w-full py-4 text-base font-bold"
+      className="w-full"
     >
       {spinning ? t('spinning') : t('spin')}
     </Button>
   )
 
   return (
-    <GameShell title={t('title')} onBack={onGameEnd} actionBar={actionBar} fill maxWidth={800}>
+    <GameShell title={t('title')} onBack={onGameEnd} actionBar={actionBar} fill maxWidth={640}>
     <div className="space-y-4">
-      <Card className="p-4">
-        <div className="text-sm text-slate-300">{t('wheelInfo', { risk: riskLevel, count: segments.length })}</div>
-        <div className="text-xs text-slate-400">{t('wheelHint')}</div>
-      </Card>
-
-      <Card className="p-4">
-        <div className="flex items-center justify-between mb-3">
-          <div className="text-sm text-slate-300">{t('turnOf')}</div>
-          <div className="font-semibold">{currentPlayer?.name || '—'}</div>
+      <div className="flex items-center justify-center gap-3">
+        {currentPlayer && <PlayerCoaster player={currentPlayer} className="h-16 w-16 text-3xl" />}
+        <div className="min-w-0">
+          <p className="text-[15px] font-bold text-pop">{t('turnOf')}</p>
+          <p className="truncate font-poster text-[44px] leading-[1.1]">{currentPlayer?.name}</p>
         </div>
+      </div>
 
-        <div className="flex flex-col items-center gap-5">
-          <div className="relative w-64 h-64 md:w-96 md:h-96 xl:w-[28rem] xl:h-[28rem]">
-            {/* Flèche fixe (pointeur résultat) */}
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 drop-shadow">
-              <svg width="28" height="28" viewBox="0 0 28 28">
-                <polygon points="14,0 24,16 4,16" fill="#f43f5e" />
-                <rect x="12.5" y="16" width="3" height="8" rx="1.5" fill="#f43f5e" />
-              </svg>
-            </div>
-
-            {/* Roue animée */}
-            <motion.div
-              className="absolute inset-0 rounded-full ring-2 ring-white/20 shadow-[0_8px_30px_rgba(0,0,0,0.35)] overflow-visible"
-              style={{ originX: 0.5, originY: 0.5, rotate: rotation }}
-              ref={wheelRef}
-            >
-              <svg viewBox="0 0 200 200" width="100%" height="100%">
-                {/* Fond */}
-                <circle cx="100" cy="100" r="98" fill="#0f172a" />
-                {/* Segments */}
-                {segments.map((seg, i) => {
-                  const start = -90 + i * anglePerSegment
-                  const end = start + anglePerSegment
-                  const path = arcPath(100, 100, 95, start, end)
-                  return (
-                    <g key={seg.id}>
-                      <path d={path} fill={colorForValue(seg.value)} opacity={0.95} />
-                      {/* séparateur */}
-                      <path d={`M 100 100 L ${polar(100,100,95,start).x} ${polar(100,100,95,start).y}`} stroke="#0f172a" strokeWidth={1.2} />
-                    </g>
-                  )
-                })}
-                {/* Moyeu */}
-                <circle cx="100" cy="100" r="10" fill="#ffffff" />
-                <circle cx="100" cy="100" r="4" fill="#0f172a" />
-              </svg>
-            </motion.div>
+      <div className="flex justify-center pt-3">
+        <div className="relative h-72 w-72 md:h-96 md:w-96">
+          {/* Flèche fixe (pointeur résultat) */}
+          <div className="absolute -top-3 left-1/2 z-10 -translate-x-1/2">
+            <svg width="32" height="32" viewBox="0 0 28 28">
+              <polygon points="14,26 3,3 25,3" fill="#fffaf0" stroke="#1d1914" strokeWidth="2.5" strokeLinejoin="round" />
+            </svg>
           </div>
-        </div>
-      </Card>
 
-      {/* Légende des couleurs (couleur → label) */}
-      {segments.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Card className="p-4">
-            <h3 className="text-lg font-semibold mb-2">{t('legend')}</h3>
-            <ul className="space-y-2 text-sm">
-              {Object.entries(segments.reduce<Record<string, { color: string; count: number }>>((acc, s) => {
-                const key = s.label
-                const color = colorForValue(s.value)
-                if (!acc[key]) acc[key] = { color, count: 0 }
-                acc[key].count += 1
-                return acc
-              }, {})).map(([label, info]) => (
-                <li key={label} className="flex items-center gap-3">
-                  <span className="inline-block w-4 h-4 rounded-sm" style={{ backgroundColor: info.color }} />
-                  <span className="text-slate-200">{label}{info.count > 1 ? ` ×${info.count}` : ''}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          {/* Roue animée */}
+          <motion.div
+            className="absolute inset-0 overflow-visible rounded-full"
+            style={{ originX: 0.5, originY: 0.5, rotate: rotation }}
+            ref={wheelRef}
+          >
+            <svg viewBox="0 0 200 200" width="100%" height="100%">
+              {/* Fond */}
+              <circle cx="100" cy="100" r="98" fill="#1d1914" />
+              {/* Segments */}
+              {segments.map((seg, i) => {
+                const start = -90 + i * anglePerSegment
+                const end = start + anglePerSegment
+                const path = arcPath(100, 100, 95, start, end)
+                return (
+                  <g key={seg.id}>
+                    <path d={path} fill={colorForValue(seg.value)} />
+                    {/* séparateur */}
+                    <path d={`M 100 100 L ${polar(100,100,95,start).x} ${polar(100,100,95,start).y}`} stroke="#1d1914" strokeWidth={1.2} />
+                  </g>
+                )
+              })}
+              {/* Moyeu */}
+              <circle cx="100" cy="100" r="10" fill="#fffaf0" stroke="#1d1914" strokeWidth={2} />
+              <circle cx="100" cy="100" r="4" fill="#1d1914" />
+            </svg>
+          </motion.div>
         </div>
-      )}
+      </div>
 
       {/* Résumé de la manche quand tout le monde a joué */}
       {allPlayersPlayed && (
-        <Card className="p-4">
-          <h3 className="text-lg font-semibold mb-2">{t('summary')}</h3>
-          <ul className="text-sm space-y-1">
+        <div className={panel}>
+          <h3 className="font-poster text-[28px] leading-none text-pop">{t('summary')}</h3>
+          <ul className="mt-2">
             {rounds.map((r, idx) => (
-              <li key={idx}>
-                <span className="font-medium">{r.playerName}</span> → {r.choiceLabel}
+              <li key={idx} className="flex items-baseline gap-2 border-t-2 border-dashed border-line/40 py-1 first:border-t-0">
+                <span className="min-w-0 truncate text-base font-bold">{r.playerName}</span>
+                <span aria-hidden className="dots-leader" />
+                <span className="shrink-0 font-poster text-[29px] leading-[1.1]">{r.choiceLabel}</span>
               </li>
             ))}
           </ul>
-        </Card>
+        </div>
+      )}
+
+      {/* Légende des couleurs (couleur → label) */}
+      {segments.length > 0 && (
+        <div className={panel}>
+          <h3 className="font-poster text-[28px] leading-none text-pop">{t('legend')}</h3>
+          <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-[15px] font-semibold">
+            {Object.entries(segments.reduce<Record<string, { color: string; count: number }>>((acc, s) => {
+              const key = s.label
+              const color = colorForValue(s.value)
+              if (!acc[key]) acc[key] = { color, count: 0 }
+              acc[key].count += 1
+              return acc
+            }, {})).map(([label, info]) => (
+              <li key={label} className="flex items-center gap-2">
+                <span className="inline-block h-4 w-4 shrink-0 rounded-full border-2 border-line" style={{ backgroundColor: info.color }} />
+                <span>{label}{info.count > 1 ? ` ×${info.count}` : ''}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 border-t-2 border-dashed border-line/40 pt-3 text-[15px] font-medium leading-snug">
+            {t('wheelInfo', { risk: riskLevel, count: segments.length })} {t('wheelHint')}
+          </p>
+        </div>
       )}
     </div>
     </GameShell>
   )
 }
-
-

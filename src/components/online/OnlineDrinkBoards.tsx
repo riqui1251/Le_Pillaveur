@@ -1,16 +1,17 @@
 "use client"
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Beer } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
-import { GameIconById } from '@/components/hub/GameIconById'
-import { MedalDot } from '@/components/online/MedalDot'
-import { OnlinePlayerIcon } from '@/components/online/OnlinePlayerTag'
-import { RankingSectionHeader } from '@/components/soiree/SiteDrinkRanking'
+import { Mascot } from '@/components/hub/moods/Mascot'
+import { PlayerPawn } from '@/components/pawns/PlayerPawn'
+import { RankingEmpty, RankingGap, RankingHeading, RankingRow } from '@/components/ranking/RankingRow'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/Spinner'
 import { useLocalizedGames } from '@/lib/games-i18n'
 import type { DrinkRankingBoard, DrinkRankingRow, DrinkRankingsResponse } from '@/lib/online/drink-rankings'
+import { defaultPawnLook } from '@/lib/pawns/look'
+import { accountPawn } from '@/lib/pawns/players'
 import { cn } from '@/lib/utils'
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: DrinkRankingsResponse }
@@ -24,54 +25,39 @@ function readResponse(json: unknown): DrinkRankingsResponse | null {
 
 function DrinkRowCard({ row, isMe }: { row: DrinkRankingRow; isMe: boolean }) {
   const t = useTranslations('ranking.online')
+  const tDrinks = useTranslations('ranking.drinks')
+  const look = useMemo(() => accountPawn(row.preferences) ?? defaultPawnLook(row.userId), [row.preferences, row.userId])
   return (
-    <div
-      className={cn(
-        'flex items-center gap-2.5 rounded-xl border px-3 py-2',
-        isMe ? 'border-amber-400/40 bg-amber-500/10' : 'border-white/[0.07] bg-white/[0.03]'
-      )}
-    >
-      <span className="flex w-7 shrink-0 items-center justify-center">
-        {row.position <= 3 ? (
-          <MedalDot position={row.position} />
-        ) : (
-          <span className="text-sm font-medium text-white/40">{row.position}</span>
-        )}
-      </span>
-      <OnlinePlayerIcon icon={row.preferences.icon} className="h-6 w-6 shrink-0 bg-white/10 text-white/80" />
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">
-        {row.displayName ?? t('hiddenName')}
-        {isMe && <span className="ml-1.5 text-xs text-amber-300/80">({t('you')})</span>}
-      </span>
-      <span className="shrink-0 text-sm font-bold tabular-nums text-amber-300">{row.drinks}</span>
-      <span className="w-9 shrink-0 text-right text-xs tabular-nums text-white/50">{row.games}</span>
-    </div>
+    <RankingRow
+      position={row.position}
+      figure={<PlayerPawn look={look} height={52} />}
+      name={row.displayName ?? t('hiddenName')}
+      mark={isMe ? t('you') : undefined}
+      value={row.drinks}
+      note={tDrinks('games', { count: row.games })}
+      mine={isMe}
+    />
   )
 }
 
 function DrinkBoardCard({ board, title, viewerId }: { board: DrinkRankingBoard; title: string; viewerId: string | undefined }) {
-  const t = useTranslations('ranking.drinks')
   const me = board.me
   const meInTop = Boolean(me && board.rows.some((r) => r.userId === me.userId))
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-      <div className="mb-2 flex items-center gap-2 px-1">
-        <GameIconById id={board.gameId} surface="feltGold" className="h-5 w-5 shrink-0" />
-        <h3 className="min-w-0 truncate text-sm font-semibold text-white/80">{title}</h3>
-        <span className="ml-auto shrink-0 text-xs text-white/40">{t('accounts', { count: board.totalPlayers })}</span>
-      </div>
-      <div className="space-y-1.5">
+    <section className="dots-top min-w-0 pt-6">
+      <RankingHeading as="h3" figure={<Mascot id={board.gameId} lazy className="h-14 w-14" />} title={title} className="mb-2" />
+      <ol>
         {board.rows.map((row) => (
           <DrinkRowCard key={row.userId} row={row} isMe={row.userId === viewerId} />
         ))}
         {me && !meInTop && (
           <>
-            <p aria-hidden className="text-center text-xs leading-none text-white/30">⋯</p>
+            <RankingGap />
             <DrinkRowCard row={me} isMe />
           </>
         )}
-      </div>
-    </div>
+      </ol>
+    </section>
   )
 }
 
@@ -109,40 +95,26 @@ export function OnlineDrinkBoards() {
 
   return (
     <section className="space-y-3" aria-labelledby="stats-players" aria-busy={load.status === 'loading'}>
-      <RankingSectionHeader id="stats-players" title={t('playersTitle')} lead={t('playersLead')} />
+      <RankingHeading id="stats-players" title={t('playersTitle')} lead={t('playersLead')} />
 
-      <div aria-live="polite" className="space-y-3">
-        {load.status === 'loading' && (
-          <div className="flex justify-center py-12">
-            <div className="h-7 w-7 animate-spin rounded-full border-2 border-amber-400/30 border-t-amber-400" />
-            <span className="sr-only">{tCommon('loading')}</span>
-          </div>
-        )}
+      <div aria-live="polite" className="space-y-5">
+        {load.status === 'loading' && <Spinner label={tCommon('loading')} />}
 
         {load.status === 'error' && (
-          <div className="space-y-3 rounded-2xl border border-gold/20 bg-felt-deep/50 p-4">
-            <p className="text-cream/70">{t('error')}</p>
+          <div className="flex flex-col items-center gap-3">
+            <RankingEmpty className="pb-0">{t('error')}</RankingEmpty>
             <Button variant="quiet" size="game" onClick={() => void fetchBoards()}>
               {tErrors('retry')}
             </Button>
           </div>
         )}
 
-        {data && data.boards.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-white/[0.15] bg-white/[0.02] px-6 py-10 text-center">
-            <Beer aria-hidden className="mx-auto mb-2 h-7 w-7 text-amber-300/60" />
-            <p className="text-sm text-white/50">{t('empty')}</p>
-          </div>
-        )}
+        {data && data.boards.length === 0 && <RankingEmpty>{t('empty')}</RankingEmpty>}
 
         {data && data.boards.length > 0 && (
           <>
-            {!data.signedIn && (
-              <p className="rounded-xl border border-amber-400/25 bg-amber-500/[0.07] px-3 py-2 text-xs leading-snug text-amber-100/90">
-                {t('loginForNames')}
-              </p>
-            )}
-            <div className="grid gap-4 lg:grid-cols-2">
+            {!data.signedIn && <p className="text-balance text-center text-[15px] font-semibold text-ink/80">{t('loginForNames')}</p>}
+            <div className={cn('grid gap-x-10 gap-y-7', data.boards.length > 1 && 'lg:grid-cols-2')}>
               {data.boards.map((board) => (
                 <DrinkBoardCard
                   key={board.gameId}
@@ -152,7 +124,7 @@ export function OnlineDrinkBoards() {
                 />
               ))}
             </div>
-            <p className="px-1 text-xs text-cream/50">{t('legend')}</p>
+            <p className="text-balance text-center text-sm text-ink/75">{t('legend')}</p>
           </>
         )}
       </div>

@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
-import { ArrowLeft, Play } from 'lucide-react'
 import { renderMarkdown } from '@/lib/legal/render-markdown'
 import {
   RULES_GAME_IDS,
@@ -14,6 +13,10 @@ import {
 import { GAMES } from '@/lib/games'
 import { DifficultyBadge } from '@/components/game/DifficultyBadge'
 import { DrinkLevelBadge } from '@/components/game/DrinkLevelBadge'
+import { GameBanner } from '@/components/game/GameBanner'
+import { BackLink } from '@/components/layout/BackLink'
+import { buttonVariants } from '@/components/ui/button'
+import { chipClass } from '@/components/ui/chip'
 import { gameDifficulty, gameDrinkLevel, isGameListed } from '@/lib/game-catalog'
 import { getStaffGameDifficulty, getStaffGameDrinkLevel, getStaffHiddenGameIds } from '@/lib/game-catalog-server'
 import { TryBotsGate } from '@/components/online/TryBotsGate'
@@ -37,9 +40,6 @@ const CONTENT_LOCALE = 'fr'
  * (bouton « Jouer », essai avec des bots) sans redéploiement.
  */
 export const revalidate = 300
-
-const PLAY_LINK_CLASS =
-  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl py-2 text-center bg-gradient-to-r from-amber-500 to-orange-600 px-8 text-base font-bold text-white shadow-lg shadow-amber-500/25 transition-all hover:from-amber-400 hover:to-orange-500'
 
 /**
  * Carte de partage peinte pour CE jeu (même route que les pages de jeu,
@@ -172,91 +172,81 @@ export default async function RulesPage({
     // `lang`, le document annonçait de l'anglais (ou de l'espagnol…) sur du
     // texte français — faute pour un moteur comme pour un lecteur d'écran.
     // Le middleware et le préfixe d'URL, eux, ne bougent pas.
-    <div lang={CONTENT_LOCALE} className="mx-auto min-h-screen max-w-3xl px-4 py-8 pb-24 sm:px-6">
+    <div lang={CONTENT_LOCALE} className="mx-auto min-h-screen w-full max-w-3xl px-4 pb-24 pt-3 text-ink sm:px-6 sm:pt-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify([article, breadcrumbs]) }}
       />
       {/* Retour vers l'index des règles, pas vers la racine : c'est de là
           qu'un lecteur passe d'un jeu à l'autre. */}
-      <Link
-        href="/regles"
-        className="mb-6 inline-flex items-center gap-2 text-sm text-white/50 transition-colors hover:text-white/80"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden />
-        {t('backToRules')}
-      </Link>
+      <BackLink href="/regles">{t('backToRules')}</BackLink>
 
-      {/* Le jeu se vend AVANT l'article : faits + « Essayer avec des bots »
-          (le CTA n'apparaissait qu'après ~50 lignes de règles), ou « Jouer
-          maintenant » pour un jeu sur un seul téléphone, sans table à remplir
-          de bots. L'effectif vient du registre (src/lib/games.ts), jamais de
-          l'article : c'est la borne que le jeu applique, et un test tient
-          l'article aligné. */}
+      {/* Le jeu se vend AVANT l'article : son affiche, ses repères et « Essayer
+          avec des bots », ou « Jouer maintenant » pour un jeu sur un seul
+          téléphone, sans table à remplir de bots. L'effectif vient du registre
+          (src/lib/games.ts), jamais de l'article : c'est la borne que le jeu
+          applique, et un test tient l'article aligné. */}
       {game && (
-        <div className="mb-6 rounded-2xl border border-gold/20 bg-felt-deep/80 p-5 text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-gold/70">
-            {bounds
-              ? `${bounds.max ? t('players', { min: bounds.min, max: bounds.max }) : t('playersFrom', { min: bounds.min })} · `
-              : ''}
-            {t('showcaseFacts')}
-            {` · ${game.onlineReady ? t('voiceChat') : t('oneDevice')}`}
-          </p>
-          {/* Le libellé du niveau suit la langue de l'URL (socle commun),
-              l'article reste français : `lang` posé sur la pastille. */}
-          <p lang={locale} className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-            <DifficultyBadge level={gameDifficulty(game.id, difficultyOverrides)} tone="felt" />
-            <DrinkLevelBadge level={gameDrinkLevel(game.id, drinkLevelOverrides)} tone="felt" />
-          </p>
-          <div className="mx-auto mt-3 max-w-sm">
+        <>
+          <GameBanner wide gameId={game.id} title={game.title} as="p" className="mt-2" />
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] font-semibold">
+            {bounds && (
+              <span>{bounds.max ? t('players', { min: bounds.min, max: bounds.max }) : t('playersFrom', { min: bounds.min })}</span>
+            )}
+            {/* Le libellé du niveau suit la langue de l'URL (socle commun),
+                l'article reste français : `lang` posé sur la pastille. */}
+            <span lang={locale} className="contents">
+              <DifficultyBadge level={gameDifficulty(game.id, difficultyOverrides)} />
+              <DrinkLevelBadge level={gameDrinkLevel(game.id, drinkLevelOverrides)} />
+            </span>
+            <span>{game.onlineReady ? t('voiceChat') : t('oneDevice')}</span>
+            <span>{t('showcaseFacts')}</span>
+          </div>
+          <div className="mb-10 mt-5">
             {playable && game.onlineReady ? (
               <TryBotsGate gameId={game.id} />
             ) : playable ? (
-              <Link href={game.path} className={PLAY_LINK_CLASS}>
-                <Play className="h-4 w-4" aria-hidden />
-                {t('playNow')}
-              </Link>
+              <PlayLink href={game.path} label={t('playNow')} />
             ) : (
-              <p lang={locale} className="text-sm font-semibold text-cream/80">
+              <p lang={locale} className="text-base font-bold">
                 {tCommon('gameUnavailable.title')}
               </p>
             )}
           </div>
-        </div>
+        </>
       )}
 
-      <article className="rounded-2xl border border-gold/10 bg-felt-deep/60 p-6 sm:p-10">
-        {renderMarkdown(content)}
-      </article>
+      <article>{renderMarkdown(content)}</article>
 
       {game && playable && (
-        <div className="mt-6 text-center">
-          <Link href={game.path} className={PLAY_LINK_CLASS}>
-            <Play className="h-4 w-4" aria-hidden />
-            {t('playNow')}
-          </Link>
+        <div className="mt-8">
+          <PlayLink href={game.path} label={t('playNow')} />
         </div>
       )}
 
-      <nav aria-label={t('otherRules')} className="mt-8 border-t border-white/10 pt-4">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-white/40">
-          {t('otherRules')}
-        </p>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      <nav aria-label={t('otherRules')} className="mt-10 border-t-2 border-dashed border-line/40 pt-5">
+        <p className="mb-2 font-poster text-[26px] leading-none">{t('otherRules')}</p>
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[15px] font-semibold">
           {RULES_GAME_IDS.filter((id) => id !== gameId).map((id) => (
             <li key={id}>
-              <Link href={`/regles/${id}`} className="text-white/50 hover:text-amber-300">
+              <Link href={`/regles/${id}`} prefetch={false} className="inline-block py-1 underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line">
                 {GAMES.find((g) => g.id === id)?.title ?? id}
               </Link>
             </li>
           ))}
-          <li>
-            <Link href="/regles" className="font-semibold text-gold/80 hover:text-amber-300">
-              {t('backToRules')}
-            </Link>
-          </li>
         </ul>
+        <Link href="/regles" className={chipClass(false, 'mt-4')}>
+          {t('backToRules')}
+        </Link>
       </nav>
     </div>
+  )
+}
+
+function PlayLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className={buttonVariants({ variant: 'primary', size: 'page', className: 'w-full' })}>
+      {label}
+    </Link>
   )
 }

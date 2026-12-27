@@ -1,6 +1,6 @@
 "use client"
 
-import { Beer, Dices, Trophy } from 'lucide-react'
+import { Beer, Dices } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { TvRoomDto } from '@/lib/online-room'
 import type { MenteurClientView } from '@/lib/menteur/engine'
@@ -10,25 +10,27 @@ import { CssDie } from '@/components/games/CssDie'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import { PhaseCountdown } from '@/components/online/PhaseCountdown'
-import { rematchCounter } from '@/components/online/end-screen'
 import { TV_FEED_SIZE, genreOf, genreOfId, playerIcon, speechFeedItems } from '@/components/online/bot-speech/bot-speech-feed'
 import { BID_LADDER_TV, BidLadder, type LadderBid } from '@/components/online/menteur/BidLadder'
 import { MenteurSpeechFeed } from '@/components/online/menteur/MenteurSpeechFeed'
 import { cn } from '@/lib/utils'
+import { TvPodium } from './TvPodium'
+import { TvNotice, TvPill, tvFit, tvFitBox } from './tv-shared'
 
 /**
  * LE MENTEUR sur grand écran, dessiné pour la toile 80 × 39 rem : l'enchère
  * en cours en géant, l'échelle de la manche, les paroles des bots à côté, les
  * gobelets en bandeau (comptes de dés seulement : la vue spectateur n'ouvre
- * aucun gobelet hors révélation). À la révélation, les dés levés à gauche,
- * le perdant et les réactions à droite. Les téléphones restent les mains.
+ * aucun gobelet hors révélation). À la révélation, qui perd en grand, les dés
+ * levés à gauche, l'échelle et les réactions à droite. Les téléphones restent
+ * les mains.
  */
 
 /** Côté des dés en rem : chaque taille nommée de CssDie garde des points en px. */
-const BID_DIE_REM = 5
-const LADDER_DIE_REM = 2.25
+const BID_DIE_REM = 9
+const LADDER_DIE_REM = 2
 const VERDICT_DIE_REM = 2.5
-const REVEAL_DIE_REM = 2
+const REVEAL_DIE_REM = 2.25
 
 /**
  * Le fil ne défile pas sur la TV : s'il dépasse sa colonne, il est calé en
@@ -47,20 +49,16 @@ const CHIP_DIGIT_REM = 0.9
 const CHIP_BLUFF_REM = 9.5
 const CHIP_GAP_REM = 0.75
 const ELLIPSIS_REM = 1.5
-/** Hauteur d'une ligne de puces (dé de 2,25 rem, py-1.5, bordure). */
-const CHIP_ROW_REM = 3.1
+/** Hauteur d'une ligne de puces, l'écart d'en dessous compris. */
+const CHIP_ROW_REM = 3.6
 
-/**
- * Révélation, toile 80 × 39 rem : l'échelle court sous les deux colonnes, sur
- * toute la largeur (deux fois plus de puces par ligne que dans une colonne).
- */
-const CANVAS_H_REM = 39
-const REVEAL_LADDER_REM = 76
-const REVEAL_SIDE_REM = 34
-/** Largeur moyenne d'un caractère (rem) en text-4xl / text-3xl / text-2xl gras. */
-const CHAR_4XL_REM = 1.25
-const CHAR_3XL_REM = 1.05
-const CHAR_2XL_REM = 0.85
+/** Révélation : largeur utile du panneau de l'échelle, à droite des dés. */
+const REVEAL_LADDER_REM = 30
+/** Hauteur de la colonne de droite que l'échelle peut remplir, titre et cadre retirés. */
+const REVEAL_SIDE_REM = 18
+/** Ce que prennent une élimination et deux ou trois bulles. */
+const ELIMINATED_REM = 5
+const FEED_REM = 8.5
 
 /**
  * Combien des DERNIÈRES enchères tiennent sur `rows` lignes de `widthRem` :
@@ -97,31 +95,14 @@ export function hiddenBluffCount(bids: readonly LadderBid[], limit: number | und
   return bids.slice(0, Math.max(0, bids.length - limit)).filter((b) => b.bluff).length
 }
 
-/**
- * Lignes d'échelle qui tiennent sous la révélation : tout le reste (en-tête,
- * bandeau, verdict, colonne la plus haute) est estimé en rem de la toile.
- */
-export function tvRevealLadderRows(p: {
-  diceRows: number
-  banner: boolean
-  verdictRem: number
-  outcomeChars: number
-  eliminatedChars: number
-}): number {
-  const lines = (rem: number, width: number) => Math.max(1, Math.ceil(rem / width))
-  const verdict = 2 + 2.75 * lines(p.verdictRem, REVEAL_LADDER_REM)
-  const dice = p.diceRows * 2 + Math.max(0, p.diceRows - 1) * 0.5
-  const side =
-    2.5 * lines(p.outcomeChars * CHAR_4XL_REM, REVEAL_SIDE_REM) +
-    (p.eliminatedChars > 0 ? 1 + 2 * lines(p.eliminatedChars * CHAR_2XL_REM, REVEAL_SIDE_REM) : 0)
-  // Marges, en-tête, bandeau, verdict, colonnes, titre de l'échelle et les écarts gap-4.
-  const fixed = 2.5 + 2 + 1 + (p.banner ? 3.85 : 0) + verdict + 1 + Math.max(dice, side) + 1 + 2.25
-  return Math.max(1, Math.floor((CANVAS_H_REM - fixed + CHIP_GAP_REM) / (CHIP_ROW_REM + CHIP_GAP_REM)))
+/** Lignes d'échelle qui tiennent à la révélation, à côté des dés levés. */
+export function tvRevealLadderRows({ eliminated, feed }: { eliminated: boolean; feed: boolean }): number {
+  const free = REVEAL_SIDE_REM - (eliminated ? ELIMINATED_REM : 0) - (feed ? FEED_REM : 0)
+  return Math.max(1, Math.floor(free / CHIP_ROW_REM))
 }
 
 export function TvMenteur({ room, state }: { room: TvRoomDto; state: MenteurClientView }) {
   const t = useTranslations('games.menteur.game')
-  const tTv = useTranslations('tv')
   const { mode: ambiance } = useAmbianceMode()
   const soft = ambiance === 'soft'
   const totalDice = state.players.reduce((s, p) => s + p.diceCount, 0)
@@ -143,6 +124,7 @@ export function TvMenteur({ room, state }: { room: TvRoomDto; state: MenteurClie
     null,
     TV_FEED_SIZE
   ).length
+  const withFeed = feedCount > 0
   const speechFeed = <MenteurSpeechFeed view={state} iconOf={iconOf} variant="tv" />
 
   // ── Podium final ─────────────────────────────────────────────────────────
@@ -152,78 +134,49 @@ export function TvMenteur({ room, state }: { room: TvRoomDto; state: MenteurClie
       if (b.id === state.winnerId) return 1
       return a.lostCount - b.lostCount
     })
-    const rematch = rematchCounter(room.members, state.rematchVotes ?? [], null)
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-8 py-5">
-        <div className="flex flex-col items-center gap-2 text-center">
-          <p className="flex items-center gap-4 text-6xl font-black text-gold">
-            <Trophy aria-hidden className="h-14 w-14 shrink-0" />
-            {t('victoryTitle', { name: nameOf(state.winnerId) })}
-          </p>
-          {!soft && <p className="text-2xl text-white/80">{t('victoryDrinks')}</p>}
-        </div>
-        <ol className="flex w-[52rem] max-w-full flex-col gap-3">
-          {ranking.map((p, idx) => (
-            <li
-              key={p.id}
-              className={cn(
-                'flex items-center gap-4 rounded-2xl border px-6 py-2',
-                p.id === state.winnerId ? 'border-gold/50 bg-gold/10' : 'border-white/10 bg-white/5'
-              )}
-            >
-              <span className="w-10 shrink-0 text-center text-3xl font-black text-white/80">{idx + 1}</span>
-              <span aria-hidden className="shrink-0 text-4xl leading-none">
-                <PlayerAvatarGlyph value={iconOf(p)} />
-              </span>
-              <span className="min-w-0 flex-1 truncate text-3xl font-bold text-cream">{p.name}</span>
-              <span className="flex shrink-0 items-center gap-2 text-2xl font-bold text-amber-200">
-                <Beer aria-hidden className="h-7 w-7 text-amber-300" /> {p.sipsTotal}
-              </span>
-            </li>
-          ))}
-        </ol>
-        {rematch.total > 1 && rematch.count > 0 && (
-          <p className="shrink-0 rounded-full border-2 border-gold/50 bg-gold/10 px-8 py-2 text-2xl font-bold text-gold">
-            {tTv('rematchPending')} <span className="tabular-nums">{rematch.count}/{rematch.total}</span>
-          </p>
-        )}
-      </div>
+      <TvPodium
+        room={room}
+        votes={state.rematchVotes}
+        title={t('victoryTitle', { name: nameOf(state.winnerId) })}
+        subtitle={soft ? undefined : t('victoryDrinks')}
+        rows={ranking.map((p, idx) => ({
+          id: p.id,
+          position: idx + 1,
+          icon: <PlayerAvatarGlyph value={iconOf(p)} />,
+          name: p.name,
+          value: null,
+          sips: p.sipsTotal,
+        }))}
+      />
     )
   }
 
   const header = (
-    <div className="flex shrink-0 items-center justify-between gap-6 text-2xl font-bold text-white/80">
-      <span className="shrink-0">{t('round', { n: state.round })}</span>
-      {state.palifico ? (
-        <span className="min-w-0 truncate rounded-full border border-chip-blue/50 bg-chip-blue/20 px-5 py-1 text-xl font-semibold text-sky-100">
-          {state.currentBid ? t('palificoBadge', { face: state.currentBid.face }) : t('palificoBadgeOpen')}
-        </span>
-      ) : (
-        <span className="min-w-0 truncate text-xl font-semibold text-white/75">{t('pillaveurHint')}</span>
-      )}
-      <span className="flex shrink-0 items-center gap-2">
-        <Dices aria-hidden className="h-7 w-7" />
+    <div className="flex shrink-0 items-center gap-5">
+      <span className="shrink-0 font-poster text-[3rem] leading-none tabular-nums">{t('round', { n: state.round })}</span>
+      <TvPill>
+        <Dices aria-hidden className="h-6 w-6" strokeWidth={2.4} />
         {t('diceOnTable', { n: totalDice })}
-      </span>
+      </TvPill>
+      {leftPlayer?.leftAt ? (
+        <TvNotice>
+          <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
+            {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
+          </PhaseCountdown>
+        </TvNotice>
+      ) : state.palifico ? (
+        <TvPill active>{state.currentBid ? t('palificoBadge', { face: state.currentBid.face }) : t('palificoBadgeOpen')}</TvPill>
+      ) : (
+        !revealing && <p className="ml-auto min-w-0 truncate text-xl font-semibold">{t('pillaveurHint')}</p>
+      )}
     </div>
   )
-
-  const leftBanner = leftPlayer?.leftAt ? (
-    <p className="shrink-0 truncate rounded-2xl border border-amber-400/30 bg-amber-500/10 px-5 py-1.5 text-center text-xl font-semibold text-amber-100">
-      <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
-        {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
-      </PhaseCountdown>
-    </p>
-  ) : null
 
   // ── Révélation : les gobelets sont levés ─────────────────────────────────
   if (revealing && reveal) {
     const matches = (d: number) => d === reveal.bid.face || (!state.palifico && reveal.bid.face !== 1 && d === 1)
     const chain = lastDuel && lastDuel.round === state.round ? lastDuel.bids : []
-    const verdict = reveal.bidHeld
-      ? t('reveal.bidHeld', { count: reveal.matchCount, qty: reveal.bid.qty })
-      : t('reveal.bidFailed', { count: reveal.matchCount, qty: reveal.bid.qty })
-    const by = `· ${t('bidBy', { name: nameOf(reveal.bid.by) })}`
     const outcome =
       reveal.mode === 'calza' && reveal.loserId
         ? { lost: true, text: t(soft ? 'reveal.calzaLostSoft' : 'reveal.calzaLost', { name: nameOf(reveal.loserId), sips: reveal.sips }) }
@@ -235,58 +188,61 @@ export function TvMenteur({ room, state }: { room: TvRoomDto; state: MenteurClie
     const eliminated = reveal.eliminatedId
       ? t('reveal.eliminatedMsg', { name: nameOf(reveal.eliminatedId), genre: genreOfId(state.players, reveal.eliminatedId) })
       : null
-    const ladderRows = tvRevealLadderRows({
-      diceRows: reveal.allDice.length,
-      banner: Boolean(leftBanner),
-      verdictRem: verdict.length * CHAR_4XL_REM + VERDICT_DIE_REM + 1 + by.length * CHAR_3XL_REM,
-      outcomeChars: outcome.text.length,
-      eliminatedChars: eliminated?.length ?? 0,
-    })
-    const ladderLimit = tvLadderLimit(chain, REVEAL_LADDER_REM, ladderRows)
+    const ladderLimit = tvLadderLimit(chain, REVEAL_LADDER_REM, tvRevealLadderRows({ eliminated: Boolean(eliminated), feed: withFeed }))
     // Une échelle rognée ne doit pas effacer les bluffs démasqués que chaque téléphone montre.
     const hiddenBluffs = hiddenBluffCount(chain, ladderLimit)
+    const nameRem = tvFit(state.players.map((p) => p.name), 13, 2.25, 1.5)
     return (
-      <div className="flex min-h-0 flex-1 flex-col gap-4 px-8 py-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 px-6 pb-5 pt-3">
         {header}
-        {leftBanner}
         <div className="shrink-0 text-center">
-          <p className="text-xl font-bold uppercase tracking-widest text-gold">{t('reveal.title')}</p>
-          <p className="mt-1 text-4xl font-black text-cream">
-            {verdict}{' '}
-            <span className="inline-block align-middle">
-              <CssDie face={reveal.bid.face} rem={VERDICT_DIE_REM} />
-            </span>{' '}
-            <span className="text-3xl font-bold text-white/80">{by}</span>
+          <h2
+            className={cn('text-balance font-poster leading-[0.92]', outcome.lost ? 'text-red-300' : 'text-emerald-600')}
+            style={{ fontSize: `${tvFit(outcome.text, 74, 5.5, 3)}rem` }}
+          >
+            {outcome.text}
+          </h2>
+          <p className="mt-2 flex items-center justify-center gap-3 text-3xl font-bold leading-tight">
+            {reveal.bidHeld
+              ? t('reveal.bidHeld', { count: reveal.matchCount, qty: reveal.bid.qty })
+              : t('reveal.bidFailed', { count: reveal.matchCount, qty: reveal.bid.qty })}
+            <CssDie face={reveal.bid.face} rem={VERDICT_DIE_REM} />
+            <span className="font-medium">{t('bidBy', { name: nameOf(reveal.bid.by) })}</span>
           </p>
         </div>
 
-        <div className="flex min-h-0 flex-1 gap-8">
-          <ul className="flex w-[40rem] shrink-0 flex-col justify-center gap-2">
+        <div className="flex min-h-0 flex-1 items-center gap-6">
+          <ul className="w-[41rem] shrink-0 rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-5 py-2">
             {reveal.allDice.map(({ playerId, dice }) => {
               const p = state.players.find((x) => x.id === playerId)
               return (
-                <li key={playerId} className="flex items-center gap-3">
+                <li key={playerId} className="flex h-[3.4rem] items-center gap-3 border-t-[0.125rem] border-dashed border-line/40 first:border-t-0">
                   <span aria-hidden className="w-9 shrink-0 text-center text-3xl leading-none">
                     {p && <PlayerAvatarGlyph value={iconOf(p)} />}
                   </span>
                   <span
-                    className={cn(
-                      'w-[13rem] shrink-0 truncate text-2xl font-bold',
-                      playerId === reveal.loserId ? 'text-red-300' : 'text-cream'
-                    )}
+                    className={cn('w-[13.5rem] shrink-0 truncate font-poster leading-[1.1]', playerId === reveal.loserId && 'text-red-300')}
+                    style={{ fontSize: `${nameRem}rem` }}
                   >
                     {nameOf(playerId)}
                   </span>
-                  <span className="flex shrink-0 gap-2">
+                  <span className="flex shrink-0 gap-3">
                     {dice.map((d, i) => (
-                      <span key={i} className={cn('flex', !matches(d) && 'opacity-30')}>
+                      <span
+                        key={i}
+                        className={cn(
+                          'flex rounded-[0.45rem]',
+                          matches(d) ? 'ring-[0.1875rem] ring-gold-strong ring-offset-[0.0625rem] ring-offset-sheet' : 'opacity-30 grayscale'
+                        )}
+                      >
                         <CssDie face={d} rem={REVEAL_DIE_REM} />
                       </span>
                     ))}
                   </span>
                   {p && p.sipsTotal > 0 && (
-                    <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xl font-bold text-amber-200">
-                      <Beer aria-hidden className="h-6 w-6 text-amber-300" /> {p.sipsTotal}
+                    <span className="ml-auto flex shrink-0 items-center gap-1.5 font-poster text-[1.75rem] leading-none tabular-nums">
+                      {p.sipsTotal}
+                      <Beer aria-hidden className="h-6 w-6" strokeWidth={2.4} />
                     </span>
                   )}
                 </li>
@@ -294,52 +250,56 @@ export function TvMenteur({ room, state }: { room: TvRoomDto; state: MenteurClie
             })}
           </ul>
 
-          <div className="flex min-w-0 flex-1 flex-col justify-center gap-4">
-            <p className={cn('text-4xl font-black', outcome.lost ? 'text-red-300' : 'text-emerald-200')}>{outcome.text}</p>
-            {eliminated && <p className="text-2xl font-bold text-amber-200">{eliminated}</p>}
+          <div className="flex max-h-full min-h-0 min-w-0 flex-1 flex-col justify-center gap-4">
+            {eliminated && (
+              <p className="shrink-0 text-balance rounded-2xl border-[0.1875rem] border-coal bg-gold px-5 py-2.5 text-center font-poster leading-[0.95] text-coal" style={{ fontSize: `${tvFitBox(eliminated, 30, 4, 2.5, 1.75, 0.95)}rem` }}>
+                {eliminated}
+              </p>
+            )}
+            {chain.length > 0 && (
+              <div className="shrink-0 space-y-3 rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-4 pb-4 pt-3">
+                <p className="text-center font-poster text-[2.25rem] leading-none text-pop">{t('bidsTitle')}</p>
+                <BidLadder
+                  bids={chain}
+                  players={state.players}
+                  iconOf={iconOf}
+                  variant="tv"
+                  dieRem={LADDER_DIE_REM}
+                  limit={ladderLimit}
+                />
+                {hiddenBluffs > 0 && (
+                  <p className="text-center text-xl font-bold text-red-300">{t('hiddenBluffs', { count: hiddenBluffs })}</p>
+                )}
+              </div>
+            )}
             {/* La réaction du bot se lit avec le résultat, comme sur les téléphones. */}
             <div className={FEED_CLIP}>{speechFeed}</div>
           </div>
         </div>
-
-        {chain.length > 0 && (
-          <div className="shrink-0 space-y-2">
-            <p className="text-center text-lg font-semibold uppercase tracking-wide text-white/70">
-              {t('bidsTitle')}
-              {hiddenBluffs > 0 && <span className="text-red-300"> · {t('hiddenBluffs', { count: hiddenBluffs })}</span>}
-            </p>
-            <BidLadder
-              bids={chain}
-              players={state.players}
-              iconOf={iconOf}
-              variant="tv"
-              dieRem={LADDER_DIE_REM}
-              limit={ladderLimit}
-            />
-          </div>
-        )}
       </div>
     )
   }
 
   // ── Enchères ─────────────────────────────────────────────────────────────
-  const withFeed = feedCount > 0
   const players = state.players
   const stripCols = players.length >= 5 ? 3 : players.length
+  // Deux rangées de gobelets en bas : l'échelle n'a plus qu'une ligne.
+  const ladderRows = players.length > stripCols ? 1 : 2
+  const nameRem = tvFit(players.map((p) => p.name), stripCols === 3 ? 12.5 : stripCols === 4 ? 8 : 14, 2.25, 1.5)
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 px-8 py-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-5 px-6 pb-5 pt-3">
       {header}
-      {leftBanner}
 
-      <div className="flex min-h-0 flex-1 items-center gap-8">
-        <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-5 text-center">
+      <div className="flex min-h-0 flex-1 items-center gap-6">
+        <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4 text-center">
           {state.currentBid ? (
             <>
-              <p className="max-w-full truncate text-2xl font-semibold uppercase tracking-widest text-white/70">
-                {t('currentBid')} · {t('bidBy', { name: nameOf(state.currentBid.by) })}
+              <p className="max-w-full truncate py-0.5 font-poster text-[2.5rem] leading-none">
+                <span className="text-pop">{t('currentBid')}</span> {t('bidBy', { name: nameOf(state.currentBid.by) })}
               </p>
-              <p className="flex items-center gap-6 text-7xl font-black tabular-nums text-cream">
-                {state.currentBid.qty} <span className="text-white/70">×</span>
+              <p className="flex items-center gap-6 font-poster text-[12rem] leading-[0.78] tabular-nums">
+                {state.currentBid.qty}
+                <span className="font-sans text-[4rem] font-bold leading-none">×</span>
                 <CssDie face={state.currentBid.face} rem={BID_DIE_REM} />
               </p>
               {bids.length > 1 && (
@@ -349,19 +309,19 @@ export function TvMenteur({ room, state }: { room: TvRoomDto; state: MenteurClie
                   iconOf={iconOf}
                   variant="tv"
                   dieRem={LADDER_DIE_REM}
-                  limit={Math.min(BID_LADDER_TV, tvLadderLimit(bids, withFeed ? 40 : 72, 2) ?? bids.length)}
+                  limit={Math.min(BID_LADDER_TV, tvLadderLimit(bids, withFeed ? 40 : 72, ladderRows) ?? bids.length)}
                 />
               )}
             </>
           ) : (
-            <p className="text-5xl font-black text-white/80">{t('noBid')}</p>
+            <p className="text-balance font-poster leading-[0.95]" style={{ fontSize: `${tvFitBox(t('noBid'), withFeed ? 40 : 66, 14, 6, 3, 0.95)}rem` }}>{t('noBid')}</p>
           )}
           {activePlayer && (
-            <p className="flex max-w-full items-center gap-4 text-4xl font-black text-orange-200">
-              <span aria-hidden className="shrink-0 leading-none">
+            <p className="flex max-w-full items-center gap-4 rounded-[1.75rem] border-[0.1875rem] border-coal bg-gold px-8 py-2.5 font-poster text-[3rem] leading-none text-coal">
+              <span aria-hidden className="shrink-0">
                 <PlayerAvatarGlyph value={iconOf(activePlayer)} />
               </span>
-              <span className="min-w-0 truncate">{t('turnOf', { name: activePlayer.name })}</span>
+              <span className="min-w-0 truncate py-[0.08em]">{t('turnOf', { name: activePlayer.name })}</span>
             </p>
           )}
         </div>
@@ -378,40 +338,36 @@ export function TvMenteur({ room, state }: { room: TvRoomDto; state: MenteurClie
       >
         {players.map((p) => {
           const dead = p.diceCount === 0
-          const active = p.id === activeId
           return (
             <li
               key={p.id}
               className={cn(
-                'flex min-w-0 items-center gap-3 rounded-2xl border px-4 py-2',
-                active
-                  ? 'border-orange-400/70 bg-orange-500/20'
+                'flex h-[3.75rem] min-w-0 items-center gap-3 rounded-2xl border-[0.1875rem] px-4',
+                p.id === activeId
+                  ? 'border-coal bg-gold text-coal'
                   : dead
-                    ? 'border-white/10 bg-black/20'
-                    : 'border-white/10 bg-white/5'
+                    ? 'border-dashed border-line/40'
+                    : 'border-line bg-sheet'
               )}
             >
-              <span aria-hidden className={cn('shrink-0 text-3xl leading-none', dead && 'grayscale')}>
+              <span aria-hidden className={cn('shrink-0 text-3xl leading-none', dead && 'opacity-50 grayscale')}>
                 <PlayerAvatarGlyph value={iconOf(p)} />
               </span>
-              <span
-                className={cn(
-                  'min-w-0 flex-1 truncate text-2xl font-bold',
-                  active ? 'text-orange-100' : dead ? 'text-white/60' : 'text-cream'
-                )}
-              >
+              <span className={cn('min-w-0 flex-1 truncate font-poster leading-[1.15]', dead && 'text-ink/70')} style={{ fontSize: `${nameRem}rem` }}>
                 {p.name}
               </span>
               {dead ? (
                 <span className="shrink-0 text-xl font-bold text-red-300">{t('eliminated', { genre: genreOf(p) })}</span>
               ) : (
-                <span className="flex shrink-0 items-center gap-3 text-2xl font-bold">
-                  <span className="flex items-center gap-1.5 text-white/80">
-                    <Dices aria-hidden className="h-6 w-6" /> {p.diceCount}
+                <span className="flex shrink-0 items-center gap-4 font-poster text-[1.875rem] leading-none tabular-nums">
+                  <span className="flex items-center gap-1.5">
+                    {p.diceCount}
+                    <Dices aria-hidden className="h-7 w-7" strokeWidth={2.2} />
                   </span>
                   {p.sipsTotal > 0 && (
-                    <span className="flex items-center gap-1.5 text-amber-200">
-                      <Beer aria-hidden className="h-6 w-6 text-amber-300" /> {p.sipsTotal}
+                    <span className="flex items-center gap-1.5">
+                      {p.sipsTotal}
+                      <Beer aria-hidden className="h-6 w-6" strokeWidth={2.4} />
                     </span>
                   )}
                 </span>

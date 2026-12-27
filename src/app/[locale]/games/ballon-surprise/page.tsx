@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import BalloonSelection from './components/BalloonSelection';
 import BalloonRace from './components/BalloonRace';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Notice } from '@/components/ui/Notice';
+import { EndHeading } from '@/components/game/EndScores';
 import { GameShell } from '@/components/game/GameShell';
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard';
 import { usePlayers } from '@/hooks/usePlayers';
@@ -66,11 +67,7 @@ export default function BallonSurprisePage() {
   return (
     <GameShell title={t('title')} backHref="/jeux" maxWidth={900}>
       {selectedPlayers.length < 2 ? (
-        <Card className="p-6 text-center">
-          <p className="text-muted-foreground">
-            {t('needPlayers')}
-          </p>
-        </Card>
+        <Notice>{t('needPlayers')}</Notice>
       ) : (
         <>
           {gameStep === 'balloonSelection' && (
@@ -82,24 +79,19 @@ export default function BallonSurprisePage() {
           )}
 
           {gameStep === 'results' && raceResult && (
-            <div className="text-center p-6 bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg shadow-lg">
-              <h2 className="text-2xl font-bold mb-4 text-yellow-400">{t('results.title')}</h2>
-              <p className="text-xl mb-2">
-                {t('results.winnerBalloon', { color: raceResult.winnerColor.toUpperCase() })}
+            <div className="mx-auto w-full max-w-md space-y-5 py-4 text-center">
+              <EndHeading title={t('results.title')}>
+                <p>{t('results.winnerBalloon', { color: raceResult.winnerColor.toUpperCase() })}</p>
+              </EndHeading>
+              <p className="text-balance font-poster text-[30px] leading-[0.95] text-pop">
+                {winnerPlayer
+                  ? t('results.winnerPlayer', { name: winnerPlayer.name, count: raceResult.sips })
+                  : t('results.noWinner', { color: raceResult.winnerColor, count: raceResult.sips })}
               </p>
-              {winnerPlayer ? (
-                <p className="text-lg mb-4">
-                  {t('results.winnerPlayer', { name: winnerPlayer.name, count: raceResult.sips })}
-                </p>
-              ) : (
-                <p className="text-lg mb-4">
-                  {t('results.noWinner', { color: raceResult.winnerColor, count: raceResult.sips })}
-                </p>
-              )}
 
-              <FirstGameFeedbackCard mode="local" gameId="ballon-surprise" className="mx-auto mt-2 max-w-sm" />
+              <FirstGameFeedbackCard mode="local" gameId="ballon-surprise" className="mx-auto max-w-sm" />
 
-              <Button onClick={handleReplay} className="mt-4">
+              <Button variant="primary" size="page" onClick={handleReplay} className="w-full">
                 {t('results.replay')}
               </Button>
             </div>

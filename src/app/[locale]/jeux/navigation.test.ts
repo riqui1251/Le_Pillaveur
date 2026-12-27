@@ -19,7 +19,7 @@ describe('jeux/online navigation contract', () => {
 })
 
 describe('useRequireSelectedPlayers online bypass', () => {
-  it('skips player requirement when skipWhenOnline and playMode is online', () => {
+  it('skips player requirement when playMode is online', () => {
     const isOnline = true
     const selectedIds: string[] = []
     const ready = isOnline || selectedIds.length > 0

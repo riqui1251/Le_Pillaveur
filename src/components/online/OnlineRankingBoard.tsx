@@ -1,13 +1,17 @@
 "use client"
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { Beer, ChevronDown, Trophy } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
-import { GameIconById } from '@/components/hub/GameIconById'
+import { Mascot } from '@/components/hub/moods/Mascot'
+import { PlayerPawn } from '@/components/pawns/PlayerPawn'
+import { RankingEmpty, RankingGap, RankingHeading, RankingRow as RankingLine } from '@/components/ranking/RankingRow'
+import { Spinner } from '@/components/ui/Spinner'
+import { chipClass } from '@/components/ui/chip'
 import { useLocalizedGames } from '@/lib/games-i18n'
-import { MedalDot } from '@/components/online/MedalDot'
-import { OnlinePlayerIcon } from '@/components/online/OnlinePlayerTag'
+import { defaultPawnLook } from '@/lib/pawns/look'
+import { accountPawn } from '@/lib/pawns/players'
 import { cn } from '@/lib/utils'
 
 /**
@@ -52,7 +56,7 @@ const OVERVIEW_TOP = 5
 type RankingRow = {
   userId: string
   displayName: string
-  preferences: { icon?: string }
+  preferences: { pawn?: unknown }
   wins: number
   losses: number
   games: number
@@ -81,78 +85,43 @@ export type OverviewResponse = {
 /** Période du classement — 'week' repart de zéro chaque lundi (00:00 Paris). */
 type RankingPeriod = 'all' | 'week'
 
-function RowCard({
-  row,
-  isMe,
-  youLabel,
-  minGames,
-}: {
-  row: RankingRow
-  isMe: boolean
-  youLabel: string
-  minGames: number
-}) {
+function RowCard({ row, isMe, minGames, className }: { row: RankingRow; isMe: boolean; minGames: number; className?: string }) {
+  const t = useTranslations('ranking.online')
+  // L'aperçu public n'a ni pseudo ni pion : le siège tire le sien de sa clé de rendu.
+  const look = useMemo(() => accountPawn(row.preferences) ?? defaultPawnLook(row.userId), [row.preferences, row.userId])
   return (
-    <div
-      className={cn(
-        'flex items-center gap-2.5 rounded-xl border px-3 py-2',
-        isMe ? 'border-amber-400/40 bg-amber-500/10' : 'border-white/[0.07] bg-white/[0.03]'
-      )}
-    >
-      <span className="flex w-7 shrink-0 items-center justify-center">
-        {row.position <= 3 ? (
-          <MedalDot position={row.position} />
-        ) : (
-          <span className="text-sm font-medium text-white/40">{row.position}</span>
-        )}
-      </span>
-      <OnlinePlayerIcon
-        icon={row.preferences.icon}
-        className="h-6 w-6 shrink-0 bg-white/10 text-white/80"
-      />
-      <span className="min-w-0 flex-1 truncate text-sm font-medium">
-        {row.displayName}
-        {isMe && <span className="ml-1.5 text-xs text-amber-300/80">({youLabel})</span>}
-      </span>
-      <span className="shrink-0 text-sm font-bold tabular-nums text-emerald-300">{row.wins}</span>
-      <span className="shrink-0 text-sm font-bold tabular-nums text-red-300/80">{row.losses}</span>
-      <span className="w-9 shrink-0 text-right text-xs tabular-nums text-white/50">{row.games}</span>
-      <span
-        className={cn(
-          'w-11 shrink-0 text-right text-sm font-semibold tabular-nums',
-          row.games >= minGames ? 'text-amber-300' : 'text-white/30'
-        )}
-      >
-        {row.winRate}%
-      </span>
-    </div>
+    <RankingLine
+      position={row.position}
+      figure={<PlayerPawn look={look} height={52} />}
+      name={row.displayName}
+      mark={isMe ? t('you') : undefined}
+      value={<span className={cn(row.games < minGames && 'text-ink/60')}>{t('rate', { value: row.winRate })}</span>}
+      note={t('record', { wins: row.wins, losses: row.losses })}
+      mine={isMe}
+      className={className}
+    />
   )
 }
 
 function BoardCard({
-  icon,
+  figure,
   title,
   board,
   /** Valeur du `?gameId=` à interroger pour le classement complet ('all' pour le général). */
   fullGameId,
   period,
-  emptyLabel,
-  youLabel,
   minGames,
   viewerId,
-  highlight,
   locked = false,
 }: {
-  icon: React.ReactNode
-  title: string
+  figure?: ReactNode
+  /** Sans titre : le classement général, déjà nommé par la page. */
+  title?: string
   board: RankingBoard | null
   fullGameId: string
   period: RankingPeriod
-  emptyLabel: string
-  youLabel: string
   minGames: number
   viewerId: string | undefined
-  highlight?: boolean
   /** Sans session : le classement complet (API sous session) n'est pas proposé. */
   locked?: boolean
 }) {
@@ -185,70 +154,44 @@ function BoardCard({
   }
 
   return (
-    <div
-      className={cn(
-        'rounded-2xl border p-3',
-        highlight ? 'border-amber-400/25 bg-amber-500/[0.04]' : 'border-white/10 bg-white/[0.03]'
-      )}
-    >
-      <div className="mb-2 flex items-center gap-2 px-1">
-        <span className={cn('text-base', highlight && 'text-amber-300')}>{icon}</span>
-        <h2 className="text-sm font-semibold text-white/80">{title}</h2>
-        {board && board.totalPlayers > 0 && (
-          <span className="ml-auto text-xs text-white/30">{board.totalPlayers}</span>
-        )}
-      </div>
+    <section className={cn('min-w-0', title && 'dots-top pt-6')}>
+      {title && <RankingHeading figure={figure} title={title} className="mb-2" />}
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-white/10 bg-white/[0.02] px-3 py-4 text-center text-xs text-white/35">
-          {emptyLabel}
-        </p>
+        <RankingEmpty>{t('emptyGame')}</RankingEmpty>
       ) : (
         <>
-          <div
-            className={cn(
-              'space-y-1.5',
-              expanded && 'max-h-80 overflow-y-auto overscroll-contain pr-1'
-            )}
-          >
+          <ol className={cn(expanded && 'max-h-[26rem] overflow-y-auto overscroll-contain px-2')}>
             {rows.map((row) => (
-              <RowCard
-                key={row.userId}
-                row={row}
-                isMe={row.userId === viewerId}
-                youLabel={youLabel}
-                minGames={minGames}
-              />
+              <RowCard key={row.userId} row={row} isMe={row.userId === viewerId} minGames={minGames} />
             ))}
             {me && !meInTop && (
               <>
-                <p className="text-center text-xs leading-none text-white/30">⋯</p>
-                {/* En liste complète, « toi » reste épinglé au bas du panneau
-                    pendant le scroll — fond opaque pour couvrir les lignes. */}
-                <div className={cn(expanded && 'sticky bottom-0 rounded-xl bg-[#0F332A] shadow-[0_-6px_12px_-6px_rgba(0,0,0,0.6)]')}>
-                  <RowCard row={me} isMe youLabel={youLabel} minGames={minGames} />
-                </div>
+                <RankingGap />
+                {/* En liste complète, « toi » reste épinglé au bas du panneau pendant le défilement. */}
+                <RowCard row={me} isMe minGames={minGames} className={expanded ? 'sticky bottom-0' : undefined} />
               </>
             )}
-          </div>
+          </ol>
           {canExpand && !locked && (
             <button
+              type="button"
               onClick={() => void toggleExpanded()}
               disabled={loadingFull}
-              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-medium text-white/40 transition-colors hover:bg-white/[0.04] hover:text-white/70 disabled:opacity-50"
+              className="mx-auto mt-1 flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-3 text-[15px] font-bold text-pop hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-focus disabled:opacity-50"
             >
               {loadingFull ? (
                 t('loadingMore')
               ) : (
                 <>
-                  <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', expanded && 'rotate-180')} />
                   {expanded ? t('showLess') : t('showFull')}
+                  <ChevronDown aria-hidden className={cn('h-4 w-4', expanded && 'rotate-180')} strokeWidth={2.6} />
                 </>
               )}
             </button>
           )}
         </>
       )}
-    </div>
+    </section>
   )
 }
 
@@ -307,13 +250,7 @@ export function OnlineRankingBoard({
   // Sans session ET sans aperçu serveur : rien à montrer que l'invitation.
   // Avec l'aperçu, le visiteur garde les podiums (rangs et chiffres) ; seuls
   // les pseudos et sa propre ligne attendent la connexion — voir plus bas.
-  if (needsLogin && !data) {
-    return (
-      <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-10 text-center text-sm text-white/50">
-        {t('loginRequired')}
-      </div>
-    )
-  }
+  if (needsLogin && !data) return <RankingEmpty>{t('loginRequired')}</RankingEmpty>
 
   const minGames = data?.minGamesForRate ?? 5
   const noneRecorded = !data || data.general.totalPlayers === 0
@@ -322,11 +259,9 @@ export function OnlineRankingBoard({
   // pouvoir revenir au général). Sans session, ils cèdent la place au mot
   // qui dit ce que la connexion débloque : l'API répondrait 401 au hebdo.
   const periodTabs = needsLogin ? (
-    <p className="rounded-xl border border-amber-400/25 bg-amber-500/[0.07] px-3 py-2 text-xs leading-snug text-amber-100/85">
-      {t('loginForNames')}
-    </p>
+    <p className="text-balance text-center text-[15px] font-semibold leading-snug text-ink/80">{t('loginForNames')}</p>
   ) : (
-    <div className="inline-flex rounded-full border border-gold/25 bg-white/[0.03] p-0.5">
+    <div className="flex justify-center gap-2">
       {(['all', 'week'] as const).map((p) => (
         <button
           key={p}
@@ -340,13 +275,7 @@ export function OnlineRankingBoard({
             if (p !== period) snapshotRef.current = false
             setPeriod(p)
           }}
-          className={cn(
-            'rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold',
-            period === p
-              ? 'bg-gold/[0.15] text-amber-200'
-              : 'text-cream/60 hover:text-cream'
-          )}
+          className={chipClass(period === p)}
         >
           {p === 'all' ? t('periodAll') : t('periodWeek')}
         </button>
@@ -354,25 +283,11 @@ export function OnlineRankingBoard({
     </div>
   )
 
-  if (loading) {
+  if (loading || noneRecorded) {
     return (
-      <div className="space-y-4">
+      <div className="pt-5">
         {periodTabs}
-        <div className="flex justify-center py-12">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-amber-400/30 border-t-amber-400" />
-        </div>
-      </div>
-    )
-  }
-
-  if (noneRecorded) {
-    return (
-      <div className="space-y-4">
-        {periodTabs}
-        <div className="rounded-2xl border border-dashed border-white/[0.15] bg-white/[0.02] px-6 py-10 text-center">
-          <Beer className="mx-auto mb-2 h-7 w-7 text-amber-300/60" />
-          <p className="text-sm text-white/50">{t('empty')}</p>
-        </div>
+        {loading ? <Spinner /> : <RankingEmpty>{t('empty')}</RankingEmpty>}
       </div>
     )
   }
@@ -388,53 +303,30 @@ export function OnlineRankingBoard({
   const shownIds = filter === 'all' ? activeIds : [filter]
 
   return (
-    <div className="space-y-4">
-      {/* Onglets Général / Cette semaine (le hebdo repart chaque lundi). */}
+    <div className="space-y-5 pt-5">
       {periodTabs}
 
       {/* Le hebdo ne récompense RIEN : il faut le dire, pas le laisser croire. */}
       {period === 'week' && (
-        <p className="px-1 text-[11px] leading-snug text-white/40">{t('periodWeekHint')}</p>
+        <p className="text-balance text-center text-sm leading-snug text-ink/75">{t('periodWeekHint')}</p>
       )}
 
-      {/* Chips de filtre : accès direct au classement d'un jeu précis. */}
-      <div className="flex gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <button
-          type="button"
-          aria-pressed={filter === 'all'}
-          onClick={() => setFilter('all')}
-          className={cn(
-            'shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold',
-            filter === 'all'
-              ? 'border-gold bg-gold/[0.15] text-amber-200'
-              : 'border-gold/25 text-cream/70 hover:border-gold/50 hover:text-cream'
-          )}
-        >
+      {/* Accès direct au classement d'un jeu précis. */}
+      <div className="-mx-2 flex gap-1.5 overflow-x-auto px-2 py-1 [-ms-overflow-style:none] [mask-image:linear-gradient(90deg,transparent,#000_8px,#000_calc(100%-28px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')} className={chipClass(filter === 'all')}>
           {t('filterAll')}
         </button>
-        {chipIds.map((id) => {
-          const game = games.find((g) => g.id === id)
-          const active = filter === id
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setFilter(active ? 'all' : id)}
-              className={cn(
-                'flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold',
-                active
-                  ? 'border-gold bg-gold/[0.15] text-amber-200'
-                  : 'border-gold/25 text-cream/70 hover:border-gold/50 hover:text-cream'
-              )}
-            >
-              <GameIconById id={id} surface="feltGold" className="h-5 w-5 shrink-0" />
-              {game?.title ?? id}
-            </button>
-          )
-        })}
+        {chipIds.map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={filter === id}
+            onClick={() => setFilter(filter === id ? 'all' : id)}
+            className={chipClass(filter === id)}
+          >
+            {games.find((g) => g.id === id)?.title ?? id}
+          </button>
+        ))}
       </div>
 
       {/* Classement général — tous jeux confondus (masqué quand on filtre). */}
@@ -442,45 +334,33 @@ export function OnlineRankingBoard({
         <BoardCard
           // Remonté à chaque changement de période : purge le cache « complet ».
           key={`general-${period}`}
-          icon={<Trophy className="h-4 w-4" />}
-          title={t('generalTitle')}
           board={data.general}
           fullGameId="all"
           period={period}
-          emptyLabel={t('emptyGame')}
-          youLabel={t('you')}
           minGames={minGames}
           viewerId={user?.id}
-          highlight
           locked={needsLogin}
         />
       )}
 
       {/* Top 5 par jeu */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {shownIds.map((id) => {
-          const game = games.find((g) => g.id === id)
-          return (
-            <BoardCard
-              key={`${id}-${period}`}
-              icon={<GameIconById id={id} surface="feltGold" className="h-5 w-5 shrink-0" />}
-              title={game?.title ?? id}
-              board={boardFor(id)}
-              fullGameId={id}
-              period={period}
-              emptyLabel={t('emptyGame')}
-              youLabel={t('you')}
-              minGames={minGames}
-              viewerId={user?.id}
-              locked={needsLogin}
-            />
-          )
-        })}
+      <div className={cn('grid gap-x-10 gap-y-7', shownIds.length > 1 && 'lg:grid-cols-2')}>
+        {shownIds.map((id) => (
+          <BoardCard
+            key={`${id}-${period}`}
+            figure={<Mascot id={id} lazy className="h-14 w-14" />}
+            title={games.find((g) => g.id === id)?.title ?? id}
+            board={boardFor(id)}
+            fullGameId={id}
+            period={period}
+            minGames={minGames}
+            viewerId={user?.id}
+            locked={needsLogin}
+          />
+        ))}
       </div>
 
-      <p className="px-1 text-xs text-white/30">
-        {t('legend')} — {t('minGamesHint', { min: minGames })}
-      </p>
+      <p className="text-balance text-center text-sm text-ink/75">{t('minGamesHint', { min: minGames })}</p>
     </div>
   )
 }

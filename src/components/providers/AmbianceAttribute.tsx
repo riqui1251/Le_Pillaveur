@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/components/providers/AuthProvider'
+import { paintAmbiance } from '@/lib/ambiance-paint'
 import {
   AMBIANCE_EVENT,
   normalizeAmbianceMode,
@@ -58,19 +59,21 @@ export function useAmbianceMode(): { mode: AmbianceMode; setMode: (mode: Ambianc
 }
 
 /**
- * Pose `data-ambiance="soft"` sur <html> en mode Soft : les variables CSS
- * (--felt, --background…) glissent du feutre vert au bleu nuit — toute
- * l'identité « Cartes sur Table » suit, sans re-render global.
+ * Accorde la page à l'ambiance : en « Sans alcool », les variables CSS du store
+ * et des feutres passent au bleu, sans re-render global.
  */
 export function AmbianceAttribute() {
   const { mode } = useAmbianceMode()
   const soft = mode === 'soft'
+  // Le premier rendu dit toujours « alcool » : l'appliquer effacerait le bleu
+  // déjà posé par AMBIANCE_BOOT, et le store clignoterait.
+  const [known, setKnown] = useState(false)
+
+  useEffect(() => setKnown(true), [])
 
   useEffect(() => {
-    const el = document.documentElement
-    if (soft) el.setAttribute('data-ambiance', 'soft')
-    else el.removeAttribute('data-ambiance')
-  }, [soft])
+    if (known) paintAmbiance(soft)
+  }, [known, soft])
 
   return null
 }

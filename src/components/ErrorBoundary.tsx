@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Link } from '@/i18n/navigation'
 import { reportClientError } from '@/lib/client-error-report'
 
@@ -26,15 +26,15 @@ function ErrorBoundaryFallback({
   const t = useTranslations('errors.boundary')
 
   return (
-    <div className="min-h-[50vh] flex flex-col items-center justify-center p-6 bg-gray-900 text-white">
-      <h2 className="text-xl font-bold text-amber-400 mb-2">{t('title')}</h2>
-      <p className="text-red-300 text-sm mb-4 font-mono max-w-md break-all">{error.message}</p>
-      <div className="flex gap-2">
-        <Button variant="outline" onClick={onRetry}>
+    <div className="mx-auto flex min-h-[60vh] w-full max-w-lg flex-1 flex-col justify-center p-6 text-ink">
+      <h2 className="font-poster text-[46px] leading-[0.92]">{t('title')}</h2>
+      <p className="mt-3 break-all font-mono text-sm text-ink/80">{error.message}</p>
+      <div className="mt-6 grid gap-2.5">
+        <Button variant="primary" size="page" onClick={onRetry}>
           {t('retry')}
         </Button>
-        <Link href="/jeux">
-          <Button variant="default">{t('backToGames')}</Button>
+        <Link href="/jeux" className={buttonVariants({ variant: 'quiet', size: 'gameLg' })}>
+          {t('backToGames')}
         </Link>
       </div>
     </div>

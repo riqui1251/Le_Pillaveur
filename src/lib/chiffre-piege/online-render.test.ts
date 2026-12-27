@@ -244,7 +244,7 @@ describe('ChiffrePiegeOnline : écran du téléphone', () => {
   it('mon tour : le champ numérique et le joker ; sinon, rien à taper', () => {
     const mine = phone(table())
     expect(mine).toContain('inputMode="numeric"')
-    expect(mine).toContain('Je passe (joker) · 1 gorgée')
+    expect(mine).toContain('Passer avec le joker (1 gorgée)')
     expect(phone(table({ turnIndex: 1 }))).not.toContain('<input')
   })
 
@@ -288,9 +288,9 @@ describe('ChiffrePiegeOnline : écran du téléphone', () => {
   it('BOUM : le décor est coupé à l’écran, qui ne défile jamais de côté', () => {
     const html = phone(boomOf(table()))
     expect(html).toMatch(/<section[^>]*class="[^"]*\boverflow-y-auto overflow-x-hidden\b/)
-    // Halo et rayons (46 rem, plus larges que tout téléphone) dans un calque qui les coupe.
+    // Les rayons (46 rem, plus larges que tout téléphone) sont dans un calque qui les coupe.
     expect(html).toMatch(
-      /<div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden"><div class="absolute inset-0"[^>]*><\/div><div class="[^"]*w-\[46rem\]/
+      /<div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden"><div class="[^"]*w-\[46rem\]/
     )
   })
 
@@ -325,7 +325,7 @@ describe('ChiffrePiegeOnline : écran du téléphone', () => {
   it('classement final : le détail se replie à la ligne, « joker grillé » n’est jamais coupé', () => {
     // À 375 px, l’ellipse (truncate) mangeait la fin de la ligne.
     const html = phone(finishedOf(table({ jokersUsed: { u2: true } })))
-    expect(html).toMatch(/<p class="[^"]*\bbreak-words\b[^"]*">Jamais piégé · joker grillé<\/p>/)
+    expect(html).toMatch(/<span class="block [^"]*">Jamais piégé, joker grillé<\/span>/)
     expect(html).not.toMatch(/class="[^"]*\btruncate\b[^"]*">(Piégé|Jamais piégé)/)
   })
 })
@@ -359,10 +359,10 @@ describe('ChiffrePiegeBoomScreen : BOUM du jeu local', () => {
     }
   })
 
-  it('l’icône du joueur (PlayerIcon, un <div>) n’est jamais dans un paragraphe', () => {
+  it('le sous-verre du joueur n’est jamais dans un paragraphe', () => {
     // React criait « <div> cannot be a descendant of <p> » à chaque BOUM local.
     const html = local()
-    expect(html).toMatch(/aria-hidden="true"><span class="[^"]*">L<\/span><\/div>/)
+    expect(html).toMatch(/<span class="relative">L<\/span><\/span>/)
     expect(html).toContain('Léa tombe sur le 47')
     expect(html).toContain('Léa boit 3 gorgées')
     expect(blocksInParagraphs(html)).toEqual([])
@@ -419,22 +419,22 @@ describe('TvChiffrePiege : écran TV', () => {
   })
 
   it('textes tronqués : interligne posé après la taille, les jambages ne sont pas rognés', () => {
-    // text-6xl a un interligne de 1 : tailwind-merge effaçait un leading-tight posé AVANT lui.
-    expect(tv(table())).toMatch(/class="[^"]*\btruncate\b[^"]*\btext-6xl\b[^"]*\bleading-tight\b[^"]*">Joueur 1</)
+    // La taille vient du style (tvFit) : seul l'interligne de la classe garde la place des jambages.
+    expect(tv(table())).toMatch(/class="[^"]*\btruncate\b[^"]*leading-\[1\.1\][^"]*" style="font-size:[\d.]+rem">Joueur 1</)
     expect(tv(boomOf(table()))).toMatch(/class="[^"]*\btruncate leading-tight\b[^"]*">Joueur 1 tombe sur le 42</)
   })
 })
 
 describe('chiffres et textes', () => {
-  it('chiffres alignés (lining-nums) partout où Playfair affiche un nombre', () => {
-    // Ses chiffres elzéviriens lisaient « 1 et 1oo », « o gorgée ».
+  it('chiffres en lettres d’affiche, alignés, jamais dans une police à chiffres elzéviriens', () => {
+    // Ceux de Playfair lisaient « 1 et 1oo », « o gorgée ».
     let checked = 0
     for (const [label, make] of PHASES) {
       for (const html of [phone(make()), tv(make())]) {
         const numbers = (html.match(/class="[^"]*"/g) ?? []).filter(
-          (c) => /\bfont-display\b/.test(c) && /\btabular-nums\b/.test(c)
+          (c) => /\bfont-(?:display|poster)\b/.test(c) && /\btabular-nums\b/.test(c)
         )
-        for (const c of numbers) expect(c, label).toMatch(/\blining-nums\b/)
+        for (const c of numbers) expect(c, label).toMatch(/\bfont-poster\b|\blining-nums\b/)
         checked += numbers.length
       }
     }

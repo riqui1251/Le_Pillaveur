@@ -87,8 +87,8 @@ export function RafaleTable({
         <SoundButton />
         <Thread points={score} index={phase === 'ready' ? null : index} total={view.total} />
         <div className="rf-tools">
-          {hasVoice && <VoiceDockButton />}
-          <TutorialReopenButton onClick={onRules} className="h-11 w-11" />
+          {hasVoice && <VoiceDockButton onPoster />}
+          <TutorialReopenButton onClick={onRules} className="h-11 w-11 rounded-full border-coal bg-coal text-cream hover:bg-[#33221a]" />
         </div>
       </header>
       {content}

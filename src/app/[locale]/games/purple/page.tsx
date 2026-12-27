@@ -1,9 +1,9 @@
 "use client"
 
 import dynamic from 'next/dynamic'
-import { useState } from 'react'
 import { usePlayers } from '@/hooks/usePlayers'
 import { useSelectedPlayers } from '@/hooks/useSelectedPlayers'
+import { useRouter } from '@/i18n/navigation'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { OnlineGameSkeleton } from '@/components/online/OnlineGameSkeleton'
 import { OnlineGameStage } from '@/components/online/OnlineGameStage'
@@ -30,10 +30,9 @@ export default function PurplePage() {
   const { user, loading } = useAuth()
   const { players, updatePlayerStats } = usePlayers()
   const { selectedIds } = useSelectedPlayers()
-  const [gameStarted, setGameStarted] = useState(false)
+  const router = useRouter()
 
   const selectedPlayers = players.filter(p => selectedIds.includes(p.id))
-  const canStart = selectedPlayers.length >= 2
 
   // Compte pas encore connu : la vitrine du jeu, bouton principal désactivé —
   // c'est le HTML rendu au build, celui que lit Googlebot (l'écran local, lui,
@@ -52,18 +51,17 @@ export default function PurplePage() {
     )
   }
 
-  if (gameStarted && canStart) {
+  // Aucun réglage à faire : la table réunie, la partie commence.
+  if (selectedPlayers.length >= 2) {
     return (
       <Game
         players={selectedPlayers}
-        onGameEnd={() => setGameStarted(false)}
+        onGameEnd={() => router.push('/jeux')}
         updatePlayerStats={updatePlayerStats}
         gameMode="standard"
       />
     )
   }
 
-  return (
-    <LocalGamePrelobby gameId="purple" players={selectedPlayers} onStart={() => setGameStarted(true)} />
-  )
+  return <LocalGamePrelobby gameId="purple" players={selectedPlayers} onStart={() => undefined} />
 }

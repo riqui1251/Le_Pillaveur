@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from 'next'
-import { Playfair_Display, Source_Sans_3 } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
 import '../globals.css'
 import '../fullscreen.css'
+import { fontVariables } from '../fonts'
 import { Providers } from '../providers'
 import Navbar from '@/components/layout/Navbar'
 import { LocaleSync } from '@/components/layout/LocaleSync'
@@ -15,12 +15,9 @@ import { routing } from '@/i18n/routing'
 import { coreMessages } from '@/i18n/messages-slices'
 import { INSTALL_PROMPT_CAPTURE } from '@/lib/pwa-install'
 import { DOM_MUTATION_GUARD } from '@/lib/dom-mutation-guard'
+import { AMBIANCE_BOOT, STORE_RED } from '@/lib/ambiance-paint'
 import { buildOpenGraphLocale } from '@/lib/seo/alternates'
 import { SITE_URL } from '@/lib/site'
-
-// Identité « Cartes sur Table » : Source Sans 3 (texte) + Playfair Display (voix du croupier).
-const sourceSans = Source_Sans_3({ subsets: ['latin'], variable: '--font-sans' })
-const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-display' })
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -31,10 +28,9 @@ export const viewport: Viewport = {
   // la zone pouce passeraient sous la barre d'accueil. Le jour où on le veut,
   // c'est un chantier à part entière : poser l'inset sur chaque surcouche fixe
   // ET revérifier la hauteur de la barre du haut, appareil réel à l'appui.
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F3EAD3' },
-    { media: '(prefers-color-scheme: dark)', color: '#0E3B2E' },
-  ],
+  // Le rouge du store : la barre du navigateur le prolonge. En « Sans alcool »,
+  // AMBIANCE_BOOT pose le bleu devant.
+  themeColor: STORE_RED,
 }
 
 /**
@@ -143,9 +139,11 @@ export default async function LocaleLayout({
   }
 
   return (
-    <html lang={locale} suppressHydrationWarning className={`${sourceSans.variable} ${playfair.variable}`}>
+    <html lang={locale} suppressHydrationWarning className={fontVariables}>
       <head />
       <body className="font-sans antialiased">
+        {/* Avant tout affichage : le store naît de la bonne couleur. */}
+        <script dangerouslySetInnerHTML={{ __html: AMBIANCE_BOOT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -159,7 +157,7 @@ export default async function LocaleLayout({
           <ErrorBoundary>
             <Providers>
               <FullscreenLayoutProvider>
-                <div className="relative flex min-h-screen flex-col app-felt fullscreen-container">
+                <div className="relative flex min-h-screen flex-col bg-paper fullscreen-container">
                   {/* Fond animé de tout le site : fixe, sans z-index, AVANT la
                       barre et le contenu. Le contenu ci-dessous est positionné
                       (relative) sans z-index : il se peint par-dessus dans

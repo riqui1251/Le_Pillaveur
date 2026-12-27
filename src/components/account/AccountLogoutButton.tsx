@@ -2,8 +2,8 @@
 
 import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertTriangle, LogOut, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
 import {
   Dialog,
   DialogClose,
@@ -101,20 +101,16 @@ export function AccountLogoutButton({
           onEscapeKeyDown={(event) => {
             if (loggingOut) event.preventDefault()
           }}
-          className="border-gold/25 bg-felt-deep text-white"
           onCloseAutoFocus={onGuestLogoutCloseAutoFocus}
         >
           <DialogHeader>
-            <DialogTitle className="font-display text-cream">{t('guestLogout.title')}</DialogTitle>
-            <DialogDescription className="text-white/70">
+            <DialogTitle>{t('guestLogout.title')}</DialogTitle>
+            <DialogDescription className="text-base font-medium leading-snug text-ink">
               {t('guestLogout.body', { days: ORPHAN_GUEST_INACTIVITY_DAYS })}
             </DialogDescription>
           </DialogHeader>
           {logoutError && (
-            <p role="alert" className="flex items-center gap-2 rounded-lg bg-red-500/15 px-3 py-2 text-sm text-red-300">
-              <AlertTriangle className="h-4 w-4 shrink-0" />
-              {logoutError}
-            </p>
+            <Notice tone="error" role="alert">{logoutError}</Notice>
           )}
           <div className="flex flex-col gap-2">
             <Button
@@ -124,30 +120,32 @@ export function AccountLogoutButton({
                 setConfirmGuestLogout(false)
               }}
               disabled={loggingOut}
-              className="h-auto min-h-[44px] w-full whitespace-normal rounded-2xl bg-amber-500 font-bold text-black hover:bg-amber-400"
+              variant="primary"
+              size="gameLg"
+              className="h-auto min-h-[3.5rem] w-full whitespace-normal py-2"
             >
-              <ShieldCheck className="mr-2 h-4 w-4 shrink-0" />
               {/* Même libellé que le bouton de la carte vers laquelle il mène. */}
               {t('guestUpgrade.submit')}
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="danger"
+              size="game"
               onClick={() => {
                 void logoutGuestAnyway()
               }}
               disabled={loggingOut}
-              className="h-auto min-h-[44px] w-full whitespace-normal rounded-2xl border-red-500/40 bg-transparent text-red-300 hover:bg-red-500/10 hover:text-red-200"
+              className="h-auto min-h-[3rem] w-full whitespace-normal py-2"
             >
-              <LogOut className="mr-2 h-4 w-4 shrink-0" />
               {loggingOut ? tCommon('loading') : t('guestLogout.logoutAnyway')}
             </Button>
             <DialogClose asChild>
               <Button
                 type="button"
-                variant="ghost"
+                variant="quiet"
+                size="game"
                 disabled={loggingOut}
-                className="h-auto min-h-[44px] w-full whitespace-normal rounded-2xl text-white/70 hover:bg-white/10 hover:text-white"
+                className="w-full"
               >
                 {tCommon('cancel')}
               </Button>

@@ -44,15 +44,15 @@ export function DiceFace({
   return (
     <div
       className={
-        'relative grid grid-cols-3 grid-rows-3 place-items-center rounded-2xl border-2 border-[#D8CCAE] bg-cream p-3 shadow-2xl ' +
-        (accent ? 'ring-4 ring-gold shadow-gold/40' : 'shadow-black/50')
+        'relative grid grid-cols-3 grid-rows-3 place-items-center rounded-[18%] border-[0.1875rem] border-coal bg-carton p-3 ' +
+        (accent ? 'ring-[0.375rem] ring-gold' : '')
       }
       style={{ width: length(1), height: length(1) }}
     >
       {pips.map(([row, col], i) => (
         <span
           key={i}
-          className="rounded-full bg-[#24201A]"
+          className="rounded-full bg-coal"
           style={{ gridRow: row + 1, gridColumn: col + 1, width: length(0.167), height: length(0.167) }}
         />
       ))}
@@ -114,17 +114,17 @@ export function DiceOverlay({
           exit={{ opacity: 0 }}
           transition={{ duration: reduced ? 0 : 0.15 }}
           className={
-            'fixed inset-0 z-[120] flex items-center justify-center bg-black/70 backdrop-blur-sm ' +
+            'fixed inset-0 z-[120] flex items-center justify-center bg-coal/80 px-6 ' +
             (onSkip ? 'cursor-pointer' : 'pointer-events-none')
           }
           onClick={onSkip}
         >
-          <div className="flex flex-col items-center gap-4">
-            <div className="flex items-center gap-2 rounded-full border border-gold/20 bg-felt-deep/90 px-4 py-1.5" aria-hidden>
-              <span className="flex h-6 w-6 items-center justify-center text-base leading-none" aria-hidden>
+          <div className="flex max-w-full flex-col items-center gap-8">
+            <div className="flex max-w-full items-center gap-3" aria-hidden>
+              <span className="flex shrink-0 items-center justify-center text-4xl leading-none" aria-hidden>
                 {state.playerIcon}
               </span>
-              <span className="max-w-[12rem] truncate text-sm font-semibold text-cream">
+              <span className="line-clamp-2 min-w-0 break-words font-poster text-[44px] leading-none text-cream">
                 {state.playerName}
               </span>
             </div>
@@ -133,7 +133,7 @@ export function DiceOverlay({
                 animate={reduced ? {} : { rotate: [0, -14, 10, -8, 12, 0], y: [0, -10, 0, -6, 0] }}
                 transition={{ duration: 0.55, repeat: Infinity, ease: 'easeInOut' }}
               >
-                <DiceFace value={reduced ? 3 : spinFace} />
+                <DiceFace value={reduced ? 3 : spinFace} size={144} />
               </motion.div>
             ) : (
               <motion.div
@@ -142,11 +142,11 @@ export function DiceOverlay({
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 16 }}
               >
-                <DiceFace value={state.value} accent />
+                <DiceFace value={state.value} size={144} accent />
               </motion.div>
             )}
             {onSkip && skipLabel && (
-              <p className="text-xs font-medium text-cream/70">{skipLabel}</p>
+              <p className="text-[15px] font-semibold text-cream">{skipLabel}</p>
             )}
           </div>
         </motion.div>

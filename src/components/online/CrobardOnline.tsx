@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { Check, Loader2, Pencil, Send, Trophy, WifiOff, X } from 'lucide-react'
+import { AnimatePresence, useReducedMotion } from 'framer-motion'
+import { Check, Loader2, Pencil, WifiOff, X } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { GameOnlineLobby } from './GameOnlineLobby'
@@ -15,6 +15,11 @@ import { PhaseCountdownLaunch } from './PhaseCountdownLaunch'
 import { PartyCanvas, PartyCanvasTools, usePartyCanvasTool, type Stroke } from './PartyCanvas'
 import { TurnBanner } from '@/components/game/TurnBanner'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/ui/Notice'
+import { BistroCard } from '@/components/ui/BistroCard'
+import { Input, pageField } from '@/components/ui/input'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { cn } from '@/lib/utils'
 import { playGameSound } from '@/lib/sound/game-sounds'
 import {
@@ -22,7 +27,6 @@ import {
   CROBARD_CHOOSING_MS,
   CROBARD_DRAWING_MS,
   type CrobardClientView,
-  type CrobardPlayerView,
 } from '@/lib/crobard/engine'
 import { botAvatarFromName, botTickDelayMs } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
@@ -180,7 +184,7 @@ export function CrobardOnline() {
   if (!view || !user || !room) {
     return (
       <div role="status" className="flex flex-1 items-center justify-center p-6">
-        <Loader2 className="h-8 w-8 text-gold motion-safe:animate-spin" aria-hidden />
+        <Loader2 className="h-8 w-8 text-pop motion-safe:animate-spin" aria-hidden />
         <span className="sr-only">{tc('loading')}</span>
       </div>
     )
@@ -273,18 +277,27 @@ export function CrobardOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
-        header={
-          <motion.div
-            initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
-            <Trophy className="h-14 w-14 text-gold" aria-hidden />
-            <h2 className="font-display text-3xl font-bold text-gold">{t('victory.title', { name: nameOf(view.winnerId) })}</h2>
-          </motion.div>
+        header={<EndHeading title={t('victory.title', { name: nameOf(view.winnerId) })} className="soiree-pop" />}
+        ranking={
+          <EndScores title={t('victory.finalScore')}>
+            {ranking.map((p, i) => (
+              <RankingRow
+                key={p.id}
+                position={i + 1}
+                figure={
+                  <span className="shrink-0 text-[28px] leading-none" aria-hidden>
+                    <PlayerAvatarGlyph value={iconOf(p)} />
+                  </span>
+                }
+                name={<OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />}
+                mark={p.id === user.id ? t('you') : undefined}
+                value={p.score}
+                mine={p.id === user.id}
+                lead={p.id === view.winnerId}
+              />
+            ))}
+          </EndScores>
         }
-        ranking={<RankingList players={ranking} iconOf={iconOf} cosmetics={cosmetics} className="max-w-sm" />}
         xp={<XpGainBanner won={Boolean(won)} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
       />
     )
@@ -294,9 +307,9 @@ export function CrobardOnline() {
   if (view.phase === 'countdown') {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="font-display text-2xl font-bold text-gold">{t('countdown.title')}</p>
-        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="font-display text-8xl font-bold tabular-nums text-gold" />
-        <p className="text-sm font-semibold text-cream/70">{t('countdown.hint')}</p>
+        <p className="text-balance font-poster text-[30px] leading-[0.95]">{t('countdown.title')}</p>
+        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="font-poster text-[140px] leading-[0.8] tabular-nums text-pop" />
+        <p className="text-balance text-base font-medium">{t('countdown.hint')}</p>
       </div>
     )
   }
@@ -318,19 +331,15 @@ export function CrobardOnline() {
   const dangerMs = phase === 'choosing' ? CHOOSING_DANGER_MS : botDrawer ? 0 : DRAWING_DANGER_MS
 
   const turnHint: ReactNode = view.isDrawer
-    ? phase === 'choosing'
-      ? t('choosing.pickWord')
-      : (
-          <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-xs font-bold uppercase tracking-wide">{t('yourWord')}</span>
-            <span className="break-words font-display text-2xl font-bold leading-tight">{view.word}</span>
-          </span>
-        )
+    ? undefined
     : botDrawer
       ? t('botDrawer')
       : phase === 'choosing'
-        ? t('choosing.getReady')
+        ? undefined
         : t('drawing.guessHint')
+  // Grande feuille en pointillé à la place de la toile, tant qu'on choisit le mot.
+  const waitingSheet =
+    phase === 'choosing' ? (view.isDrawer ? t('choosing.pickWord') : botDrawer ? null : t('choosing.getReady')) : null
 
   // Pendant le dessin, aucun bandeau ne s'insère AU-DESSUS de la toile : elle
   // glissait de 40 px en plein trait et le trait en cours sautait d'autant.
@@ -341,12 +350,11 @@ export function CrobardOnline() {
     <span className="font-semibold text-red-300">{actionError}</span>
   ) : null
   const leftNotice = leftPlayer?.leftAt ? (
-    <div className="flex items-center justify-center gap-2 rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
-      <WifiOff className="h-4 w-4 shrink-0 text-gold" aria-hidden />
+    <Notice icon={WifiOff} className="font-semibold">
       <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
         {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
       </PhaseCountdown>
-    </div>
+    </Notice>
   ) : null
 
   // ── Barre du bas : l'action du moment, selon la phase et le rôle ──────────
@@ -370,8 +378,8 @@ export function CrobardOnline() {
               disabled={pickedWord !== null && !sending}
               aria-busy={sending || undefined}
               className={cn(
-                'w-full gap-2 whitespace-normal break-words font-display text-lg leading-tight',
-                sending && 'pointer-events-none border-gold bg-gold/20'
+                'w-full gap-2 whitespace-normal break-words leading-[0.95]',
+                sending && 'pointer-events-none bg-gold text-coal'
               )}
             >
               {sending && <Loader2 className="h-5 w-5 shrink-0 motion-safe:animate-spin" aria-hidden />}
@@ -401,19 +409,19 @@ export function CrobardOnline() {
     barStatus = errorStatus ?? (guessFeedback ? (
       <span
         className={cn(
-          'inline-flex items-center gap-1.5 font-bold',
-          guessFeedback === 'close' ? 'text-gold' : 'text-red-300'
+          'inline-flex items-center gap-1.5 font-poster text-[26px] leading-none',
+          guessFeedback === 'close' ? 'text-pop' : 'text-red-300'
         )}
       >
-        {guessFeedback === 'wrong' && <X className="h-4 w-4" aria-hidden />}
+        {guessFeedback === 'wrong' && <X className="h-5 w-5" strokeWidth={3} aria-hidden />}
         {guessFeedback === 'close' ? t('feedback.close') : t('feedback.wrong')}
       </span>
     ) : (
       foundLine
     ))
     barContent = iHaveGuessed ? (
-      <p className="flex h-12 items-center justify-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 px-4 text-base font-bold text-emerald-300">
-        <Check className="h-5 w-5 shrink-0" aria-hidden />
+      <p className="flex min-h-[58px] items-center justify-center gap-2 rounded-2xl border-2 border-coal bg-emerald-600 px-4 py-2 font-poster text-[26px] leading-[0.95] text-cream">
+        <Check className="h-6 w-6 shrink-0" strokeWidth={3} aria-hidden />
         {t('youFoundIt')}
       </p>
     ) : (
@@ -426,30 +434,26 @@ export function CrobardOnline() {
       >
         {/* Jamais désactivé pendant l'envoi : un champ désactivé perd le
             focus et le clavier du téléphone se refermait à chaque essai. */}
-        <input
+        <Input
           value={guessText}
           onChange={(e) => setGuessText(e.target.value)}
           placeholder={t('guessPlaceholder')}
           aria-label={t('guessLabel')}
           autoComplete="off"
           enterKeyHint="send"
-          className="h-12 min-w-0 flex-1 rounded-xl border border-cream/[0.25] bg-black/30 px-4 text-base font-semibold text-cream placeholder:text-cream/60 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40"
+          className={cn(pageField, 'min-w-0 flex-1')}
         />
         {/* mousedown sans effet : toucher « Envoyer » ne retire pas le
             focus du champ, le clavier reste ouvert pour l'essai suivant. */}
         <Button
           type="submit"
           variant="primary"
-          size="game"
+          size="gameLg"
           disabled={busy || !guessText.trim()}
           onMouseDown={(e) => e.preventDefault()}
-          className="shrink-0 gap-1.5"
+          className="shrink-0 gap-1.5 px-5"
         >
-          {busy ? (
-            <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden />
-          ) : (
-            <Send className="h-5 w-5" aria-hidden />
-          )}
+          {busy && <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden />}
           {tc('send')}
         </Button>
       </form>
@@ -484,24 +488,32 @@ export function CrobardOnline() {
           right={<TutorialReopenButton onClick={tutorial.reopen} className="h-11 w-11" />}
         />
 
-        {phase !== 'roundEnd' && (
+        {view.isDrawer && drawingNow ? (
+          <div role="status" aria-live="polite" className="rounded-2xl border-[2.5px] border-coal bg-gold px-4 py-2 text-center text-coal">
+            <p className="text-[15px] font-bold leading-tight">{t('yourWord')}</p>
+            <p className="break-words font-poster text-[52px] leading-[0.95]">{view.word}</p>
+          </div>
+        ) : phase !== 'roundEnd' ? (
           <TurnBanner
             mine={view.isDrawer}
             name={drawer?.name}
             avatar={drawer ? <PlayerAvatarGlyph value={iconOf(drawer)} /> : undefined}
             hint={turnHint}
           />
+        ) : null}
+
+        {waitingSheet && (
+          <div className="grid aspect-[4/3] w-full place-items-center rounded-2xl border-[3px] border-dashed border-line/40 p-6 text-center">
+            <p className="text-balance font-poster text-[40px] leading-[0.95]">{waitingSheet}</p>
+          </div>
         )}
 
         {/* Coup refusé (mauvaise phase, pas ton tour, expulsion…) — 3 s.
             Quand la barre du bas est là, il passe dans sa ligne d'état. */}
         {actionError && !barShown && (
-          <div
-            role="alert"
-            className="rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-2 text-center text-sm font-semibold text-red-300"
-          >
+          <Notice tone="error" role="alert" className="text-center">
             {actionError}
-          </div>
+          </Notice>
         )}
 
         {!drawingNow && leftNotice}
@@ -521,18 +533,46 @@ export function CrobardOnline() {
 
         {phase === 'roundEnd' ? (
           <>
-            <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-4 text-center">
+            <section className="rounded-[22px] border-[3px] border-coal bg-sheet px-4 py-5 text-center text-ink">
               {view.lastRoundWord && (
                 <>
-                  <p className="text-sm font-semibold text-cream/80">{t('roundEnd.wordLabel')}</p>
-                  <p className="mt-1 break-words font-display text-4xl font-bold leading-tight text-gold">
+                  <p className="text-[15px] font-bold">{t('roundEnd.wordLabel')}</p>
+                  <p className="mt-1 break-words font-poster text-[clamp(3rem,17vw,5rem)] leading-[0.9] text-pop">
                     {view.lastRoundWord}
                   </p>
                 </>
               )}
-              <p className="mt-2 text-sm font-semibold text-cream/80">{foundLine}</p>
+              <p className="mt-3 text-base font-bold">{foundLine}</p>
             </section>
-            <RankingList players={ranking.slice(0, 5)} iconOf={iconOf} cosmetics={cosmetics} />
+            <BistroCard className="w-full px-5 py-2">
+              <ol>
+                {ranking.slice(0, 5).map((p, i) => {
+                  const found = view.correctGuessers.includes(p.id)
+                  return (
+                    <RankingRow
+                      key={p.id}
+                      position={i + 1}
+                      figure={
+                        <span className="shrink-0 text-[26px] leading-none" aria-hidden>
+                          <PlayerAvatarGlyph value={iconOf(p)} />
+                        </span>
+                      }
+                      name={<OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />}
+                      mark={
+                        found ? (
+                          <span className="inline-grid h-5 w-5 place-items-center rounded-full bg-emerald-600 text-cream">
+                            <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
+                            <span className="sr-only">{t('players.found')}</span>
+                          </span>
+                        ) : undefined
+                      }
+                      value={p.score}
+                      mine={p.id === user.id}
+                    />
+                  )
+                })}
+              </ol>
+            </BistroCard>
           </>
         ) : (
           <ul className="flex flex-wrap items-center justify-center gap-2">
@@ -543,12 +583,8 @@ export function CrobardOnline() {
                 <li
                   key={p.id}
                   className={cn(
-                    'flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold',
-                    isDrawer
-                      ? 'border-gold/60 bg-gold/10 text-gold'
-                      : found
-                        ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-300'
-                        : 'border-gold/20 bg-felt-deep/70 text-cream',
+                    'flex max-w-full items-center gap-1.5 rounded-full border-2 px-3 py-1 text-[15px] font-semibold',
+                    isDrawer ? 'border-coal bg-gold text-coal' : 'border-line bg-sheet text-ink',
                     p.leftAt && 'opacity-40'
                   )}
                 >
@@ -564,7 +600,9 @@ export function CrobardOnline() {
                   )}
                   {found && (
                     <>
-                      <Check className="h-4 w-4 shrink-0" aria-hidden />
+                      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-cream" aria-hidden>
+                        <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                      </span>
                       <span className="sr-only">{t('players.found')}</span>
                     </>
                   )}
@@ -574,7 +612,7 @@ export function CrobardOnline() {
                       <span className="sr-only">{t('players.away')}</span>
                     </>
                   )}
-                  <span className="shrink-0 tabular-nums text-cream/70">· {p.score}</span>
+                  <span className="shrink-0 pl-0.5 font-poster text-[22px] leading-none tabular-nums">{p.score}</span>
                 </li>
               )
             })}
@@ -592,39 +630,5 @@ export function CrobardOnline() {
         {tutorial.open && <GameTutorialModal gameId="crobard" onClose={tutorial.close} />}
       </AnimatePresence>
     </>
-  )
-}
-
-/** Classement (bilan de manche, écran de fin) : rang, avatar, nom, score. */
-function RankingList({
-  players,
-  iconOf,
-  cosmetics,
-  className,
-}: {
-  players: CrobardPlayerView[]
-  iconOf: (p: CrobardPlayerView) => string
-  cosmetics: ReturnType<typeof useMemberCosmetics>
-  className?: string
-}) {
-  return (
-    <ol className={cn('flex w-full flex-col gap-1.5', className)}>
-      {players.map((p, i) => (
-        <li
-          key={p.id}
-          className={cn(
-            'flex items-center gap-2 rounded-xl border px-3 py-2 text-left',
-            i === 0 ? 'border-gold/40 bg-gold/10' : 'border-gold/20 bg-felt-deep/70'
-          )}
-        >
-          <span className="w-5 shrink-0 text-center text-sm font-bold tabular-nums text-cream/70">{i + 1}</span>
-          <span aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
-          <span className="min-w-0 flex-1 truncate text-sm font-bold text-cream">
-            <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
-          </span>
-          <span className="shrink-0 text-sm font-bold tabular-nums text-gold">{p.score}</span>
-        </li>
-      ))}
-    </ol>
   )
 }

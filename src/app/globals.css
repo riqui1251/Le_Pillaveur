@@ -1,7 +1,3 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 /* Styles des joueurs LOCAUX, servis partout (hub, /joueurs, /compte, jeux) :
    effets de pseudo (PlayerName) et cadres d'icône (PlayerIcon en dépend pour
    son anneau et son centre à 60 %). Les cosmétiques EN LIGNE
@@ -11,6 +7,10 @@
    règles n'en téléchargent plus un octet. */
 @import '../styles/player-effects.css';
 @import '../styles/player-icon-frames.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 /* Styles de centrage pour le mode plein écran */
 :fullscreen .fullscreen-container,
@@ -23,7 +23,7 @@
   align-items: center;
   width: 100vw;
   height: 100vh;
-  background-color: var(--background);
+  background-color: rgb(var(--paper-rgb));
   overflow: auto;
 }
 
@@ -56,15 +56,6 @@ body.is-mobile-device,
   margin: 0 !important;
   padding: 0 !important;
   overflow-x: hidden !important;
-}
-
-/* Force la priorité élevée pour les règles Tailwind sur mobile */
-.is-mobile-device .bg-background {
-  background-color: var(--background) !important;
-}
-
-.is-mobile-device .text-foreground {
-  color: var(--foreground) !important;
 }
 
 /* Confort tactile : on garde le comportement de pointeur (pas de délai de
@@ -122,137 +113,220 @@ textarea,
   min-width: 0 !important;
 }
 
-/* Ajouter une solution de fallback pour s'assurer que le dark mode s'applique sur mobile */
-@media (prefers-color-scheme: dark) {
-  html.is-mobile-device {
-    color-scheme: dark;
-  }
-  
-  html.is-mobile-device:not(.light) {
-    background-color: #0A2C22 !important; /* feutre profond */
-    color: #F3EAD3 !important;           /* carte crème */
-  }
-}
-
-/* Source unique des design tokens (fusion des anciens blocs dupliqués).
-   Valeurs identiques au rendu effectif précédent : les variables non-layered
-   l'emportaient sur celles déclarées dans @layer base. */
+/* ═══ Identité « Le bistrot » ══════════════════════════════════════════
+   Papier crème, trait d'encre, store rouge, et les couleurs des affiches de
+   jeu. Une seule apparence, claire : ThemeProvider force `light`. */
 :root {
-  --background: 0 0% 100%;
-  --foreground: 224 71.4% 4.1%;
-  --primary: 240 5.9% 10%;
-  --primary-foreground: 0 0% 98%;
-  --secondary: 240 4.8% 95.9%;
-  --secondary-foreground: 240 5.9% 10%;
-  --muted: 240 4.8% 95.9%;
-  --muted-foreground: 240 3.8% 46.1%;
-  --accent: 240 4.8% 95.9%;
-  --accent-foreground: 240 5.9% 10%;
-  --card: 0 0% 100%;
-  --card-foreground: 240 10% 3.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 240 10% 3.9%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 20% 98%;
-  --border: 240 5.9% 88%;
-  --input: 220 13% 91%;
-  --ring: 240 5% 65%;
-  --shadow: 220 3% 15% / 0.1;
-  --shadow-strong: 220 3% 15% / 0.16;
-  --radius: 0.5rem;
-  --chart-1: 12 76% 61%;
-  --chart-2: 173 58% 39%;
-  --chart-3: 197 37% 24%;
-  --chart-4: 43 74% 66%;
-  --chart-5: 27 87% 67%;
+  color-scheme: light;
 
-  /* Couleurs pour les joueurs */
-  --red-500: #ef4444;
-  --blue-500: #3b82f6;
-  --green-500: #22c55e;
-  --yellow-500: #eab308;
-  --purple-500: #a855f7;
-  --pink-500: #ec4899;
-  --indigo-500: #6366f1;
-  --orange-500: #f97316;
-  --teal-500: #14b8a6;
-  --cyan-500: #06b6d4;
-  --rose-500: #f43f5e;
-  --emerald-500: #10b981;
+  /* Les couleurs de la maison, fixes quel que soit le support.
+     En triplet pour Tailwind (rgb(var(--x-rgb) / <alpha>)), en hex pour les
+     styles en ligne et les dessins. */
+  --coal: #1a100b;
+  --carton: #fffaf0;
+  --cream: #fdeccb;
+  --gold: #fcbb28;
+  --gold-strong: #d99a12;
+  --felt: #17694a;
+  --felt-deep: #0a3f2e;
+  --suit-red: #bd2c37;
+  --chip-blue: #3352cc;
+  --coal-rgb: 26 16 11;
+  --carton-rgb: 255 250 240;
+  --cream-rgb: 253 236 203;
+  --gold-rgb: 252 187 40;
+  --gold-strong-rgb: 217 154 18;
+  --felt-rgb: 23 105 74;
+  --felt-deep-rgb: 10 63 46;
+  --suit-red-rgb: 189 44 55;
+  --chip-blue-rgb: 51 82 204;
+
+  /* Le store et les boutons d'action : rouges, bleus sans alcool. */
+  --action: #bd2c37;
+  --action-rgb: 189 44 55;
+  --action-strong-rgb: 150 32 43;
+
+  /* Barre du site : sa hauteur, et la frange du store qui pend dessous. */
+  --bar-h: 3.25rem;
+  --fringe-h: 1.1875rem;
+
+  /* Corps d'affiche et sa version agrandie pour les titres (src/app/fonts.ts). */
+  --font-poster: var(--font-affiche), var(--font-affiche-ext), 'Affiche secours', Impact, 'Arial Narrow', sans-serif;
+  --font-display: var(--font-titre), var(--font-titre-ext), 'Titre secours', Impact, 'Arial Narrow', sans-serif;
+
+  /* Jetons shadcn (hsl), au même papier. */
+  --background: 40 93% 89%;
+  --foreground: 20 41% 7%;
+  --primary: 355 62% 46%;
+  --primary-foreground: 40 93% 89%;
+  --secondary: 40 100% 97%;
+  --secondary-foreground: 20 41% 7%;
+  --muted: 40 60% 84%;
+  --muted-foreground: 28 23% 30%;
+  --accent: 42 97% 82%;
+  --accent-foreground: 20 41% 7%;
+  --card: 40 100% 97%;
+  --card-foreground: 20 41% 7%;
+  --popover: 40 100% 97%;
+  --popover-foreground: 20 41% 7%;
+  --destructive: 355 62% 46%;
+  --destructive-foreground: 40 93% 89%;
+  --border: 20 41% 7%;
+  --input: 20 41% 7%;
+  --ring: 228 60% 50%;
+  --radius: 0.75rem;
+  --chart-1: 355 62% 46%;
+  --chart-2: 157 64% 25%;
+  --chart-3: 228 60% 50%;
+  --chart-4: 42 97% 57%;
+  --chart-5: 265 50% 45%;
+
+  /* Couleurs pour les joueurs : les mêmes que bg-*-500 (tailwind.palette.js). */
+  --red-500: #d2353f;
+  --blue-500: #3f62dc;
+  --green-500: #5cab43;
+  --yellow-500: #fccb45;
+  --purple-500: #7b45c2;
+  --pink-500: #f283a4;
+  --indigo-500: #4a43a8;
+  --orange-500: #f2752f;
+  --teal-500: #157a80;
+  --cyan-500: #4fb9d6;
+  --rose-500: #e0557a;
+  --emerald-500: #1c8f63;
+  --gray-500: #8d7865;
 }
 
-/* ═══ Identité « Cartes sur Table » ═══════════════════════════════════
-   Feutre vert de table de jeu + or patiné + cartes crème. Le thème est
-   forcé en dark (ThemeProvider forcedTheme="dark") : ce bloc EST le thème.
-   Mode Soft : [data-ambiance="soft"] glisse le feutre vers un bleu nuit. */
-.dark {
-  --background: 162 63% 11%;        /* feutre profond #0A2C22 */
-  --foreground: 43 57% 89%;         /* carte crème #F3EAD3 */
-  --primary: 39 67% 55%;            /* or patiné #D9A441 */
-  --primary-foreground: 41 64% 9%;  /* encre dorée #241B08 */
-  --secondary: 163 58% 17%;
-  --secondary-foreground: 43 57% 89%;
-  --muted: 163 35% 16%;
-  --muted-foreground: 45 30% 70%;
-  --accent: 163 45% 20%;
-  --accent-foreground: 43 57% 89%;
-  --card: 165 55% 13%;              /* feutre carte #0F332A */
-  --card-foreground: 43 57% 89%;
-  --popover: 162 63% 11%;
-  --popover-foreground: 43 57% 89%;
-  --destructive: 5 59% 44%;         /* rouge carreau #B3382E */
-  --destructive-foreground: 20 60% 96%;
-  --border: 160 30% 22%;
-  --input: 160 30% 22%;
-  --ring: 39 67% 55%;               /* focus = or */
-  --shadow: 0 0% 0% / 0.4;
-  --shadow-strong: 0 0% 0% / 0.7;
-  --chart-1: 39 67% 55%;
-  --chart-2: 160 60% 45%;
-  --chart-3: 5 59% 50%;
-  --chart-4: 220 55% 55%;
-  --chart-5: 43 57% 75%;
+/* ── Le support courant ──
+   Tout ce qui s'écrit suit ce qui le porte : `text-ink`, `bg-sheet`,
+   `border-line`, `text-pop`… valent encre sur papier par défaut, crème sur
+   feutre sous `.on-felt` (tables de jeu, TV). `--ink-base` et `--pop-base`
+   gardent l'encre du support : une surface de couleur change `--ink` pour ce
+   qu'elle porte, une feuille posée dessus la reprend (tailwind.palette.js).
+   `--clair` dit le même choix en nombre (0 encre, 1 crème), pour les teintes
+   qui se calculent : les effets de pseudo. */
+:root,
+.on-paper {
+  --paper-rgb: 253 236 203;
+  --sheet-rgb: 255 250 240;
+  --ink-base-rgb: 26 16 11;
+  --pop-base-rgb: 189 44 55;
+  --ink-rgb: 26 16 11;
+  --pop-rgb: 189 44 55;
+  --line-rgb: 26 16 11;
+  --focus-rgb: 51 82 204;
+  --t-red-rgb: 163 32 44;
+  --t-green-rgb: 23 105 74;
+  --t-blue-rgb: 39 67 184;
+  --t-violet-rgb: 106 57 173;
+  --t-amber-rgb: 143 74 8;
+  --t-soft-rgb: 95 76 59;
+  --clair-base: 0;
+  --clair: 0;
 }
 
-/* Tokens de marque — consommés par Tailwind (rgb(var(--x-rgb)/<alpha>))
-   ET disponibles en hex pour les styles inline. */
-:root, .dark {
-  --felt: #0E3B2E;
-  --felt-deep: #0A2C22;
-  --gold: #D9A441;
-  --gold-strong: #B8862F;
-  --cream: #F3EAD3;
-  --suit-red: #B3382E;
-  --chip-blue: #274B8F;
-  --felt-rgb: 14 59 46;
-  --felt-deep-rgb: 10 44 34;
-  --gold-rgb: 217 164 65;
-  --gold-strong-rgb: 184 134 47;
-  --cream-rgb: 243 234 211;
-  --suit-red-rgb: 179 56 46;
-  --chip-blue-rgb: 39 75 143;
+/* « Sans alcool » : le store, les boutons et les tapis passent au bleu. */
+:root[data-ambiance='soft'] {
+  --action: #3352cc;
+  --action-rgb: 51 82 204;
+  --action-strong-rgb: 36 60 160;
+  --primary: 228 60% 50%;
+  --felt: #2b46b0;
+  --felt-deep: #1b2c74;
+  --felt-rgb: 43 70 176;
+  --felt-deep-rgb: 27 44 116;
+}
+:root[data-ambiance='soft'],
+[data-ambiance='soft'] .on-paper {
+  --pop-base-rgb: 51 82 204;
+  --pop-rgb: 51 82 204;
 }
 
-/* Mode Soft : la table de bridge du dimanche — feutre bleu nuit.
-   Même marque, température différente ; tout ce qui consomme les tokens suit. */
-.dark[data-ambiance='soft'] {
-  --background: 218 45% 15%;        /* bleu nuit profond #152238 */
-  --card: 219 40% 18%;
-  --popover: 218 45% 15%;
-  --secondary: 219 42% 22%;
-  --muted: 219 30% 20%;
-  --accent: 219 35% 24%;
-  --border: 219 28% 28%;
-  --input: 219 28% 28%;
-  --felt: #1C2B4A;
-  --felt-deep: #152238;
-  --felt-rgb: 28 43 74;
-  --felt-deep-rgb: 21 34 56;
+.on-felt,
+.app-felt {
+  color-scheme: dark;
+  --paper-rgb: 7 47 34;
+  --sheet-rgb: 10 63 46;
+  --ink-base-rgb: 253 236 203;
+  --pop-base-rgb: 252 187 40;
+  --ink-rgb: 253 236 203;
+  --pop-rgb: 252 187 40;
+  --line-rgb: 74 140 108;
+  --focus-rgb: 252 187 40;
+  --t-red-rgb: 255 176 166;
+  --t-green-rgb: 158 224 184;
+  --t-blue-rgb: 173 216 245;
+  --t-violet-rgb: 221 200 247;
+  --t-amber-rgb: 252 187 40;
+  --t-soft-rgb: 214 206 180;
+  --clair-base: 1;
+  --clair: 1;
+  --background: 161 73% 14%;
+  --foreground: 40 93% 89%;
+  --border: 151 31% 42%;
+  color: rgb(var(--ink-rgb));
+}
+[data-ambiance='soft'] :is(.on-felt, .app-felt) {
+  --paper-rgb: 20 32 88;
+  --sheet-rgb: 27 44 116;
+  --line-rgb: 106 128 214;
+  --background: 228 62% 28%;
+  --border: 228 57% 63%;
+}
+/* La nuit du Loup-Garou : le bleu de son affiche (src/lib/moods), avec les encres claires du feutre. */
+.on-felt.on-night {
+  --paper-rgb: 31 44 99;
+  --sheet-rgb: 22 32 76;
+  --line-rgb: 140 156 218;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --bar-h: 4rem;
+    --fringe-h: 1.75rem;
+  }
+}
+
+/* Avant l'arrivée de la lettre d'affiche : Arial ramené à sa chasse, pour que
+   rien ne saute quand elle s'affiche. */
+@font-face {
+  font-family: 'Affiche secours';
+  src: local('Arial'), local('Roboto'), local('Helvetica Neue');
+  font-weight: 900;
+  size-adjust: 61%;
+  ascent-override: 147.5%;
+  descent-override: 49.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Titre secours';
+  src: local('Arial'), local('Roboto'), local('Helvetica Neue');
+  font-weight: 900;
+  size-adjust: 82.4%;
+  ascent-override: 147.5%;
+  descent-override: 49.2%;
+  line-gap-override: 0%;
+}
+
+/* Une seule graisse, pas d'italique : le navigateur n'en invente pas. */
+html {
+  font-synthesis: none;
+}
+
+::selection {
+  background: var(--gold);
+  color: var(--coal);
 }
 
 @layer base {
   body {
-    @apply bg-background text-foreground;
+    @apply bg-paper text-ink;
+  }
+
+  /* Le cerne du clavier, le même partout. */
+  :focus-visible {
+    outline: 3px solid rgb(var(--focus-rgb));
+    outline-offset: 2px;
   }
 
   /* (Ancien bloc « améliorations tactiles » retiré : il imposait
@@ -327,19 +401,34 @@ textarea,
 
 @layer base {
   * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground;
+    @apply border-line;
   }
 }
 
 @layer utilities {
-  /* Fond signature « Cartes sur Table » : le feutre de la table, éclairé
-     par le haut comme sous une suspension de salle de jeu. Suit le mode
-     Soft automatiquement (variables --felt / --felt-deep). */
+  /* Le pointillé des cartes de menu : au-dessus d'une ligne, ou entre un nom
+     et sa valeur. */
+  .text-balance {
+    text-wrap: balance;
+  }
+  .text-pretty {
+    text-wrap: pretty;
+  }
+  .dots-top {
+    background: radial-gradient(circle, rgb(var(--ink-rgb)) 0 1.6px, transparent 2px) 50% 0 / 9px 5px repeat-x;
+  }
+  .dots-leader {
+    height: 5px;
+    min-width: 0;
+    flex: 1 1 0%;
+    background: radial-gradient(circle, rgb(var(--ink-rgb)) 0 1.6px, transparent 2px) 0 50% / 9px 5px repeat-x;
+  }
+
+  /* Le tapis plein écran (TV, arènes) : le feutre de la table, éclairé par le
+     haut. Suit « Sans alcool » par --felt / --felt-deep ; ses encres claires
+     viennent du bloc `.on-felt` plus haut. */
   .app-felt {
-    background: radial-gradient(140% 100% at 50% 0%, var(--felt), var(--felt-deep));
+    background: radial-gradient(140% 100% at 50% 0%, var(--felt) -30%, var(--felt-deep));
   }
 
   /* Cible tactile confortable SANS déformer le visuel : la boîte garde sa
@@ -450,6 +539,11 @@ textarea,
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
 }
 
+/* Le masque découpe le papier : le trait d'encre se pose autour du résultat. */
+.soiree-receipt-edge {
+  filter: drop-shadow(2px 0 0 var(--coal)) drop-shadow(-2px 0 0 var(--coal)) drop-shadow(0 2px 0 var(--coal)) drop-shadow(0 -2px 0 var(--coal));
+}
+
 /* Mode Soirée — effets. Tous neutralisés par le bloc prefers-reduced-motion
    ci-dessus (durées ramenées à 0,01 ms) : rien n'y reste caché ni bloqué. */
 @keyframes soiree-deal {
@@ -478,51 +572,25 @@ textarea,
   from { clip-path: inset(0 0 100% 0); }
   to { clip-path: inset(0 0 0 0); }
 }
-@keyframes soiree-float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-16px) rotate(8deg); }
-}
-@keyframes soiree-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 164, 65, 0); }
-  50% { box-shadow: 0 0 0 6px rgba(217, 164, 65, 0.28); }
-}
 .soiree-deal { animation: soiree-deal 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .soiree-flip { animation: soiree-flip 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .soiree-pop { animation: soiree-pop 0.35s ease-out both; }
 .soiree-grow { transform-origin: left center; animation: soiree-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .soiree-stamp { animation: soiree-stamp 0.5s 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
 .soiree-print { animation: soiree-print 1.1s steps(16) both; }
-.soiree-float { animation: soiree-float 7s ease-in-out infinite; }
-.soiree-glow { animation: soiree-glow 1.8s ease-in-out infinite; }
 
-/* Mode Soirée — le fond (SoireeBackdrop) : lumières qui dérivent, lampe qui
-   respire, enseignes qui montent comme des bulles, paillettes. Durées et
-   départs posés en ligne, trajets par variables (--dx, --dy, --sway). */
-@keyframes soiree-drift {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(var(--dx, 60px), var(--dy, 40px), 0) scale(1.2); }
-}
-@keyframes soiree-breathe {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
-}
+/* Le fond du site (SoireeBackdrop) : des enseignes ton sur ton qui montent
+   comme des bulles. Durées et départs posés en ligne, trajet par --sway. */
 @keyframes soiree-rise {
   0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
   12%, 85% { opacity: 1; }
   100% { transform: translate3d(var(--sway, 20px), -118vh, 0) rotate(200deg); opacity: 0; }
 }
-@keyframes soiree-twinkle {
-  0%, 100% { opacity: 0; transform: scale(0.3); }
-  50% { opacity: 1; transform: scale(1); }
-}
 @keyframes soiree-backdrop-in {
   from { opacity: 0; }
 }
 .soiree-backdrop-in { animation: soiree-backdrop-in 0.9s ease-out both; }
-.soiree-drift { animation: soiree-drift 26s ease-in-out infinite; will-change: transform; }
-.soiree-breathe { animation: soiree-breathe 9s ease-in-out infinite; }
 .soiree-rise { animation: soiree-rise 26s linear infinite; }
-.soiree-twinkle { animation: soiree-twinkle 4.6s ease-in-out infinite; }
 
 /* Cheval de course (RaceHorse) : galop en CSS, seulement sous `.rh-run`.
    Pivots en unités du dessin (viewBox 100 × 78, transform-box: view-box) :

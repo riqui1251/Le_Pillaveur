@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode } from 'react'
-import { Ban, Check, Mic, SkipForward, Trophy, type LucideIcon } from 'lucide-react'
+import { Ban, Check, Mic, SkipForward, type LucideIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { TvRoomDto } from '@/lib/online-room'
 import { botAvatarFromName } from '@/lib/online/bot-personas'
@@ -10,12 +10,11 @@ import { TABOU_BOT_DESCRIBER_ROUND_MS, TABOU_COUNTDOWN_MS, TABOU_ROUND_MS, type 
 import { cn } from '@/lib/utils'
 import { PhaseCountdown } from '@/components/online/PhaseCountdown'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
-import { rematchCounter } from '@/components/online/end-screen'
-import { TvBigCountdown, TvTimeBar } from './tv-shared'
+import { TvCountdown, TvNotice, TvRematch, TvTimeBar, tvFit } from './tv-shared'
 
-const TEAM_STYLES: Record<TabouTeam, { card: string; active: string; text: string }> = {
-  A: { card: 'border-sky-400/25 bg-sky-500/5', active: 'border-sky-300 bg-sky-500/20', text: 'text-sky-300' },
-  B: { card: 'border-rose-400/25 bg-rose-500/5', active: 'border-rose-300 bg-rose-500/20', text: 'text-rose-300' },
+const TEAM: Record<TabouTeam, string> = {
+  A: 'bg-chip-blue text-cream',
+  B: 'bg-suit-red text-cream',
 }
 
 /**
@@ -26,7 +25,6 @@ const TEAM_STYLES: Record<TabouTeam, { card: string; active: string; text: strin
  */
 export function TvTabou({ room, state }: { room: TvRoomDto; state: TabouClientView }) {
   const t = useTranslations('games.tabou.game')
-  const tTv = useTranslations('tv')
   const describer = state.players.find((p) => p.id === state.describerId)
   const describing = state.phase === 'describing'
   const iconOf = (p: { id: string; name: string; isBot: boolean }) =>
@@ -34,55 +32,38 @@ export function TvTabou({ room, state }: { room: TvRoomDto; state: TabouClientVi
 
   let center: ReactNode
   if (state.phase === 'finished') {
-    const color = state.winnerTeam === 'A' ? 'text-sky-300' : state.winnerTeam === 'B' ? 'text-rose-300' : 'text-gold'
     // Fin sans que la cible soit atteinte : partie arrêtée faute de joueurs.
     const targetReached = state.scores.A >= state.targetScore || state.scores.B >= state.targetScore
-    const rematch = rematchCounter(room.members, state.rematchVotes ?? [], null)
     center = (
       <>
-        <Trophy aria-hidden className={cn('h-28 w-28', color)} />
-        <p className="font-display text-5xl font-black leading-tight text-gold">
+        <h2 className="text-balance break-words font-poster text-[5.5rem] leading-[0.88]">
           {state.winnerTeam === 'A'
             ? t('victory.teamAWin')
             : state.winnerTeam === 'B'
               ? t('victory.teamBWin')
               : t('victory.draw')}
-        </p>
-        <p className="text-3xl font-bold text-white/80">{t('score', { a: state.scores.A, b: state.scores.B })}</p>
-        {!targetReached && (
-          <p className="line-clamp-2 break-words text-2xl font-semibold leading-snug text-white/80">{t('victory.stopped')}</p>
-        )}
-        {rematch.total > 1 && rematch.count > 0 && (
-          <p className="rounded-full border-2 border-gold/50 bg-gold/10 px-8 py-3 text-2xl font-bold text-gold">
-            {tTv('rematchPending')} <span className="tabular-nums">{rematch.count}/{rematch.total}</span>
-          </p>
-        )}
+        </h2>
+        {!targetReached && <TvNotice>{t('victory.stopped')}</TvNotice>}
+        <TvRematch room={room} votes={state.rematchVotes} />
       </>
     )
   } else if (state.phase === 'countdown') {
     center = (
-      <>
-        <p className="text-4xl font-black uppercase tracking-widest text-emerald-300">{t('countdown.title')}</p>
-        <PhaseCountdown endsAt={state.phaseEndsAt}>
-          {({ seconds }) => (
-            <TvBigCountdown seconds={Math.min(TABOU_COUNTDOWN_MS / 1000, Math.max(1, seconds))} colorClass="text-emerald-200" />
-          )}
-        </PhaseCountdown>
-        <p className="text-2xl font-semibold text-white/80">{t('countdown.hint')}</p>
-      </>
+      <TvCountdown title={t('countdown.title')} hint={t('countdown.hint')} endsAt={state.phaseEndsAt} max={TABOU_COUNTDOWN_MS / 1000} />
     )
   } else if (state.phase === 'roundEnd') {
     center = (
       <>
-        <p className="text-xl font-bold uppercase tracking-widest text-emerald-300">{t('roundEnd.title')}</p>
+        <p className="font-poster text-[3rem] leading-none text-pop">{t('roundEnd.title')}</p>
         {state.lastRoundWord && (
-          <p className="break-words font-display text-6xl font-black leading-tight text-white">
-            {t('roundEnd.wordWas', { word: state.lastRoundWord.word })}
-          </p>
+          <div className="max-w-full rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-8 pb-4 pt-3">
+            <p className="text-2xl font-bold">{t('roundEnd.wordWasLabel')}</p>
+            <p className="text-balance break-words font-poster text-[5rem] leading-[0.95]">{state.lastRoundWord.word}</p>
+          </div>
         )}
-        <div className="grid w-full grid-cols-3 gap-4">
-          <RoundStat icon={Check} value={state.roundStats.found} label={t('roundEnd.found')} className="text-emerald-300" />
-          <RoundStat icon={SkipForward} value={state.roundStats.passed} label={t('roundEnd.passed')} className="text-cream/80" />
+        <div className="grid w-full grid-cols-3 divide-x-[0.125rem] divide-dashed divide-line/40">
+          <RoundStat icon={Check} value={state.roundStats.found} label={t('roundEnd.found')} className="text-emerald-600" />
+          <RoundStat icon={SkipForward} value={state.roundStats.passed} label={t('roundEnd.passed')} />
           <RoundStat icon={Ban} value={state.roundStats.taboo} label={t('roundEnd.taboo')} className="text-red-300" />
         </div>
       </>
@@ -101,42 +82,49 @@ export function TvTabou({ room, state }: { room: TvRoomDto; state: TabouClientVi
     // Même repli que la barre pour les états d'avant `roundMs`.
     const shortRound =
       (state.roundMs ?? (describer?.isBot ? TABOU_BOT_DESCRIBER_ROUND_MS : TABOU_ROUND_MS)) < TABOU_ROUND_MS
-    const notice = 'line-clamp-2 w-full break-words rounded-2xl border border-amber-400/30 bg-amber-500/10 px-5 py-2 text-xl font-semibold leading-snug text-amber-100'
+    const notices = Number(shortRound) + Number(Boolean(leftPlayer))
     center = (
       <>
-        <p className="text-xl font-bold uppercase tracking-widest text-emerald-300">{t('phaseDescribing')}</p>
+        <p className="text-2xl font-bold text-pop">{t('phaseDescribing')}</p>
+        <p className="line-clamp-2 shrink-0 text-balance break-words font-poster text-[4.5rem] leading-[0.95]">
+          {describer ? t('describerIs', { name: describer.name }) : t('phaseDescribing')}
+        </p>
         {describer && (
-          <p className={cn('text-3xl font-black uppercase tracking-widest', TEAM_STYLES[describer.team].text)}>
+          <p className={cn('rounded-full border-[0.1875rem] border-coal px-6 pb-1 pt-1.5 font-poster text-[2.25rem] leading-none', TEAM[describer.team])}>
             {describer.team === 'A' ? t('teamA') : t('teamB')}
           </p>
         )}
-        <p className="line-clamp-2 break-words font-display text-5xl font-black leading-tight text-white">
-          {describer ? t('describerIs', { name: describer.name }) : t('phaseDescribing')}
-        </p>
         {state.phaseEndsAt !== null && (
           <PhaseCountdown endsAt={state.phaseEndsAt} tickMs={400}>
             {({ leftMs, seconds }) => (
-              <div className="flex w-full flex-col items-center gap-3">
-                <span className={cn('text-8xl font-black leading-none tabular-nums', leftMs < 15_000 ? 'text-red-300' : 'text-white')}>
+              <div className="flex w-full flex-col items-center gap-5">
+                <span
+                  className={cn(
+                    'font-poster',
+                    notices === 0 ? 'text-[13rem]' : notices === 1 ? 'text-[11rem]' : 'text-[7.5rem]',
+                    'leading-[0.8] tabular-nums',
+                    leftMs < 15_000 && 'text-red-300'
+                  )}
+                >
                   {Math.min(roundTotalMs(leftMs) / 1000, seconds)}
                 </span>
                 <div className="flex w-full">
-                  <TvTimeBar timeLeftMs={leftMs} totalMs={roundTotalMs(leftMs)} dangerMs={15_000} colorClass="bg-emerald-400" dangerClass="bg-red-400" />
+                  <TvTimeBar timeLeftMs={leftMs} totalMs={roundTotalMs(leftMs)} dangerMs={15_000} />
                 </div>
               </div>
             )}
           </PhaseCountdown>
         )}
-        {shortRound && <p className={notice}>{t('shortRound')}</p>}
+        {shortRound && <TvNotice>{t('shortRound')}</TvNotice>}
         {/* Affiché même en manche écourtée : quand un départ dans chaque équipe
             les écourte toutes, c'est le seul endroit où la TV dit qui est
             attendu, et pour combien de temps encore. */}
         {leftPlayer?.leftAt && (
-          <p className={notice}>
+          <TvNotice>
             <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
               {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
             </PhaseCountdown>
-          </p>
+          </TvNotice>
         )}
       </>
     )
@@ -156,20 +144,22 @@ export function TvTabou({ room, state }: { room: TvRoomDto; state: TabouClientVi
   )
 
   return (
-    <div className="flex h-full min-h-0 w-full items-stretch gap-8 px-8 py-6">
+    <div className="flex min-h-0 flex-1 gap-8 px-6 pb-5 pt-3">
       {column('A')}
-      <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-5 text-center">{center}</div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-5 text-center">{center}</div>
       {column('B')}
     </div>
   )
 }
 
-function RoundStat({ icon: Icon, value, label, className }: { icon: LucideIcon; value: number; label: string; className: string }) {
+function RoundStat({ icon: Icon, value, label, className }: { icon: LucideIcon; value: number; label: string; className?: string }) {
   return (
-    <div className="flex flex-col items-center gap-1 rounded-3xl border border-white/10 bg-black/20 px-4 py-4">
-      <Icon aria-hidden className={cn('h-10 w-10', className)} />
-      <span className={cn('text-7xl font-black leading-none tabular-nums', className)}>{value}</span>
-      <span className={cn('text-2xl font-bold', className)}>{label}</span>
+    <div className={cn('flex flex-col items-center gap-2 px-4', className)}>
+      <span className="font-poster text-[6.5rem] leading-[0.8] tabular-nums">{value}</span>
+      <span className="flex items-center gap-2 text-2xl font-bold">
+        <Icon aria-hidden className="h-7 w-7" strokeWidth={3} />
+        {label}
+      </span>
     </div>
   )
 }
@@ -193,42 +183,45 @@ function TeamColumn({
   highlighted: boolean
   iconOf: (p: TabouPlayerView) => string
 }) {
-  const style = TEAM_STYLES[team]
-  // Jusqu'à 8 joueurs par équipe : rangées en 2xl ; une petite équipe garde de grandes rangées.
+  // Jusqu'à 8 joueurs par équipe ; une petite équipe garde de grandes rangées.
   const roomy = players.length <= 4
+  const nameRem = tvFit(players.map((p) => p.name), describerId ? 11.75 : 14.5, roomy ? 2.5 : 2)
   return (
-    <div className="flex min-h-0 w-[21rem] shrink-0 flex-col justify-center">
-      <div className={cn('flex max-h-full min-h-0 flex-col gap-3 overflow-hidden rounded-3xl border-2 p-5', highlighted ? style.active : style.card)}>
-        <div className="flex items-end justify-between gap-3">
-          <p className={cn('truncate text-2xl font-black uppercase tracking-widest', style.text)}>{label}</p>
-          <p className="shrink-0 leading-none">
-            <span className="text-6xl font-black tabular-nums text-white">{score}</span>
-            <span className="text-2xl font-bold text-white/70"> / {target}</span>
-          </p>
-        </div>
-        <ul className={cn('flex min-h-0 flex-col', roomy ? 'gap-3' : 'gap-2')}>
-          {players.map((p) => {
-            const isDescriber = p.id === describerId
-            return (
-              <li
-                key={p.id}
-                className={cn(
-                  'flex min-w-0 items-center gap-3 rounded-2xl px-3 font-bold',
-                  roomy ? 'py-2 text-3xl' : 'py-1.5 text-2xl',
-                  isDescriber ? 'bg-white/10 text-white ring-2 ring-gold' : 'text-white/90',
-                  p.leftAt && 'opacity-70'
-                )}
-              >
-                <span aria-hidden className="shrink-0 leading-none">
-                  <PlayerAvatarGlyph value={iconOf(p)} />
-                </span>
-                <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                {isDescriber && <Mic aria-hidden className="h-7 w-7 shrink-0 text-gold" />}
-              </li>
-            )
-          })}
-        </ul>
+    <section
+      className={cn(
+        'mt-3 flex max-h-full min-h-0 w-[21rem] shrink-0 flex-col self-center overflow-hidden rounded-[1.75rem] border-[0.1875rem] border-coal bg-sheet',
+        highlighted && 'ring-[0.375rem] ring-gold'
+      )}
+    >
+      <div className={cn('flex shrink-0 items-end justify-between gap-3 border-b-[0.1875rem] border-coal px-5 pb-3.5 pt-4', TEAM[team])}>
+        <h2 className="min-w-0 truncate py-[0.08em] font-poster text-[2.5rem] leading-none">{label}</h2>
+        <p className="shrink-0 whitespace-nowrap font-poster tabular-nums">
+          <span className="text-[5.5rem] leading-[0.75]">{score}</span>
+          <span className="text-[2.25rem] leading-none">/{target}</span>
+        </p>
       </div>
-    </div>
+      <ul className="flex min-h-0 flex-col">
+        {players.map((p) => {
+          const isDescriber = p.id === describerId
+          return (
+            <li
+              key={p.id}
+              className={cn(
+                'flex min-w-0 items-center gap-3 border-t-[0.125rem] border-dashed border-line/30 px-5 font-poster first:border-t-0',
+                roomy ? 'h-[4.5rem]' : 'h-[3.4rem]',
+                isDescriber && 'bg-gold text-coal',
+                p.leftAt && 'text-ink/60'
+              )}
+            >
+              <span aria-hidden className="w-10 shrink-0 text-center text-[2rem] leading-none">
+                <PlayerAvatarGlyph value={iconOf(p)} />
+              </span>
+              <span className="min-w-0 flex-1 truncate py-[0.08em] leading-none" style={{ fontSize: `${nameRem}rem` }}>{p.name}</span>
+              {isDescriber && <Mic aria-hidden className="h-8 w-8 shrink-0" strokeWidth={2.4} />}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }

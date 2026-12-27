@@ -72,7 +72,7 @@ export function RevealStage({
         {answer && <p className="rf-answer">{answer}</p>}
         <p className="rf-lead">
           {lead}
-          {rank !== undefined && <> · {t('claim.rank', { position: rank, total: view.ranking.length })}</>}
+          {rank !== undefined && <>. {t('claim.rank', { position: rank, total: view.ranking.length })}</>}
         </p>
       </div>
     </div>

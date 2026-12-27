@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import type { Player } from '@/lib/players'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
 import { assignLanes, scalePosition, type VdnScale } from '@/lib/vue-de-nez/engine'
 import { cn } from '@/lib/utils'
 
@@ -20,27 +20,29 @@ export type RulerMarker = {
   tone: RulerTone
 }
 
-/** Hauteur d'une rangée de marqueurs : valeur (16 px) + jeton (24 px) + air. */
-const LANE_PX = 44
+/** Hauteur d'une rangée de marqueurs : valeur (20 px) + jeton (40 px) + air. */
+const LANE_PX = 62
 const STEM_PX = 12
 /** Écart minimal (fraction de la règle) entre deux marqueurs d'une même rangée, ~50 px sur un téléphone. */
 const MIN_GAP = 0.17
 const MAX_LANES = 4
-const BELOW_AXIS_PX = 52
+const BELOW_AXIS_PX = 62
 /** Place (fraction de la règle) qu'occupe la moitié d'une borne comme « 1,2 M ». */
 const EDGE_LABEL_ROOM = 0.1
 
 const TONE_LABEL: Record<'win' | 'lose' | 'none', string> = {
-  win: 'text-gold',
+  win: 'text-ink',
   lose: 'text-red-300',
-  none: 'text-cream/80',
+  none: 'text-ink',
 }
 
-const TONE_RING: Record<'win' | 'lose' | 'none', string> = {
-  win: 'ring-2 ring-gold',
-  lose: 'ring-2 ring-red-300',
-  none: 'ring-1 ring-cream/30',
+const TONE_DISC: Record<'win' | 'lose' | 'none', string> = {
+  win: 'border-line bg-gold text-coal',
+  lose: 'border-suit-red bg-sheet',
+  none: 'border-line bg-sheet',
 }
+
+const DISC = 'mt-0.5 flex h-10 w-10 items-center justify-center rounded-full border-[3px] leading-none'
 
 /**
  * Règle graduée de la révélation : les estimations s'y posent une à une
@@ -79,21 +81,21 @@ export function VdnRuler({
 
   return (
     <div aria-hidden className="relative mx-8" style={{ height }}>
-      <div className="absolute inset-x-0 h-0.5 rounded-full bg-cream/40" style={{ top: axisTop - 1 }} />
+      <div className="absolute inset-x-0 h-1 rounded-full bg-line" style={{ top: axisTop - 2 }} />
       {scale.ticks.map(tick => (
         <span
           key={tick}
-          className="absolute h-2 w-px -translate-x-1/2 bg-cream/50"
-          style={{ left: `${scalePosition(scale, tick) * 100}%`, top: axisTop - 4 }}
+          className="absolute h-3 w-0.5 -translate-x-1/2 rounded-full bg-line"
+          style={{ left: `${scalePosition(scale, tick) * 100}%`, top: axisTop - 6 }}
         />
       ))}
       {showStart && (
-        <span className="absolute -translate-x-1/2 whitespace-nowrap text-xs tabular-nums text-cream/70" style={{ left: 0, top: axisTop + 6 }}>
+        <span className="absolute -translate-x-1/2 whitespace-nowrap text-[15px] font-semibold tabular-nums" style={{ left: 0, top: axisTop + 8 }}>
           {startLabel}
         </span>
       )}
       {showEnd && (
-        <span className="absolute translate-x-1/2 whitespace-nowrap text-xs tabular-nums text-cream/70" style={{ right: 0, top: axisTop + 6 }}>
+        <span className="absolute translate-x-1/2 whitespace-nowrap text-[15px] font-semibold tabular-nums" style={{ right: 0, top: axisTop + 8 }}>
           {endLabel}
         </span>
       )}
@@ -105,7 +107,8 @@ export function VdnRuler({
           <div
             key={marker.id}
             className="absolute -translate-x-1/2"
-            style={{ left: `${positions[i] * 100}%`, bottom: height - axisTop }}
+            // Les rangées basses passent devant : la hampe d'un marqueur haut ne barre pas leur valeur.
+            style={{ left: `${positions[i] * 100}%`, bottom: height - axisTop, zIndex: MAX_LANES - lanes[i] }}
           >
             <motion.div
               className="flex flex-col items-center"
@@ -113,26 +116,13 @@ export function VdnRuler({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ type: 'spring', stiffness: 420, damping: 26 }}
             >
-              <span className={cn('whitespace-nowrap text-xs font-bold tabular-nums', TONE_LABEL[tone])}>
+              <span className={cn('whitespace-nowrap rounded bg-sheet px-1 font-poster text-[22px] leading-[0.9] tabular-nums', TONE_LABEL[tone])}>
                 {marker.label}
               </span>
-              {marker.avatar ? (
-                <span
-                  className={cn(
-                    'mt-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-felt-deep text-sm leading-none transition-shadow',
-                    TONE_RING[tone]
-                  )}
-                >
-                  {marker.avatar}
-                </span>
-              ) : (
-                <PlayerIcon
-                  player={marker.player}
-                  size="sm"
-                  className={cn('mt-0.5 rounded-full bg-felt-deep transition-shadow', TONE_RING[tone])}
-                />
-              )}
-              <span className="w-px bg-cream/60" style={{ height: STEM_PX - 2 + lanes[i] * LANE_PX }} />
+              <span className={cn(DISC, 'text-[18px]', TONE_DISC[tone])}>
+                {marker.avatar ?? <PlayerCoaster player={marker.player} className="h-7 w-7 text-base" />}
+              </span>
+              <span className="w-0.5 bg-line" style={{ height: STEM_PX - 2 + lanes[i] * LANE_PX }} />
             </motion.div>
           </div>
         )
@@ -145,9 +135,9 @@ export function VdnRuler({
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 300, damping: 16 }}
           >
-            <span className="absolute left-0 top-0 h-6 w-0.5 -translate-x-1/2 bg-gold" />
+            <span className="absolute left-0 top-0 h-7 w-1 -translate-x-1/2 bg-line" />
             <span
-              className="absolute top-6 whitespace-nowrap rounded-md bg-gold px-2 py-0.5 font-display text-sm font-bold tabular-nums text-[#24201A] shadow-[0_6px_14px_-6px_rgba(0,0,0,0.7)]"
+              className="absolute top-7 whitespace-nowrap rounded-lg border-2 border-coal bg-gold px-2 py-0.5 font-poster text-[26px] leading-none tabular-nums text-coal"
               style={{ transform: `translateX(-${answerShift}%)` }}
             >
               {answer.label}

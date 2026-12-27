@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { forceLaunchDecision, lobbyLaunchStatus, MC_TEAM_MIN_PLAYERS, type ForceLaunchSeat } from './lobby-launch'
+import { fitBotSeats, forceLaunchDecision, lobbyLaunchStatus, MC_TEAM_MIN_PLAYERS, type ForceLaunchSeat } from './lobby-launch'
 
 /**
  * Le raccourci « Lancer sans les retardataires » doit tenir ces promesses :
@@ -176,5 +176,22 @@ describe('lobbyLaunchStatus', () => {
   it('bots négatifs (réglage corrompu) : zéro ; table vide : jamais lançable', () => {
     expect(lobbyLaunchStatus({ members: [seat('A', true, true)], botCount: -2, minPlayers: 2 }).missingPlayers).toBe(1)
     expect(lobbyLaunchStatus({ members: [], botCount: 0, minPlayers: 1 }).launchable).toBe(false)
+  })
+})
+
+describe('fitBotSeats — les sièges des bots', () => {
+  it('assoit autant de bots que la salle en compte', () => {
+    expect(fitBotSeats([], 3)).toEqual([0, 1, 2])
+    expect(fitBotSeats([], 0)).toEqual([])
+  })
+
+  it('le bot touché est celui qui part, et sa place libre sert au suivant', () => {
+    expect(fitBotSeats([0, 2], 2)).toEqual([0, 2])
+    expect(fitBotSeats([0, 2], 3)).toEqual([0, 2, 1])
+  })
+
+  it('moins de bots : les derniers arrivés partent', () => {
+    expect(fitBotSeats([0, 2, 1], 1)).toEqual([0])
+    expect(fitBotSeats([0], -1)).toEqual([])
   })
 })

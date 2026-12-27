@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { BellRing, CircleAlert, LayoutGrid, UserRound } from 'lucide-react'
+import { BellRing, CircleAlert } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
+import { PageTitle } from '@/components/layout/PageTitle'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { isWellFormedReminderToken } from '@/lib/reminder-token'
 
 /**
@@ -47,10 +49,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: t('metaTitle'), referrer: 'no-referrer' }
 }
 
-const PRIMARY_BUTTON =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-gold px-6 text-base font-bold text-felt-deep transition-colors hover:bg-gold-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream/60'
-const SECONDARY_BUTTON =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-gold/30 px-6 text-base font-semibold text-cream transition-colors hover:border-gold/60 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60'
+const SECOND = buttonVariants({ variant: 'quiet', size: 'gameLg', className: 'w-full' })
 
 export default async function ReminderConfirmPage({ params, searchParams }: PageProps) {
   const { locale } = await params
@@ -65,53 +64,34 @@ export default async function ReminderConfirmPage({ params, searchParams }: Page
   const body = view.kind === 'ask' ? t('body') : view.kind === 'active' ? t('activeBody') : t('invalidBody')
 
   return (
-    <main className="relative flex min-h-[70vh] flex-1 flex-col items-center justify-center px-4 py-16 text-center">
-      {/* Lueur d'or sur le feutre, comme la 404 et les autres pages publiques. */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/2 top-1/4 h-72 w-72 -translate-x-1/2 rounded-full bg-gold/10 blur-[110px]" />
-      </div>
+    <main className="mx-auto flex min-h-[70vh] w-full max-w-lg flex-1 flex-col justify-center px-4 py-12 text-ink">
+      <Icon aria-hidden className="mb-3 h-14 w-14" strokeWidth={2.2} />
+      <PageTitle size="long" title={title} lead={body} />
 
-      <div className="relative w-full max-w-md">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-gold/30 bg-felt-deep/80">
-          <Icon aria-hidden className="h-6 w-6 text-gold" />
-        </span>
-        <h1 className="mt-5 font-display text-2xl font-bold text-cream sm:text-3xl">{title}</h1>
-        <p className="mx-auto mt-3 text-sm leading-relaxed text-cream/70">{body}</p>
-
-        {view.kind === 'ask' ? (
-          <form method="post" action="/api/reminder/confirm" className="mt-8 flex flex-col items-stretch gap-3">
-            <input type="hidden" name="token" value={view.token} />
-            <input type="hidden" name="lang" value={locale} />
-            <button type="submit" className={PRIMARY_BUTTON}>
-              <BellRing aria-hidden className="h-4 w-4" />
-              {t('button')}
-            </button>
-            <Link href="/jeux" className={SECONDARY_BUTTON}>
-              <LayoutGrid aria-hidden className="h-4 w-4" />
-              {tLinks('games')}
-            </Link>
-          </form>
-        ) : (
-          <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-            <Link href={view.kind === 'active' ? '/jeux' : '/compte?focus=rappel'} className={PRIMARY_BUTTON}>
-              {view.kind === 'active' ? (
-                <LayoutGrid aria-hidden className="h-4 w-4" />
-              ) : (
-                <UserRound aria-hidden className="h-4 w-4" />
-              )}
-              {view.kind === 'active' ? tLinks('games') : tLinks('account')}
-            </Link>
-            <Link href={view.kind === 'active' ? '/compte?focus=rappel' : '/jeux'} className={SECONDARY_BUTTON}>
-              {view.kind === 'active' ? (
-                <UserRound aria-hidden className="h-4 w-4" />
-              ) : (
-                <LayoutGrid aria-hidden className="h-4 w-4" />
-              )}
-              {view.kind === 'active' ? tLinks('account') : tLinks('games')}
-            </Link>
-          </div>
-        )}
-      </div>
+      {view.kind === 'ask' ? (
+        <form method="post" action="/api/reminder/confirm" className="mt-7 space-y-2.5">
+          <input type="hidden" name="token" value={view.token} />
+          <input type="hidden" name="lang" value={locale} />
+          <Button type="submit" variant="primary" size="page" className="h-auto min-h-[4rem] w-full whitespace-normal py-3">
+            {t('button')}
+          </Button>
+          <Link href="/jeux" className={SECOND}>
+            {tLinks('games')}
+          </Link>
+        </form>
+      ) : (
+        <div className="mt-7 space-y-2.5">
+          <Link
+            href={view.kind === 'active' ? '/jeux' : '/compte?focus=rappel'}
+            className={buttonVariants({ variant: 'primary', size: 'page', className: 'w-full' })}
+          >
+            {view.kind === 'active' ? tLinks('games') : tLinks('account')}
+          </Link>
+          <Link href={view.kind === 'active' ? '/compte?focus=rappel' : '/jeux'} className={SECOND}>
+            {view.kind === 'active' ? tLinks('account') : tLinks('games')}
+          </Link>
+        </div>
+      )}
     </main>
   )
 }

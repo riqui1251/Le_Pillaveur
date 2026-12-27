@@ -27,12 +27,12 @@ export function OfflineBanner() {
       className={cn(
         online
           ? 'sr-only'
-          : 'flex items-start gap-2.5 rounded-xl border border-gold/40 bg-felt-deep/95 px-3 py-2 text-xs text-cream shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)] motion-safe:animate-in motion-safe:fade-in sm:text-sm'
+          : 'flex items-start gap-2.5 rounded-xl border-2 border-line bg-sheet px-3 py-2 text-sm text-ink motion-safe:animate-in motion-safe:fade-in sm:text-[15px]'
       )}
     >
       {!online && (
         <>
-          <WifiOff aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+          <WifiOff aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-pop" />
           <p className="min-w-0 leading-snug">{t('hubBanner')}</p>
         </>
       )}

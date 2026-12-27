@@ -16,27 +16,27 @@ export const ACCOUNT_KIND_BADGES: Record<AccountKind, { labelKey: string; icon: 
   password: {
     labelKey: 'accountKind.password',
     icon: KeyRound,
-    className: 'border-white/15 bg-white/[0.06] text-white/75',
+    className: 'border-line/50 bg-paper text-ink/80',
   },
   google: {
     labelKey: 'accountKind.google',
     icon: Globe,
-    className: 'border-sky-500/30 bg-sky-500/15 text-sky-200',
+    className: 'border-sky-700/60 bg-sky-500/20 text-sky-200',
   },
   guest: {
     labelKey: 'accountKind.guest',
     icon: UserRound,
-    className: 'border-violet-500/30 bg-violet-500/15 text-violet-200',
+    className: 'border-violet-700/60 bg-violet-500/20 text-violet-200',
   },
   guest_orphan: {
     labelKey: 'accountKind.guestOrphan',
     icon: Unplug,
-    className: 'border-orange-500/35 bg-orange-500/15 text-orange-200',
+    className: 'border-orange-700/60 bg-orange-500/20 text-orange-200',
   },
   legacy: {
     labelKey: 'accountKind.legacy',
     icon: UserX,
-    className: 'border-white/10 bg-white/[0.03] text-white/50',
+    className: 'border-line/50 bg-paper text-ink/70',
   },
 }
 
@@ -82,7 +82,7 @@ export function AccountKindBadge({
         {t(badge.labelKey)}
       </Badge>
       {staleDays != null && (
-        <span className="min-w-0 text-[11px] leading-tight text-amber-200/80">
+        <span className="min-w-0 text-[11px] leading-tight text-ink/90">
           {t('accountKind.staleGuest', { days: staleDays })}
         </span>
       )}

@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { AlertTriangle, ChevronDown, Trash2 } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import { ChevronDown, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input, pageField } from '@/components/ui/input'
+import { Notice } from '@/components/ui/Notice'
 import { NativeGoogleButton } from '@/components/auth/NativeGoogleButton'
 import { OAuthButtons } from '@/components/auth/OAuthButtons'
 import { useAuth } from '@/hooks/useAuth'
@@ -166,16 +168,18 @@ export function DeleteAccountSection() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className={cn(ACCOUNT_ROW_CLASS, 'border-red-500/20 text-red-200/80 hover:bg-red-500/10')}
+        className={cn(ACCOUNT_ROW_CLASS, 'text-red-300')}
       >
-        <Trash2 className="h-4 w-4 shrink-0 text-red-400" />
+        <Trash2 className="h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden />
         {t('deleteAccount.title')}
         <ChevronDown
-          className={cn('ml-auto h-4 w-4 shrink-0 text-red-300/40 transition-transform', open && 'rotate-180')}
+          className={cn('ml-auto h-5 w-5 shrink-0 text-ink transition-transform', open && 'rotate-180')}
+          strokeWidth={2.4}
+          aria-hidden
         />
       </button>
-      <div className={cn('mt-3 space-y-3 rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-4', !open && 'hidden')}>
-        <p className="text-sm text-red-100/70">{t('deleteAccount.warning')}</p>
+      <div className={cn('mt-2.5 space-y-3 rounded-[18px] border-[2.5px] border-red-700 bg-red-500/10 p-4', !open && 'hidden')}>
+        <p className="text-base font-semibold leading-snug">{t('deleteAccount.warning')}</p>
         {/* Champ mot de passe UNIQUEMENT pour un compte qui en a un : sur un
             compte Google (ou invité) il resterait vide et bloquerait tout. */}
         {deleteMethod === 'password' && (
@@ -189,20 +193,18 @@ export function DeleteAccountSection() {
             }}
             placeholder={t('deleteAccount.passwordPlaceholder')}
             autoComplete="current-password"
-            className="border-red-500/20 bg-black/20 text-white placeholder:text-white/30"
+            aria-label={t('deleteAccount.passwordPlaceholder')}
+            className={pageField}
           />
         )}
         {deleteError && (
-          <p className="flex items-center gap-2 text-sm text-red-300">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            {deleteError}
-          </p>
+          <Notice tone="error" role="alert" className="bg-sheet">{deleteError}</Notice>
         )}
         {googleConfirmVisible ? (
           /* Compte Google armé : la confirmation EST la connexion Google
              (le jeton obtenu est posté à la place du mot de passe). */
           <div className="space-y-2">
-            <p className="text-sm text-red-100/70">
+            <p className="text-base font-medium leading-snug">
               {deleteProviders.length > 0
                 ? t('deleteAccount.externalConfirmHint')
                 : t('deleteAccount.googleConfirmHint')}
@@ -223,17 +225,15 @@ export function DeleteAccountSection() {
                 onError={setDeleteError}
               />
             )}
-            <button
-              type="button"
-              onClick={() => setDeleteArmed(false)}
-              className="min-h-[44px] w-full rounded-2xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-white/60 transition-colors hover:bg-white/[0.06]"
-            >
+            <Button type="button" variant="quiet" size="game" onClick={() => setDeleteArmed(false)} className="w-full">
               {tCommon('cancel')}
-            </button>
+            </Button>
           </div>
         ) : (
-          <button
+          <Button
             type="button"
+            variant={deleteArmed ? 'danger' : 'quiet'}
+            size="game"
             onClick={() => {
               if (!deleteArmed) {
                 setDeleteArmed(true)
@@ -242,20 +242,14 @@ export function DeleteAccountSection() {
               void handleDeleteAccount()
             }}
             disabled={!deleteMethod || deletingAccount || (deleteMethod === 'password' && !deletePassword)}
-            className={cn(
-              'flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-bold transition-colors disabled:opacity-40',
-              deleteArmed
-                ? 'bg-red-600 text-white hover:bg-red-500'
-                : 'border border-red-500/40 bg-transparent text-red-300 hover:bg-red-500/10'
-            )}
+            className="h-auto min-h-[3rem] w-full whitespace-normal py-2"
           >
-            <Trash2 className="h-4 w-4 shrink-0" />
             {deletingAccount
               ? t('deleteAccount.deleting')
               : deleteArmed
                 ? t('deleteAccount.confirm')
                 : t('deleteAccount.button')}
-          </button>
+          </Button>
         )}
       </div>
     </section>

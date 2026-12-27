@@ -1,6 +1,6 @@
 /**
- * Les icônes du vote de satisfaction du Mode Soirée, dessinées pour le feutre
- * (maquette validée le 23/11/2026) : des VERRES quand la soirée est avec
+ * Les icônes du vote de satisfaction du Mode Soirée (maquette validée le
+ * 23/11/2026, traits passés à l'encre pour le papier) : des VERRES quand la soirée est avec
  * alcool, du verre renversé au « tchin », des JETONS de casino en Sans alcool,
  * du rouge à l'or. SVG en ligne : rien à télécharger, hors ligne compris.
  * Toujours décoratives : le bouton qui les porte dit la note (aria-label).
@@ -8,21 +8,22 @@
 
 export type VoteIconSet = 'verres' | 'jetons'
 
-const CREAM = '#F3EAD3'
-const INK = '#24201A'
-const AMBER = '#E0B65C'
-const AMBER_LIGHT = '#F1D27A'
-const SPARKLE = '#FFF6DC'
-const RED = '#B3382E'
+const CREAM = '#fdeccb'
+const INK = '#1a100b'
+const WHITE = '#fffaf0'
+const AMBER = '#f4a92c'
+const AMBER_LIGHT = '#fcd05f'
+const SPARKLE = '#fcbb28'
+const RED = '#bd2c37'
 
 // ─── Jetons ──────────────────────────────────────────────────────────────────
 
 const CHIPS = [
-  { base: '#B3382E', edge: '#7A231C', inner: '#8A2A22', spots: CREAM, dashOpacity: 0.55 },
-  { base: '#C8862C', edge: '#7C521A', inner: '#9A6620', spots: CREAM, dashOpacity: 0.55 },
-  { base: '#274B8F', edge: '#14294F', inner: '#1B3769', spots: CREAM, dashOpacity: 0.55 },
-  { base: CREAM, edge: '#C9B68A', inner: '#E6D7B1', spots: '#2E7D5B', dashOpacity: 0.6 },
-  { base: '#D9A441', edge: '#9C7128', inner: '#B8862F', spots: SPARKLE, dashOpacity: 0.6 },
+  { base: '#bd2c37', edge: INK, inner: '#96202b', spots: CREAM, dashOpacity: 0.55 },
+  { base: '#f2752f', edge: INK, inner: '#c4551a', spots: CREAM, dashOpacity: 0.55 },
+  { base: '#3352cc', edge: INK, inner: '#243ca0', spots: CREAM, dashOpacity: 0.55 },
+  { base: WHITE, edge: INK, inner: '#fdeccb', spots: '#17694a', dashOpacity: 0.6 },
+  { base: '#fcbb28', edge: INK, inner: '#fdc94f', spots: WHITE, dashOpacity: 0.8 },
 ] as const
 
 const SPOT_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315] as const
@@ -101,7 +102,7 @@ function Chip({ rating }: { rating: number }) {
           />
         ))}
       </g>
-      <circle cx="32" cy="32" r="29" fill="none" stroke={chip.edge} strokeWidth="1.5" />
+      <circle cx="32" cy="32" r="29" fill="none" stroke={chip.edge} strokeWidth="2.4" />
       <circle cx="32" cy="32" r="19.5" fill={chip.inner} />
       <circle
         cx="32"
@@ -120,7 +121,7 @@ function Chip({ rating }: { rating: number }) {
 
 // ─── Verres ──────────────────────────────────────────────────────────────────
 
-const GLASS_LINE = { stroke: CREAM, strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+const GLASS_LINE = { stroke: INK, strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
 /** Un peu plus grand que la case : le verre seul est fin, il disparaissait en petit. */
 const GROW = 'translate(32 32) scale(1.1) translate(-32 -32)'
@@ -128,7 +129,7 @@ const GROW = 'translate(32 32) scale(1.1) translate(-32 -32)'
 function UprightGlass() {
   return (
     <g {...GLASS_LINE}>
-      <path d="M20 10 L44 10 C44 24 39.5 33.5 32 35 C24.5 33.5 20 24 20 10 Z" fill={CREAM} fillOpacity={0.1} />
+      <path d="M20 10 L44 10 C44 24 39.5 33.5 32 35 C24.5 33.5 20 24 20 10 Z" fill={WHITE} fillOpacity={0.5} />
       <path d="M32 35 L32 51" fill="none" />
       <path d="M23.5 53 L40.5 53" fill="none" />
     </g>
@@ -140,8 +141,8 @@ function ToastGlass({ transform }: { transform: string }) {
   return (
     <g transform={transform}>
       <path d="M-10.8 4 L10.8 4 C10.6 15 6.3 22.6 0 23.6 C-6.3 22.6 -10.6 15 -10.8 4 Z" fill={AMBER} />
-      <g stroke={CREAM} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M-12 0 L12 0 C12 14 7.5 23.5 0 25 C-7.5 23.5 -12 14 -12 0 Z" fill={CREAM} fillOpacity={0.1} />
+      <g stroke={INK} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M-12 0 L12 0 C12 14 7.5 23.5 0 25 C-7.5 23.5 -12 14 -12 0 Z" fill={WHITE} fillOpacity={0.5} />
         <path d="M0 25 L0 39" fill="none" />
         <path d="M-8 41 L8 41" fill="none" />
       </g>
@@ -159,7 +160,7 @@ function glass(rating: number) {
           <circle cx="6.5" cy="46" r="1.6" fill={AMBER} />
           <circle cx="4" cy="41.5" r="1" fill={AMBER} />
           <g transform="translate(0 5) rotate(-90 32 32)" {...GLASS_LINE}>
-            <path d="M20 12 L44 12 C44 26 39.5 35.5 32 37 C24.5 35.5 20 26 20 12 Z" fill={CREAM} fillOpacity={0.1} />
+            <path d="M20 12 L44 12 C44 26 39.5 35.5 32 37 C24.5 35.5 20 26 20 12 Z" fill={WHITE} fillOpacity={0.5} />
             <path d="M32 37 L32 50" fill="none" />
             <path d="M24 51.5 L40 51.5" fill="none" />
           </g>
@@ -185,7 +186,7 @@ function glass(rating: number) {
         <g transform={GROW}>
           <path d="M21.3 14 L42.7 14 C42.5 25 38.2 32.6 32 33.6 C25.8 32.6 21.5 25 21.3 14 Z" fill={AMBER} />
           <path d="M22.2 14 L41.8 14" fill="none" stroke={AMBER_LIGHT} strokeWidth="1.8" strokeLinecap="round" />
-          <g fill={SPARKLE}>
+          <g fill={WHITE}>
             <circle cx="28" cy="24.5" r="1.2" />
             <circle cx="35.5" cy="20" r="1.1" />
             <circle cx="31.5" cy="28.5" r="0.9" />
@@ -197,13 +198,13 @@ function glass(rating: number) {
     default:
       return (
         <>
-          <g stroke={AMBER_LIGHT} strokeWidth="2" strokeLinecap="round" fill="none">
+          <g stroke={INK} strokeWidth="2.2" strokeLinecap="round" fill="none">
             <path d="M32 4.5 L32 9.5" />
             <path d="M24.5 6.5 L27.4 10.6" />
             <path d="M39.5 6.5 L36.6 10.6" />
           </g>
-          <circle cx="27.5" cy="13" r="1.1" fill={AMBER} />
-          <circle cx="36.8" cy="12.6" r="1" fill={AMBER} />
+          <circle cx="27.5" cy="13" r="1.1" fill={INK} />
+          <circle cx="36.8" cy="12.6" r="1" fill={INK} />
           <ToastGlass transform="translate(22.8 14) rotate(18) scale(0.8)" />
           <ToastGlass transform="translate(41.2 14) rotate(-18) scale(0.8)" />
         </>

@@ -14,34 +14,34 @@ export const CASE_FAMILY_STYLE: Record<
   { border: string; bg: string; text: string; chip: string }
 > = {
   bonus: {
-    border: 'border-emerald-400/40',
-    bg: 'bg-emerald-600/20',
+    border: 'border-emerald-700/60',
+    bg: 'bg-emerald-500/25',
     text: 'text-emerald-200',
-    chip: 'border-emerald-400/30 bg-emerald-600/20 text-emerald-100',
+    chip: 'border-emerald-700/60 bg-emerald-500/25 text-emerald-100',
   },
   malus: {
-    border: 'border-suit-red/50',
-    bg: 'bg-suit-red/[0.15]',
+    border: 'border-suit-red',
+    bg: 'bg-suit-red/20',
     text: 'text-red-200',
-    chip: 'border-suit-red/40 bg-suit-red/20 text-cream',
+    chip: 'border-suit-red/60 bg-suit-red/25 text-ink',
   },
   move: {
-    border: 'border-chip-blue/60',
+    border: 'border-chip-blue',
     bg: 'bg-chip-blue/30',
     text: 'text-sky-100',
-    chip: 'border-chip-blue/50 bg-chip-blue/30 text-cream',
+    chip: 'border-chip-blue bg-chip-blue/30 text-ink',
   },
   interactive: {
-    border: 'border-gold/50',
-    bg: 'bg-gold/[0.12]',
-    text: 'text-gold',
-    chip: 'border-gold/40 bg-gold/[0.15] text-gold',
+    border: 'border-line',
+    bg: 'bg-gold/30',
+    text: 'text-pop',
+    chip: 'border-line bg-gold/40 text-pop',
   },
   neutral: {
-    border: 'border-gold/20',
-    bg: 'bg-black/20',
-    text: 'text-cream/70',
-    chip: 'border-gold/20 bg-black/25 text-cream/70',
+    border: 'border-line',
+    bg: 'bg-paper',
+    text: 'text-ink/80',
+    chip: 'border-line bg-paper text-ink/80',
   },
 }
 
@@ -50,10 +50,10 @@ export const CASE_FAMILY_STYLE: Record<
  * d'un centre crème, où l'emoji le plus sombre reste lisible.
  */
 export const CASE_FAMILY_TOKEN_RING: Record<CaseFamily, string> = {
-  bonus: 'border-emerald-600',
+  bonus: 'border-emerald-700',
   malus: 'border-suit-red',
   move: 'border-chip-blue',
-  interactive: 'border-gold',
+  interactive: 'border-line',
   neutral: 'border-[#6B6455]',
 }
 

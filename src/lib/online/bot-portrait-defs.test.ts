@@ -21,7 +21,7 @@ describe('BOT_PORTRAITS : un buste par persona, au format des icônes joueur', (
       expect(p.svg, p.id).not.toContain('currentColor')
       expect(p.svg, p.id).not.toContain('<text')
       expect(p.svg, p.id).not.toContain('id=')
-      expect(p.svg, p.id).toContain('#24201A')
+      expect(p.svg, p.id).toContain('#1a100b')
     }
   })
 

@@ -64,13 +64,13 @@ describe('TvPetitBuveurCast — ambiance diffusée', () => {
     expect(out).not.toContain('🍺')
     expect(out).not.toContain('lucide-beer')
     expect(out).not.toMatch(/gorgée/i)
-    expect(out).toContain('3 gage(s)')
+    expect(out).toContain('3 gages')
   })
 
   it('en ambiance alcool, le compteur reste en gorgées', () => {
     const out = html(createElement(TvPetitBuveurCast, { room, state: { ...base, ambiance: 'alcool' } }))
     expect(out).toContain('lucide-beer')
-    expect(out).toContain('3 gorgée(s)')
+    expect(out).toContain('3 gorgées')
   })
 
   it('la case poussée pendant le tour en cours est posée ; celle du tour précédent non', () => {
@@ -80,7 +80,7 @@ describe('TvPetitBuveurCast — ambiance diffusée', () => {
         state: { ...base, dice: { value: 2, seq: 10 }, reveal: { caseType: 'protection', seq: 11 } },
       })
     )
-    expect(current).toContain('🛡️')
+    expect(current).toContain('Protection')
     const stale = html(
       createElement(TvPetitBuveurCast, {
         room,
@@ -108,13 +108,13 @@ describe('TvPetitBuveurCast — ce que montre le téléphone, pas plus', () => {
   it('choix de cible : « Qui cibler ? » et qui choisit, la case reste cachée', () => {
     const out = html(createElement(TvPetitBuveurCast, { room, state: { ...long, stage: { kind: 'target' } } }))
     expect(out).toContain('Qui cibler ?')
-    expect(out).toContain('En attente de Jean-Baptiste…')
+    expect(out).toContain('On attend Jean-Baptiste…')
     for (const label of ['Gorgées', 'Défi', 'Malédiction', 'Protection', 'Bombe']) expect(out).not.toContain(label)
   })
 
-  it('entre deux lancers : « En attente de X… » sur deux lignes au besoin, jamais tronqué', () => {
+  it('entre deux lancers : « On attend X… » sur deux lignes au besoin, jamais tronqué', () => {
     const out = html(createElement(TvPetitBuveurCast, { room, state: { ...long, currentPlayer: 1 } }))
-    expect(out).toMatch(/class="line-clamp-2 [^"]*text-4xl[^"]*">En attente de Marie-Charlotte…/)
+    expect(out).toMatch(/class="line-clamp-2 [^"]*font-poster[^"]*">On attend Marie-Charlotte…/)
   })
 
   it('pions du téléphone sur le plateau et au classement ; initiale des pions choisis en double', () => {
@@ -186,9 +186,9 @@ describe('TvPetitBuveurCast — ce que montre le téléphone, pas plus', () => {
     // Le partenaire de la chaîne a sa propre ligne : les deux noms en entier, jamais « A ↔ B » tronqué d'un bloc.
     expect(out).not.toContain('Jean-Baptiste ↔ Marie-Charlotte')
     expect(out).toMatch(/>Jean-Baptiste<\/span>/)
-    expect(out).toMatch(/↔<\/span>.*?>Marie-Charlotte<\/span>/)
+    expect(out).toMatch(/lucide-arrow-left-right.*?>Marie-Charlotte<\/span>/)
     expect(out).toContain('Malédiction')
-    expect(out).toContain('3 tour(s)')
+    expect(out).toContain('3 tours')
     expect(out).toContain('Tour 3')
   })
 
@@ -221,7 +221,7 @@ describe('TvPetitBuveurCast — ce que montre le téléphone, pas plus', () => {
       })
     )
     const title = out.indexOf('>Pile ou face</p>')
-    const target = out.indexOf('🎯')
+    const target = out.indexOf('lucide-arrow-right', title)
     expect(title).toBeGreaterThan(-1)
     expect(target).toBeGreaterThan(title)
     expect(out.slice(title, target)).toContain('</div>')
@@ -291,7 +291,7 @@ describe('TvPetitBuveur — partie en ligne', () => {
     const s = playUntil((x) => x.phase === 'awaiting-interaction' && Boolean(x.pending?.needsTarget) && !x.pending?.stage)
     const out = html(createElement(TvPetitBuveur, { room: onlineRoom, state: toClientView(s) }))
     const decider = s.players[s.currentPlayer].name
-    expect(out).toContain(`En attente de ${decider}…`)
+    expect(out).toContain(`On attend ${decider}…`)
     expect(out).not.toContain('Aucun dégât')
   })
 
@@ -299,8 +299,8 @@ describe('TvPetitBuveur — partie en ligne', () => {
     const s = playUntil((x) => x.players.some((p) => p.protected && (p.protectionTurnsLeft ?? 0) > 0) && !x.pending)
     const out = html(createElement(TvPetitBuveur, { room: onlineRoom, state: toClientView(s) }))
     expect(out).toContain('Effets en cours')
-    expect(out).toContain('🛡️')
-    expect(out).toMatch(/\d+ tour\(s\)/)
+    expect(out).toContain('lucide-shield')
+    expect(out).toMatch(/\d+ tours?</)
   })
 
   it('aucune taille interdite dans le rendu TV (text-xs, text-sm, px)', () => {
@@ -314,8 +314,7 @@ describe('TvPetitBuveur — partie en ligne', () => {
   it('TV allumée sur une partie déjà finie : écran de fin directement, rien à attendre', () => {
     const s = playUntil((x) => x.phase === 'finished')
     const out = html(createElement(TvPetitBuveur, { room: onlineRoom, state: toClientView(s) }))
-    expect(out).toContain('Classement final')
-    expect(out).toContain(s.players.find((p) => p.id === s.winner)?.name ?? '?')
+    expect(out).toContain(`${s.players.find((p) => p.id === s.winner)?.name ?? '?'} gagne !`)
   })
 })
 
@@ -338,15 +337,15 @@ describe('TvPbVictory — écran de fin du Petit Buveur', () => {
     const out = renderVictory(true)
     expect(out).not.toContain('🍺')
     expect(out).not.toContain('lucide-beer')
-    expect(out).toContain('3 gage(s)')
+    expect(out).toContain('3 gages')
   })
 
   it('en ambiance alcool, le classement final compte des gorgées, avec tours et difficulté', () => {
     const out = renderVictory(false)
     expect(out).toContain('lucide-beer')
-    expect(out).toContain('3 gorgée(s)')
-    expect(out).toContain('Classement final')
-    expect(out).toContain('Normal')
+    expect(out).toContain('3 gorgées')
+    expect(out).toContain('Alice gagne !')
+    expect(out).toContain('En 9 tours, niveau Normal.')
   })
 })
 
@@ -392,10 +391,10 @@ describe('fixtures de l’aperçu TV — chaque étape rendue comme une télé a
 
   it('trois absents : deux nommés en tête du classement, « +1 », aucun dans la colonne de la carte', () => {
     const out = screen(online, 'absents-12')
-    expect(out.match(/En attente du retour de/g)?.length).toBe(2)
+    expect(out.match(/On attend/g)?.length).toBe(2)
     expect(out).toMatch(/>\+1<\/p>/)
     const aside = out.split('<aside')[1] ?? ''
-    expect(aside).toContain('En attente du retour de')
+    expect(aside).toContain('On attend')
   })
 
   it('partie finie : le QR de l’en-tête reste (la fin se dévoile avec le pion gagnant)', () => {

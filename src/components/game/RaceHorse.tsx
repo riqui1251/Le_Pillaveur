@@ -21,7 +21,7 @@ const STILL_MS = 600
 const MOVE_PX = 0.5
 
 const INK = '#1d1914'
-const CREAM = '#F3EAD3'
+const CREAM = '#fdeccb'
 const SW = 1.5
 /** Sol du dessin (ombre en y = 76,4 sur 78), en % de la boîte depuis le bas : les pions y courent. */
 const GROUND_FROM_BOTTOM_PCT = ((78 - 76.4) / 78) * 100
@@ -395,7 +395,7 @@ export function RaceHorse<T>({
           ))}
           {extra > 0 && (
             <span
-              className="absolute bottom-full left-0 whitespace-nowrap rounded-full bg-cream font-bold leading-none tabular-nums text-[#1d1914] shadow ring-1 ring-[#1d1914]/40"
+              className="absolute bottom-full left-0 whitespace-nowrap rounded-full bg-carton font-bold leading-none tabular-nums text-coal ring-1 ring-coal"
               style={{
                 marginBottom: len(riderHeight * 0.04, unit),
                 // Sous 10 px, « +2 » ne se lit plus sur un téléphone.

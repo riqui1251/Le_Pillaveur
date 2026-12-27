@@ -1,17 +1,17 @@
 "use client"
 
 import { useCallback, useEffect, useState } from 'react'
-import { useFormatter, useTranslations } from 'next-intl'
-import { MedalDot } from '@/components/online/MedalDot'
+import { useTranslations } from 'next-intl'
 import { PlayerPawn } from '@/components/pawns/PlayerPawn'
+import { RankingEmpty, RankingGap, RankingRow } from '@/components/ranking/RankingRow'
 import { Button } from '@/components/ui/button'
+import { chipClass } from '@/components/ui/chip'
 import { useAuth } from '@/hooks/useAuth'
 import { fetchRafaleBoard } from '@/lib/rafale/client'
 import type { RafaleBoard, RafaleBoardPeriod, RafaleBoardRow } from '@/lib/rafale/leaderboard'
-import { cn } from '@/lib/utils'
 
 const PERIODS: readonly RafaleBoardPeriod[] = ['week', 'all']
-const PAWN_HEIGHT = 36
+const PAWN_HEIGHT = 52
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; board: RafaleBoard }
 
@@ -49,18 +49,15 @@ export function RafaleLeaderboard({ initial = null }: { initial?: RafaleBoard | 
   const showMine = mine !== null && !board?.top.some((row) => row.me)
 
   return (
-    <div className="space-y-3" aria-busy={load.status === 'loading'}>
-      <div role="group" aria-label={t('period')} className="grid grid-cols-2 gap-1 rounded-xl bg-black/25 p-1">
+    <div className="space-y-4" aria-busy={load.status === 'loading'}>
+      <div role="group" aria-label={t('period')} className="flex justify-center gap-2">
         {PERIODS.map((value) => (
           <button
             key={value}
             type="button"
             aria-pressed={period === value}
             onClick={() => setPeriod(value)}
-            className={cn(
-              'min-h-[44px] rounded-lg px-2 text-sm font-semibold transition-colors',
-              period === value ? 'bg-gold/20 text-cream' : 'text-cream/70 hover:text-cream'
-            )}
+            className={chipClass(period === value, 'h-11')}
           >
             {t(`periods.${value}`)}
           </button>
@@ -71,34 +68,30 @@ export function RafaleLeaderboard({ initial = null }: { initial?: RafaleBoard | 
         {load.status === 'loading' && <BoardSkeleton label={t('loading')} />}
 
         {load.status === 'error' && (
-          <div className="space-y-3 rounded-xl bg-black/20 p-4 text-center">
-            <p className="text-sm text-cream/80">{t('error')}</p>
+          <div className="flex flex-col items-center gap-3">
+            <RankingEmpty className="pb-0">{t('error')}</RankingEmpty>
             <Button variant="quiet" size="game" onClick={() => void read(period)}>
               {tErrors('retry')}
             </Button>
           </div>
         )}
 
-        {board && board.top.length === 0 && (
-          <p className="[text-wrap:balance] rounded-xl bg-black/20 px-4 py-6 text-center text-sm text-cream/80">{t(`empty.${board.period}`)}</p>
-        )}
+        {board && board.top.length === 0 && <RankingEmpty>{t(`empty.${board.period}`)}</RankingEmpty>}
 
         {board && board.top.length > 0 && (
           <>
-            <ol className="space-y-1.5">
+            <ol>
               {board.top.map((row, i) => (
                 <BoardRow key={i} row={row} />
               ))}
               {showMine && (
                 <>
-                  <li aria-hidden className="text-center text-sm leading-none text-cream/60">
-                    …
-                  </li>
+                  <RankingGap />
                   <BoardRow row={mine} />
                 </>
               )}
             </ol>
-            <p className="mt-3 px-1 text-xs leading-snug text-cream/70">
+            <p className="mt-3 text-balance text-center text-[15px] leading-snug text-ink/80">
               {t(`total.${board.period}`, { count: board.total })}
               {!board.signedIn && ` ${t('guestHint')}`}
             </p>
@@ -111,38 +104,28 @@ export function RafaleLeaderboard({ initial = null }: { initial?: RafaleBoard | 
 
 function BoardRow({ row }: { row: RafaleBoardRow }) {
   const t = useTranslations('ranking.online')
-  const format = useFormatter()
   return (
-    <li
-      className={cn(
-        'flex min-h-[44px] items-center gap-2.5 rounded-xl border px-3 py-1',
-        row.me ? 'border-gold/50 bg-gold/10' : 'border-transparent bg-black/20'
-      )}
-    >
-      <span className="flex w-7 shrink-0 justify-center">
-        {row.position <= 3 ? (
-          <MedalDot position={row.position} />
-        ) : (
-          <span className="text-sm font-semibold tabular-nums text-cream/70">{format.number(row.position)}</span>
-        )}
-      </span>
-      {row.pawn && <PlayerPawn look={row.pawn} height={PAWN_HEIGHT} />}
-      <span className={cn('min-w-0 flex-1 truncate text-sm', row.name ? 'font-semibold' : 'text-cream/70')}>
-        {row.name ?? t('hiddenName')}
-        {row.me && <span className="ml-1.5 text-xs font-medium text-gold">({t('you')})</span>}
-      </span>
-      <span className="shrink-0 font-display text-lg font-bold lining-nums tabular-nums text-gold">{row.points}</span>
-    </li>
+    <RankingRow
+      position={row.position}
+      figure={row.pawn && <PlayerPawn look={row.pawn} height={PAWN_HEIGHT} />}
+      name={row.name ?? t('hiddenName')}
+      mark={row.me ? t('you') : undefined}
+      value={row.points}
+      mine={row.me}
+    />
   )
 }
 
 /** Mêmes hauteurs que les vraies lignes : le classement ne pousse rien en arrivant. */
 function BoardSkeleton({ label }: { label: string }) {
   return (
-    <div className="space-y-1.5">
+    <div>
       <span className="sr-only">{label}</span>
       {Array.from({ length: 5 }, (_, i) => (
-        <div key={i} aria-hidden className="h-[46px] animate-pulse rounded-xl bg-black/20" />
+        <div key={i} aria-hidden className="flex h-[64px] items-center gap-4">
+          <span className="h-8 w-6 animate-pulse rounded bg-ink/10" />
+          <span className="h-7 flex-1 animate-pulse rounded bg-ink/10" />
+        </div>
       ))}
     </div>
   )

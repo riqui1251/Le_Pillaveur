@@ -40,7 +40,7 @@ export function OnlineActionBar({
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        className={hasStatus ? 'mb-2 text-center text-sm text-cream/80' : 'sr-only'}
+        className={hasStatus ? 'mb-2 text-center text-[15px] font-semibold leading-snug' : 'sr-only'}
       >
         {hasStatus ? status : null}
       </p>

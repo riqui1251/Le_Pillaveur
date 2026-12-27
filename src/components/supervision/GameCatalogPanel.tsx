@@ -56,9 +56,9 @@ export function useGameTitle() {
  * parties se partagent le reste. Pas dès md : en tablette portrait, les 15,5 rem des sélecteurs
  * écrasaient le titre et les parties.
  */
-const GRID_COLS = 'lg:grid-cols-[minmax(0,1.4fr)_15.5rem_minmax(0,1.4fr)_5.5rem_14rem]'
+const GRID_COLS = 'lg:grid-cols-[minmax(0,1.4fr)_15.5rem_minmax(0,1.4fr)_5.5rem_14rem] xl:grid-cols-[minmax(0,1.2fr)_21rem_minmax(0,1.3fr)_5.5rem_14rem]'
 /** Sans droit d'écriture, la colonne du bouton n'existe pas : le titre et les parties se partagent sa place. */
-const GRID_COLS_READ_ONLY = 'lg:grid-cols-[minmax(0,1.4fr)_15.5rem_minmax(0,1.4fr)_5.5rem]'
+const GRID_COLS_READ_ONLY = 'lg:grid-cols-[minmax(0,1.4fr)_15.5rem_minmax(0,1.4fr)_5.5rem] xl:grid-cols-[minmax(0,1.4fr)_21rem_minmax(0,1.4fr)_5.5rem]'
 
 /** Les deux barèmes ont les mêmes trois niveaux. */
 type Level = GameDifficulty & GameDrinkLevel
@@ -74,7 +74,7 @@ function DrinkLevelReadout({ level }: { level: GameDrinkLevel }) {
   const t = useTranslations('common.drinkLevel')
   const word = t(`levels.${level}`)
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold leading-none text-amber-100" title={t('aria', { level: word })}>
+    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold leading-none text-ink" title={t('aria', { level: word })}>
       <DrinkLevelGauge level={level} />
       <span aria-hidden>{word}</span>
       <span className="sr-only">{t('aria', { level: word })}</span>
@@ -83,7 +83,7 @@ function DrinkLevelReadout({ level }: { level: GameDrinkLevel }) {
 }
 
 /** Même teinte que les barres de DifficultyBadge sur le feutre (« fait boire » garde les couleurs de sa jauge). */
-const LEVEL_TONE: Record<Level, string> = { 1: 'text-emerald-300', 2: 'text-amber-300', 3: 'text-red-300' }
+const LEVEL_TONE: Record<Level, string> = { 1: 'text-emerald-300', 2: 'text-pop', 3: 'text-red-300' }
 
 /**
  * Un barème réglable (difficulté ou « fait boire ») : légende, 3 boutons
@@ -118,14 +118,14 @@ function ScaleSelector({
 }) {
   return (
     <span className="block min-w-0 space-y-1">
-      <span className="block text-[11px] font-medium leading-none text-cream/70">{caption}</span>
+      <span className="block text-[11px] font-medium leading-none text-ink/80">{caption}</span>
       {readOnly ? (
         <span className={cn('block', dimmed && 'opacity-60')}>{readOnly}</span>
       ) : (
         <span
           role="group"
           aria-label={groupLabel}
-          className="grid grid-cols-3 gap-0.5 rounded-lg border border-white/[0.15] bg-black/20 p-0.5"
+          className="grid grid-cols-3 gap-0.5 rounded-lg border-[1.5px] border-line bg-paper p-0.5"
         >
           {LEVELS.map((level) => (
             <button
@@ -136,10 +136,10 @@ function ScaleSelector({
               onClick={() => onSelect(level)}
               className={cn(
                 'inline-flex h-11 min-w-0 items-center justify-center gap-1 rounded-md border px-1 text-[11px] font-semibold leading-none transition-colors lg:h-7',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
                 value === level
-                  ? 'border-gold/50 bg-gold/[0.15] text-cream'
-                  : 'border-transparent text-cream/70 hover:bg-white/10 hover:text-cream'
+                  ? 'border-line bg-gold text-coal'
+                  : 'border-transparent text-ink/80 hover:bg-gold/40 hover:text-ink'
               )}
             >
               {glyph(level, LEVEL_TONE[level])}
@@ -148,7 +148,7 @@ function ScaleSelector({
           ))}
         </span>
       )}
-      {value !== codeValue && <span className="block text-[11px] leading-snug text-cream/70">{codeNote}</span>}
+      {value !== codeValue && <span className="block text-[11px] leading-snug text-ink/80">{codeNote}</span>}
     </span>
   )
 }
@@ -157,9 +157,9 @@ type FailureKey = 'saveError' | 'forbidden' | 'featuredLimit' | 'categoryGone'
 
 /** Même gabarit que les boutons Cacher / Remettre ; en bascule, l'état allumé reprend le doré des sélecteurs. */
 const ACTION_BUTTON =
-  'inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 lg:h-8 lg:px-2.5'
-const ACTION_IDLE = 'border-white/20 bg-white/5 text-cream/80 hover:bg-white/10 hover:text-cream'
-const ACTION_ON = 'border-gold/50 bg-gold/[0.15] text-cream'
+  'inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50 lg:h-8 lg:px-2.5'
+const ACTION_IDLE = 'border-line bg-paper text-ink/90 hover:bg-gold/40 hover:text-ink'
+const ACTION_ON = 'border-line bg-gold text-coal'
 
 /**
  * `focusGameId` : sous lg, seule la ligne de ce jeu s'affiche (le sélecteur de l'onglet Jeux remplace le long défilement) ;
@@ -404,7 +404,7 @@ export function GameCatalogPanel({ focusGameId }: { focusGameId?: string } = {})
       onClick={() => void load()}
       aria-busy={loading}
       aria-disabled={locked}
-      className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 text-xs font-medium text-cream/80 transition-colors hover:bg-white/10 hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:h-8 sm:px-2.5"
+      className="inline-flex h-11 items-center gap-1.5 rounded-lg border-[1.5px] border-line bg-paper px-3 text-xs font-medium text-ink/90 transition-colors hover:bg-gold/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:h-8 sm:px-2.5"
     >
       <RefreshCw className={cn('h-3.5 w-3.5', loading && 'motion-safe:animate-spin')} aria-hidden />
       {t('refresh')}
@@ -422,10 +422,10 @@ export function GameCatalogPanel({ focusGameId }: { focusGameId?: string } = {})
           <p role="status" className="sr-only">
             {announcement}
           </p>
-          <div className="space-y-1 text-xs text-cream/70">
+          <div className="space-y-1 text-xs text-ink/80">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-semibold text-cream">{t('hiddenCount', { count: countHidden(data.games) })}</span>
-              <span className="font-semibold text-cream">
+              <span className="font-semibold text-ink">{t('hiddenCount', { count: countHidden(data.games) })}</span>
+              <span className="font-semibold text-ink">
                 {t('featuredCount', { count: countFeatured(data.games), max: FEATURED_LIMIT })}
               </span>
               {data.retiredCount > 0 && <span>{t('retiredNote', { count: data.retiredCount })}</span>}
@@ -436,7 +436,7 @@ export function GameCatalogPanel({ focusGameId }: { focusGameId?: string } = {})
           </div>
 
           {failure && (
-            <p role="alert" className="rounded-xl border border-rose-500/25 bg-rose-500/[0.06] px-3 py-2 text-sm text-rose-100">
+            <p role="alert" className="rounded-xl border border-rose-700/60 bg-rose-500/10 px-3 py-2 text-sm text-rose-100">
               {t(failure, { max: FEATURED_LIMIT })}
             </p>
           )}
@@ -444,7 +444,7 @@ export function GameCatalogPanel({ focusGameId }: { focusGameId?: string } = {})
           <div
             aria-hidden
             className={cn(
-              'hidden gap-x-3 px-3 text-[11px] font-semibold uppercase tracking-wide text-cream/70 lg:grid',
+              'hidden gap-x-3 px-3 text-[11px] font-semibold text-ink/80 lg:grid',
               gridCols
             )}
           >
@@ -457,7 +457,7 @@ export function GameCatalogPanel({ focusGameId }: { focusGameId?: string } = {})
 
           <ul
             className={cn(
-              'lg:space-y-0 lg:divide-y lg:divide-white/5 lg:rounded-xl lg:border lg:border-white/10 lg:bg-black/20',
+              'lg:space-y-0 lg:divide-y lg:divide-line/20 lg:rounded-xl lg:border lg:border-line/20 lg:bg-paper',
               // Les lignes écartées restent dans le DOM : leur marge ne doit pas décaler la ligne affichée.
               focusGameId === undefined && 'space-y-2'
             )}
@@ -471,19 +471,19 @@ export function GameCatalogPanel({ focusGameId }: { focusGameId?: string } = {})
                   key={row.id}
                   className={cn(
                     offFocus ? 'hidden lg:grid' : 'grid',
-                    'grid-cols-2 items-center gap-x-3 gap-y-2 rounded-xl border border-white/10 bg-black/20 p-3',
+                    'grid-cols-2 items-center gap-x-3 gap-y-2 rounded-xl border-[1.5px] border-line bg-paper p-3',
                     'lg:rounded-none lg:border-0 lg:bg-transparent lg:py-2.5',
                     gridCols
                   )}
                 >
                   <span
                     className={cn(
-                      'col-span-2 inline-flex min-w-0 items-center gap-2 text-sm font-medium text-cream lg:order-1 lg:col-span-1',
+                      'col-span-2 inline-flex min-w-0 items-center gap-2 text-sm font-medium text-ink lg:order-1 lg:col-span-1',
                       row.hidden && 'opacity-60'
                     )}
                   >
                     <span aria-hidden>
-                      <GameIconById id={row.id} surface="feltGold" className="h-6 w-6 shrink-0" />
+                      <GameIconById id={row.id} surface="auto" className="h-6 w-6 shrink-0" />
                     </span>
                     <span className="min-w-0 truncate" title={title}>
                       {title}
@@ -499,7 +499,7 @@ export function GameCatalogPanel({ focusGameId }: { focusGameId?: string } = {})
                       codeNote={t('difficultyModified', { level: tLevel(`levels.${row.defaultDifficulty}`) })}
                       levelLabel={(level) => tLevel(`levels.${level}`)}
                       glyph={(level, className) => <DifficultyBars level={level} className={className} />}
-                      readOnly={data.canEdit ? null : <DifficultyBadge level={row.difficulty} tone="felt" />}
+                      readOnly={data.canEdit ? null : <DifficultyBadge level={row.difficulty} />}
                       locked={locked}
                       dimmed={row.hidden}
                       onSelect={(level) => void setDifficulty(row, title, level)}
@@ -524,14 +524,14 @@ export function GameCatalogPanel({ focusGameId }: { focusGameId?: string } = {})
                       className={cn(
                         PILL,
                         row.hidden
-                          ? 'border-rose-500/25 bg-rose-500/[0.06] text-rose-100'
-                          : 'border-white/10 bg-white/5 text-cream/80'
+                          ? 'border-rose-700/60 bg-rose-500/10 text-rose-100'
+                          : 'border-line/50 bg-paper text-ink/90'
                       )}
                     >
                       {row.hidden ? t('hidden') : t('visible')}
                     </span>
                     {row.featured && (
-                      <span className={cn(PILL, 'gap-1 border-gold/50 bg-gold/[0.15] text-cream')}>
+                      <span className={cn(PILL, 'gap-1 border-line bg-gold text-coal')}>
                         <Star className="h-3 w-3 shrink-0 fill-current" aria-hidden />
                         {row.featuredRank !== null ? t('featuredPillRank', { rank: row.featuredRank }) : t('featuredPill')}
                       </span>
@@ -539,10 +539,10 @@ export function GameCatalogPanel({ focusGameId }: { focusGameId?: string } = {})
                   </span>
 
                   <span className="col-span-2 min-w-0 space-y-1.5 lg:order-3 lg:col-span-1">
-                    <span className={cn('block text-sm text-cream/90', row.hidden && 'opacity-60')}>
-                      <span className="font-semibold tabular-nums text-cream">{t('plays', { count: row.plays.total })}</span>
+                    <span className={cn('block text-sm text-ink', row.hidden && 'opacity-60')}>
+                      <span className="font-semibold tabular-nums text-ink">{t('plays', { count: row.plays.total })}</span>
                       {row.plays.total > 0 && (
-                        <span className="text-xs text-cream/70">
+                        <span className="text-xs text-ink/80">
                           {' · '}
                           {t('playsDetail', { online: row.plays.online, local: row.plays.local })}
                         </span>
@@ -551,12 +551,12 @@ export function GameCatalogPanel({ focusGameId }: { focusGameId?: string } = {})
                     {(row.popularLocalRank !== null || row.popularOnlineRank !== null) && (
                       <span className="flex flex-wrap gap-1.5">
                         {row.popularLocalRank !== null && (
-                          <span className={cn(PILL, 'border-gold/30 bg-felt-deep/60 text-gold')}>
+                          <span className={cn(PILL, 'border-line/40 bg-sheet text-pop')}>
                             {t('popularLocal', { rank: row.popularLocalRank })}
                           </span>
                         )}
                         {row.popularOnlineRank !== null && (
-                          <span className={cn(PILL, 'border-gold/30 bg-felt-deep/60 text-gold')}>
+                          <span className={cn(PILL, 'border-line/40 bg-sheet text-pop')}>
                             {t('popularOnline', { rank: row.popularOnlineRank })}
                           </span>
                         )}
@@ -601,17 +601,17 @@ export function GameCatalogPanel({ focusGameId }: { focusGameId?: string } = {})
                     </span>
                   )}
 
-                  <div className="col-span-2 space-y-1.5 border-t border-white/[0.07] pt-3 lg:order-6 lg:col-span-full lg:pt-2.5">
-                    <p className="text-[11px] font-medium leading-none text-cream/70">{t('categories')}</p>
+                  <div className="col-span-2 space-y-1.5 border-t border-line/20 pt-3 lg:order-6 lg:col-span-full lg:pt-2.5">
+                    <p className="text-[11px] font-medium leading-none text-ink/80">{t('categories')}</p>
                     {!categories ? (
-                      <p className="text-xs text-cream/70">{categoriesError ? t('categoriesLoadError') : t('categoriesLoading')}</p>
+                      <p className="text-xs text-ink/80">{categoriesError ? t('categoriesLoadError') : t('categoriesLoading')}</p>
                     ) : categories.categories.length === 0 ? (
-                      <p className="text-xs text-cream/70">
+                      <p className="text-xs text-ink/80">
                         {t('noCategories')}{' '}
                         {data.canEdit && (
                           <a
                             href="#game-categories"
-                            className="rounded font-medium text-gold underline underline-offset-2 hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
+                            className="rounded font-medium text-pop underline underline-offset-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                           >
                             {t('createCategory')}
                           </a>
@@ -633,8 +633,8 @@ export function GameCatalogPanel({ focusGameId }: { focusGameId?: string } = {})
                                 onClick={() => void saveCategory(row, category, title, !on)}
                                 className={cn(
                                   'inline-flex h-11 max-w-full items-center gap-1 rounded-lg border px-3 text-xs font-semibold transition-colors lg:h-7 lg:px-2',
-                                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
-                                  on ? ACTION_ON : 'border-white/20 bg-transparent text-cream/70 hover:bg-white/10 hover:text-cream'
+                                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+                                  on ? ACTION_ON : 'border-line bg-sheet text-ink/80 hover:bg-gold/40 hover:text-ink'
                                 )}
                               >
                                 {busy ? (
@@ -655,13 +655,13 @@ export function GameCatalogPanel({ focusGameId }: { focusGameId?: string } = {})
                         {categories.categories
                           .filter((category) => placedIn.includes(category.id))
                           .map((category) => (
-                            <li key={category.id} className={cn(PILL, 'border-gold/30 bg-felt-deep/60 text-gold')}>
+                            <li key={category.id} className={cn(PILL, 'border-line/40 bg-sheet text-pop')}>
                               {categoryName(category, locale)}
                             </li>
                           ))}
                       </ul>
                     ) : (
-                      <p className="text-xs text-cream/70">{t('notInCategory')}</p>
+                      <p className="text-xs text-ink/80">{t('notInCategory')}</p>
                     )}
                   </div>
                 </li>

@@ -57,7 +57,7 @@ const SUMMARY_ENDPOINT: Record<RatedFeedbackKind, string> = {
 }
 
 /** Libellé de bloc : petites capitales crème, comme les plaques de la Salle. */
-const BLOCK_LABEL = 'text-[11px] font-semibold uppercase tracking-wide text-cream/70'
+const BLOCK_LABEL = 'text-[11px] font-semibold text-ink/80'
 
 /**
  * Avis par page dans « Qui a noté quoi ». Le panneau est posé AU-DESSUS de
@@ -128,7 +128,7 @@ export function RatingStars({
       )}
     >
       {Array.from({ length: STAR_COUNT }, (_, i) => (
-        <span key={i} aria-hidden className={i < filled ? 'text-gold' : 'text-cream/40'}>
+        <span key={i} aria-hidden className={i < filled ? 'text-pop' : 'text-ink/60'}>
           {i < filled ? '★' : '☆'}
         </span>
       ))}
@@ -170,24 +170,24 @@ export function FirstGameFeedbackMeta({
           <span className="inline-flex shrink-0 items-center gap-1.5">
             <RatingStars rating={rating} size={size} />
             {/* Valeur lue une fois, par l'aria-label des étoiles. */}
-            <span aria-hidden className="text-sm font-semibold tabular-nums text-cream">
+            <span aria-hidden className="text-sm font-semibold tabular-nums text-ink">
               {t('ratingValue', { rating })}
             </span>
           </span>
         ) : (
           <RatingStars rating={rating} size={size} />
         ))}
-      <span className="inline-flex min-w-0 items-center gap-1.5 text-sm text-cream/90">
+      <span className="inline-flex min-w-0 items-center gap-1.5 text-sm text-ink">
         {gameId && (
           <span aria-hidden>
-            <GameIconById id={gameId} surface="feltGold" className="h-5 w-5 shrink-0" />
+            <GameIconById id={gameId} surface="auto" className="h-5 w-5 shrink-0" />
           </span>
         )}
         <span className="min-w-0 truncate">{gameId ? gameTitle(gameId) : (noGameLabel ?? t('unknownGame'))}</span>
       </span>
       {/* Mode inconnu (valeur hors contrat) : rien plutôt qu'un identifiant brut. */}
       {isFirstGamePlayMode(playMode) && (
-        <span className="inline-flex shrink-0 items-center rounded-md border border-white/10 bg-white/5 px-1.5 py-px text-[11px] font-medium text-cream/80">
+        <span className="inline-flex shrink-0 items-center rounded-md border-[1.5px] border-line bg-paper px-1.5 py-px text-[11px] font-medium text-ink/90">
           {t(`playMode.${playMode}`)}
         </span>
       )}
@@ -204,7 +204,7 @@ function ReviewAuthor({ author, anonymousLabel }: { author: FirstGameReviewAutho
   const tSupervision = useTranslations('supervision')
   if (author.kind !== 'account') {
     return (
-      <span className="min-w-0 text-sm italic text-cream/70">
+      <span className="min-w-0 text-sm italic text-ink/80">
         {author.kind === 'deleted' ? t('authorDeleted') : anonymousLabel}
       </span>
     )
@@ -214,12 +214,12 @@ function ReviewAuthor({ author, anonymousLabel }: { author: FirstGameReviewAutho
       <Link
         href={`/supervision/comptes/${encodeURIComponent(author.userId)}`}
         title={tSupervision('accounts.openFileOf', { name: author.name })}
-        className="min-w-0 break-words text-sm font-semibold text-cream underline decoration-cream/30 underline-offset-2 transition-colors hover:decoration-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
+        className="min-w-0 break-words text-sm font-semibold text-ink underline decoration-current underline-offset-2 transition-colors hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         {author.name}
       </Link>
       {author.isGuest && (
-        <span className="inline-flex shrink-0 items-center rounded-md border border-white/10 bg-white/5 px-1.5 py-px text-[11px] font-medium text-cream/80">
+        <span className="inline-flex shrink-0 items-center rounded-md border-[1.5px] border-line bg-paper px-1.5 py-px text-[11px] font-medium text-ink/90">
           {t('authorGuest')}
         </span>
       )}
@@ -328,7 +328,7 @@ function RatedReviewsList({
 
   return (
     <div className="space-y-2">
-      <p aria-live="polite" className="text-xs text-cream/70">
+      <p aria-live="polite" className="text-xs text-ink/80">
         {countLabel}
       </p>
       {data.reviews.length === 0 ? (
@@ -336,10 +336,10 @@ function RatedReviewsList({
       ) : (
         <ul className="space-y-2" aria-busy={loading}>
           {data.reviews.map((review) => (
-            <li key={review.id} className="rounded-xl border border-white/10 bg-black/20 p-3">
+            <li key={review.id} className="rounded-xl border-[1.5px] border-line bg-paper p-3">
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                 <ReviewAuthor author={review.author} anonymousLabel={tk('authorAnonymous')} />
-                <time dateTime={review.createdAt} className="shrink-0 text-xs text-cream/70">
+                <time dateTime={review.createdAt} className="shrink-0 text-xs text-ink/80">
                   {formatDate(review.createdAt)}
                 </time>
               </div>
@@ -353,7 +353,7 @@ function RatedReviewsList({
                 className="mt-1.5"
               />
               {review.comment.trim() !== '' && (
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm text-cream/90">{review.comment}</p>
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink">{review.comment}</p>
               )}
             </li>
           ))}
@@ -482,7 +482,7 @@ export function FirstGameFeedbackPanel({ kind = 'firstGame' }: { kind?: RatedFee
       onClick={refresh}
       aria-busy={loading}
       // 44 px au doigt (téléphone), le gabarit compact des autres panneaux au-delà.
-      className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 text-xs font-medium text-cream/80 transition-colors hover:bg-white/10 hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 sm:h-8 sm:px-2.5"
+      className="inline-flex h-11 items-center gap-1.5 rounded-lg border-[1.5px] border-line bg-paper px-3 text-xs font-medium text-ink/90 transition-colors hover:bg-gold/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:h-8 sm:px-2.5"
     >
       <RefreshCw className={cn('h-3.5 w-3.5', loading && 'motion-safe:animate-spin')} aria-hidden />
       {t('refresh')}
@@ -494,7 +494,7 @@ export function FirstGameFeedbackPanel({ kind = 'firstGame' }: { kind?: RatedFee
         key: String(rating),
         label: (
           <>
-            <span aria-hidden className="mr-1 text-gold">
+            <span aria-hidden className="mr-1 text-pop">
               ★
             </span>
             {t('stars', { count: rating })}
@@ -516,37 +516,37 @@ export function FirstGameFeedbackPanel({ kind = 'firstGame' }: { kind?: RatedFee
         <div className="space-y-5">
           {/* Le chiffre qu'on vient chercher, en grand ; la période récente à côté. */}
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="min-w-0 rounded-2xl border border-gold/30 bg-felt-deep/60 p-4">
+            <div className="min-w-0 rounded-2xl border border-line/40 bg-sheet p-4">
               <p className={BLOCK_LABEL}>{tk('averageLabel')}</p>
               {summary.average !== null ? (
                 <>
                   {/* Valeur lue une fois, par l'aria-label des étoiles. */}
                   <p aria-hidden className="mt-1 flex items-baseline gap-2">
-                    <span className="font-display text-5xl font-bold tabular-nums text-gold">
+                    <span className="font-poster text-6xl tabular-nums text-pop">
                       {formatRating(summary.average)}
                     </span>
-                    <span className="text-sm text-cream/70">{t('outOf')}</span>
+                    <span className="text-sm text-ink/80">{t('outOf')}</span>
                   </p>
                   <RatingStars rating={summary.average} size="lg" className="mt-1.5" />
                 </>
               ) : (
-                <p className="mt-1 font-display text-5xl font-bold text-gold">—</p>
+                <p className="mt-1 font-poster text-6xl text-pop">—</p>
               )}
-              <p className="mt-1.5 text-xs text-cream/70">{tk('totalCount', { count: summary.total })}</p>
+              <p className="mt-1.5 text-xs text-ink/80">{tk('totalCount', { count: summary.total })}</p>
             </div>
 
-            <div className="min-w-0 rounded-2xl border border-white/10 bg-black/20 p-4">
+            <div className="min-w-0 rounded-2xl border-2 border-line bg-sheet p-4">
               <p className={BLOCK_LABEL}>{t('last30dLabel')}</p>
-              <p className="mt-1 font-display text-3xl font-bold tabular-nums text-cream">
+              <p className="mt-1 font-poster text-[40px] leading-none tabular-nums text-ink">
                 {t('last30dCount', { count: summary.last30d.count })}
               </p>
               {summary.last30d.average !== null ? (
-                <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-cream/80">
+                <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink/90">
                   <RatingStars rating={summary.last30d.average} decorative />
                   <span>{t('last30dAverage', { average: formatRating(summary.last30d.average) })}</span>
                 </p>
               ) : (
-                <p className="mt-2 text-xs text-cream/70">{t('last30dNoAverage')}</p>
+                <p className="mt-2 text-xs text-ink/80">{t('last30dNoAverage')}</p>
               )}
             </div>
           </div>
@@ -566,11 +566,11 @@ export function FirstGameFeedbackPanel({ kind = 'firstGame' }: { kind?: RatedFee
 
             <div className="min-w-0">
               <h3 className={cn(BLOCK_LABEL, 'mb-1')}>{tk('byGameTitle')}</h3>
-              <p className="mb-2 text-[11px] leading-snug text-cream/70">{tk('byGameHint')}</p>
+              <p className="mb-2 text-[11px] leading-snug text-ink/80">{tk('byGameHint')}</p>
               {summary.byGame.length === 0 ? (
-                <p className="py-3 text-sm text-cream/70">{tk('byGameEmpty')}</p>
+                <p className="py-3 text-sm text-ink/80">{tk('byGameEmpty')}</p>
               ) : (
-                <ul className="divide-y divide-white/5 overflow-hidden rounded-xl border border-white/10 bg-black/20">
+                <ul className="divide-y divide-line/20 overflow-hidden rounded-xl border-[1.5px] border-line bg-paper">
                   {summary.byGame.map((game) => {
                     const selected = activeSubject === game.gameId
                     return (
@@ -580,27 +580,27 @@ export function FirstGameFeedbackPanel({ kind = 'firstGame' }: { kind?: RatedFee
                           aria-pressed={selected}
                           onClick={() => showGameReviews(game.gameId)}
                           className={cn(
-                            'flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2.5 text-left transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold/50',
-                            selected && 'bg-gold/10'
+                            'flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2.5 text-left transition-colors hover:bg-gold/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus',
+                            selected && 'bg-gold/30'
                           )}
                         >
                           <span
                             className={cn(
                               'inline-flex min-w-0 items-center gap-1.5 text-sm',
-                              selected ? 'font-semibold text-gold' : 'text-cream/90'
+                              selected ? 'font-semibold text-pop' : 'text-ink'
                             )}
                           >
                             <span aria-hidden>
-                              <GameIconById id={game.gameId} surface="feltGold" className="h-5 w-5 shrink-0" />
+                              <GameIconById id={game.gameId} surface="auto" className="h-5 w-5 shrink-0" />
                             </span>
                             <span className="min-w-0 truncate">{gameTitle(game.gameId)}</span>
                           </span>
                           <span className="inline-flex shrink-0 items-center gap-2 text-sm tabular-nums">
                             <RatingStars rating={game.average} />
-                            <span aria-hidden className="font-semibold text-cream">
+                            <span aria-hidden className="font-semibold text-ink">
                               {formatRating(game.average)}
                             </span>
-                            <span className="text-xs text-cream/70">{t('ratingCount', { count: game.count })}</span>
+                            <span className="text-xs text-ink/80">{t('ratingCount', { count: game.count })}</span>
                           </span>
                         </button>
                       </li>
@@ -617,10 +617,10 @@ export function FirstGameFeedbackPanel({ kind = 'firstGame' }: { kind?: RatedFee
                 <h3 ref={reviewsHeadingRef} className={cn(BLOCK_LABEL, 'scroll-mt-24')}>
                   {t('reviewsTitle')}
                 </h3>
-                <p className="mt-1 text-[11px] leading-snug text-cream/70">{tk('reviewsHint')}</p>
+                <p className="mt-1 text-[11px] leading-snug text-ink/80">{tk('reviewsHint')}</p>
               </div>
               <div className="flex min-w-0 items-center gap-2">
-                <span id={filterLabelId} className="shrink-0 text-xs text-cream/70">
+                <span id={filterLabelId} className="shrink-0 text-xs text-ink/80">
                   {tk('reviewsFilterLabel')}
                 </span>
                 <Select value={activeSubject} onValueChange={setSubject}>
@@ -629,7 +629,7 @@ export function FirstGameFeedbackPanel({ kind = 'firstGame' }: { kind?: RatedFee
                   <SelectTrigger
                     id={filterTriggerId}
                     aria-labelledby={`${filterLabelId} ${filterTriggerId}`}
-                    className="h-11 w-auto min-w-[11rem] max-w-full gap-2 border-white/15 bg-white/[0.06] text-cream sm:h-8"
+                    className="h-11 w-auto min-w-[11rem] max-w-full gap-2 border-line/50 bg-paper text-ink sm:h-8"
                   >
                     <SelectValue />
                   </SelectTrigger>

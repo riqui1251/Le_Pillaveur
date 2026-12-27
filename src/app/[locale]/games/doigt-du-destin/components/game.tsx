@@ -12,7 +12,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useFormatter, useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, Fingerprint, RotateCcw, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, Volume2, VolumeX } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
 import { EndActionsOverride } from '@/components/game/EndActionDock'
@@ -52,12 +52,10 @@ import { FingerMark, type FingerBadge, type FingerLook } from './finger-mark'
 /** Dernier mode choisi sur cet appareil : une table qui tire toujours l'ordre le retrouve. */
 const MODE_STORAGE_KEY = 'lp-doigt-du-destin-mode'
 
-const HEADER_BUTTON = 'shrink-0 border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold'
-
 /** Plus haut que ça dans la zone, les étiquettes d'un cercle sortiraient par le haut : elles passent dessous. */
 const BADGE_FLIP_PX = 104
 /** Demi-largeur de la plus longue rangée d'étiquettes (« ¡Tú! » + « Levantado ») : elle reste dans la zone près des bords. */
-const BADGE_HALF_PX = 72
+const BADGE_HALF_PX = 80
 
 /**
  * Horodatage d'un geste sur l'horloge de `performance.now()`, celle des ticks.
@@ -584,7 +582,7 @@ export default function Game() {
         initial={reduced ? false : { scale: 1.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.25 }}
-        className="font-display text-8xl font-black leading-none tabular-nums text-gold"
+        className="font-poster text-[140px] leading-[0.8] tabular-nums text-pop"
       >
         {format.number(seconds)}
       </motion.span>
@@ -593,15 +591,14 @@ export default function Game() {
     const count = fingers.length
     center = (
       <>
-        {count === 0 && <Fingerprint aria-hidden className="h-14 w-14 text-gold" />}
-        <p className="font-display text-2xl font-bold leading-tight text-cream">
+        <p className="text-balance font-poster text-[46px] leading-[0.95]">
           {count === 0 ? t('arena.place') : count < MIN_FINGERS ? t('arena.oneMore') : t('arena.hold')}
         </p>
         {count === 0 && touchPoints !== null && touchPoints < MIN_FINGERS && (
-          <p className="max-w-xs text-sm leading-snug text-cream/70">{t('arena.noTouch')}</p>
+          <p className="max-w-xs text-pretty text-base font-medium leading-snug">{t('arena.noTouch')}</p>
         )}
         {count === 0 && touchPoints !== null && touchPoints >= MIN_FINGERS && touchPoints < MAX_FINGERS && (
-          <p className="max-w-xs text-sm leading-snug text-cream/70">{t('arena.deviceLimit', { count: touchPoints })}</p>
+          <p className="max-w-xs text-pretty text-base font-medium leading-snug">{t('arena.deviceLimit', { count: touchPoints })}</p>
         )}
       </>
     )
@@ -614,10 +611,10 @@ export default function Game() {
     case 'countdown':
       panel = (
         <>
-          {drawLabel && <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">{drawLabel}</p>}
-          <p className="max-w-md text-sm leading-snug text-cream/80">{modeHint}</p>
+          {drawLabel && <p className="text-[15px] font-bold text-pop">{drawLabel}</p>}
+          <p className="max-w-md text-pretty text-[17px] font-semibold leading-snug">{modeHint}</p>
           {limitReached && (
-            <p className="text-xs font-semibold text-gold">{t('arena.limit', { count: deviceMax })}</p>
+            <p className="text-[15px] font-bold text-pop">{t('arena.limit', { count: deviceMax })}</p>
           )}
         </>
       )
@@ -625,35 +622,35 @@ export default function Game() {
     case 'selecting':
       panel = (
         <>
-          <p className="font-display text-xl font-bold leading-tight text-gold">{t('arena.selecting')}</p>
-          <p className="text-sm leading-snug text-cream/80">{t('arena.keepDown')}</p>
+          <p className="text-balance font-poster text-[42px] leading-[0.95] text-pop">{t('arena.selecting')}</p>
+          <p className="text-pretty text-base font-semibold leading-snug">{t('arena.keepDown')}</p>
         </>
       )
       break
     case 'between':
       panel = (
         <>
-          {verdict && <p className="font-display text-xl font-bold leading-tight text-red-300">{verdict.main}</p>}
-          {verdict?.detail && <p className="text-sm font-semibold leading-snug text-cream">{verdict.detail}</p>}
-          {survival && <p className="text-xs text-cream/70">{t('arena.alive', { count: survival.alive.length })}</p>}
-          {liftedLine && <p className="text-xs font-semibold text-red-300">{liftedLine}</p>}
+          {verdict && <p className="text-balance font-poster text-[40px] leading-[0.95] text-red-300">{verdict.main}</p>}
+          {verdict?.detail && <p className="text-pretty text-base font-semibold leading-snug">{verdict.detail}</p>}
+          {survival && <p className="text-[15px] font-semibold">{t('arena.alive', { count: survival.alive.length })}</p>}
+          {liftedLine && <p className="text-pretty text-[15px] font-bold leading-snug text-red-300">{liftedLine}</p>}
         </>
       )
       break
     case 'result':
       panel = (
         <>
-          <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-            {drawLabel ? `${drawLabel} · ${t('result.chosen')}` : t('result.chosen')}
+          <p className="flex flex-wrap justify-center gap-x-3 text-[15px] font-bold text-pop">
+            {drawLabel && <span>{drawLabel}</span>}
+            <span>{t('result.chosen')}</span>
           </p>
-          {verdict && <p className="font-display text-xl font-bold leading-tight text-cream">{verdict.main}</p>}
-          {verdict?.detail && <p className="text-sm leading-snug text-cream/80">{verdict.detail}</p>}
-          {liftedLine && <p className="text-xs font-semibold text-red-300">{liftedLine}</p>}
+          {verdict && <p className="text-balance font-poster text-[clamp(2.25rem,11vw,3rem)] leading-[0.95] [@media(max-height:500px)_and_(orientation:landscape)]:text-[32px]">{verdict.main}</p>}
+          {verdict?.detail && <p className="text-pretty text-base font-semibold leading-snug">{verdict.detail}</p>}
+          {liftedLine && <p className="text-pretty text-[15px] font-bold leading-snug text-red-300">{liftedLine}</p>}
           {capReached && nextRoundAction ? (
             <div className="mt-1 w-full max-w-xs">{nextRoundAction}</div>
           ) : (
-            <Button variant="primary" size="gameLg" className="mt-1 w-full max-w-xs" onClick={replay}>
-              <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
+            <Button variant="primary" size="page" className="mt-2 w-full max-w-xs shrink-0 [@media(max-height:500px)_and_(orientation:landscape)]:mt-1 [@media(max-height:500px)_and_(orientation:landscape)]:h-12 [@media(max-height:500px)_and_(orientation:landscape)]:text-[26px]" onClick={replay}>
               {tc('replay')}
             </Button>
           )}
@@ -675,7 +672,7 @@ export default function Game() {
     // sur toute la hauteur ; pastilles puis panneau en colonne à droite.
     <div
       className={cn(
-        'app-felt fixed inset-0 z-[45] !mt-0 flex touch-none select-none flex-col overflow-hidden text-cream [-webkit-touch-callout:none]',
+        'app-felt fixed inset-0 z-[45] !mt-0 flex touch-none select-none flex-col overflow-hidden text-ink [-webkit-touch-callout:none]',
         '[@media(max-height:500px)_and_(orientation:landscape)]:grid [@media(max-height:500px)_and_(orientation:landscape)]:grid-cols-[minmax(0,1fr)_18rem] [@media(max-height:500px)_and_(orientation:landscape)]:grid-rows-[auto_auto_minmax(0,1fr)] [@media(max-height:500px)_and_(orientation:landscape)]:gap-x-3'
       )}
       onContextMenu={(event) => event.preventDefault()}
@@ -690,23 +687,22 @@ export default function Game() {
           '[@media(max-height:500px)_and_(orientation:landscape)]:col-span-2'
         )}
       >
-        <Button asChild variant="ghost" size="gameIcon" className={HEADER_BUTTON}>
+        <Button asChild variant="outline" size="gameIcon">
           <Link href={soireeCap !== null ? '/soiree' : '/jeux'} aria-label={tc('back')}>
             <ArrowLeft aria-hidden className="h-5 w-5" />
           </Link>
         </Button>
-        <h1 className="min-w-0 flex-1 truncate text-center font-display text-base font-bold text-gold sm:text-lg">{t('title')}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-center font-poster text-[24px] leading-[1.15] text-pop min-[390px]:text-[28px]">{t('title')}</h1>
         {fingers.length > 0 && (
-          <span className="shrink-0 whitespace-nowrap rounded-full border border-gold/30 bg-black/20 px-2.5 py-1 text-xs font-semibold tabular-nums text-cream/80">
+          <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-line bg-sheet px-2.5 py-1 text-[15px] font-semibold tabular-nums">
             {t('arena.fingerCount', { count: fingers.length })}
           </span>
         )}
         <Button
-          variant="ghost"
+          variant="outline"
           size="gameIcon"
           onClick={toggleSound}
           aria-label={muted ? t('arena.soundOn') : t('arena.soundOff')}
-          className={HEADER_BUTTON}
         >
           {muted ? <VolumeX aria-hidden className="h-5 w-5" /> : <Volume2 aria-hidden className="h-5 w-5" />}
         </Button>
@@ -733,8 +729,8 @@ export default function Game() {
               disabled={modesLocked}
               onClick={() => selectMode(mode)}
               className={cn(
-                'flex min-h-[44px] flex-auto items-center justify-center rounded-2xl px-2 py-1 text-center text-[13px] font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream disabled:opacity-40',
-                active ? 'bg-gold text-[#24201A]' : 'border border-gold/30 bg-black/20 text-cream/80 hover:bg-gold/10'
+                'flex min-h-[48px] flex-auto items-center justify-center rounded-xl border-2 px-1.5 py-1 text-center font-poster text-[21px] leading-none min-[390px]:px-2 min-[390px]:text-[23px] transition-colors disabled:opacity-40',
+                active ? 'border-coal bg-gold text-coal' : 'border-line bg-paper text-ink hover:bg-gold/40'
               )}
             >
               {t(`modes.${mode}`)}
@@ -756,8 +752,7 @@ export default function Game() {
           // `touch-none` sur la zone elle-même : `overflow-hidden` en fait un conteneur de
           // défilement, où le `touch-action` hérité du calque cesse de compter.
           className={cn(
-            'absolute inset-0 touch-none overflow-hidden rounded-[1.75rem] border-2 border-dashed bg-black/20 transition-colors [-webkit-tap-highlight-color:transparent]',
-            state.phase === 'countdown' ? 'border-gold' : 'border-gold/40'
+            'absolute inset-0 touch-none overflow-hidden rounded-[22px] border-[3px] border-dashed border-line bg-paper [-webkit-tap-highlight-color:transparent]'
           )}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -769,7 +764,7 @@ export default function Game() {
             {center}
           </div>
           {restartHint && (
-            <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit max-w-[90%] rounded-full bg-black/30 px-3 py-1 text-center text-xs font-semibold text-cream/80">
+            <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit max-w-[90%] rounded-full border-2 border-line bg-sheet px-3 py-1 text-center text-[15px] font-semibold">
               {t('arena.touchToRestart')}
             </p>
           )}
@@ -798,7 +793,7 @@ export default function Game() {
           car un contenu centré qui déborde perd son haut, hors d'atteinte. */}
       <section
         className={cn(
-          'flex min-h-[10.5rem] shrink-0 flex-col items-center justify-center gap-1 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-3 text-center',
+          'flex min-h-[13rem] shrink-0 flex-col items-center justify-center gap-1 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-3 text-center',
           '[@media(max-height:500px)_and_(orientation:landscape)]:col-start-2 [@media(max-height:500px)_and_(orientation:landscape)]:row-start-3 [@media(max-height:500px)_and_(orientation:landscape)]:min-h-0 [@media(max-height:500px)_and_(orientation:landscape)]:justify-start [@media(max-height:500px)_and_(orientation:landscape)]:overflow-y-auto [@media(max-height:500px)_and_(orientation:landscape)]:pl-0 [@media(max-height:500px)_and_(orientation:landscape)]:pr-3 [@media(max-height:500px)_and_(orientation:landscape)]:pt-1'
         )}
       >

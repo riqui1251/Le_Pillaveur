@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/hooks/useAuth'
 import { DEMO_STEPS, chapterProgress, type DemoStepId } from '@/lib/tour/steps'
@@ -23,11 +23,9 @@ type DemoStep = { target: string; dock?: Dock; enter: (state: DemoState) => void
 
 const INITIAL: DemoState = {
   route: 'hub',
-  online: false,
   drawer: false,
   sheet: null,
   panel: null,
-  choosing: false,
   inviteOpen: false,
   invited: false,
   friendIn: false,
@@ -42,12 +40,9 @@ const INITIAL: DemoState = {
 }
 
 const SCRIPT: Record<DemoStepId, DemoStep> = {
-  mode: { target: 'd-seg-mode', enter: () => {} },
-  goOnline: { target: 'd-mode-online', dock: 'top', enter: (s) => { s.sheet = 'party' } },
-  pickOnline: { target: 'd-game', enter: (s) => { s.sheet = null; s.online = true } },
-  openTable: { target: 'd-open-table', dock: 'top', enter: (s) => { s.route = 'page' } },
-  privacy: { target: 'd-private', dock: 'top', enter: (s) => { s.choosing = true } },
-  code: { target: 'd-code', enter: (s) => { s.route = 'lobby'; s.choosing = false } },
+  pickOnline: { target: 'd-game', enter: () => {} },
+  openTable: { target: 'd-open-table', enter: (s) => { s.route = 'poster' } },
+  code: { target: 'd-code', enter: (s) => { s.route = 'lobby' } },
   friendsMenu: { target: 'd-burger', enter: () => {} },
   menuFriends: { target: 'd-menu-friends', dock: 'top', enter: (s) => { s.drawer = true } },
   addFriend: { target: 'd-friend-add', enter: (s) => { s.drawer = false; s.panel = 'friends'; s.friendCode = true } },
@@ -162,10 +157,12 @@ export function TourDemo({
 
   return (
     <>
-      <div className="pointer-events-auto fixed inset-0 flex items-stretch justify-center bg-[#061D16] sm:items-center sm:bg-[rgba(3,14,10,0.86)]">
+      <div className="pointer-events-auto fixed inset-0 flex items-stretch justify-center bg-paper sm:items-center sm:bg-coal/80">
         <div
           ref={setRoot}
-          className="app-felt relative flex w-full select-none flex-col overflow-hidden text-cream sm:h-[min(820px,calc(100dvh-48px))] sm:w-[400px] sm:rounded-[28px] sm:border sm:border-gold/40 sm:shadow-2xl"
+          className="relative flex w-full select-none flex-col overflow-hidden bg-paper text-ink sm:h-[min(820px,calc(100dvh-48px))] sm:w-[400px] sm:rounded-[28px] sm:border-[3px] sm:border-coal"
+          // La barre de l’exemple est toujours celle du téléphone, même affichée sur grand écran.
+          style={{ '--bar-h': '3.25rem', '--fringe-h': '1.1875rem' } as CSSProperties}
         >
           <DemoNavbar state={state} />
           <div ref={viewRef} className="relative min-h-0 flex-1 overflow-hidden">

@@ -23,6 +23,9 @@ import { build as president } from './president'
 import { build as rafale } from './rafale'
 import { build as plinko } from './plinko'
 import { build as pmu } from './pmu'
+import { build as chiffrePiege } from './chiffre-piege'
+import { build as patateChaude } from './patate-chaude'
+import { build as vueDeNez } from './vue-de-nez'
 
 /** Un module par jeu : chacun construit ses états à la demande (une fixture cassée n'empêche pas les autres). */
 export const PREVIEW_GAMES: { game: string; build: () => TvPreviewFixture[] }[] = [
@@ -50,4 +53,7 @@ export const PREVIEW_GAMES: { game: string; build: () => TvPreviewFixture[] }[] 
   { game: 'rafale', build: rafale },
   { game: 'plinko', build: plinko },
   { game: 'pmu', build: pmu },
+  { game: 'chiffre-piege', build: chiffrePiege },
+  { game: 'patate-chaude', build: patateChaude },
+  { game: 'vue-de-nez', build: vueDeNez },
 ]

@@ -120,18 +120,17 @@ describe('BotSpeechFeed', () => {
     })
   })
 
-  it('téléphone : bulles de 14 px en crème, auteur sur sa ligne en or, même texte que la TV', () => {
+  it('téléphone : bulles de carton à 16 px, auteur sur sa ligne en gras, même texte que la TV', () => {
     const speeches = [sp('b1', 'accuse', 'h'), sp('b2', 'accuse', 'b1')]
     const phone = render({ speeches, meId: 'h' })
     expect(phone).not.toMatch(/text-xs\b|text-white/)
-    expect(phone).toContain('text-sm')
-    // La bulle qui me vise ressort du fil ; l'autre reste sur le feutre. Sur
-    // son fond or, l'auteur passe en or pâle (l'or pur y tombe à 4,4:1).
+    expect(phone).toContain('text-base')
+    // La bulle qui me vise ressort du fil : jaune, à l'encre ; l'autre reste en carton.
     const items = [...phone.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => m[1])
-    expect(items[0]).toContain('bg-gold/20')
-    expect(items[0]).toContain('class="block font-bold leading-tight text-amber-200"')
-    expect(items[1]).not.toContain('bg-gold/20')
-    expect(items[1]).toContain('class="block font-bold leading-tight text-gold"')
+    expect(items[0]).toContain('bg-gold text-coal')
+    expect(items[0]).toContain('class="block font-bold leading-snug"')
+    expect(items[1]).not.toContain('bg-gold')
+    expect(items[1]).toContain('bg-sheet')
     const text = (html: string) =>
       [...html.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').trim())
     expect(text(phone)).toEqual(text(render({ speeches, variant: 'tv' })))

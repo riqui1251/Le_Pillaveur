@@ -7,9 +7,7 @@ import type { TvRoomDto } from '@/lib/online-room'
 import { VueDeNezOnline } from '@/components/online/VueDeNezOnline'
 import {
   TvVueDeNez,
-  VDN_TV_END_BUDGET_REM,
   VDN_TV_LIST_BUDGET_REM,
-  vdnTvEndLayout,
   vdnTvRowTier,
 } from '@/components/tv/TvVueDeNez'
 import type { VdnClientView } from './online-view'
@@ -189,6 +187,9 @@ function phone(state: VdnOnlineState, viewer = 'u1', locale: (typeof LOCALES)[nu
   return { html, missing }
 }
 
+/** Toile de 45 rem sous le store et la barre du jeu, à la fin de partie. */
+const VDN_TV_END_BUDGET_REM = 39
+
 function tv(state: VdnOnlineState, locale: (typeof LOCALES)[number] = 'fr') {
   const room = { code: 'ABCDEF', gameId: 'vue-de-nez', status: 'playing', members: MEMBERS } as unknown as TvRoomDto
   const view = JSON.parse(vdnClientViewJson(state, '')) as VdnClientView
@@ -326,9 +327,11 @@ describe('TV', () => {
     }
   })
 
-  it('énoncé : l’interligne serré survit à la taille (tailwind-merge jette un leading-* placé avant text-*)', () => {
+  it('énoncé : l’interligne serré, la taille réglée sur la longueur', () => {
     const { html } = tv(start())
-    expect(html).toMatch(/<p class="font-display font-bold text-(?:3|4|5|6)xl leading-tight">/)
+    const [, size] = /<p class="[^"]*\bfont-poster leading-none" style="font-size:([\d.]+)rem">/.exec(html) ?? []
+    expect(Number(size)).toBeGreaterThanOrEqual(2.5)
+    expect(Number(size)).toBeLessThanOrEqual(6)
   })
 
   it('question ouverte : qui a répondu, jamais quoi ni la réponse', () => {
@@ -362,14 +365,14 @@ describe('TV', () => {
     expect(tv(revealOn(rome, 740)).html).toMatch(/>753<span[^>]*>av\. J\.-C\.</)
   })
 
-  it('table de 16 : chaque ligne rendue, rangées serrées, fin de partie sur deux colonnes', () => {
+  it('table de 16 : chaque ligne rendue, rangées serrées, fin de partie sur trois colonnes', () => {
     ctx.ambiance = 'alcool'
     let s = start(13)
     expect(s.players).toHaveLength(16)
     const open = tv(s).html
     expect(open.match(/<li /g)).toHaveLength(16)
     expect(open).toMatch(/<li class="[^"]*\bh-7\b/)
-    expect(tv(finishedState()).html).toContain('lucide-trophy')
+    expect(tv(finishedState()).html).toContain('grid-template-columns:repeat(1,')
     for (let i = 0; i < s.questions.length; i += 1) {
       for (const id of ['u1', 'u2', 'u3']) s = act(s, id, { type: 'estimate', value: answerOf(s) + (id === 'u1' ? 0 : 1_000) })
       while (s.phase === 'answering') s = act(s, '__service__', { type: 'bot' })
@@ -379,8 +382,7 @@ describe('TV', () => {
     expect(s.phase).toBe('finished')
     const end = tv(s).html
     expect(end.match(/<li /g)).toHaveLength(16)
-    expect(end).toContain('grid-cols-2')
-    expect(end).not.toContain('lucide-trophy')
+    expect(end).toContain('grid-template-columns:repeat(3,')
   })
 })
 
@@ -425,7 +427,7 @@ describe('TV : budget de hauteur (le rendu serveur ne mesure rien)', () => {
     return m ? Number(m[1]) / 4 : Number.NaN
   }
 
-  it('colonne de droite : de 2 à 16 joueurs, toutes les lignes tiennent dans ~30 rem', () => {
+  it('colonne de droite : de 2 à 16 joueurs, toutes les lignes tiennent dans ~29 rem', () => {
     for (let n = 2; n <= 16; n += 1) {
       const tier = vdnTvRowTier(n)
       expect(remOf(tier.row, 'h'), tier.row).toBe(tier.rowRem)
@@ -434,12 +436,18 @@ describe('TV : budget de hauteur (le rendu serveur ne mesure rien)', () => {
     }
   })
 
-  it('fin de partie : trophée et une colonne jusqu’à 6, deux colonnes au-delà, revanche comprise', () => {
+  it('fin de partie : une colonne jusqu’à 6, deux jusqu’à 12, trois au-delà, revanche comprise', () => {
+    const view = JSON.parse(vdnClientViewJson(finishedState(), '')) as VdnClientView
+    const room = { code: 'ABCDEF', gameId: 'vue-de-nez', status: 'playing', members: MEMBERS } as unknown as TvRoomDto
     for (let n = 2; n <= 16; n += 1) {
-      const end = vdnTvEndLayout(n)
-      expect(end.twoColumns, `${n} joueurs`).toBe(n > 6)
-      expect(end.trophy, `${n} joueurs`).toBe(n <= 6)
-      const total = end.chromeRem + end.rows * end.rowRem + (end.rows - 1) * end.gapRem
+      const ranking = Array.from({ length: n }, (_, i) => ({ ...view.ranking[0], playerId: i === 0 ? view.ranking[0].playerId : `x${i}`, rank: i + 1, won: i === 0 }))
+      const html = withProvider('fr', createElement(TvVueDeNez, { room, state: { ...view, ranking } }), [])
+      const cols = Number(/grid-template-columns:repeat\((\d),/.exec(html)?.[1])
+      expect(cols, `${n} joueurs`).toBe(n <= 6 ? 1 : n <= 12 ? 2 : 3)
+      const title = Number(/<h2 [^>]*font-size:([\d.]+)rem/.exec(html)?.[1])
+      const row = Number(/<li [^>]*height:([\d.]+)rem/.exec(html)?.[1])
+      // Marges de l'écran, titre, sous-titre, cadre du classement, compte des revanches et les deux écarts.
+      const total = 2 + (title * 0.9 + 1) + 2.5 + (1.5 + 0.375) + 2 + 3 + Math.ceil(n / cols) * row
       expect(total, `${n} joueurs`).toBeLessThanOrEqual(VDN_TV_END_BUDGET_REM)
     }
   })

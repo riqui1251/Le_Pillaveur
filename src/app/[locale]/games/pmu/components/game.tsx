@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, Check, Flag, LogOut, Minus, Plus, RotateCcw, Shuffle, Tv, UserMinus } from 'lucide-react'
+import { Check, Minus, Plus, Tv, UserMinus } from 'lucide-react'
 import { Player as BasePlayer } from '@/lib/players'
 import type { LocalTallyOptions } from '@/lib/local-drink-tally'
 import { usePlayers } from '@/hooks/usePlayers'
@@ -27,9 +27,13 @@ import { PawnFxLayer, WinPawn } from '@/components/game/PawnFxLayer'
 import { horseTrailWidth, RaceHorse } from '@/components/game/RaceHorse'
 import { HorseRosette } from '@/components/game/HorseRosette'
 import { PlayerName } from '@/components/ui/PlayerName'
+import { CoasterDisc } from '@/components/pawns/PawnCoaster'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
+import { Notice } from '@/components/ui/Notice'
+import { getColorFromClass } from '@/lib/playerUtils'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { MedalDot } from '@/components/online/MedalDot'
 import { drawRiders, finishers, firstMissingPick, needsPayout, payoutTargets, rankHorses, shownPercent, standingPlaces } from './race'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -70,7 +74,7 @@ const DEFAULT_BET = 2
 const RACE_HORSE_PX = 72
 
 // Damier crème/encre de la ligne d'arrivée (cases de 3 px sur 6 px de large).
-const CHECKER = 'repeating-conic-gradient(#F3EAD3 0% 25%, #24201A 0% 50%)'
+const CHECKER = 'repeating-conic-gradient(#fdeccb 0% 25%, #1a100b 0% 50%)'
 
 function makeHorses(t: (key: string) => string): Horse[] {
   return HORSE_DEFS.map(h => ({ ...h, name: t(`horses.${h.key}`), position: 0, players: [] }))
@@ -86,20 +90,21 @@ function HorseBadge({ horse, size = 'md' }: { horse: Pick<Horse, 'number' | 'col
   return <HorseRosette number={horse.number} color={horse.colorFrom} size={BADGE[size]} />
 }
 
-const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep'
-
 /** Pion d'un joueur à une hauteur donnée (px) : celui de la table, à la couleur de son rang. */
 type PawnOf = (player: BasePlayer, height: number) => ReactNode
 
+/** Le pion d'un joueur sur son sous-verre : `size` est le côté du rond, en px. */
+type CoasterOf = (player: BasePlayer, size: number) => ReactNode
+
 /** Les joueurs d'un cheval, chacun avec son pion : la ligne se replie plutôt que de couper un nom. */
-function Riders({ players, pawnOf, label, height = 22, className }: { players: BasePlayer[]; pawnOf: PawnOf; label: (player: BasePlayer) => string; height?: number; className?: string }) {
+function Riders({ players, pawnOf, label, stakeOf, height = 22, className }: { players: BasePlayer[]; pawnOf: PawnOf; label: (player: BasePlayer) => string; stakeOf?: (player: BasePlayer) => number; height?: number; className?: string }) {
   return (
     <span className={cn('flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1', className)}>
       {players.map(player => (
         <span key={player.id} className="inline-flex min-w-0 max-w-full items-center gap-1">
           {pawnOf(player, height)}
-          <span className="truncate text-xs text-cream/80">{label(player)}</span>
+          <span className="truncate text-sm font-semibold">{label(player)}</span>
+          {stakeOf && <span className="shrink-0 font-poster text-[18px] leading-none tabular-nums text-pop">{stakeOf(player)}</span>}
         </span>
       ))}
     </span>
@@ -113,23 +118,20 @@ function PlayerChip({ player, pawn, selected, onClick }: { player: BasePlayer; p
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        'pointer-events-auto flex min-h-[44px] max-w-full items-center gap-1.5 rounded-full border px-3 text-sm font-semibold text-cream transition-colors',
-        FOCUS_RING,
-        selected ? 'border-gold bg-gold/[0.15] ring-2 ring-gold' : 'border-gold/20 bg-black/25 hover:bg-black/40',
+        'pointer-events-auto flex min-h-[48px] max-w-full items-center gap-1.5 rounded-full border-2 border-line pl-1.5 pr-3.5 transition-colors',
+        selected ? 'bg-gold text-coal' : 'bg-sheet hover:bg-gold/40',
       )}
     >
       {pawn}
-      <span className="min-w-0 truncate">
+      <span className="min-w-0 truncate font-poster text-[23px] leading-[1.15]">
         <PlayerName player={player} />
       </span>
     </button>
   )
 }
 
-const STEP_BUTTON = cn(
-  'flex h-11 w-11 items-center justify-center rounded-xl border border-gold/30 bg-black/25 text-gold transition-colors hover:bg-gold/10 active:bg-gold/20 disabled:opacity-40',
-  FOCUS_RING,
-)
+const STEP_BUTTON =
+  'flex h-11 w-11 items-center justify-center rounded-xl border-2 border-line bg-sheet transition-colors hover:bg-gold/40 active:bg-gold disabled:opacity-40'
 
 function Stepper({
   value, onChange, lessLabel, moreLabel, min = 1, max = 20,
@@ -137,21 +139,21 @@ function Stepper({
   value: number; onChange: (v: number) => void; lessLabel: string; moreLabel: string; min?: number; max?: number
 }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-1">
       <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={lessLabel} className={STEP_BUTTON}>
-        <Minus aria-hidden className="h-5 w-5" />
+        <Minus aria-hidden className="h-5 w-5" strokeWidth={3} />
       </button>
-      <output aria-live="polite" className="w-8 text-center font-display text-2xl font-bold tabular-nums text-gold">
+      <output aria-live="polite" className="w-12 text-center font-poster text-[52px] leading-[0.8] tabular-nums text-pop">
         {value}
       </output>
       <button type="button" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={moreLabel} className={STEP_BUTTON}>
-        <Plus aria-hidden className="h-5 w-5" />
+        <Plus aria-hidden className="h-5 w-5" strokeWidth={3} />
       </button>
     </div>
   )
 }
 
-const SECTION_TITLE = 'text-xs font-semibold uppercase tracking-[0.18em] text-gold'
+const SECTION_TITLE = 'font-poster text-[28px] leading-none text-pop'
 
 // ─── Props ───────────────────────────────────────────────────────────────────
 
@@ -165,12 +167,12 @@ interface GameProps {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function SetupPhase({
-  horses, allPlayers, pawnOf, totalAssigned, next, t, headerRight, castInfo,
+  horses, allPlayers, coasterOf, totalAssigned, next, t, headerRight, castInfo,
   assignToHorse, unassignPlayer, onDraw, onBack, onNext,
 }: {
   horses: Horse[]
   allPlayers: BasePlayer[]
-  pawnOf: PawnOf
+  coasterOf: CoasterOf
   totalAssigned: number
   next: ReactNode
   t: PmuT
@@ -218,38 +220,35 @@ function SetupPhase({
   return (
     <GameShell
       title={t('title')}
+      headerSubtitle={t('titleSetup')}
       onBack={onBack}
       maxWidth={600}
       headerRight={headerRight}
       actionBar={
-        <Button variant="primary" size="gameLg" className="w-full" onClick={onNext} disabled={totalAssigned === 0}>
+        <Button variant="primary" size="gameLg" className="w-full whitespace-normal leading-[1.05]" onClick={onNext} disabled={totalAssigned === 0}>
           {totalAssigned === 0 ? t('setup.needOne') : next}
         </Button>
       }
     >
       {castInfo}
-      <div className="space-y-4 text-cream">
-        <Button variant="quiet" size="game" className="w-full" onClick={draw}>
-          <Shuffle aria-hidden className="mr-2 h-4 w-4" />
-          {t('setup.draw')}
-        </Button>
-        <p role="status" aria-live="polite" className="text-center text-sm text-cream/80">
+      <div className="space-y-4">
+        <p role="status" aria-live="polite" className="text-balance text-center font-poster text-[30px] leading-[0.95]">
           {selectedPlayer
             ? t('setup.selectedHint', { name: selectedPlayer.name })
             : t(drawn ? 'setup.drawnHint' : 'setup.defaultHint')}
         </p>
+        <Button variant="quiet" size="game" className="w-full" onClick={draw}>
+          {t('setup.draw')}
+        </Button>
 
         {/* Joueurs sans cheval — et, pour un joueur déjà monté, le geste qui le fait descendre */}
-        <section className="space-y-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
+        <section className="space-y-2 rounded-[18px] border-[2.5px] border-line bg-sheet p-4">
           <h2 className={SECTION_TITLE}>{t('setup.unassigned')}</h2>
           {selectedPlayer && selectedHorse && (
             <button
               type="button"
               onClick={unassignSelected}
-              className={cn(
-                'flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-gold/60 px-3 text-sm font-semibold text-gold transition-colors hover:bg-gold/10',
-                FOCUS_RING,
-              )}
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line"
             >
               <UserMinus aria-hidden className="h-4 w-4 shrink-0" />
               <span className="min-w-0 truncate">
@@ -260,13 +259,13 @@ function SetupPhase({
           {unassigned.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {unassigned.map(p => (
-                <PlayerChip key={p.id} player={p} pawn={pawnOf(p, 30)} selected={selectedPlayer?.id === p.id} onClick={() => toggleSelect(p)} />
+                <PlayerChip key={p.id} player={p} pawn={coasterOf(p, 40)} selected={selectedPlayer?.id === p.id} onClick={() => toggleSelect(p)} />
               ))}
             </div>
           ) : (
             !selectedPlayer && (
-              <p className="flex items-center justify-center gap-1.5 py-2 text-sm text-cream/80">
-                <Check aria-hidden className="h-4 w-4 text-emerald-300" />
+              <p className="flex items-center gap-1.5 text-[15px] font-semibold">
+                <Check aria-hidden className="h-4 w-4 shrink-0 text-emerald-500" strokeWidth={3} />
                 {t('setup.allAssigned')}
               </p>
             )
@@ -281,20 +280,11 @@ function SetupPhase({
               <div
                 key={horse.key}
                 className={cn(
-                  'relative flex min-h-[120px] flex-col gap-2 overflow-hidden rounded-2xl border bg-felt-deep/70 p-3',
-                  isTarget ? 'border-dashed border-gold/60' : 'border-gold/20',
+                  'relative flex min-h-[9rem] min-w-0 flex-col rounded-[18px] border-[2.5px] border-line bg-sheet',
+                  isTarget && 'border-dashed',
                 )}
               >
-                <div
-                  aria-hidden
-                  className={cn('pointer-events-none absolute inset-0 transition-opacity duration-150', isTarget ? 'opacity-20' : 'opacity-10')}
-                  style={{ background: `linear-gradient(135deg, ${horse.colorFrom}, ${horse.colorTo})` }}
-                />
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-y-0 left-0 w-1"
-                  style={{ background: `linear-gradient(to bottom, ${horse.colorFrom}, ${horse.colorTo})` }}
-                />
+                <div aria-hidden className="h-3.5 shrink-0 rounded-t-[15px] border-b-[2.5px] border-line" style={{ background: horse.colorFrom }} />
                 <button
                   type="button"
                   disabled={!isTarget}
@@ -302,25 +292,27 @@ function SetupPhase({
                   aria-label={isTarget && selectedPlayer
                     ? t('setup.assignTo', { name: selectedPlayer.name, horse: horse.name })
                     : horse.name}
-                  className="absolute inset-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold disabled:cursor-default"
+                  className="absolute inset-0 rounded-[18px] disabled:cursor-default"
                 />
 
-                <div className="pointer-events-none relative flex items-center gap-2">
-                  <HorseBadge horse={horse} />
-                  <span className="min-w-0 truncate font-display text-base font-bold text-cream">{horse.name}</span>
-                </div>
-                {horse.players.length > 0 && (
-                  <div className="pointer-events-none relative flex flex-wrap gap-1.5">
-                    {horse.players.map(p => (
-                      <PlayerChip key={p.id} player={p} pawn={pawnOf(p, 30)} selected={selectedPlayer?.id === p.id} onClick={() => toggleSelect(p)} />
-                    ))}
+                <div className="flex flex-1 flex-col gap-2 p-2.5">
+                  <div className="pointer-events-none relative flex items-center gap-1.5">
+                    <HorseBadge horse={horse} />
+                    <span className="min-w-0 truncate font-poster text-[29px] leading-[1.1]">{horse.name}</span>
                   </div>
-                )}
-                {isTarget ? (
-                  <p className="pointer-events-none relative mt-auto text-xs font-semibold text-gold">{t('setup.tapToAssign')}</p>
-                ) : horse.players.length === 0 ? (
-                  <p className="pointer-events-none relative mt-auto text-xs text-cream/70">{t('setup.noPlayer')}</p>
-                ) : null}
+                  {horse.players.length > 0 && (
+                    <div className="pointer-events-none relative flex flex-col items-start gap-1.5">
+                      {horse.players.map(p => (
+                        <PlayerChip key={p.id} player={p} pawn={coasterOf(p, 36)} selected={selectedPlayer?.id === p.id} onClick={() => toggleSelect(p)} />
+                      ))}
+                    </div>
+                  )}
+                  {isTarget ? (
+                    <p className="pointer-events-none relative mt-auto text-[15px] font-bold text-pop">{t('setup.tapToAssign')}</p>
+                  ) : horse.players.length === 0 ? (
+                    <p className="pointer-events-none relative mt-auto text-[15px] font-medium text-ink/75">{t('setup.noPlayer')}</p>
+                  ) : null}
+                </div>
               </div>
             )
           })}
@@ -370,6 +362,17 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
   const pawnOf: PawnOf = (player, height) => {
     const { look, initial } = tablePawnOf(tablePawns, player.id, player.name)
     return <PlayerPawn look={look} height={height} ringColor={tvColor(seatOf(player.id))} initial={initial} />
+  }
+  const coasterOf: CoasterOf = (player, size) => {
+    const { look, initial } = tablePawnOf(tablePawns, player.id, player.name)
+    return (
+      <span aria-hidden className="relative grid shrink-0 place-items-center leading-none" style={{ width: size, height: size }}>
+        <CoasterDisc color={getColorFromClass(player.preferences?.color ?? 'bg-yellow-500')} className="absolute inset-0 h-full w-full" />
+        <span className="relative">
+          <PlayerPawn look={look} height={Math.round(size * 0.82)} initial={initial} />
+        </span>
+      </span>
+    )
   }
   // Pendant la course, les pions suivent leur cheval sur le couloir : au-dessus, la
   // couleur du siège (celle de l'anneau du pion) suffit à relier chaque nom à son pion.
@@ -501,28 +504,22 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
   // avant le départ, plus seulement au milieu de la course.
   const castButton = (
     <Button
-      variant="ghost"
+      variant="outline"
       size="gameIcon"
       onClick={toggleCast}
       aria-pressed={castActive}
       aria-label={tTv('castToTv')}
-      className={cn(
-        'border',
-        castActive
-          ? 'border-gold/60 bg-gold/[0.15] text-gold hover:bg-gold/20 hover:text-gold'
-          : 'border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold',
-      )}
+      className={castActive ? 'bg-gold text-coal hover:bg-gold' : undefined}
     >
       <Tv aria-hidden className="h-5 w-5" />
     </Button>
   )
 
   const castInfo = castActive && castCode ? (
-    <p className="mb-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-xl border border-gold/30 bg-gold/10 px-3 py-2 text-center text-xs text-gold">
-      <Tv aria-hidden className="h-4 w-4 shrink-0" />
-      {tTv('castHint')}
-      <span className="font-mono text-sm font-black tracking-widest text-cream">{castCode}</span>
-    </p>
+    <Notice icon={Tv} className="mb-3 items-center font-semibold">
+      {tTv('castHint')}{' '}
+      <span className="font-poster text-[26px] leading-none tracking-[0.12em]">{castCode}</span>
+    </Notice>
   ) : null
 
   // Quitter en pleine course ou pendant la distribution perd la course : on demande d'abord.
@@ -662,7 +659,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
         ))}
       </span>
       {winners.length > 1 && (
-        <p className="font-display text-sm font-bold uppercase tracking-[0.2em] text-gold/80">{t('results.deadHeat')}</p>
+        <p className="font-poster text-[28px] leading-none text-pop">{t('results.deadHeat')}</p>
       )}
     </>
   )
@@ -677,22 +674,21 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
     const modes: GameMode[] = ['libre', 'paris']
 
     screen = (
-      <GameShell title={t('title')} onBack={onGameEnd} maxWidth={600} headerRight={castButton}>
+      <GameShell title={t('title')} headerSubtitle={t('titleMode')} onBack={onGameEnd} maxWidth={600} headerRight={castButton}>
         {castInfo}
-        <div className="space-y-4 text-cream">
-          <p className="text-center text-sm text-cream/80">{t('chooseMode')}</p>
+        <div className="flex flex-1 flex-col gap-4">
           {modes.map(m => (
             <button
               key={m}
               type="button"
               onClick={() => { setMode(m); setPhase('setup') }}
               className={cn(
-                'w-full rounded-2xl border border-gold/20 bg-felt-deep/70 p-4 text-left transition-all hover:border-gold/50 motion-safe:hover:scale-[1.01] motion-safe:active:scale-[0.99]',
-                FOCUS_RING,
+                'flex min-h-[13rem] w-full flex-1 flex-col justify-center gap-3 rounded-[22px] border-[3px] border-line p-6 text-left transition-colors motion-safe:active:scale-[0.99] sm:max-h-[18rem]',
+                m === 'libre' ? 'bg-gold text-coal hover:bg-gold-strong' : 'bg-action text-cream hover:bg-action-strong',
               )}
             >
-              <p className="font-display text-lg font-bold text-cream">{t(`modes.${m}.title`)}</p>
-              <p className="mt-1 text-sm text-cream/80">{t(`modes.${m}.desc`)}</p>
+              <span className="font-poster text-[80px] leading-[0.85]">{t(`modes.${m}.title`)}</span>
+              <span className="text-pretty text-[17px] font-semibold leading-snug">{t(`modes.${m}.desc`)}</span>
             </button>
           ))}
         </div>
@@ -706,14 +702,12 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
 
   else if (phase === 'setup') {
     const totalAssigned = horses.reduce((s, h) => s + h.players.length, 0)
-    const next = mode === 'paris'
-      ? <>{t('setup.nextBets')}<ArrowRight aria-hidden className="ml-2 h-5 w-5" /></>
-      : <><Flag aria-hidden className="mr-2 h-5 w-5" />{t('setup.nextRace')}</>
+    const next = t(mode === 'paris' ? 'setup.nextBets' : 'setup.nextRace')
     screen = (
       <SetupPhase
         horses={horses}
         allPlayers={allPlayers}
-        pawnOf={pawnOf}
+        coasterOf={coasterOf}
         totalAssigned={totalAssigned}
         next={next}
         t={t}
@@ -742,41 +736,38 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
         maxWidth={600}
         headerRight={castButton}
         actionBar={
-          <Button variant="primary" size="gameLg" className="w-full" onClick={startRace}>
-            <Flag aria-hidden className="mr-2 h-5 w-5" />
+          <Button variant="primary" size="gameLg" className="w-full whitespace-normal leading-[1.05]" onClick={startRace}>
             {t('betting.confirm')}
           </Button>
         }
       >
         {castInfo}
-        <div className="space-y-4 text-cream">
-          <p className="rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-gold">
-            {t('betting.info')}
-          </p>
+        <div className="space-y-4">
+          <Notice className="font-semibold">{t('betting.info')}</Notice>
 
-          <ul className="space-y-2">
+          <ul className="rounded-[18px] border-[2.5px] border-line bg-sheet px-3 sm:px-4">
             {riders.map(({ player, horse }) => {
               const bet = betOf(player.id)
               return (
-                <li key={player.id} className="flex items-center gap-2 rounded-2xl border border-gold/20 bg-black/20 p-3">
-                  {pawnOf(player, 40)}
+                <li key={player.id} className="flex items-center gap-2 border-t-2 border-dashed border-line/40 py-3 first:border-t-0">
+                  {coasterOf(player, 56)}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-base font-semibold text-cream">
+                    <p className="truncate font-poster text-[30px] leading-[1.1]">
                       <PlayerName player={player} />
                     </p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-cream/80">
+                    <p className="flex items-center gap-1.5 text-[15px] font-semibold">
                       <HorseBadge horse={horse} size="sm" />
                       <span className="min-w-0 truncate">{horse.name}</span>
                     </p>
                   </div>
-                  <div className="flex shrink-0 flex-col items-center gap-1">
+                  <div className="flex shrink-0 flex-col items-center gap-1.5">
                     <Stepper
                       value={bet}
                       onChange={v => setBets(prev => ({ ...prev, [player.id]: v }))}
                       lessLabel={t('betting.less', { name: player.name })}
                       moreLabel={t('betting.more', { name: player.name })}
                     />
-                    <p className="text-xs tabular-nums text-cream/80">
+                    <p className="text-[15px] font-bold tabular-nums">
                       {t('betting.drinkWin', { bet, payout: bet * 2 })}
                     </p>
                   </div>
@@ -804,38 +795,30 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
     screen = (
       <GameShell title={t('titleRacing')} onBack={() => void askQuit()} maxWidth={800} headerRight={castButton}>
         {castInfo}
-        <section className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3 text-cream">
-          <p className={cn('mb-1 flex items-center justify-end gap-1.5', SECTION_TITLE)}>
-            {t('race.finish')}
-            <Flag aria-hidden className="h-3.5 w-3.5" />
-          </p>
+        <section className="rounded-[18px] border-[2.5px] border-line bg-sheet p-3">
+          <p className="mb-1 text-right font-poster text-[24px] leading-none text-pop">{t('race.finish')}</p>
           <div className="space-y-3">
             {horses.map(horse => {
               const trackPct = (Math.min(horse.position, FINISH) / FINISH) * 100
               const rank = started ? liveRank.get(horse.key) ?? null : null
               return (
                 <div key={horse.key}>
-                  <div className="mb-1 flex min-h-[28px] items-center gap-2">
+                  <div className="mb-1 flex min-h-[32px] items-center gap-2">
                     <HorseBadge horse={horse} size="sm" />
-                    <span className="shrink-0 font-display text-sm font-bold text-cream">{horse.name}</span>
-                    <Riders players={horse.players} pawnOf={seatDotOf} label={p => (mode === 'paris' ? `${p.name} ${betOf(p.id)}🍺` : p.name)} />
+                    <span className="shrink-0 font-poster text-[24px] leading-[1.1]">{horse.name}</span>
+                    <Riders players={horse.players} pawnOf={seatDotOf} label={p => p.name} stakeOf={mode === 'paris' ? p => betOf(p.id) : undefined} />
                     {rank !== null && (
                       <span
                         className={cn(
-                          'shrink-0 rounded-full px-2 py-0.5 text-xs font-bold tabular-nums',
-                          rank === 1 ? 'bg-amber-500 text-[#24201A]' : 'border border-cream/20 text-cream/80',
+                          'shrink-0 rounded-full border-2 border-line px-2.5 py-0.5 font-poster text-[20px] leading-[1.1] tabular-nums',
+                          rank === 1 && 'bg-gold text-coal',
                         )}
                       >
                         {t('race.rank', { rank })}
                       </span>
                     )}
                   </div>
-                  <div className="relative h-16 overflow-hidden rounded-xl border border-gold/20 bg-black/30">
-                    <div
-                      aria-hidden
-                      className="absolute inset-0 opacity-20"
-                      style={{ backgroundImage: 'repeating-linear-gradient(90deg, transparent, transparent 20px, rgb(var(--gold-rgb) / 0.12) 20px, rgb(var(--gold-rgb) / 0.12) 21px)' }}
-                    />
+                  <div className="relative h-16 overflow-hidden rounded-xl border-2 border-line bg-paper">
                     {/* Barre de progression : elle finit au nez du cheval, qui court dessus avec sa
                         file de pions. Son bord droit glisse sur un rail de la largeur de celui du
                         cheval, avec le même ressort : elle ne s'en détache jamais. */}
@@ -844,7 +827,7 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
                         className="absolute inset-y-0 rounded-xl"
                         style={{
                           left: -(railLeftPx + RACE_HORSE_PX),
-                          background: `linear-gradient(90deg, ${horse.colorFrom}40, ${horse.colorTo}60)`,
+                          background: `${horse.colorFrom}59`,
                         }}
                         initial={false}
                         animate={{ right: `${100 - trackPct}%` }}
@@ -918,7 +901,6 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
           ) : (
             <Button variant="primary" size="gameLg" className="w-full" onClick={() => setPhase('results')}>
               {t('results.seeResults')}
-              <ArrowRight aria-hidden className="ml-2 h-5 w-5" />
             </Button>
           )
         }
@@ -931,11 +913,11 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
           avatar={missing ? pawnOf(missing, 76) : undefined}
         />
         {castInfo}
-        <div className="space-y-4 text-cream">
+        <div className="space-y-4">
           <div className="flex flex-col items-center gap-2 text-center">
-            {winnersHeading('lg')}
-            <p className="font-display text-2xl font-bold text-gold">{winnersTitle}</p>
-            <p className="text-sm text-cream/80">{t('results.pickTarget')}</p>
+            {winnersHeading('xl')}
+            <p className="text-balance font-poster text-[56px] leading-[0.9]">{winnersTitle}</p>
+            <p className="text-pretty text-base font-semibold leading-snug">{t('results.pickTarget')}</p>
           </div>
 
           {winningPlayers.map(player => {
@@ -944,20 +926,21 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
               <section
                 key={player.id}
                 ref={el => { payoutCardsRef.current[player.id] = el }}
-                className="space-y-3 rounded-2xl border border-gold/20 bg-felt-deep/70 p-4"
+                className="space-y-3 rounded-[22px] border-[3px] border-line bg-sheet p-4"
               >
                 <div className="flex items-center gap-3">
-                  <WinPawn {...winOf(player)}>{pawnOf(player, 52)}</WinPawn>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-base font-semibold text-cream">
-                      <PlayerName player={player} />
-                    </p>
-                    <p className="font-display text-sm font-bold text-gold">{t('payout.toGive', { count: payout })} 🍺</p>
-                  </div>
+                  <WinPawn {...winOf(player)}>{coasterOf(player, 68)}</WinPawn>
+                  <p className="min-w-0 flex-1 truncate font-poster text-[38px] leading-[1.1]">
+                    <PlayerName player={player} />
+                  </p>
+                  <p className="flex shrink-0 flex-col items-center">
+                    <span className="font-poster text-[72px] leading-[0.8] text-pop">{payout}</span>
+                    <span className="text-[15px] font-bold">{t('payout.toGive', { count: payout })}</span>
+                  </p>
                 </div>
-                <div>
-                  <p className="mb-2 text-sm text-cream/80">{t('results.toWhom')}</p>
-                  <div role="group" aria-label={t('payout.pickFor', { name: player.name })} className="flex flex-wrap gap-2">
+                <div className="border-t-2 border-dashed border-line/40 pt-3">
+                  <p className="mb-2 font-poster text-[28px] leading-none text-pop">{t('results.toWhom')}</p>
+                  <div role="group" aria-label={t('payout.pickFor', { name: player.name })} className="grid grid-cols-2 gap-2">
                     {targets.map(target => {
                       const isChosen = payoutTargetsById[player.id] === target.id
                       return (
@@ -967,18 +950,15 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
                           aria-pressed={isChosen}
                           onClick={() => setPayoutTargets(prev => ({ ...prev, [player.id]: target.id }))}
                           className={cn(
-                            'flex min-h-[44px] max-w-full items-center gap-2 rounded-xl border px-3 text-left text-sm transition-colors',
-                            FOCUS_RING,
-                            isChosen
-                              ? 'border-gold bg-gold/[0.15] font-semibold text-cream ring-1 ring-gold'
-                              : 'border-gold/20 bg-black/20 text-cream/80 hover:bg-black/30 hover:text-cream',
+                            'flex min-h-[3.5rem] min-w-0 items-center gap-2 rounded-xl border-2 border-line px-2 py-1.5 text-left transition-colors',
+                            isChosen ? 'bg-gold text-coal' : 'bg-sheet hover:bg-gold/40',
                           )}
                         >
-                          {pawnOf(target, 30)}
-                          <span className="min-w-0 flex-1 truncate">
+                          {coasterOf(target, 42)}
+                          <span className="min-w-0 flex-1 truncate font-poster text-[24px] leading-[1.15]">
                             <PlayerName player={target} />
                           </span>
-                          {isChosen && <Check aria-hidden className="h-4 w-4 shrink-0 text-gold" />}
+                          {isChosen && <Check aria-hidden className="h-4 w-4 shrink-0" strokeWidth={3.5} />}
                         </button>
                       )
                     })}
@@ -1002,48 +982,53 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
     const ranked = rankHorses(horses, winnerKeys)
     const places = standingPlaces(ranked, winnerKeys)
 
+    const panel = 'rounded-[22px] border-[3px] border-line bg-sheet p-4 text-center text-[17px] font-semibold leading-snug'
+
     let verdict: ReactNode = null
     if (mode === 'libre') {
       verdict = (
-        <>
+        <div className="rounded-[22px] border-[3px] border-coal bg-emerald-700 px-4 py-5 text-center text-cream">
           {riders.length > 0 && (
-            <div className="mb-3 flex flex-wrap justify-center gap-4">
+            <div className="mb-3 flex flex-wrap justify-center gap-3">
               {riders.map(p => (
                 <WinPawn key={p.id} {...winOf(p)}>
-                  {pawnOf(p, 44)}
+                  {coasterOf(p, 64)}
                 </WinPawn>
               ))}
             </div>
           )}
-          <p className="font-display text-4xl font-bold tabular-nums text-gold">{distSips} 🍺</p>
-          <p className="mt-2 text-base text-cream">
+          <p className="flex flex-col items-center">
+            <span className="font-poster text-[128px] leading-[0.8] tabular-nums">{distSips}</span>
+            <span className="text-[17px] font-bold">{t('results.sipUnit', { count: distSips })}</span>
+          </p>
+          <p className="mt-3 text-balance font-poster text-[30px] leading-[0.95]">
             {riders.length > 0
               ? t('results.libreVerdict', { names: listNames(riders.map(p => p.name)), riders: riders.length, count: distSips })
               : winners.length > 1
                 ? t('results.libreWinMany', { names: listNames(winners.map(h => h.name)), count: distSips })
                 : t('results.libreWin', { name: winners[0].name, count: distSips })}
           </p>
-        </>
+        </div>
       )
     } else if (riders.length === 0) {
-      verdict = <p className="text-base text-cream">{t(winners.length > 1 ? 'results.noRiders' : 'results.noRider')}</p>
+      verdict = <p className={panel}>{t(winners.length > 1 ? 'results.noRiders' : 'results.noRider')}</p>
     } else if (nobodyToGiveTo) {
-      verdict = <p className="text-base font-semibold text-cream">{t('results.allWinners')}</p>
+      verdict = <p className={panel}>{t('results.allWinners')}</p>
     } else {
       verdict = (
-        <ul className="space-y-2 text-left">
+        <ul className="rounded-[22px] border-[3px] border-line bg-sheet px-4">
           {riders.map(p => {
             const target = allPlayers.find(x => x.id === payoutTargetsById[p.id])
             return (
-              <li key={p.id} className="flex items-center gap-3 rounded-xl border border-gold/20 bg-black/20 px-3 py-3">
-                <WinPawn {...winOf(p)}>{pawnOf(p, 36)}</WinPawn>
-                <p className="min-w-0 flex-1 text-base text-cream/80">
+              <li key={p.id} className="flex items-center gap-3 border-t-2 border-dashed border-line/40 py-3 first:border-t-0">
+                <WinPawn {...winOf(p)}>{coasterOf(p, 60)}</WinPawn>
+                <p className="min-w-0 flex-1 break-words text-pretty font-poster text-[30px] leading-[1.05]">
                   {t.rich('results.distribute', {
                     name: p.name,
                     target: target?.name ?? '?',
                     count: betOf(p.id) * 2,
-                    strong: chunks => <strong className="font-bold text-cream">{chunks}</strong>,
-                    sips: chunks => <span className="font-bold text-gold">{chunks}</span>,
+                    strong: chunks => <strong className="font-[900]">{chunks}</strong>,
+                    sips: chunks => <span className="text-pop">{chunks}</span>,
                   })}
                 </p>
               </li>
@@ -1054,48 +1039,37 @@ export default function Game({ players: initialPlayers, onGameEnd }: GameProps) 
     }
 
     screen = (
-      <GameShell title={t('title')} onBack={onGameEnd} maxWidth={600} headerRight={castButton}>
+      <GameShell title={t('title')} headerSubtitle={t('titleResults')} onBack={onGameEnd} maxWidth={600} headerRight={castButton}>
         {castInfo}
-        <div className="flex flex-col items-center gap-5 py-2 text-center text-cream">
-          {winnersHeading('xl')}
-          <h2 className="font-display text-3xl font-bold text-gold">{winnersTitle}</h2>
+        <div className="mx-auto flex w-full max-w-md flex-col gap-5 py-2">
+          <div className="flex flex-col items-center gap-2">
+            {winnersHeading('xl')}
+            <EndHeading title={winnersTitle} />
+          </div>
 
-          <div className="w-full rounded-2xl border border-gold/20 bg-felt-deep/70 px-4 py-4">{verdict}</div>
+          {verdict}
 
           {/* Classement */}
-          <section className="w-full text-left">
-            <h3 className={cn('mb-2', SECTION_TITLE)}>{tTv('standings')}</h3>
-            <ol className="space-y-2">
-              {ranked.map((h, i) => (
-                <li
-                  key={h.key}
-                  className={cn(
-                    'flex items-center gap-3 rounded-xl border px-3 py-2.5',
-                    winnerKeys.includes(h.key) ? 'border-gold/60 bg-gold/10' : 'border-gold/20 bg-black/20',
-                  )}
-                >
-                  <span className="flex w-6 shrink-0 items-center justify-center text-sm font-bold text-cream/80">
-                    {places[i] <= 3 ? <MedalDot position={places[i]} /> : `${places[i]}.`}
-                  </span>
-                  <HorseBadge horse={h} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-base font-semibold text-cream">{h.name}</p>
-                    {h.players.length > 0 && <Riders players={h.players} pawnOf={pawnOf} label={p => p.name} height={20} className="mt-1" />}
-                  </div>
-                  <span className="shrink-0 text-sm tabular-nums text-cream/80">{shownPercent(h.position, FINISH, winnerKeys.includes(h.key))}%</span>
-                </li>
-              ))}
-            </ol>
-          </section>
+          <EndScores title={tTv('standings')}>
+            {ranked.map((h, i) => (
+              <RankingRow
+                key={h.key}
+                position={places[i]}
+                lead={winnerKeys.includes(h.key)}
+                figure={<HorseBadge horse={h} />}
+                name={h.name}
+                value={`${shownPercent(h.position, FINISH, winnerKeys.includes(h.key))}%`}
+                note={h.players.length > 0 ? <Riders players={h.players} pawnOf={pawnOf} label={p => p.name} height={20} className="mt-1" /> : undefined}
+              />
+            ))}
+          </EndScores>
         </div>
 
         <EndActionDock voiceGutter={false} feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="pmu" />}>
-          <Button variant="primary" size="gameLg" className="w-full" onClick={replayGame}>
-            <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
+          <Button variant="primary" size="page" className="w-full" onClick={replayGame}>
             {t('results.replay')}
           </Button>
           <Button variant="quiet" size="game" className="w-full" onClick={onGameEnd}>
-            <LogOut aria-hidden className="mr-2 h-4 w-4" />
             {t('results.quit')}
           </Button>
         </EndActionDock>

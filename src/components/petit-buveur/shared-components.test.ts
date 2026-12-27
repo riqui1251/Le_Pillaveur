@@ -59,6 +59,22 @@ describe('InteractionSpectacle — texte du résultat (règle 14)', () => {
   })
 })
 
+describe('InteractionSpectacle — vrais pluriels', () => {
+  const plural: SpectacleLabels = {
+    ...labels,
+    wheelDrinks: '{count, plural, one {# gorgée} other {# gorgées}} !',
+    pfLose: '{name} boit {count, plural, one {# gorgée} other {# gorgées}} !',
+  }
+
+  it('accorde les gorgées de la roue et de la pièce', () => {
+    const wheel = { kind: 'roue' as const, actorId: 'a', segment: 0 }
+    expect(outcomeText({ ...wheel, drinks: 1 }, plural, '')).toBe('1 gorgée !')
+    expect(outcomeText({ ...wheel, drinks: 3 }, plural, '')).toBe('3 gorgées !')
+    const coin = { kind: 'pile-face' as const, actorId: 'a', targetId: 'b', side: 'pile' as const, flip: 'face' as const }
+    expect(outcomeText({ ...coin, drinks: 2 }, plural, 'Léa')).toBe('Léa boit 2 gorgées !')
+  })
+})
+
 describe('drink-feedback — picto du gage', () => {
   it("pas d'alcool à l'écran en ambiance Soft", () => {
     expect(drinkIcon('soft')).toBe('🌿')

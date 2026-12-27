@@ -3,8 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { motion, useReducedMotion } from 'framer-motion'
-import { AlertTriangle, SkipForward, Trophy } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
@@ -12,6 +11,10 @@ import { useAdvanceTick, useAfkTick, useBotReferee } from '@/hooks/useBotReferee
 import { useGameAction } from '@/hooks/useGameAction'
 import { useDeadline } from '@/hooks/useDeadline'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/Spinner'
+import { Notice } from '@/components/ui/Notice'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { TurnBanner } from '@/components/game/TurnBanner'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import { GameOnlineLobby } from '@/components/online/GameOnlineLobby'
@@ -20,7 +23,6 @@ import { PhaseHeader } from '@/components/online/PhaseHeader'
 import { OnlineActionBar, onlineActionBarPadding } from '@/components/online/OnlineActionBar'
 import { OnlineEndScreen } from '@/components/online/OnlineEndScreen'
 import { XpGainBanner } from '@/components/online/XpGainBanner'
-import { MedalDot } from '@/components/online/MedalDot'
 import { GameTutorialModal, TutorialReopenButton, useGameTutorial } from '@/components/online/GameTutorialModal'
 import { OnlinePlayerName, RankCrest, useMemberCosmetics } from '@/components/online/OnlinePlayerTag'
 import { botAvatarFromName } from '@/lib/online/bot-personas'
@@ -63,10 +65,10 @@ import { useChiffrePiegeText } from '@/app/[locale]/games/chiffre-piege/componen
 /** Avertissement d'inactivité 1 min avant le remplacement par un bot (comme les autres jeux). */
 const AFK_WARN_AFTER_MS = ONLINE_REPLACE_GRACE_MS - 60_000
 
-// Barre de MON tour : consigne + champ et « Tenter » (56 px) + joker (48 px),
+// Barre de MON tour : consigne + champ et « Tenter » (64 px) + joker (48 px),
 // ou la consigne du dernier nombre sur deux lignes : plus haute qu'une rangée.
-const PLAY_PADDING = 'pb-[calc(11rem+env(safe-area-inset-bottom,0px))]'
-const FORCED_PADDING = 'pb-[calc(14rem+env(safe-area-inset-bottom,0px))]'
+const PLAY_PADDING = 'pb-[calc(12.5rem+env(safe-area-inset-bottom,0px))]'
+const FORCED_PADDING = 'pb-[calc(15.5rem+env(safe-area-inset-bottom,0px))]'
 
 const BOOM_VIBRATION = [120, 60, 220]
 const TURN_VIBRATION = [60]
@@ -98,11 +100,11 @@ export function ChiffrePiegeOnline() {
   const { user } = useAuth()
   const { room, voteRematch, leaveRoom } = useOnlineRoom()
   const t = useTranslations('games.chiffre-piege')
+  const tr = useTranslations('ranking.online')
   // Chaque téléphone affiche dans SON ambiance : gorgées, ou points sans alcool.
   const { mode: ambiance } = useAmbianceMode()
   const tx = useChiffrePiegeText(ambiance)
   const { busy, actionError, sendAction } = useGameAction(room?.id)
-  const reduceMotion = useReducedMotion()
   const hintId = useId()
   const tableId = useId()
   const [entry, setEntry] = useState('')
@@ -222,7 +224,7 @@ export function ChiffrePiegeOnline() {
   if (!view || !user || !room) {
     return (
       <div className="flex flex-1 items-center justify-center p-6">
-        <div className="h-8 w-8 rounded-full border-2 border-gold/30 border-t-gold motion-safe:animate-spin" />
+        <Spinner />
       </div>
     )
   }
@@ -294,58 +296,37 @@ export function ChiffrePiegeOnline() {
           onRematch={voteRematch}
           onLeave={leaveRoom}
           header={
-            <motion.div
-              initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-              className="flex flex-col items-center gap-2 text-center"
-            >
-              <Trophy aria-hidden className="h-12 w-12 text-gold" />
-              <h2 className="font-display text-3xl font-bold text-gold">{t('end.title')}</h2>
-              <p className="text-sm text-cream/80">{winnerLine}</p>
-            </motion.div>
+            <EndHeading title={winnerLine} className="soiree-pop" />
           }
           ranking={
-            <ol aria-label={t('end.results')} className="grid w-full max-w-sm grid-cols-1 gap-2">
+            <EndScores title={t('end.title')}>
               {ranking.map((row) => {
                 const player = playerOf(row.playerId)
                 if (!player) return null
                 return (
-                  <li
+                  <RankingRow
                     key={row.playerId}
-                    className={cn(
-                      'flex items-center gap-2 rounded-xl border px-3 py-2',
-                      row.rank === 1 ? 'border-gold/60 bg-gold/10' : 'border-gold/20 bg-felt-deep/70'
-                    )}
-                  >
-                    <span className="flex w-6 shrink-0 items-center justify-center text-sm font-bold tabular-nums text-cream/80">
-                      {row.rank <= 3 ? <MedalDot position={row.rank} /> : `${row.rank}.`}
-                    </span>
-                    <RankCrest role={cosmetics.get(player.id)?.role} size="sm" />
-                    <span aria-hidden className="text-lg leading-none">
-                      <PlayerAvatarGlyph value={iconOf(player)} />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <OnlinePlayerName
-                        name={player.name}
-                        cosmetics={cosmetics.get(player.id)}
-                        className="block truncate text-sm font-semibold text-cream"
-                      />
-                      {/* Replié et non tronqué : à 375 px, « joker grillé » disparaissait sous l'ellipse. */}
-                      <p className="break-words text-xs text-cream/70">
-                        {t('end.details', { booms: row.booms, joker: row.jokerUsed ? 'used' : 'kept' })}
-                      </p>
-                    </div>
-                    <span className="shrink-0 font-display text-base font-semibold lining-nums tabular-nums text-gold">
-                      {tx('end.penalty', { count: row.penalty })}
-                    </span>
-                  </li>
+                    position={row.rank}
+                    figure={
+                      <>
+                        <RankCrest role={cosmetics.get(player.id)?.role} size="sm" />
+                        <span aria-hidden className="text-3xl leading-none">
+                          <PlayerAvatarGlyph value={iconOf(player)} />
+                        </span>
+                      </>
+                    }
+                    name={<OnlinePlayerName name={player.name} cosmetics={cosmetics.get(player.id)} />}
+                    mark={player.id === user.id ? tr('you') : undefined}
+                    value={tx('end.penalty', { count: row.penalty })}
+                    note={t('end.details', { booms: row.booms, joker: row.jokerUsed ? 'used' : 'kept' })}
+                    mine={player.id === user.id}
+                  />
                 )
               })}
-            </ol>
+            </EndScores>
           }
           // Gorgées ou points de pénalité : XP de participation, aucun vainqueur au classement du site.
-          xp={<XpGainBanner playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
+          xp={<XpGainBanner playerIds={view.players.map((p) => p.id)} className="w-full max-w-md" />}
         />
       </>
     )
@@ -362,7 +343,7 @@ export function ChiffrePiegeOnline() {
     const note = (actionError || view.phaseEndsAt !== null) && (
       <>
         {actionError && (
-          <span role="alert" className="mb-1 flex items-center justify-center gap-1.5 font-bold text-cream">
+          <span role="alert" className="mb-1 flex items-center justify-center gap-1.5 font-bold text-ink">
             <AlertTriangle aria-hidden className="h-4 w-4 shrink-0" />
             {actionError}
           </span>
@@ -423,27 +404,26 @@ export function ChiffrePiegeOnline() {
       type="button"
       variant="quiet"
       size="game"
-      className="w-full whitespace-normal leading-tight"
+      className="w-full whitespace-normal leading-[0.95]"
       disabled={busy}
       onClick={() => void playJoker()}
     >
-      <SkipForward aria-hidden className="mr-2 h-4 w-4 shrink-0" />
       {tx('game.jokerButton', { count: CHIFFRE_PIEGE_JOKER_PENALTY })}
     </Button>
   )
 
   const myTurnBar = forced ? (
     <div ref={forcedBarRef} className="flex w-full flex-col gap-2">
-      <p className="text-center font-display text-lg font-bold leading-snug lining-nums text-red-300">
+      <p className="text-balance text-center font-poster text-[32px] leading-[0.95] text-red-300">
         {t('game.forcedTitle', { value: game.low })}
       </p>
-      <p className="text-center text-sm text-cream/80">
+      <p className="text-center text-[15px] font-medium leading-snug">
         {jokerAvailable ? t('game.forcedWithJoker') : t('game.forcedNoJoker')}
       </p>
       <Button
         variant="danger"
         size="gameLg"
-        className="w-full whitespace-normal leading-tight"
+        className="w-full whitespace-normal leading-[0.95]"
         disabled={busy}
         onClick={() => void submitGuess(game.low)}
       >
@@ -463,8 +443,8 @@ export function ChiffrePiegeOnline() {
       <p
         id={hintId}
         className={cn(
-          'text-sm font-semibold leading-snug',
-          input.status === 'out-of-range' ? 'text-red-300' : 'text-cream/80'
+          'text-balance font-poster text-[28px] leading-[0.95]',
+          input.status === 'out-of-range' && 'text-red-300'
         )}
       >
         {input.status === 'out-of-range'
@@ -472,6 +452,7 @@ export function ChiffrePiegeOnline() {
           : t('game.inputHint', { low: game.low, high: game.high })}
       </p>
       <div className="flex gap-2">
+        {/* `:not(#x)` : la règle anti-zoom de globals.css impose 16 px aux champs sous 640 px, le nombre saisi doit rester géant. */}
         <input
           ref={inputRef}
           value={entry}
@@ -486,13 +467,13 @@ export function ChiffrePiegeOnline() {
           aria-describedby={hintId}
           aria-invalid={input.status === 'out-of-range'}
           placeholder={t('game.inputPlaceholder', { low: game.low, high: game.high })}
-          className="h-14 w-0 min-w-0 flex-1 rounded-xl border border-cream/50 bg-black/30 px-4 text-center text-base font-semibold tabular-nums text-cream placeholder:text-cream/60 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40"
+          className="h-16 w-0 min-w-0 flex-1 rounded-2xl border-[2.5px] border-line bg-sheet px-3 text-center font-poster leading-none tabular-nums text-ink [&:not(#x)]:!text-[40px] placeholder:text-[28px] placeholder:text-ink/75"
         />
         <Button
           type="submit"
           variant="primary"
-          size="gameLg"
-          className="shrink-0 px-5"
+          size="page"
+          className="shrink-0 px-6 disabled:bg-paper disabled:text-ink disabled:opacity-100"
           disabled={input.status !== 'ok' || busy}
         >
           {input.status === 'ok' ? t('game.tryValue', { value: input.value }) : t('game.try')}
@@ -507,7 +488,7 @@ export function ChiffrePiegeOnline() {
       {liveRegion}
       <div
         className={cn(
-          'flex flex-1 flex-col gap-3 p-3 text-cream sm:mx-auto sm:w-full sm:max-w-lg',
+          'flex flex-1 flex-col gap-3 p-3 text-ink sm:mx-auto sm:w-full sm:max-w-lg',
           isMyTurn ? (forced ? FORCED_PADDING : PLAY_PADDING) : onlineActionBarPadding('default')
         )}
       >
@@ -522,20 +503,35 @@ export function ChiffrePiegeOnline() {
         {tutorialModal}
 
         {actor && (
-          <TurnBanner mine={isMyTurn} name={actor.name} avatar={<PlayerAvatarGlyph value={iconOf(actor)} />} />
+          <>
+            {/* Le bandeau de tour ne se voit pas : il garde son annonce pour le lecteur d'écran. */}
+            <div className="sr-only">
+              <TurnBanner mine={isMyTurn} name={actor.name} />
+            </div>
+            <div aria-hidden className="flex min-w-0 items-center justify-center gap-3">
+              <span className="shrink-0 text-[56px] leading-none">
+                <PlayerAvatarGlyph value={iconOf(actor)} />
+              </span>
+              <div className="min-w-0">
+                {isMyTurn && <p className="text-[15px] font-bold text-pop">{t('game.yourTurn')}</p>}
+                <p className={cn('truncate font-poster leading-[1.1]', isMyTurn ? 'text-[44px]' : 'text-[38px]')}>
+                  <OnlinePlayerName name={actor.name} cosmetics={cosmetics.get(actor.id)} />
+                </p>
+              </div>
+            </div>
+          </>
         )}
 
         {leftPlayer?.leftAt && (
-          <div className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
+          <Notice>
             <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
               {({ seconds }) => t('online.waitingReturn', { name: leftPlayer.name, seconds })}
             </PhaseCountdown>
-          </div>
+          </Notice>
         )}
 
         {afkWatch && actor && (
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-2 text-center text-sm font-semibold text-red-200">
-            {actor.id === user.id && <AlertTriangle aria-hidden className="h-4 w-4 shrink-0" />}
+          <Notice tone="error" icon={actor.id === user.id ? AlertTriangle : undefined}>
             <PhaseCountdown endsAt={turnStartedAt + ONLINE_REPLACE_GRACE_MS}>
               {({ seconds }) =>
                 actor.id === user.id
@@ -543,41 +539,42 @@ export function ChiffrePiegeOnline() {
                   : t('online.afkWarning', { name: actor.name, seconds })
               }
             </PhaseCountdown>
-          </div>
+          </Notice>
         )}
 
         <ChiffrePiegeRangePanel view={game} mark={isMyTurn && input.status === 'ok' ? input.value : null} />
         <ChiffrePiegeTiles view={game} ambiance={ambiance} />
         <ChiffrePiegeHistory view={game} nameOf={nameOf} />
 
-        <section aria-labelledby={tableId} className="rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <h2 id={tableId} className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+        <section aria-labelledby={tableId} className="rounded-[18px] border-[2.5px] border-line bg-sheet p-4">
+          <h2 id={tableId} className="font-poster text-[28px] leading-none text-pop">
             {t('online.tableTitle')}
           </h2>
-          <ul className="grid grid-cols-2 gap-2">
+          <ul className="mt-1">
             {view.players.map((p) => (
               <li
                 key={p.id}
                 className={cn(
-                  'flex min-w-0 items-center gap-2 rounded-xl border px-2.5 py-2',
-                  p.id === actorId ? 'border-gold/60 bg-gold/10' : 'border-gold/20 bg-black/20',
+                  'flex min-w-0 items-center gap-2 border-t-2 border-dashed border-line/40 py-1.5 first:border-t-0',
+                  p.id === actorId && '-mx-2 rounded-xl border-transparent bg-gold px-2 text-coal',
                   p.leftAt && 'opacity-60'
                 )}
               >
                 <RankCrest role={cosmetics.get(p.id)?.role} />
-                <span aria-hidden className="text-lg leading-none">
+                <span aria-hidden className="text-2xl leading-none">
                   <PlayerAvatarGlyph value={iconOf(p)} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <OnlinePlayerName
-                    name={p.name}
-                    cosmetics={cosmetics.get(p.id)}
-                    className="block truncate text-sm font-bold text-cream"
-                  />
-                  <span className="block truncate text-xs text-cream/70">
-                    {tx('end.penalty', { count: game.penalties[p.id] ?? 0 })}
-                    {hasChiffrePiegeJoker(game, p.id) && ` · ${t('online.jokerReady')}`}
+                  <span className="flex items-baseline gap-2">
+                    <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="min-w-0 truncate text-base font-bold" />
+                    <span aria-hidden className="dots-leader" />
+                    <span className="shrink-0 font-poster text-[26px] leading-none">
+                      {tx('end.penalty', { count: game.penalties[p.id] ?? 0 })}
+                    </span>
                   </span>
+                  {hasChiffrePiegeJoker(game, p.id) && (
+                    <span className="block text-sm font-semibold leading-snug">{t('online.jokerReady')}</span>
+                  )}
                 </span>
               </li>
             ))}
@@ -587,7 +584,14 @@ export function ChiffrePiegeOnline() {
 
       {/* Montée toute la manche : sa ligne d'état n'est annoncée que si elle change. */}
       <OnlineActionBar
-        status={isMyTurn ? errorLine : errorLine ?? waitingLine}
+        status={
+          isMyTurn
+            ? errorLine
+            : errorLine ??
+              (waitingLine && (
+                <span className="block text-balance font-poster text-[30px] font-normal leading-[0.95]">{waitingLine}</span>
+              ))
+        }
         maxWidthClass="max-w-lg"
       >
         {isMyTurn && myTurnBar}

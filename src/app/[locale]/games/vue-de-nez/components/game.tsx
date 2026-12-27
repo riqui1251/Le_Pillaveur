@@ -4,17 +4,19 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useReducedMotion } from 'framer-motion'
-import { ArrowRight, Check, Diff, Eye, Lock, RotateCcw, Trophy, Undo2 } from 'lucide-react'
+import { Check, Diff, RotateCcw } from 'lucide-react'
 import type { Player } from '@/lib/players'
 import type { AmbianceMode } from '@/lib/ambiance-mode'
 import { Button } from '@/components/ui/button'
 import { GameShell } from '@/components/game/GameShell'
 import { ResumeGamePrompt } from '@/components/game/ResumeGamePrompt'
 import { EndActionDock } from '@/components/game/EndActionDock'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { FirstGameFeedbackCard } from '@/components/feedback/FirstGameFeedbackCard'
 import { CONFETTI_COLORS, fireConfetti, preloadConfetti } from '@/components/online/EndConfetti'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
+import { PlayerCoaster } from '@/components/ui/PlayerCoaster'
 import { PlayerName } from '@/components/ui/PlayerName'
 import { useResumableLocalGame } from '@/lib/game-session'
 import { randomSeed } from '@/lib/petit-buveur/rng'
@@ -74,8 +76,6 @@ const BEAT_MIN_MS = 220
 const BEAT_MAX_MS = 450
 /** Le suspense avant que la réponse tombe. */
 const ANSWER_DELAY_MS = 800
-
-const HEADER_BUTTON_CLASS = 'border border-gold/20 bg-black/20 text-cream/70 hover:bg-black/30 hover:text-gold'
 
 export default function Game({ players, questionCount, themes, ambiance, onGameEnd, updatePlayerStats }: GameProps) {
   const t = useTranslations('games.vue-de-nez')
@@ -388,9 +388,8 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
     return (
       <GameShell title={t('title')} onBack={onGameEnd} maxWidth={640}>
         <div className="flex flex-col items-center gap-4 p-6 text-center">
-          <p className="text-base text-cream/80">{t('loadFailed')}</p>
+          <p className="text-base font-medium">{t('loadFailed')}</p>
           <Button variant="primary" size="gameLg" onClick={() => setLoadAttempt(n => n + 1)}>
-            <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
             {t('retry')}
           </Button>
         </div>
@@ -398,14 +397,14 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
     )
   }
 
-  if (!session.ready || !bank) return <div className="p-6 text-center text-cream/70">{t('loading')}</div>
+  if (!session.ready || !bank) return <div className="p-6 text-center text-base font-medium">{t('loading')}</div>
   if (session.pending) return <ResumeGamePrompt onResume={resumeSavedGame} onDiscard={session.discard} />
 
   if (startError) {
     return (
       <GameShell title={t('title')} onBack={onGameEnd} maxWidth={640}>
         <div className="flex flex-col items-center gap-4 p-6 text-center">
-          <p className="text-base text-cream/80">{t('noQuestions')}</p>
+          <p className="text-base font-medium">{t('noQuestions')}</p>
           <Button variant="primary" size="gameLg" onClick={onGameEnd}>
             {tc('back')}
           </Button>
@@ -414,7 +413,7 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
     )
   }
 
-  if (!game || !screen) return <div className="p-6 text-center text-cream/70">{t('loading')}</div>
+  if (!game || !screen) return <div className="p-6 text-center text-base font-medium">{t('loading')}</div>
 
   const playerById = (id: string | null | undefined) => (id ? players.find(p => p.id === id) : undefined)
   const nameOf = (id: string | null | undefined) => playerById(id)?.name ?? '?'
@@ -438,60 +437,38 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
           : t('end.noWinner')
     return (
       <GameShell title={t('title')} onBack={onGameEnd} maxWidth={640}>
-        <section className="flex flex-col items-center gap-2 text-center">
-          <Trophy aria-hidden className="h-10 w-10 text-gold" />
-          <h2 ref={endTitleRef} tabIndex={-1} className="font-display text-2xl font-bold text-gold focus:outline-none">
-            {endTitle}
-          </h2>
-          <p className="text-sm text-cream/80">{t('end.subtitle', { count: total })}</p>
-        </section>
+        <EndHeading ref={endTitleRef} title={endTitle}>
+          <p>{t('end.subtitle', { count: total })}</p>
+        </EndHeading>
 
-        <section className="mt-5 w-full max-w-md self-center rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <h3 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('end.ranking')}</h3>
-          <ol className="space-y-2">
-            {rows.map(row => {
-              const player = playerById(row.playerId)
-              return (
-                <li
-                  key={row.playerId}
-                  className={cn(
-                    'flex items-start gap-3 rounded-xl px-3 py-2',
-                    row.won ? 'bg-gold/[0.15] ring-1 ring-inset ring-gold/40' : 'bg-black/20'
-                  )}
-                >
-                  <span className="w-6 shrink-0 text-center font-display text-lg font-bold tabular-nums text-gold">{row.rank}</span>
-                  {player ? <PlayerIcon player={player} size="md" /> : null}
-                  {/* Les points sur la ligne du nom : sur 375 px, le détail garde toute la largeur. */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p className="min-w-0 truncate font-display text-base font-bold text-cream">
-                        {player ? <PlayerName player={player} /> : nameOf(row.playerId)}
-                      </p>
-                      <span className="shrink-0 font-display text-base font-bold tabular-nums text-gold">
-                        {t('end.points', { count: row.score, score: formats.full(row.score) })}
-                      </span>
-                    </div>
-                    <p className="text-xs text-cream/70">
+        <EndScores title={t('end.ranking')} className="mt-6">
+          {rows.map(row => {
+            const player = playerById(row.playerId)
+            return (
+              <RankingRow
+                key={row.playerId}
+                position={row.rank}
+                figure={player ? <PlayerCoaster player={player} className="h-11 w-11 text-xl" /> : undefined}
+                name={player ? <PlayerName player={player} /> : nameOf(row.playerId)}
+                value={t('end.points', { count: row.score, score: formats.full(row.score) })}
+                note={
+                  <>
+                    <span className="block">
                       {t('end.tally', { closest: row.tally.closest, bullseye: row.tally.bullseye, farthest: row.tally.farthest })}
-                    </p>
-                    {!soft && (
-                      <p className="text-xs text-cream/70">
-                        {t('end.sips', { given: sipsGiven(row.tally), drunk: sipsDrunk(row.tally) })}
-                      </p>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
-        </section>
+                    </span>
+                    {!soft && <span className="block">{t('end.sips', { given: sipsGiven(row.tally), drunk: sipsDrunk(row.tally) })}</span>}
+                  </>
+                }
+              />
+            )
+          })}
+        </EndScores>
 
         <EndActionDock
           voiceGutter={false}
           feedback={<FirstGameFeedbackCard variant="banner" mode="local" gameId="vue-de-nez" />}
         >
-          <Button variant="primary" size="gameLg" className="w-full" onClick={startNewGame}>
-            <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
+          <Button variant="primary" size="page" className="w-full" onClick={startNewGame}>
             {tc('replay')}
           </Button>
           <Button variant="quiet" size="game" className="w-full" onClick={onGameEnd}>
@@ -516,46 +493,46 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
   ) : null
 
   const chips = (
-    <section className="mt-4">
-      <h2 className="mb-2 font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+    <section className="mt-5 border-t-2 border-dashed border-line/40 pt-4">
+      <h2 className="mb-3 text-center text-[15px] font-bold text-pop">
         {t('game.answered', { count: answeredCount, total: order.length })}
       </h2>
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex flex-wrap justify-center gap-2">
         {order.map(id => {
           const player = playerById(id)
           const done = hasAnswered(game, id)
+          const disc = player ? <PlayerCoaster player={player} className="h-8 w-8 text-base" /> : null
           if (done || screen !== 'handoff') {
             return (
               <li
                 key={id}
                 className={cn(
-                  'flex min-h-[44px] items-center gap-1.5 rounded-full border bg-black/20 px-3 text-sm',
-                  done ? 'border-emerald-300/40 text-cream/80' : 'border-gold/20 text-cream/70'
+                  'flex min-h-[48px] max-w-full items-center gap-2 rounded-full border-2 py-1 pl-2 pr-4 text-[17px] font-semibold',
+                  done ? 'border-coal bg-emerald-700 text-cream' : 'border-line bg-sheet'
                 )}
               >
-                {done ? <Check aria-hidden className="h-4 w-4 shrink-0 text-emerald-300" /> : null}
-                {player ? <PlayerName player={player} /> : nameOf(id)}
+                {disc}
+                <span className="min-w-0 truncate">{player ? <PlayerName player={player} /> : nameOf(id)}</span>
+                {done ? <Check aria-hidden className="h-5 w-5 shrink-0" strokeWidth={3} /> : null}
                 {done ? <span className="sr-only">{t('game.chipDone')}</span> : null}
               </li>
             )
           }
           const isTarget = id === handoffTarget
           return (
-            <li key={id}>
+            <li key={id} className="max-w-full">
               <button
                 type="button"
                 aria-pressed={isTarget}
                 aria-label={t('game.chipPick', { name: nameOf(id) })}
                 onClick={() => setPickedNext(id)}
                 className={cn(
-                  'flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-sm transition-colors',
-                  isTarget
-                    ? 'border-gold/60 bg-gold/[0.15] text-cream'
-                    : 'border-gold/20 bg-black/20 text-cream/70 hover:border-gold/40 hover:text-cream'
+                  'flex min-h-[48px] max-w-full items-center gap-2 rounded-full border-2 border-line py-1 pl-2 pr-4 text-[17px] font-semibold transition-colors',
+                  isTarget ? 'bg-gold text-coal' : 'bg-sheet hover:bg-gold/40'
                 )}
               >
-                {player ? <PlayerIcon player={player} size="sm" /> : null}
-                {player ? <PlayerName player={player} /> : nameOf(id)}
+                {disc}
+                <span className="min-w-0 truncate">{player ? <PlayerName player={player} /> : nameOf(id)}</span>
               </button>
             </li>
           )
@@ -578,19 +555,19 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
       .join(' ')
     content = (
       <>
-        <section className="mt-4 flex flex-col items-center gap-2 rounded-2xl border border-gold/20 bg-felt-deep/70 px-4 py-6 text-center">
+        <section className="mt-5 flex flex-col items-center gap-2 text-center">
           {validatedName ? (
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-300">
-              <Check aria-hidden className="h-4 w-4 shrink-0" />
+            <p className="mb-2 flex items-center gap-1.5 text-[15px] font-bold text-emerald-300">
+              <Check aria-hidden className="h-4 w-4 shrink-0" strokeWidth={3} />
               {t('game.handoff.validated', { name: validatedName })}
             </p>
           ) : null}
-          <p className="text-sm font-semibold text-cream/80">{tp('lead')}</p>
-          {target ? <PlayerIcon player={target} size="lg" className="h-16 w-16 text-5xl" /> : null}
-          <p className="max-w-full break-words font-display text-3xl font-bold leading-tight text-cream">
+          <p className="text-base font-bold text-pop">{tp('lead')}</p>
+          {target ? <PlayerCoaster player={target} className="h-20 w-20 text-4xl" /> : null}
+          <p className="max-w-full break-words font-poster text-[52px] leading-[1.05]">
             {target ? <PlayerName player={target} /> : nameOf(handoffTarget)}
           </p>
-          <p className="text-sm text-cream/70">{t('game.handoff.hint')}</p>
+          <p className="text-base font-medium">{t('game.handoff.hint')}</p>
         </section>
         {chips}
       </>
@@ -599,15 +576,14 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
       <div ref={actionBarRef} className="flex w-full">
         <Button
           variant="primary"
-          size="gameLg"
-          className="w-full whitespace-normal leading-tight"
+          size="page"
+          className="w-full whitespace-normal"
           disabled={!handoffTarget}
           onClick={() => {
             if (handoffTarget) openInput(handoffTarget)
           }}
         >
-          <Lock aria-hidden className="mr-2 h-5 w-5 shrink-0" />
-          {t('game.handoff.cta', { name: nameOf(handoffTarget) })}
+          <span className="line-clamp-2">{t('game.handoff.cta', { name: nameOf(handoffTarget) })}</span>
         </Button>
       </div>
     )
@@ -630,25 +606,25 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
               ? t('game.input.errors.tooLarge')
               : t('game.input.errors.generic')
     content = (
-      <form onSubmit={submit} autoComplete="off" className="mt-4 rounded-2xl border border-gold/20 bg-felt-deep/70 p-4">
-        <label htmlFor={inputId} className="flex items-center gap-2 font-display text-xl font-bold text-cream">
-          {typing ? <PlayerIcon player={typing} size="md" /> : null}
-          <span className="min-w-0">{t('game.input.label', { name: nameOf(typingFor) })}</span>
+      <form onSubmit={submit} autoComplete="off" className="mt-4 rounded-[18px] border-[2.5px] border-line bg-sheet p-4 sm:p-5">
+        <label htmlFor={inputId} className="flex items-center gap-3 font-poster text-[34px] leading-none">
+          {typing ? <PlayerCoaster player={typing} className="h-14 w-14 text-3xl" /> : null}
+          <span className="min-w-0 break-words">{t('game.input.label', { name: nameOf(typingFor) })}</span>
         </label>
-        <div className="mt-3 flex items-stretch gap-2">
+        <div className="mt-4 flex items-stretch gap-2">
           {min < 0 ? (
             <Button
               type="button"
               variant="quiet"
               size="gameIcon"
-              className="h-14 w-14 shrink-0"
+              className="h-16 w-14 shrink-0"
               onClick={toggleSign}
               aria-label={t('game.input.sign')}
             >
               <Diff aria-hidden className="h-6 w-6" />
             </Button>
           ) : null}
-          <div className="flex min-w-0 flex-1 items-center rounded-xl border border-[#D8CCAE] bg-cream px-4 focus-within:ring-2 focus-within:ring-gold">
+          <div className="flex min-w-0 flex-1 items-center rounded-xl border-[2.5px] border-coal bg-carton px-4 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-focus">
             <input
               ref={inputRef}
               id={inputId}
@@ -666,17 +642,24 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
               placeholder={t('game.input.placeholder')}
               aria-describedby={hintId}
               aria-invalid={draftError ? true : undefined}
-              className="h-14 min-w-0 flex-1 bg-transparent font-display text-base font-bold tabular-nums text-[#24201A] placeholder:text-[#24201A]/40 focus:outline-none sm:text-3xl"
+              className="h-16 w-full min-w-0 flex-1 bg-transparent font-poster text-[30px] tabular-nums text-coal placeholder:text-coal/60 focus:outline-none focus-visible:outline-none"
             />
             {question?.unit ? (
-              <span className="ml-2 max-w-[40%] shrink-0 truncate text-sm font-semibold text-[#24201A]/70">{question.unit}</span>
+              <span className="ml-2 max-w-[40%] shrink-0 truncate text-[17px] font-bold text-coal">{question.unit}</span>
             ) : null}
           </div>
         </div>
         <p
           id={hintId}
           aria-live="polite"
-          className={cn('mt-2 min-h-[2.5rem] text-sm', errorText ? 'font-semibold text-red-300' : 'text-cream/80')}
+          className={cn(
+            'mt-2 min-h-[2.75rem]',
+            errorText
+              ? 'text-[15px] font-bold leading-snug text-red-300'
+              : parsed !== null
+                ? 'break-words text-center font-poster text-[40px] leading-[1.1] tabular-nums'
+                : 'text-[15px] font-medium leading-snug'
+          )}
         >
           {errorText ??
             (parsed !== null ? t('game.input.preview', { value: formats.full(parsed) }) : t('game.input.hint'))}
@@ -684,15 +667,13 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
         <Button
           type="submit"
           variant="primary"
-          size="gameLg"
-          className="mt-2 w-full"
+          size="page"
+          className="mt-1 w-full"
           disabled={parsed === null || draftError !== null}
         >
-          <Check aria-hidden className="mr-2 h-5 w-5" />
           {t('game.input.submit')}
         </Button>
         <Button type="button" variant="quiet" size="game" className="mt-2 w-full" onClick={closeInput}>
-          <Undo2 aria-hidden className="mr-2 h-5 w-5" />
           {t('game.input.notMe')}
         </Button>
       </form>
@@ -703,24 +684,22 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
       .join(' ')
     content = (
       <>
-        <section className="mt-4 flex flex-col items-center gap-2 rounded-2xl border border-gold/20 bg-felt-deep/70 px-4 py-6 text-center">
+        <section className="mt-6 flex flex-col items-center gap-3 text-center">
           {validatedName ? (
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-300">
-              <Check aria-hidden className="h-4 w-4 shrink-0" />
+            <p className="flex items-center gap-1.5 text-[15px] font-bold text-emerald-300">
+              <Check aria-hidden className="h-4 w-4 shrink-0" strokeWidth={3} />
               {t('game.handoff.validated', { name: validatedName })}
             </p>
           ) : null}
-          <Eye aria-hidden className="h-8 w-8 text-gold" />
-          <h2 className="font-display text-2xl font-bold text-gold">{t('game.ready.title')}</h2>
-          <p className="text-sm text-cream/80">{t('game.ready.body')}</p>
+          <h2 className="text-balance font-poster text-[52px] leading-[0.95] text-pop">{t('game.ready.title')}</h2>
+          <p className="max-w-sm text-pretty text-base font-medium leading-snug">{t('game.ready.body')}</p>
         </section>
         {chips}
       </>
     )
     actionBar = (
       <div ref={actionBarRef} className="flex w-full">
-        <Button variant="primary" size="gameLg" className="w-full whitespace-normal leading-tight" onClick={revealQuestion}>
-          <Eye aria-hidden className="mr-2 h-5 w-5 shrink-0" />
+        <Button variant="primary" size="page" className="w-full whitespace-normal" onClick={revealQuestion}>
           {t('game.ready.cta')}
         </Button>
       </div>
@@ -757,7 +736,7 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
     }
     content = (
       <>
-        <section className="mt-4 rounded-2xl border border-gold/20 bg-felt-deep/70 px-2 pb-4 pt-5">
+        <section className="mt-4 rounded-[18px] border-[2.5px] border-line bg-sheet px-2 pb-4 pt-5">
           <VdnRuler
             scale={scale}
             markers={markers}
@@ -767,62 +746,60 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
             endLabel={formats.short(scale.max)}
             reduceMotion={reduceMotion}
           />
-          {scale.kind === 'log' ? <p className="mt-1 px-2 text-right text-xs text-cream/60">{t('game.reveal.logScale')}</p> : null}
+          {scale.kind === 'log' ? <p className="mt-1 px-2 text-right text-sm font-medium text-ink/75">{t('game.reveal.logScale')}</p> : null}
           {revealDone ? (
-            <div className="mt-3 px-2 text-center">
-              <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-gold">{t('game.reveal.answer')}</p>
-              <p className="font-display text-3xl font-bold leading-tight tabular-nums text-gold">
+            <div className="mx-2 mt-3 border-t-2 border-dashed border-line/40 pt-3 text-center">
+              <p className="text-base font-bold text-pop">{t('game.reveal.answer')}</p>
+              <p className="break-words font-poster text-[72px] leading-[0.95] tabular-nums text-pop">
                 {formats.full(revealed.answer)}
                 {question?.unit ? (
                   <>
                     {' '}
-                    <span className="ml-1 font-sans text-base font-semibold text-cream/80">{question.unit}</span>
+                    <span className="font-sans text-[17px] font-bold text-ink">{question.unit}</span>
                   </>
                 ) : null}
               </p>
               {question?.source ? (
-                <p className="mt-1 text-xs text-cream/70">{t('game.reveal.source', { source: question.source })}</p>
+                <p className="mt-1 text-sm font-medium text-ink/75">{t('game.reveal.source', { source: question.source })}</p>
               ) : null}
             </div>
           ) : null}
         </section>
         {revealDone ? (
           <section className="mt-4">
-            <ul className="space-y-2">
+            <ul className="rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-1">
               {results.map(row => {
                 const player = playerById(row.playerId)
                 const tone = row.tag ? TAG_TONE[row.tag] : null
                 return (
-                  <li
+                  <RankingRow
                     key={row.playerId}
-                    className={cn(
-                      'flex items-center gap-3 rounded-xl px-3 py-2',
-                      tone === 'win' ? 'bg-gold/[0.15] ring-1 ring-inset ring-gold/40' : 'bg-black/20'
-                    )}
-                  >
-                    {player ? <PlayerIcon player={player} size="md" /> : null}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-display text-base font-bold text-cream">
-                        {player ? <PlayerName player={player} /> : nameOf(row.playerId)}
-                      </p>
-                      <p className="text-xs tabular-nums text-cream/70">
+                    className="border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0"
+                    figure={player ? <PlayerCoaster player={player} className="h-11 w-11 text-xl" /> : undefined}
+                    name={player ? <PlayerName player={player} /> : nameOf(row.playerId)}
+                    value={
+                      row.tag ? (
+                        tone === 'win' ? (
+                          <span className="rounded-lg border-2 border-coal bg-gold px-2 text-[26px] text-coal">{verdictFor(row.tag)}</span>
+                        ) : (
+                          <span className="text-red-300">{verdictFor(row.tag)}</span>
+                        )
+                      ) : (
+                        ''
+                      )
+                    }
+                    note={
+                      <span className="tabular-nums">
+                        {row.tag === 'bullseye' ? <b className="mr-1 text-pop">{t('game.reveal.bullseye')}</b> : null}
                         {t('game.reveal.row', { estimate: formats.full(row.estimate), gap: formats.full(row.gap) })}
-                      </p>
-                    </div>
-                    {row.tag ? (
-                      <div className={cn('shrink-0 text-right', tone === 'win' ? 'text-gold' : 'text-red-300')}>
-                        {row.tag === 'bullseye' ? (
-                          <p className="text-xs font-semibold uppercase tracking-wide">{t('game.reveal.bullseye')}</p>
-                        ) : null}
-                        <p className="text-sm font-bold">{verdictFor(row.tag)}</p>
-                      </div>
-                    ) : null}
-                  </li>
+                      </span>
+                    }
+                  />
                 )
               })}
             </ul>
             {allEqual ? (
-              <p className="mt-3 text-center text-sm text-cream/80">{t(soft ? 'soft.verdict.allEqual' : 'verdict.allEqual')}</p>
+              <p className="mt-3 text-balance text-center font-poster text-[30px] leading-[0.95]">{t(soft ? 'soft.verdict.allEqual' : 'verdict.allEqual')}</p>
             ) : null}
           </section>
         ) : null}
@@ -832,13 +809,12 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
       <div ref={actionBarRef} className="flex w-full">
         <Button
           variant="primary"
-          size="gameLg"
-          className="w-full whitespace-normal leading-tight"
+          size="page"
+          className="w-full whitespace-normal"
           disabled={!revealDone}
           onClick={goNext}
         >
           {isLast ? t('game.reveal.toRanking') : t('game.reveal.next')}
-          <ArrowRight aria-hidden className="ml-2 h-5 w-5 shrink-0" />
         </Button>
       </div>
     )
@@ -853,11 +829,10 @@ export default function Game({ players, questionCount, themes, ambiance, onGameE
         onBack={onGameEnd}
         headerRight={
           <Button
-            variant="ghost"
+            variant="outline"
             size="gameIcon"
             onClick={() => void askRestart()}
             aria-label={tc('confirmRestart.confirm')}
-            className={HEADER_BUTTON_CLASS}
           >
             <RotateCcw aria-hidden className="h-5 w-5" />
           </Button>

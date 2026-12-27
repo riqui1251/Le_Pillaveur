@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { ArrowLeft, ArrowRight, Bot, Gamepad2, Smartphone, Users } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
-import { PlayingCard } from '@/components/ui/PlayingCard'
-import { GameIconById } from '@/components/hub/GameIconById'
+import { GameRow } from '@/components/game/GameRow'
+import { BackLink } from '@/components/layout/BackLink'
+import { PageTitle } from '@/components/layout/PageTitle'
+import { buttonVariants } from '@/components/ui/button'
 import { getGameById, type GameMeta } from '@/lib/games'
 import { DifficultyBadge } from '@/components/game/DifficultyBadge'
 import { DrinkLevelBadge } from '@/components/game/DrinkLevelBadge'
@@ -11,17 +12,16 @@ import { gameDifficulty, gameDrinkLevel, isGameListed } from '@/lib/game-catalog
 import { getStaffGameDifficulty, getStaffGameDrinkLevel, getStaffHiddenGameIds } from '@/lib/game-catalog-server'
 import { RULES_GAME_IDS, RULES_META, rulesPlayerBounds, type RulesGameId } from '@/lib/rules/rules-content'
 import { OG_LOCALES, SITE_NAME, siteOgImage } from '@/lib/seo/alternates'
+import { groupByMood } from '@/lib/moods'
 import { SITE_URL } from '@/lib/site'
-import { cn } from '@/lib/utils'
 
 /**
  * Index des règles — /regles. Les articles de docs/rules/fr/ n'avaient
  * aucune page mère : chacun n'était atteignable que depuis la landing ou
- * depuis un autre article. Ici, une carte par jeu (titre, accroche du
- * catalogue, effectif lu dans src/lib/games.ts — jamais recopié : celui de
- * la table en ligne, ou du téléphone qui tourne pour un jeu sans version en
- * ligne —, et « jouable avec des bots » quand c'est vrai), qui mène à
- * /regles/<id>.
+ * depuis un autre article. Ici, une ligne par jeu, rangée par envie (nom,
+ * effectif lu dans src/lib/games.ts — jamais recopié : celui de la table en
+ * ligne, ou du téléphone qui tourne pour un jeu sans version en ligne —, et
+ * « jouable avec des bots » quand c'est vrai), qui mène à /regles/<id>.
  *
  * Rendue UNE fois au build, par langue. Le contenu est FRANÇAIS sous les
  * quatre locales, comme les articles eux-mêmes (leur canonique pointe déjà
@@ -94,6 +94,7 @@ export default async function RulesIndexPage({
 
   const t = await getTranslations({ locale: CONTENT_LOCALE, namespace: 'rules' })
   const tCatalog = await getTranslations({ locale: CONTENT_LOCALE, namespace: 'games.catalog' })
+  const tMoods = await getTranslations({ locale: CONTENT_LOCALE, namespace: 'hub.moods' })
   const entries = rulesEntries(await getStaffHiddenGameIds())
   const difficultyOverrides = await getStaffGameDifficulty()
   const drinkLevelOverrides = await getStaffGameDrinkLevel()
@@ -134,130 +135,65 @@ export default async function RulesIndexPage({
     // Contenu 100 % FRANÇAIS servi aussi sous /en, /es et /it : sans ce
     // `lang`, le document annoncerait la langue de l'URL sur du texte
     // français — faute pour un moteur comme pour un lecteur d'écran.
-    <main lang={CONTENT_LOCALE} className="relative min-h-screen overflow-x-clip text-white">
+    <main lang={CONTENT_LOCALE} className="container mx-auto min-h-screen max-w-5xl px-4 pb-16 pt-3 text-ink sm:px-6 sm:pt-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify([collection, breadcrumbs]) }}
       />
-      {/* Lueurs sur le feutre (le fond radial vient du layout .app-felt). */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-24 top-0 h-72 w-72 rounded-full bg-gold/10 blur-[100px]" />
-        <div className="absolute right-0 top-32 h-80 w-80 rounded-full bg-gold/[0.07] blur-[110px]" />
-      </div>
+      <BackLink href="/">{t('breadcrumb.home')}</BackLink>
+      {/* L'intro éditoriale : ce que Google lit, et ce que le visiteur
+          arrivé d'une recherche « règles … » attend avant la liste. */}
+      <PageTitle title={t('title')} className="mt-2" />
+      <p className="mt-4 max-w-2xl text-pretty text-[17px] font-medium leading-[1.42]">{t('intro')}</p>
+      <p className="mt-2 text-[15px] font-bold">{t('count', { count: entries.length })}</p>
 
-      <div className="container relative mx-auto max-w-5xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm text-white/50 transition-colors hover:text-white/80"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
-          {t('breadcrumb.home')}
-        </Link>
-
-        <header className="mt-4 max-w-3xl">
-          <p className="font-display text-xs font-semibold uppercase tracking-[0.3em] text-gold/80">
-            {t('kicker')}
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            <span className="bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 bg-clip-text text-transparent">
-              {t('title')}
-            </span>
-          </h1>
-          {/* L'intro éditoriale : ce que Google lit, et ce que le visiteur
-              arrivé d'une recherche « règles … » attend avant la grille. */}
-          <p className="mt-3 text-pretty text-sm leading-relaxed text-white/70 sm:text-base">
-            {t('intro')}
-          </p>
-          <p className="mt-3 text-xs text-white/45">{t('count', { count: entries.length })}</p>
-        </header>
-
-        <section aria-label={t('title')} className="mt-6">
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {entries.map(({ id, game }) => {
-              const bounds = rulesPlayerBounds(game)
-              return (
-                <li key={id}>
-                  <Link
-                    href={`/regles/${id}`}
-                    prefetch={false}
-                    className="group block h-full touch-manipulation"
-                  >
-                    <PlayingCard
-                      suit={game.suit}
-                      rank={game.rank}
-                      className={cn(
-                        'h-full transition-all duration-200',
-                        'group-hover:-translate-y-0.5 group-hover:shadow-[0_16px_30px_-12px_rgba(0,0,0,0.7)]',
-                        'group-active:scale-[0.98]'
-                      )}
-                    >
-                      <article className="flex h-full flex-col px-5 pb-4 pt-5">
-                        <div className="flex items-center gap-3">
-                          <GameIconById id={id} surface="card" className="h-8 w-8 shrink-0" />
-                          <h2 className="font-display text-lg font-bold leading-tight text-[#24201A]">
-                            {tCatalog(`${id}.title`)}
-                          </h2>
-                        </div>
-                        <p className="mt-2 line-clamp-3 text-sm leading-snug text-[#4A443A]">
-                          {tCatalog(`${id}.description`)}
-                        </p>
-                        {/* Effectif et bots : lus dans le registre, la seule
-                            source que le lobby applique vraiment. */}
-                        <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
-                          {bounds && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#24201A]/8 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#4A443A]">
-                              <Users className="h-3 w-3" aria-hidden />
-                              {bounds.max
-                                ? t('players', { min: bounds.min, max: bounds.max })
-                                : t('playersFrom', { min: bounds.min })}
-                            </span>
-                          )}
-                          {!game.onlineReady && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#24201A]/8 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#4A443A]">
-                              <Smartphone className="h-3 w-3" aria-hidden />
-                              {t('oneDevice')}
-                            </span>
-                          )}
-                          {game.botsFillable && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-700/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800">
-                              <Bot className="h-3 w-3" aria-hidden />
-                              {t('botsBadge')}
-                            </span>
-                          )}
-                          {/* Le contenu de la page est français : le niveau se lit
-                              pourtant dans la langue de l'URL (le libellé vient du
-                              socle commun), d'où le `lang` posé sur la pastille. */}
-                          <span lang={locale}>
-                            <DifficultyBadge level={gameDifficulty(id, difficultyOverrides)} tone="card" />
-                          </span>
-                          <span lang={locale}>
-                            <DrinkLevelBadge level={gameDrinkLevel(id, drinkLevelOverrides)} tone="card" />
-                          </span>
-                        </div>
-                        <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#24201A] transition-colors group-hover:text-suit-red">
-                          {t('readRules')}
-                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+      {/* Rangés par envie, comme sur /jeux : on retrouve un jeu sans relire toute la liste. */}
+      <div className="mt-8 space-y-9">
+        {groupByMood(entries).map(({ mood, games }) => (
+          <section key={mood.id} aria-labelledby={`regles-${mood.id}`}>
+            <h2
+              id={`regles-${mood.id}`}
+              className="rounded-2xl border-[2.5px] border-line px-4 pb-1.5 pt-2 font-poster text-[38px] leading-none"
+              style={{ background: mood.color, color: mood.ink }}
+            >
+              {tMoods(`names.${mood.id}`)}
+            </h2>
+            <ul className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+              {games.map(({ id, game }) => {
+                const bounds = rulesPlayerBounds(game)
+                return (
+                  <li key={id}>
+                    <GameRow gameId={id} href={`/regles/${id}`} title={tCatalog(`${id}.title`)}>
+                      {/* Effectif et bots : lus dans le registre, la seule
+                          source que le lobby applique vraiment. */}
+                      {bounds && (
+                        <span>
+                          {bounds.max ? t('players', { min: bounds.min, max: bounds.max }) : t('playersFrom', { min: bounds.min })}
                         </span>
-                      </article>
-                    </PlayingCard>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-
-        {/* La suite naturelle des règles : le hub, où l'on lance la table. */}
-        <div className="mt-10 text-center">
-          <Link
-            href="/jeux"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 px-8 text-base font-bold text-white shadow-lg shadow-amber-500/25 transition-all hover:from-amber-400 hover:to-orange-500"
-          >
-            <Gamepad2 className="h-4 w-4" aria-hidden />
-            {t('allGames')}
-          </Link>
-        </div>
+                      )}
+                      {game.botsFillable && <span>{t('botsBadge')}</span>}
+                      {/* Le contenu de la page est français : le niveau se lit
+                          pourtant dans la langue de l'URL (le libellé vient du
+                          socle commun), d'où le `lang` posé sur la pastille. */}
+                      <span lang={locale}>
+                        <DifficultyBadge level={gameDifficulty(id, difficultyOverrides)} />
+                      </span>
+                      <span lang={locale}>
+                        <DrinkLevelBadge level={gameDrinkLevel(id, drinkLevelOverrides)} />
+                      </span>
+                    </GameRow>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
       </div>
+
+      {/* La suite naturelle des règles : le hub, où l'on lance la table. */}
+      <Link href="/jeux" className={buttonVariants({ variant: 'primary', size: 'page', className: 'mx-auto mt-10 flex w-full max-w-md' })}>
+        {t('allGames')}
+      </Link>
     </main>
   )
 }

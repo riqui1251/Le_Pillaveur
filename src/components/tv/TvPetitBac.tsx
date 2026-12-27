@@ -1,11 +1,12 @@
 "use client"
 
 import type { ReactNode } from 'react'
-import { AlertTriangle, Check, RotateCcw, Trophy } from 'lucide-react'
+import { AlertTriangle, Check, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { TvRoomDto } from '@/lib/online-room'
 import { botAvatarFromName } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
+import { textWidth } from '@/lib/moods/lettering'
 import {
   pbcContestThreshold,
   PBC_WRITE_MS,
@@ -17,7 +18,8 @@ import { useDeadline } from '@/hooks/useDeadline'
 import { cn } from '@/lib/utils'
 import { PhaseCountdown } from '@/components/online/PhaseCountdown'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
-import { TvBigCountdown, TvTimeBar } from './tv-shared'
+import { TvPodium } from './TvPodium'
+import { TvClock, TvCountdown, TvNotice, TvSeats, tvFit } from './tv-shared'
 
 type Player = PbcClientView['players'][number]
 
@@ -36,23 +38,19 @@ export function TvPetitBac({ room, state }: { room: TvRoomDto; state: PbcClientV
   const returnWindowClosed = useDeadline(leftPlayer?.leftAt ? leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS : null)
   const leftBanner =
     leftPlayer && state.phase !== 'finished' && !returnWindowClosed ? (
-      <p className="shrink-0 truncate rounded-2xl border border-amber-400/40 bg-amber-500/10 px-5 py-1.5 text-center text-xl font-semibold text-amber-100">
-        {t('leftTable', { name: leftPlayer.name })}
-      </p>
+      <TvNotice className="self-center">{t('leftTable', { name: leftPlayer.name })}</TvNotice>
     ) : null
 
-  if (state.phase === 'finished') return <Finished state={state} iconOf={iconOf} />
+  if (state.phase === 'finished') return <Finished room={room} state={state} iconOf={iconOf} />
 
   if (state.phase === 'countdown') {
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-10 py-6 text-center">
-        <p className="text-2xl font-bold text-white/80">{t('round', { n: state.round + 1, total: state.totalRounds })}</p>
-        <p className="text-4xl font-black uppercase tracking-widest text-sky-300">{t('countdown.title')}</p>
-        <PhaseCountdown endsAt={state.phaseEndsAt}>
-          {({ seconds }) => <TvBigCountdown seconds={Math.max(1, seconds)} colorClass="text-sky-200" />}
-        </PhaseCountdown>
-        <p className="text-3xl font-semibold text-white/80">{t('countdown.hint')}</p>
-      </div>
+      <TvCountdown
+        kicker={t('round', { n: state.round + 1, total: state.totalRounds })}
+        title={t('countdown.title')}
+        hint={t('countdown.hint')}
+        endsAt={state.phaseEndsAt}
+      />
     )
   }
 
@@ -63,145 +61,92 @@ export function TvPetitBac({ room, state }: { room: TvRoomDto; state: PbcClientV
   const active = state.players.filter((p) => !p.leftAt)
   const submittedCount = active.filter((p) => p.hasSubmitted).length
   const nameOf = (id: string) => state.players.find((p) => p.id === id)?.name ?? '—'
-  // Au-delà de 12, la bande passe sur 3 rangées : la lettre rétrécit pour lui laisser la hauteur.
-  const many = active.length > 12
+  const labels = state.categories.map((cat) => t(`categories.${cat}`))
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 px-8 py-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-5 px-6 pb-5 pt-3">
       <div className="flex shrink-0 items-center gap-6">
-        <p className="shrink-0 text-2xl font-bold text-white/80">
+        <p className="shrink-0 font-poster text-[3rem] leading-none tabular-nums">
           {t('round', { n: state.round + 1, total: state.totalRounds })}
         </p>
-        {state.phase === 'write' && state.phaseEndsAt !== null && (
-          <PhaseCountdown endsAt={state.phaseEndsAt} tickMs={400}>
-            {({ leftMs }) => <TvTimeBar timeLeftMs={leftMs} totalMs={PBC_WRITE_MS} dangerMs={15_000} />}
-          </PhaseCountdown>
-        )}
+        <TvClock endsAt={state.phase === 'write' ? state.phaseEndsAt : null} totalMs={PBC_WRITE_MS} dangerMs={15_000} />
       </div>
       {leftBanner}
 
-      <div className={cn('flex min-h-0 flex-1 items-center justify-center', many ? 'gap-10' : 'gap-12')}>
+      <div className="flex min-h-0 flex-1 items-center justify-center gap-10">
         <span
           className={cn(
-            'flex shrink-0 items-center justify-center border-4 border-gold/50 bg-gold/10 font-display font-black leading-none text-gold shadow-[0_1.5rem_3rem_-1.5rem_rgba(0,0,0,0.8)]',
-            many ? 'h-[17rem] w-[17rem] rounded-[2.5rem] text-[12rem]' : 'h-[21rem] w-[21rem] rounded-[3rem] text-[15rem]'
+            'flex shrink-0 items-center justify-center rounded-[2.5rem] border-[0.25rem] border-coal bg-gold font-poster text-coal',
+            // Au-delà de 12, la bande des joueurs passe sur trois rangées : la lettre lui laisse la hauteur.
+            active.length > 12 ? 'h-[17rem] w-[17rem] text-[16rem]' : 'h-[20rem] w-[20rem] text-[19rem]',
+            'leading-[0.8]'
           )}
         >
           {state.letter}
         </span>
-        <div className="flex min-w-0 max-w-[56rem] flex-1 flex-col gap-2">
-          {state.categories.map((cat) => (
-            <span
-              key={cat}
-              className="truncate rounded-2xl border-2 border-[#D8CCAE] bg-cream px-6 py-1 text-3xl font-black text-[#24201A] shadow-[0_0.75rem_1.5rem_-0.75rem_rgba(0,0,0,0.8)]"
-            >
-              {t(`categories.${cat}`)}
-            </span>
-          ))}
-          <div className="mt-1 flex min-w-0 items-center gap-4 text-3xl font-black leading-tight">
+        <div className="flex min-w-0 max-w-[50rem] flex-1 flex-col gap-4">
+          <ul className="rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-7 py-1.5">
+            {labels.map((label, i) => (
+              <li
+                key={state.categories[i]}
+                className="truncate border-t-[0.125rem] border-dashed border-line/40 py-1.5 font-poster leading-[1.05] first:border-t-0"
+                style={{ fontSize: `${tvFit(labels, 44, 2.75, 1.75)}rem` }}
+              >
+                {label}
+              </li>
+            ))}
+          </ul>
+          <div className="flex min-w-0 items-center gap-5">
             {state.phase === 'flush' ? (
               <>
-                <span className="line-clamp-2 min-w-0 flex-1 text-amber-200">
+                <span className="line-clamp-2 min-w-0 flex-1 text-balance font-poster text-[2.75rem] leading-[0.95] text-pop">
                   {state.stopperId ? t('stopBy', { name: nameOf(state.stopperId) }) : t('flushHint')}
                 </span>
-                <span className="flex shrink-0 items-center gap-2 text-2xl text-emerald-200">
-                  <Check className="h-7 w-7" aria-hidden />
-                  <span className="tabular-nums">{submittedCount}/{active.length}</span>
+                <span className="flex shrink-0 items-center gap-2 font-poster text-[2.75rem] leading-none tabular-nums text-emerald-600">
+                  <Check className="h-9 w-9" strokeWidth={3.5} aria-hidden />
+                  {submittedCount}/{active.length}
                 </span>
               </>
             ) : state.stopAt !== null && !stopUnlocked ? (
-              <span className="min-w-0 text-white/80">
+              <span className="min-w-0 font-poster text-[2.75rem] leading-none">
                 <PhaseCountdown endsAt={state.stopAt}>{({ seconds }) => t('stopLocked', { seconds })}</PhaseCountdown>
               </span>
             ) : (
-              <span className="line-clamp-2 min-w-0 flex-1 text-gold">{t('countdown.hint')}</span>
+              <span className="line-clamp-2 min-w-0 flex-1 text-balance text-3xl font-bold leading-tight">{t('countdown.hint')}</span>
             )}
           </div>
         </div>
       </div>
 
-      <PlayerStrip players={active} iconOf={iconOf} showSubmitted={state.phase === 'flush'} />
+      <TvSeats
+        // L'avis de départ prend la hauteur des noms : au-delà d'une rangée, ils cèdent leur place aux icônes.
+        compact={leftBanner !== null && active.length > 6}
+        seats={active.map((p) => ({
+          id: p.id,
+          name: p.name,
+          icon: <PlayerAvatarGlyph value={iconOf(p)} />,
+          done: state.phase === 'flush' && p.hasSubmitted,
+        }))}
+      />
     </div>
   )
 }
 
-function PlayerStrip({
-  players,
-  iconOf,
-  showSubmitted,
-}: {
-  players: Player[]
-  iconOf: (p: Player) => string
-  showSubmitted: boolean
-}) {
-  const rows = players.length > 12 ? 3 : players.length > 8 ? 2 : 0
-  const chip = (p: Player, className?: string) => {
-    const done = showSubmitted && p.hasSubmitted
-    return (
-      <span
-        key={p.id}
-        className={cn(
-          'flex min-w-0 items-center rounded-full border py-1 text-xl font-bold',
-          rows === 3 ? 'gap-1.5 px-2.5' : 'gap-2 px-3',
-          className,
-          done ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-100' : 'border-white/20 bg-white/5 text-white/80'
-        )}
-      >
-        {/* La coche prend la place de l'avatar : le nom garde toute la largeur de la puce. */}
-        {done ? (
-          <Check className="h-6 w-6 shrink-0" aria-hidden />
-        ) : (
-          <span aria-hidden className="shrink-0">
-            <PlayerAvatarGlyph value={iconOf(p)} />
-          </span>
-        )}
-        <span className="min-w-0 truncate">{p.name}</span>
-      </span>
-    )
-  }
-  if (rows > 0) {
-    return (
-      <div
-        className="grid shrink-0 gap-x-3 gap-y-2"
-        style={{ gridTemplateColumns: `repeat(${Math.ceil(players.length / rows)}, minmax(0, 1fr))` }}
-      >
-        {players.map((p) => chip(p))}
-      </div>
-    )
-  }
-  return (
-    <div className="flex shrink-0 flex-wrap justify-center gap-3">
-      {players.map((p) => chip(p, 'max-w-[18rem]'))}
-    </div>
-  )
-}
-
-const ANSWER_SIZES = [
-  { cls: '', rem: 1.5 },
-  { cls: 'text-xl', rem: 1.25 },
-  { cls: 'text-lg', rem: 1.125 },
-  { cls: 'text-base', rem: 1 },
-] as const
+/** Marges de la grille, en rem : le reste de la toile (77) se partage entre les catégories. */
+const SCORE_W = 8.5
+const CELL_PAD = 1.5
 
 /**
- * Taille d'une réponse de la grille non compacte (text-2xl par défaut) : le
- * mot le plus long doit tenir sur une ligne de sa colonne, sinon il se coupait
- * en plein milieu (« Madagas / car ») — les télés n'ont pas de césure.
- * Largeur estimée d'une colonne : toile de 77 rem moins noms (15) et scores (8),
- * moins la marge interne, les points de la case et, s'il y en a, le compteur de
- * contestation ou l'icône de rejet posés à côté de la réponse.
+ * Corps d'une réponse de la grille : le mot le plus long doit tenir dans sa
+ * colonne, sinon il se couperait en plein milieu (« Madagas / car »), les télés
+ * n'ayant pas de césure. Deux lignes quand la rangée est assez haute.
  */
-export function answerSizeClass(
-  answer: string,
-  categoryCount: number,
-  marks: { contested?: boolean; rejected?: boolean } = {}
-): string {
-  const longest = Math.max(0, ...answer.split(/\s+/).map((w) => w.length))
-  const n = Math.max(1, categoryCount)
-  const badgesRem = 1.5 + (marks.contested ? 3.5 : 0) + (marks.rejected ? 2 : 0)
-  const columnRem = (77 - 23 - 0.5 * (n + 1)) / n - 1.6 - badgesRem
-  const fit = ANSWER_SIZES.find((s) => longest * 0.62 * s.rem <= columnRem)
-  return (fit ?? ANSWER_SIZES[ANSWER_SIZES.length - 1]).cls
+function answerRem(answer: string, room: number, rowRem: number): number {
+  const oneLine = room / Math.max(0.1, textWidth(answer))
+  const single = Math.min(2.25, rowRem * 0.74, oneLine)
+  if (rowRem < 3) return Math.max(1.25, single)
+  const longest = Math.max(0.1, ...answer.split(/\s+/).map(textWidth))
+  return Math.max(1.25, single, Math.min(rowRem * 0.42, room / longest))
 }
 
 function Reveal({
@@ -229,32 +174,31 @@ function Reveal({
   const tooFewToContest = rowIds.length > 0 && rowIds.every((id) => thresholdFor(id) === null)
   const totalOf = (p: Player) => p.total + (state.roundTotals?.[p.id] ?? 0)
   const best = Math.max(0, ...state.players.map(totalOf))
+
   const rowCount = rows.length + absent.length
   const compact = rowCount > 8
+  const rowRem = Math.min(4.5, (32 - (banner ? 3.5 : 0) - (tooFewToContest ? 3 : 0)) / rowCount)
+  const nameW = compact ? 12.5 : 15
+  const columnRem = (77 - 2.375 - nameW - SCORE_W) / Math.max(1, state.categories.length) - CELL_PAD
+  const nameRem = tvFit(state.players.map((p) => p.name), nameW - 3.25, Math.min(2.125, rowRem * 0.74), 1.25)
+  const labels = state.categories.map((cat) => t(`categories.${cat}`))
+  const labelRem = tvFit(labels.flatMap((label) => label.split(/\s+/)), columnRem + 0.5, 1.875, 1.25)
+  const line = 'border-t-[0.125rem] border-dashed border-line/40'
 
   const nameCell = (player: Player, dim: boolean) => (
-    <div key={`${player.id}-name`} className="flex min-w-0 items-center gap-2 overflow-hidden">
-      <span aria-hidden className="shrink-0">
-        <PlayerAvatarGlyph value={iconOf(player)} />
-      </span>
-      <span className={cn('min-w-0 truncate font-bold leading-tight', dim ? 'text-white/70' : 'text-white')}>
-        {player.name}
-      </span>
+    <div key={`${player.id}-name`} className={cn('flex min-w-0 items-center gap-2.5 pr-3 font-poster leading-none', line, dim && 'text-ink/60')}>
+      <span aria-hidden className="w-7 shrink-0 text-center text-2xl"><PlayerAvatarGlyph value={iconOf(player)} /></span>
+      <span className="min-w-0 truncate py-[0.08em]" style={{ fontSize: `${nameRem}rem` }}>{player.name}</span>
     </div>
   )
   const scoreCell = (player: Player) => {
     const total = totalOf(player)
     return (
-      <div key={`${player.id}-score`} className="flex min-w-0 items-baseline justify-end gap-2 self-center">
-        <span className="font-display text-lg font-black leading-tight tabular-nums text-emerald-300">
-          +{state.roundTotals?.[player.id] ?? 0}
-        </span>
+      <div key={`${player.id}-score`} className={cn('flex min-w-0 items-center justify-end gap-3 font-poster leading-none tabular-nums', line)}>
+        <span className="text-[1.5rem]">+{state.roundTotals?.[player.id] ?? 0}</span>
         <span
-          className={cn(
-            'font-display font-black leading-none tabular-nums',
-            compact ? 'text-2xl' : 'text-3xl',
-            total === best && best > 0 ? 'text-gold' : 'text-cream'
-          )}
+          className={cn('min-w-[3rem] text-right', total === best && best > 0 && 'text-pop')}
+          style={{ fontSize: `${Math.min(2.75, rowRem * 0.92)}rem` }}
         >
           {total}
         </span>
@@ -263,30 +207,30 @@ function Reveal({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 px-6 py-4">
+    <div className="flex min-h-0 flex-1 flex-col justify-center gap-4 px-6 pb-5 pt-3">
       {banner}
       <div
-        className={cn('grid min-h-0 flex-1 gap-x-2 gap-y-1', compact ? 'text-xl' : 'text-2xl')}
+        className="grid min-h-0 rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-4 pb-1"
         style={{
-          gridTemplateColumns: `minmax(0, ${compact ? 11 : 15}rem) repeat(${state.categories.length}, minmax(0, 1fr)) ${compact ? 6.5 : 8}rem`,
-          gridTemplateRows: `auto repeat(${rowCount}, minmax(0, 4.5rem))`,
-          alignContent: 'center',
+          gridTemplateColumns: `${nameW}rem repeat(${labels.length}, minmax(0, 1fr)) ${SCORE_W}rem`,
+          gridTemplateRows: `auto repeat(${rowCount}, minmax(0, ${rowRem}rem))`,
         }}
       >
-        <div className="flex min-w-0 items-center gap-3 pb-1">
-          <span className="shrink-0 rounded-xl border-2 border-gold/50 bg-gold/10 px-3 font-display text-4xl font-black leading-tight text-gold">
+        <div className="flex min-w-0 items-center gap-3 py-2">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-[0.1875rem] border-coal bg-gold font-poster text-[3rem] leading-none text-coal">
             {state.letter}
           </span>
-          <span className="min-w-0 truncate text-xl font-bold text-white/80">
+          <span className="min-w-0 truncate text-xl font-bold">
             {t('round', { n: state.round + 1, total: state.totalRounds })}
           </span>
         </div>
-        {state.categories.map((cat) => (
+        {labels.map((label, i) => (
           <p
-            key={cat}
-            className="line-clamp-2 self-end pb-1 text-center text-lg font-black uppercase leading-tight tracking-wide text-sky-300"
+            key={state.categories[i]}
+            className="line-clamp-2 self-center text-balance pl-3 pr-1 font-poster leading-[0.95] text-pop"
+            style={{ fontSize: `${labelRem}rem` }}
           >
-            {t(`categories.${cat}`)}
+            {label}
           </p>
         ))}
         <span aria-hidden />
@@ -296,47 +240,39 @@ function Reveal({
           return [
             nameCell(player, false),
             ...cells.map((cell, c) => {
+              const answer = cell.answer.trim()
               const contested = cell.contestCount > 0 && !cell.rejected
+              const marks = 2.25 + (contested ? 3.5 : cell.rejected ? 2 : 0)
               return (
-                <div
-                  key={`${player.id}-${c}`}
-                  className={cn(
-                    'flex min-w-0 items-center gap-1.5 overflow-hidden rounded-xl border bg-cream px-2.5',
-                    // L'anneau désigne la case disputée sans prendre de largeur à la réponse.
-                    contested ? 'border-amber-500 ring-2 ring-amber-400' : 'border-[#D8CCAE]'
-                  )}
-                >
+                <div key={`${player.id}-${c}`} className={cn('flex min-w-0 items-center gap-1.5 overflow-hidden pl-3 pr-1', line)}>
                   <span
                     className={cn(
-                      // Peu de lignes : la place en hauteur permet deux lignes plutôt qu'une réponse coupée.
-                      'min-w-0 flex-1 font-bold leading-tight',
-                      compact
-                        ? 'truncate'
-                        : cn('line-clamp-2 [overflow-wrap:anywhere]', answerSizeClass(cell.answer.trim(), state.categories.length, { contested, rejected: cell.rejected })),
-                      cell.rejected ? 'text-[#8A7A55] line-through' : 'text-[#24201A]',
-                      !cell.answer.trim() && 'font-semibold text-[#8A7A55]'
+                      'min-w-0 flex-1',
+                      !answer
+                        ? 'truncate text-xl font-medium'
+                        : cn('py-[0.08em] font-poster leading-[0.95]', compact ? 'truncate' : 'line-clamp-2 break-words'),
+                      cell.rejected && 'line-through decoration-suit-red decoration-[0.1875rem]'
                     )}
+                    style={answer ? { fontSize: `${answerRem(answer, columnRem - marks, rowRem)}rem` } : undefined}
                   >
-                    {cell.answer.trim() || t('empty')}
+                    {answer || t('empty')}
                   </span>
                   {cell.rejected ? (
-                    <AlertTriangle className="h-6 w-6 shrink-0 text-suit-red" aria-hidden />
+                    <AlertTriangle className="h-6 w-6 shrink-0 text-suit-red" strokeWidth={2.4} aria-hidden />
                   ) : (
                     contested && (
-                      <span className="flex shrink-0 items-center gap-0.5 text-lg font-black leading-none text-amber-700">
-                        {!compact && <AlertTriangle className="h-6 w-6 shrink-0" aria-hidden />}
-                        <span className="tabular-nums">
-                          {threshold !== null ? `${cell.contestCount}/${threshold}` : cell.contestCount}
-                        </span>
+                      <span className="flex shrink-0 items-center gap-1 rounded-full border-[0.125rem] border-line px-2 text-xl font-bold leading-snug tabular-nums">
+                        {threshold !== null ? `${cell.contestCount}/${threshold}` : cell.contestCount}
                       </span>
                     )
                   )}
                   <span
                     className={cn(
-                      'shrink-0 rounded-md px-1.5 font-display font-black leading-tight tabular-nums',
-                      cell.points === 2 && 'bg-gold/20 text-[#8A6A1B]',
-                      cell.points === 1 && 'bg-sky-600/[0.15] text-sky-800',
-                      cell.points === 0 && 'text-[#8A7A55]'
+                      'flex shrink-0 items-center justify-center rounded-full border-[0.125rem] font-poster leading-none tabular-nums',
+                      compact ? 'h-6 w-6 text-xl' : 'h-9 w-9 text-[1.625rem]',
+                      cell.points === 2 && 'border-coal bg-gold text-coal',
+                      cell.points === 1 && 'border-coal bg-chip-blue text-cream',
+                      cell.points === 0 && 'border-transparent'
                     )}
                   >
                     {cell.points}
@@ -352,8 +288,9 @@ function Reveal({
           nameCell(player, true),
           <div
             key={`${player.id}-absent`}
-            className="flex min-w-0 items-center justify-center rounded-xl border-2 border-dashed border-white/20 font-bold text-white/70"
-            style={{ gridColumn: `span ${state.categories.length}` }}
+            aria-hidden
+            className={cn('flex min-w-0 items-center pl-3 text-xl', line)}
+            style={{ gridColumn: `span ${labels.length}` }}
           >
             —
           </div>,
@@ -361,71 +298,42 @@ function Reveal({
         ])}
       </div>
       {tooFewToContest && (
-        <p className="shrink-0 text-center text-xl font-semibold text-white/80">{t('contestTooFewPlayers')}</p>
+        <p className="shrink-0 text-balance text-center text-2xl font-bold">{t('contestTooFewPlayers')}</p>
       )}
     </div>
   )
 }
 
-function Finished({ state, iconOf }: { state: PbcClientView; iconOf: (p: Player) => string }) {
+function Finished({ room, state, iconOf }: { room: TvRoomDto; state: PbcClientView; iconOf: (p: Player) => string }) {
   const t = useTranslations('games.petit-bac.game')
   const tTv = useTranslations('tv')
-  const podium = [...state.players].sort((a, b) => b.total - a.total)
-  const best = podium[0]?.total ?? 0
-  const cols = podium.length <= 6 ? 1 : podium.length <= 12 ? 2 : 3
-  const perCol = Math.ceil(podium.length / cols)
+  const ranking = [...state.players].sort((a, b) => b.total - a.total)
   // Le DTO de la TV ne dit pas qui est encore à la table (pas de `present`) : un
   // total « x/y » différerait de celui des téléphones. La TV montre QUI veut rejouer.
   const votes = new Set(state.rematchVotes ?? [])
   const voterCount = state.players.filter((p) => votes.has(p.id)).length
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-10 py-6">
-      <div className="flex shrink-0 items-center gap-6">
-        <Trophy className="h-20 w-20 shrink-0 text-gold" aria-hidden />
-        <div className="min-w-0">
-          <p className="font-display text-6xl font-black text-gold">{t('finished.title')}</p>
-          <p className="text-2xl text-white/80">{t('finished.subtitle')}</p>
-        </div>
-      </div>
-      <ol
-        className={cn('grid w-full gap-x-6 gap-y-2.5', cols === 1 && 'max-w-[44rem]')}
-        style={{
-          gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-          gridTemplateRows: `repeat(${perCol}, auto)`,
-          gridAutoFlow: 'column',
-        }}
-      >
-        {podium.map((p, i) => {
-          const winner = p.total === best && best > 0
-          return (
-            <li
-              key={p.id}
-              className={cn(
-                'flex min-w-0 items-center gap-3 rounded-2xl border-2 px-4 py-2 text-2xl font-bold',
-                winner ? 'border-gold/60 bg-gold/[0.15] text-gold' : 'border-white/20 bg-white/5 text-white'
-              )}
-            >
-              <span className="w-8 shrink-0 text-center font-display font-black text-white/70">{i + 1}</span>
-              <span aria-hidden className="shrink-0">
-                <PlayerAvatarGlyph value={iconOf(p)} />
-              </span>
-              <span className="min-w-0 flex-1 truncate">{p.name}</span>
-              {votes.has(p.id) && <RotateCcw className="h-6 w-6 shrink-0 text-emerald-300" aria-hidden />}
-              <span className={cn('shrink-0 font-display text-3xl font-black tabular-nums', winner ? 'text-gold' : 'text-cream')}>
-                {p.total}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
-      {voterCount > 0 && (
-        <p className="flex shrink-0 items-center gap-3 text-2xl font-bold text-white/80">
-          <RotateCcw className="h-7 w-7 shrink-0 text-emerald-300" aria-hidden />
-          <span>{tTv('rematchPending')}</span>
-          <span className="font-display font-black tabular-nums text-emerald-200">{voterCount}</span>
-        </p>
-      )}
-    </div>
+    <TvPodium
+      room={room}
+      title={t('finished.title')}
+      subtitle={t('finished.subtitle')}
+      rows={ranking.map((p) => ({
+        id: p.id,
+        position: ranking.findIndex((q) => q.total === p.total) + 1,
+        icon: <PlayerAvatarGlyph value={iconOf(p)} />,
+        name: p.name,
+        note: votes.has(p.id) ? <RotateCcw className="h-6 w-6" strokeWidth={2.6} aria-hidden /> : undefined,
+        value: p.total,
+      }))}
+      rematch={
+        voterCount > 0 ? (
+          <p className="flex shrink-0 items-center gap-3 text-2xl font-bold">
+            <RotateCcw className="h-7 w-7 shrink-0" strokeWidth={2.6} aria-hidden />
+            {tTv('rematchPending')} <span className="tabular-nums">{voterCount}</span>
+          </p>
+        ) : null
+      }
+    />
   )
 }

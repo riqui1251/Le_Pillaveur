@@ -81,6 +81,8 @@ export function TvPetitBuveur({ room, state }: { room: TvRoomDto; state: EngineV
           turnCount={view.turnCount ?? null}
           difficulty={view.settings?.difficulty ?? null}
           texts={texts}
+          room={room}
+          votes={(view as { rematchVotes?: string[] }).rematchVotes}
         />
       ) : (
         <TvPbScreen model={model} texts={texts} />

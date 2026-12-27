@@ -34,9 +34,9 @@ const PAGE_SIZE = 20
 const GAME_JOURNAL_SINCE_DAY = '2026-09-10'
 
 const RELIABILITY_STYLES: Record<DurationReliability, string> = {
-  reliable: 'border-emerald-400/25 bg-emerald-500/10 text-emerald-200',
-  estimated: 'border-amber-400/30 bg-amber-500/10 text-amber-200',
-  unknown: 'border-white/15 bg-white/[0.04] text-white/55',
+  reliable: 'border-emerald-700/60 bg-emerald-500/[0.15] text-emerald-200',
+  estimated: 'border-line bg-gold/30 text-ink',
+  unknown: 'border-line/50 bg-paper text-ink/70',
 }
 
 /**
@@ -69,8 +69,8 @@ const RELIABILITIES: DurationReliability[] = ['reliable', 'estimated', 'unknown'
 export function DurationReliabilityLegend() {
   const t = useTranslations('supervision.gameSessions.reliability')
   return (
-    <details className="group min-w-0 text-[11px] leading-snug text-white/50">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md text-white/55 transition-colors hover:text-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50 [&::-webkit-details-marker]:hidden">
+    <details className="group min-w-0 text-[11px] leading-snug text-ink/70">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md text-ink/70 transition-colors hover:text-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus [&::-webkit-details-marker]:hidden">
         <ChevronRight className="h-3 w-3 shrink-0 transition-transform group-open:rotate-90" />
         {t('legendTitle')}
       </summary>
@@ -168,7 +168,7 @@ export function GameSessionsPanel({ userId, bare = false }: { userId?: string; b
   const description = (
     <>
       {t('desc')} {journalSince}
-      {userId && <span className="block text-amber-200/70">{t('filteredByAccount')}</span>}
+      {userId && <span className="block text-ink/80">{t('filteredByAccount')}</span>}
     </>
   )
 
@@ -186,22 +186,22 @@ export function GameSessionsPanel({ userId, bare = false }: { userId?: string; b
           {sessions.map((s) => {
             const open = expanded.has(s.id)
             return (
-              <li key={s.id} className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02]">
+              <li key={s.id} className="min-w-0 rounded-xl border-[1.5px] border-line bg-paper">
                 <button
                   type="button"
                   onClick={() => toggle(s.id)}
                   aria-expanded={open}
-                  className="flex w-full min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+                  className="flex w-full min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   {open ? (
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-white/40" />
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink/60" />
                   ) : (
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-white/40" />
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink/60" />
                   )}
-                  <GameIconById id={s.gameId} surface="feltGold" className="h-5 w-5 shrink-0" />
-                  <span className="min-w-0 text-sm font-medium text-white">{s.gameTitle}</span>
-                  <span className="font-mono text-xs text-white/45">{s.code}</span>
-                  <span className="text-xs text-white/45">
+                  <GameIconById id={s.gameId} surface="auto" className="h-5 w-5 shrink-0" />
+                  <span className="min-w-0 text-sm font-medium text-ink">{s.gameTitle}</span>
+                  <span className="font-mono text-xs text-ink/60">{s.code}</span>
+                  <span className="text-xs text-ink/60">
                     {format.dateTime(new Date(s.startedAt), {
                       dateStyle: 'short',
                       timeStyle: 'short',
@@ -211,7 +211,7 @@ export function GameSessionsPanel({ userId, bare = false }: { userId?: string; b
                   <span
                     className={cn(
                       'text-xs',
-                      s.endedAt === null ? 'font-medium text-green-300' : 'text-white/45'
+                      s.endedAt === null ? 'font-medium text-green-300' : 'text-ink/60'
                     )}
                   >
                     {s.durationSeconds === null
@@ -219,7 +219,7 @@ export function GameSessionsPanel({ userId, bare = false }: { userId?: string; b
                       : tableDurationLabel(s.durationSeconds, s.durationReliability, units)}
                   </span>
                   {s.endedAt !== null && <DurationReliabilityBadge reliability={s.durationReliability} />}
-                  <span className="ml-auto text-xs text-white/55">
+                  <span className="ml-auto text-xs text-ink/70">
                     {t('lineup', {
                       players: s.playerCount,
                       humans: s.humanCount,
@@ -229,9 +229,9 @@ export function GameSessionsPanel({ userId, bare = false }: { userId?: string; b
                 </button>
 
                 {open && (
-                  <div className="flex flex-wrap gap-1.5 border-t border-white/[0.07] px-3 py-2.5">
+                  <div className="flex flex-wrap gap-1.5 border-t border-line/20 px-3 py-2.5">
                     {s.participants.length === 0 ? (
-                      <p className="text-xs text-white/40">{t('noParticipants')}</p>
+                      <p className="text-xs text-ink/60">{t('noParticipants')}</p>
                     ) : (
                       s.participants.map((p) =>
                         p.kind === 'account' && p.userId ? (
@@ -241,7 +241,7 @@ export function GameSessionsPanel({ userId, bare = false }: { userId?: string; b
                             key={p.id}
                             href={`/supervision/comptes/${p.userId}`}
                             title={t('openAccount')}
-                            className="min-w-0 break-words rounded-lg border border-white/[0.15] bg-white/[0.04] px-2 py-1 text-xs text-white/85 underline-offset-2 transition-colors hover:border-amber-400/40 hover:text-amber-100 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
+                            className="min-w-0 break-words rounded-lg border-[1.5px] border-line bg-paper px-2 py-1 text-xs text-ink/90 underline-offset-2 transition-colors hover:border-line hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                           >
                             {p.name}
                           </Link>
@@ -251,13 +251,13 @@ export function GameSessionsPanel({ userId, bare = false }: { userId?: string; b
                             className={cn(
                               'min-w-0 break-words rounded-lg border px-2 py-1 text-xs',
                               p.kind === 'bot'
-                                ? 'border-amber-500/25 bg-amber-500/[0.06] text-amber-200/85'
-                                : 'border-white/10 bg-white/[0.02] italic text-white/40'
+                                ? 'border-line bg-gold/20 text-ink/90'
+                                : 'border-line/50 bg-paper italic text-ink/60'
                             )}
                           >
                             {p.kind === 'bot' ? p.name : t('deletedAccount')}
                             {p.kind === 'bot' && (
-                              <span className="ml-1 text-[10px] uppercase tracking-wide text-amber-300/70">
+                              <span className="ml-1 text-[10px] text-pop">
                                 {t('botTag')}
                               </span>
                             )}
@@ -293,7 +293,7 @@ export function GameSessionsPanel({ userId, bare = false }: { userId?: string; b
   if (bare) {
     return (
       <div className="min-w-0 space-y-3">
-        <p className="text-xs leading-relaxed text-white/70">{description}</p>
+        <p className="text-xs leading-relaxed text-ink/80">{description}</p>
         {body}
       </div>
     )

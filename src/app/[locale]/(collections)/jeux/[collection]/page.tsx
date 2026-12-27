@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { ArrowLeft } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
-import { PlayingCard } from '@/components/ui/PlayingCard'
-import { GameIconById } from '@/components/hub/GameIconById'
+import { GameRow } from '@/components/game/GameRow'
+import { BackLink } from '@/components/layout/BackLink'
+import { PageTitle } from '@/components/layout/PageTitle'
+import { chipClass } from '@/components/ui/chip'
 import {
   COLLECTION_SLUGS,
   gamesInCollection,
@@ -18,7 +19,6 @@ import { gameDifficulty, gameDrinkLevel } from '@/lib/game-catalog'
 import { getStaffGameDifficulty, getStaffGameDrinkLevel, getStaffHiddenGameIds } from '@/lib/game-catalog-server'
 import { buildAlternates, pageOpenGraph, pageTwitter } from '@/lib/seo/alternates'
 import { SITE_URL } from '@/lib/site'
-import { cn } from '@/lib/utils'
 
 /**
  * Pages « collections » — /jeux/jeux-a-boire, /jeux/a-2-joueurs, /jeux/sans-alcool,
@@ -159,127 +159,65 @@ export default async function CollectionPage({
   }
 
   return (
-    <main className="relative min-h-screen overflow-x-clip text-white">
+    <main className="container mx-auto min-h-screen max-w-6xl px-4 pb-16 pt-3 text-ink sm:px-6 sm:pt-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify([collectionPage, breadcrumbs]) }}
       />
-      {/* Lueurs sur le feutre (le fond radial vient du layout .app-felt). */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-24 top-0 h-72 w-72 rounded-full bg-gold/10 blur-[100px]" />
-        <div className="absolute right-0 top-32 h-80 w-80 rounded-full bg-gold/[0.07] blur-[110px]" />
+      <BackLink href="/jeux">{tHub('soloBanner.showAll')}</BackLink>
+      <PageTitle size="long" title={t(`${collection}.title`)} className="mt-2" />
+      {/* L'intro éditoriale : ce que Google lit, et ce que le joueur qui
+          arrive d'une recherche attend avant la liste. */}
+      <div className="mt-4 max-w-2xl space-y-3 text-pretty text-[17px] font-medium leading-[1.42]">
+        <p>{t(`${collection}.intro`)}</p>
+        {collection === 'sans-alcool' && <p>{t('sans-alcool.dryJanuary')}</p>}
+        {collection === 'jeux-a-boire' && (
+          <p>
+            <strong className="font-bold">{tHealth('healthWarning')}</strong>{' '}
+            <Link href="/jeux/sans-alcool" prefetch={false} className="font-semibold text-pop underline decoration-2 underline-offset-4">
+              {t('jeux-a-boire.noAlcoholLink')}
+            </Link>
+          </p>
+        )}
       </div>
+      <p className="mt-3 text-[15px] font-bold">{tCommon('gameCount', { count: games.length })}</p>
 
-      <div className="container relative mx-auto max-w-6xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
-        <Link
-          href="/jeux"
-          className="inline-flex min-h-[44px] items-center gap-2 text-sm text-cream/70 transition-colors hover:text-cream"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
-          {tHub('soloBanner.showAll')}
-        </Link>
+      <ul aria-label={t(`${collection}.title`)} className="mt-7 grid gap-x-10 gap-y-6 md:grid-cols-2 lg:grid-cols-3">
+        {games.map((game) => {
+          const players = playersLine(game, t)
+          return (
+            <li key={game.id}>
+              <GameRow
+                gameId={game.id}
+                href={game.path}
+                title={tCatalog(`${game.id}.title`)}
+                titleAs="h2"
+                text={tCatalog(`${game.id}.description`)}
+              >
+                {players && <span>{players}</span>}
+                <DifficultyBadge level={gameDifficulty(game.id, difficultyOverrides)} />
+                <DrinkLevelBadge level={gameDrinkLevel(game.id, drinkLevelOverrides)} />
+                {/* L'effectif dit déjà une façon de jouer : reste l'autre, quand il y en a deux. */}
+                {game.onlineReady && !game.onlineOnly && <span>{tCatalogTags('local')}</span>}
+              </GameRow>
+            </li>
+          )
+        })}
+      </ul>
 
-        <header className="mt-4 max-w-3xl">
-          <p className="font-display text-xs font-semibold uppercase tracking-[0.3em] text-gold/80">
-            {t('kicker')}
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-            <span className="bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 bg-clip-text text-transparent">
-              {t(`${collection}.title`)}
-            </span>
-          </h1>
-          {/* L'intro éditoriale : ce que Google lit, et ce que le joueur qui
-              arrive d'une recherche attend avant la grille. */}
-          <p className="mt-3 text-pretty text-sm leading-relaxed text-cream/80 sm:text-base">
-            {t(`${collection}.intro`)}
-          </p>
-          {collection === 'sans-alcool' && (
-            <p className="mt-3 text-pretty text-sm leading-relaxed text-cream/80 sm:text-base">
-              {t('sans-alcool.dryJanuary')}
-            </p>
-          )}
-          {collection === 'jeux-a-boire' && (
-            <p className="mt-3 text-sm text-cream/80">
-              <strong className="font-semibold text-cream">{tHealth('healthWarning')}</strong>{' '}
-              <Link href="/jeux/sans-alcool" prefetch={false} className="text-amber-300 underline-offset-2 hover:underline">
-                {t('jeux-a-boire.noAlcoholLink')}
+      {/* Les autres collections : le maillage entre les pages. */}
+      <nav aria-label={tChips('chipsLabel')} className="mt-10 border-t-2 border-dashed border-line/40 pt-5">
+        <p className="mb-3 font-poster text-[26px] leading-none">{tChips('chipsLabel')}</p>
+        <ul className="flex flex-wrap gap-2">
+          {others.map((slug: CollectionSlug) => (
+            <li key={slug}>
+              <Link href={`/jeux/${slug}`} prefetch={false} className={chipClass()}>
+                {tChips(`${slug}.chip`)}
               </Link>
-            </p>
-          )}
-          <p className="mt-3 text-xs text-cream/70">{tCommon('gameCount', { count: games.length })}</p>
-        </header>
-
-        <section aria-label={t(`${collection}.title`)} className="mt-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {games.map((game) => {
-              const players = playersLine(game, t)
-              return (
-                <Link
-                  key={game.id}
-                  href={game.path}
-                  prefetch={false}
-                  className="group block h-full touch-manipulation"
-                >
-                  <PlayingCard
-                    suit={game.suit}
-                    rank={game.rank}
-                    className={cn(
-                      'h-full transition-all duration-200',
-                      'group-hover:-translate-y-0.5 group-hover:shadow-[0_16px_30px_-12px_rgba(0,0,0,0.7)]',
-                      'group-active:scale-[0.98]'
-                    )}
-                  >
-                    <article className="flex h-full flex-col items-center px-3 pb-3 pt-5 text-center">
-                      <GameIconById id={game.id} surface="card" className="h-9 w-9" />
-                      <h2 className="mt-1.5 line-clamp-2 font-display text-sm font-bold leading-tight text-[#24201A]">
-                        {tCatalog(`${game.id}.title`)}
-                      </h2>
-                      {players && <p className="mt-0.5 text-[11px] font-bold text-[#4A443A]">{players}</p>}
-                      <DifficultyBadge level={gameDifficulty(game.id, difficultyOverrides)} tone="card" className="mt-1" />
-                      <DrinkLevelBadge level={gameDrinkLevel(game.id, drinkLevelOverrides)} tone="card" variant="icons" className="mt-1" />
-                      <p className="mt-1.5 line-clamp-3 text-[11px] leading-snug text-[#4A443A]">
-                        {tCatalog(`${game.id}.description`)}
-                      </p>
-                      <div className="mt-auto flex flex-wrap items-center justify-center gap-1 pt-2">
-                        {game.onlineReady && (
-                          <span className="rounded-full bg-emerald-700/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-800">
-                            {tCatalogTags('online')}
-                          </span>
-                        )}
-                        {/* `/10` : le `/8` d'avant ne générait rien, le badge
-                            « Local » n'avait pas de fond. */}
-                        {!game.onlineOnly && (
-                          <span className="rounded-full bg-[#24201A]/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#4A443A]">
-                            {tCatalogTags('local')}
-                          </span>
-                        )}
-                      </div>
-                    </article>
-                  </PlayingCard>
-                </Link>
-              )
-            })}
-          </div>
-        </section>
-
-        {/* Les autres collections : le maillage entre les pages. */}
-        <nav aria-label={tChips('chipsLabel')} className="mt-8 border-t border-white/10 pt-5">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-cream/70">{tChips('chipsLabel')}</p>
-          <ul className="flex flex-wrap gap-2">
-            {others.map((slug: CollectionSlug) => (
-              <li key={slug}>
-                <Link
-                  href={`/jeux/${slug}`}
-                  prefetch={false}
-                  className="inline-flex rounded-full border border-gold/25 px-3 py-1.5 text-xs font-semibold text-cream/75 transition-colors hover:border-gold/50 hover:text-cream"
-                >
-                  {tChips(`${slug}.chip`)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </main>
   )
 }

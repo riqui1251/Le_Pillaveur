@@ -15,7 +15,7 @@ export const RAFALE_SEAT_COLORS = [
   '#EE8FB4',
   '#52B9CF',
   '#D98A3D',
-  '#F3EAD3',
+  '#fdeccb',
   '#C2477F',
   '#8C95A6',
   '#A8703F',

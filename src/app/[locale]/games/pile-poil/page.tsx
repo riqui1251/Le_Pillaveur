@@ -75,8 +75,8 @@ export default function PilePoilPage() {
               active={settings.level === value}
               onClick={() => setSettings(s => ({ ...s, level: value }))}
               icon={value === 'normal'
-                ? <Eye className="h-5 w-5 text-gold" />
-                : <EyeOff className="h-5 w-5 text-gold" />}
+                ? <Eye className="h-5 w-5 text-pop" />
+                : <EyeOff className="h-5 w-5 text-pop" />}
               title={t(`page.levels.${value}.label`)}
               description={t(`page.levels.${value}.desc`)}
             />
@@ -92,8 +92,8 @@ export default function PilePoilPage() {
               active={settings.targetMode === value}
               onClick={() => setSettings(s => ({ ...s, targetMode: value }))}
               icon={value === 'fixed'
-                ? <Target className="h-5 w-5 text-gold" />
-                : <Shuffle className="h-5 w-5 text-gold" />}
+                ? <Target className="h-5 w-5 text-pop" />
+                : <Shuffle className="h-5 w-5 text-pop" />}
               title={t(`page.targets.${value}.label`)}
               description={t(`page.targets.${value}.desc`)}
             />
@@ -116,7 +116,7 @@ export default function PilePoilPage() {
       </PrelobbySection>
 
       <PrelobbyDisclosure label={t('page.rulesTitle')} open={showRules} onToggle={() => setShowRules(v => !v)}>
-        <div className="space-y-1.5 text-sm text-cream/70">
+        <div className="space-y-1.5 text-[15px] text-ink/80">
           {RULE_KEYS.map(key => (
             <p key={key}>{ruleText(key)}</p>
           ))}

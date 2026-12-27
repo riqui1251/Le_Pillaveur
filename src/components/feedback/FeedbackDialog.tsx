@@ -3,15 +3,15 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { usePathname } from '@/i18n/navigation'
-import { Bug, Lightbulb, MessageCircle, ImagePlus, X, Send } from 'lucide-react'
+import { Bug, Lightbulb, MessageCircle, ImagePlus, X } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Input, fieldLabel, pageField } from '@/components/ui/input'
+import { Notice } from '@/components/ui/Notice'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -122,38 +122,37 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto border-white/10 bg-[#0c0b12] text-white sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('dialogTitle')}</DialogTitle>
-          <DialogDescription className="text-white/50">
-            {t('dialogDescription')}
-          </DialogDescription>
+          <DialogTitle className="pr-12">{t('dialogTitle')}</DialogTitle>
+          <DialogDescription>{t('dialogDescription')}</DialogDescription>
         </DialogHeader>
 
         {success ? (
-          <p className="rounded-lg bg-emerald-500/[0.15] px-4 py-3 text-sm text-emerald-300">
+          <Notice tone="success" role="status">
             {t('success')}
-          </p>
+          </Notice>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-3 gap-2">
+          <form onSubmit={handleSubmit} className="mt-1 space-y-4">
+            <div className="grid grid-cols-3 gap-[2.5px] overflow-hidden rounded-2xl border-[2.5px] border-line bg-line">
               {FEEDBACK_TYPES.map((value) => {
                 const Icon = TYPE_ICONS[value]
+                const chosen = type === value
                 return (
                   <button
                     key={value}
                     type="button"
+                    aria-pressed={chosen}
                     onClick={() => setType(value)}
                     className={cn(
-                      'flex flex-col items-center gap-1 rounded-xl border p-3 text-center transition-colors',
-                      type === value
-                        ? 'border-amber-400/40 bg-amber-500/[0.15] text-amber-100'
-                        : 'border-white/10 bg-white/[0.03] text-white/60 hover:bg-white/[0.06]'
+                      'flex flex-col items-center gap-1 px-1.5 py-3 text-center transition-colors',
+                      'focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-4 focus-visible:outline-focus',
+                      chosen ? 'bg-gold text-coal' : 'bg-sheet hover:bg-gold/30'
                     )}
                   >
-                    <Icon className="h-5 w-5" />
-                    <span className="text-xs font-medium">{t(`types.${value}.label`)}</span>
-                    <span className="hidden text-[10px] opacity-60 sm:block">
+                    <Icon className="h-6 w-6" />
+                    <span className="text-[15px] font-bold leading-tight">{t(`types.${value}.label`)}</span>
+                    <span className="hidden text-sm font-medium leading-tight sm:block">
                       {t(`types.${value}.description`)}
                     </span>
                   </button>
@@ -161,8 +160,8 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
               })}
             </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-white/60">{t('messageLabel')}</label>
+            <label className="block">
+              <span className={fieldLabel}>{t('messageLabel')}</span>
               <textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
@@ -170,42 +169,44 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
                 required
                 maxLength={MAX_FEEDBACK_MESSAGE}
                 rows={4}
-                className="w-full resize-none rounded-md border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-amber-400/50"
+                className={cn(pageField, 'block h-auto w-full resize-none py-3 leading-snug')}
               />
-              <p className="mt-1 text-right text-[10px] text-white/30">
+              <span className="mt-1 block text-right text-sm font-semibold tabular-nums text-ink/75">
                 {message.length}/{MAX_FEEDBACK_MESSAGE}
-              </p>
-            </div>
+              </span>
+            </label>
 
             {type === 'bug' && (
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-white/60">
-                  {t('screenshots', { max: MAX_SCREENSHOTS })}
-                </label>
-                <div className="flex flex-wrap gap-2">
+                <p className={fieldLabel}>{t('screenshots', { max: MAX_SCREENSHOTS })}</p>
+                <div className="flex flex-wrap gap-2.5">
                   {screenshots.map((src, i) => (
-                    <div key={i} className="relative h-20 w-20 overflow-hidden rounded-lg border border-white/10">
+                    <div key={i} className="relative h-20 w-20">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={src} alt={`Capture ${i + 1}`} className="h-full w-full object-cover" />
+                      <img
+                        src={src}
+                        alt={`Capture ${i + 1}`}
+                        className="h-full w-full rounded-xl border-2 border-line object-cover"
+                      />
                       <button
                         type="button"
                         onClick={() => setScreenshots((prev) => prev.filter((_, idx) => idx !== i))}
-                        className="absolute right-0.5 top-0.5 rounded bg-black/60 p-0.5 text-white"
+                        className="absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-full border-2 border-line bg-sheet"
                         aria-label={t('removeScreenshot')}
                       >
-                        <X className="h-3 w-3" />
+                        <X className="h-4 w-4" strokeWidth={3} />
                       </button>
                     </div>
                   ))}
                   {screenshots.length < MAX_SCREENSHOTS && (
-                    <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-white/20 bg-white/[0.03] text-white/40 hover:bg-white/[0.06]">
-                      <ImagePlus className="h-5 w-5" />
-                      <span className="mt-1 text-[9px]">{t('addScreenshot')}</span>
+                    <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed border-line transition-colors focus-within:outline focus-within:outline-[3px] focus-within:outline-focus hover:bg-gold/30">
+                      <ImagePlus className="h-6 w-6" />
+                      <span className="text-sm font-bold leading-tight">{t('addScreenshot')}</span>
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
                         multiple
-                        className="hidden"
+                        className="sr-only"
                         onChange={handleFileChange}
                       />
                     </label>
@@ -214,33 +215,26 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
               </div>
             )}
 
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-white/60">
-                {t('contactEmail')}
-              </label>
+            <label className="block">
+              <span className={fieldLabel}>{t('contactEmail')}</span>
               <Input
                 type="email"
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
                 placeholder={tAuth('emailPlaceholder')}
-                className="border-white/10 bg-white/[0.05] text-white"
+                className={pageField}
               />
-            </div>
+            </label>
 
             {error && (
-              <p className="rounded-lg bg-red-500/[0.15] px-3 py-2 text-sm text-red-300">{error}</p>
+              <Notice tone="error" role="alert">
+                {error}
+              </Notice>
             )}
 
-            <DialogFooter>
-              <Button
-                type="submit"
-                disabled={loading}
-                className="bg-amber-500 text-black hover:bg-amber-400"
-              >
-                <Send className="mr-2 h-4 w-4" />
-                {loading ? t('sending') : t('send')}
-              </Button>
-            </DialogFooter>
+            <Button type="submit" variant="primary" size="page" className="w-full" disabled={loading}>
+              {loading ? t('sending') : t('send')}
+            </Button>
           </form>
         )}
       </DialogContent>

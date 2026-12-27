@@ -24,7 +24,7 @@ export const toc: MiniScene<'toc'> = {
       `<text x="24" y="${y + 5}" class="rfm-track" fill="${INK}">${name}</text><path d="M80 ${y}H330" stroke="#cbbd99" stroke-width="3" stroke-linecap="round"/>${marks}`
     scene.innerHTML =
       `<g transform="translate(204 448) scale(.9)"><g class="door">${door}</g></g>` +
-      `<rect x="10" y="28" width="340" height="72" rx="16" fill="#fbf5e6" stroke="${INK}" stroke-width="3"/>` +
+      `<rect x="10" y="28" width="340" height="72" rx="16" fill="#fffaf0" stroke="${INK}" stroke-width="3"/>` +
       track(DOOR_LINE, arena.text('door'), '<g class="heard"></g>') +
       track(MY_LINE, arena.text('mine'), '<g class="rings"></g><g class="given"></g>') +
       `<g class="needle">${line('M0 37V93', INK, 8)}${line('M0 37V93', GOLD, 3.5)}</g>`

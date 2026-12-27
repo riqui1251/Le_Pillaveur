@@ -47,8 +47,8 @@ export function GamesEditingTab() {
 
   return (
     <>
-      <div className="space-y-1.5 rounded-xl border border-white/10 bg-black/20 p-3 lg:hidden">
-        <label htmlFor={selectId} className="block text-xs font-medium text-cream/80">
+      <div className="space-y-1.5 rounded-xl border-[1.5px] border-line bg-paper p-3 lg:hidden">
+        <label htmlFor={selectId} className="block text-xs font-medium text-ink/90">
           {t('pickerLabel')}
         </label>
         <select
@@ -56,7 +56,7 @@ export function GamesEditingTab() {
           value={focusGameId ?? ''}
           onChange={(e) => setChosen(e.target.value)}
           aria-describedby={summaryId}
-          className="h-11 w-full rounded-lg border border-white/20 bg-black/30 px-3 text-base text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 [&>option]:bg-felt-deep"
+          className="h-11 w-full rounded-lg border-[1.5px] border-line bg-paper px-3 text-base text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus [&>option]:bg-sheet"
         >
           {options.map((o) => (
             <option key={o.id} value={o.id}>
@@ -64,7 +64,7 @@ export function GamesEditingTab() {
             </option>
           ))}
         </select>
-        <p id={summaryId} className="text-xs text-cream/70">
+        <p id={summaryId} className="text-xs text-ink/80">
           {tCatalog('hiddenCount', { count: hiddenCount })} · {tCatalog('featuredCount', { count: featured.length, max: FEATURED_LIMIT })}
         </p>
       </div>

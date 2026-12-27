@@ -44,8 +44,8 @@ const GUEST_WINDOW_MS = 60 * 60 * 1000
 
 /**
  * Compte INVITÉ : créé quand quelqu'un veut jouer tout de suite, sans
- * inscription — en rejoignant une table par son code ou son QR (JoinGate), ou
- * par « Essayer avec des bots » depuis une page de jeu ou de règles
+ * inscription — en ouvrant une table ou en rejoignant celle d'un autre par son
+ * code ou son QR (FirstName), ou par « Essayer avec des bots » depuis une page de jeu ou de règles
  * (TryBotsGate). Un vrai User (le online exige un userId)
  * mais sans email ni mot de passe, marqué isGuest et en mode online d'office ;
  * purgé automatiquement après inactivité par le retention sweep.
@@ -69,7 +69,7 @@ export const POST = withApiRoute('auth/guest POST', async (request: Request) => 
     // 18+ (cookie posé par /api/legal/accept-age, portail et bandeau). Les
     // pages de lecture (/regles) n'affichent pas le portail : c'est au client
     // de le présenter sur ce code, puis de réessayer.
-    // Forme inchangée (`error` ET `code` valent age_gate_required) : JoinGate
+    // Forme inchangée (`error` ET `code` valent age_gate_required) : FirstName
     // et TryBotsGate la reconnaissent pour ouvrir le portail sur place.
     if (!cookieStore.has(AGE_VERIFIED_COOKIE)) return apiError('age_gate_required', 403)
 

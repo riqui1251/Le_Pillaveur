@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
 import type { OverviewResponse } from '@/components/online/OnlineRankingBoard'
 import { ClientMessages } from '@/components/i18n/ClientMessages'
+import { RankingPage } from '@/components/ranking/RankingPage'
 import { rankingSlice } from '@/i18n/messages-slices'
 import { buildRankingsOverview, RANKING_MIN_GAMES, type RankingBoard } from '@/lib/online/rankings'
 import { prisma } from '@/lib/prisma'
@@ -108,29 +109,13 @@ export default async function ClassementPage({
   const { locale } = await params
   setRequestLocale(locale)
   const t = await getTranslations('ranking')
-  const tNav = await getTranslations('nav')
   const initialOverview = await readPublicOverview(t('online.hiddenName'))
 
   return (
-    <main className="relative min-h-screen overflow-hidden text-white">
-      {/* Lueurs sur le feutre (le fond radial vient du layout .app-felt). */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-24 top-0 h-72 w-72 rounded-full bg-gold/10 blur-[100px]" />
-        <div className="absolute right-0 top-32 h-80 w-80 rounded-full bg-gold/[0.07] blur-[110px]" />
-      </div>
-
-      <div className="relative container mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6 sm:pt-8">
-        <header className="mb-5 text-center">
-          <p className="font-display text-xs font-semibold uppercase tracking-[0.3em] text-gold/80">{tNav('brand')}</p>
-          <h1 className="mt-1 bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 bg-clip-text font-display text-3xl font-bold text-transparent sm:text-4xl">
-            {t('title')}
-          </h1>
-        </header>
-
-        <ClientMessages messages={rankingSlice(await getMessages({ locale }))}>
-          <RankingTabs initialOverview={initialOverview} />
-        </ClientMessages>
-      </div>
-    </main>
+    <RankingPage title={t('title')}>
+      <ClientMessages messages={rankingSlice(await getMessages({ locale }))}>
+        <RankingTabs initialOverview={initialOverview} />
+      </ClientMessages>
+    </RankingPage>
   )
 }

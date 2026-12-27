@@ -1,7 +1,7 @@
 'use client'
 
 import { Link } from '@/i18n/navigation'
-import { GameIconById } from '@/components/hub/GameIconById'
+import { GameBadge } from '@/components/game/GameBadge'
 import { useGameCatalog } from '@/hooks/useGameCatalog'
 import { isGameListed } from '@/lib/game-catalog'
 
@@ -17,7 +17,7 @@ export function OfflineGameList({ games }: { games: OfflineGameItem[] }) {
   const { hiddenIds } = useGameCatalog()
 
   return (
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
       {games
         .filter((game) => isGameListed({ id: game.id, hidden: false }, hiddenIds))
         .map((game) => (
@@ -25,10 +25,10 @@ export function OfflineGameList({ games }: { games: OfflineGameItem[] }) {
             <Link
               href={game.path}
               prefetch={false}
-              className="flex min-h-[3rem] items-center gap-2 rounded-xl border border-gold/20 bg-felt-deep/60 px-3 py-2 text-sm font-semibold text-cream transition-colors hover:border-gold/50"
+              className="flex min-h-[64px] items-center gap-2.5 rounded-2xl border-[2.5px] border-line bg-sheet p-2 transition-colors hover:bg-gold/40 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
-              <GameIconById id={game.id} surface="felt" className="h-6 w-6 shrink-0" />
-              <span className="min-w-0 truncate">{game.title}</span>
+              <GameBadge gameId={game.id} size="sm" />
+              <span className="min-w-0 text-balance font-poster text-[21px] leading-[0.95]">{game.title}</span>
             </Link>
           </li>
         ))}

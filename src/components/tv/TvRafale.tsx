@@ -3,15 +3,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Check, Trophy, WifiOff } from 'lucide-react'
+import { Check, WifiOff } from 'lucide-react'
 import type { TvRoomDto } from '@/lib/online-room'
 import { cn } from '@/lib/utils'
+import { keepName } from '@/i18n/typography'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
+import { PAWN_RATIO } from '@/components/pawns/PlayerPawn'
 import { PhaseCountdown } from '@/components/online/PhaseCountdown'
-import { rematchCounter } from '@/components/online/end-screen'
 import { useRafaleTableText } from '@/components/online/rafale/use-table-text'
 import { useServerNow } from '@/components/online/rafale/use-server-now'
 import { useOnlineTablePawns } from '@/hooks/useTablePawns'
+import { BoomBurst } from '@/app/[locale]/games/patate-chaude/components/bomb'
 import { PotatoArt } from '@/app/[locale]/games/rafale/components/pieces'
 import { useRafaleText, type RafaleText } from '@/app/[locale]/games/rafale/components/use-rafale-text'
 import { rafaleRelayDelay, rafaleRunMs } from '@/lib/rafale/online-clock'
@@ -27,35 +29,39 @@ import { potatoAt, sameSpot, spotOwner, syncTrip, type PotatoSpot, type PotatoTr
 import { RAFALE_ROUND_POINTS } from '@/lib/rafale/rounds'
 import { rafaleTableSeats, type RafaleTableSeat } from '@/lib/rafale/table-seats'
 import { TvPawn } from './TvPawn'
-import { TvBigCountdown } from './tv-shared'
+import { TvPodium } from './TvPodium'
+import { TvBigCountdown, TvPill, tvFit, tvFitBox } from './tv-shared'
 
 /**
  * LA RAFALE sur grand écran. Pendant une manche chacun regarde son téléphone : la télé redit la
  * consigne et coche qui a fini. La Patate Chaude, elle, se suit ici, de pion en pion ; puis tout le
- * monde court jusqu'à ses points. Toile 80 × 45 rem, dont ≈ 38,5 sous l'en-tête, jusqu'à 12 joueurs.
+ * monde court jusqu'à ses points. À gauche le tapis de la table, à droite le classement : 77 × 37 rem
+ * sous le store, jusqu'à 12 joueurs.
  */
 
-// Règle de la TV : en rem (l'écran TV met le rem à l'échelle de la télé).
 const rem = (value: number) => `${Math.round(value * 1000) / 1000}rem`
 
-/** Hauteur de la colonne de droite sous son titre. */
-export const RAFALE_TV_LIST_BUDGET_REM = 33.5
+/** Hauteur de la liste du classement, sous son titre. */
+export const RAFALE_TV_LIST_BUDGET_REM = 32
 
 export function rafaleTvRowTier(count: number) {
-  if (count <= 6) return { rowRem: 4.5, gapRem: 0.5, pawnRem: 3.6, list: 'gap-2', row: 'h-[4.5rem] gap-3 rounded-2xl px-4 text-2xl' }
-  if (count <= 9) return { rowRem: 3.25, gapRem: 0.375, pawnRem: 2.75, list: 'gap-1.5', row: 'h-[3.25rem] gap-3 rounded-xl px-3 text-2xl' }
-  return { rowRem: 2.5, gapRem: 0.25, pawnRem: 2.1, list: 'gap-1', row: 'h-10 gap-3 rounded-lg px-3 text-xl' }
+  if (count <= 6) return { rowRem: 4.5, pawnRem: 3.7, nameRem: 2 }
+  if (count <= 9) return { rowRem: 3.5, pawnRem: 2.9, nameRem: 1.75 }
+  return { rowRem: 2.65, pawnRem: 2.25, nameRem: 1.5 }
 }
 
 /** Les couloirs d'une révélation, au-dessus du verdict. */
-export const RAFALE_TV_LANES_BUDGET_REM = 26
-const LANE_GAP_REM = 0.25
+export const RAFALE_TV_LANES_BUDGET_REM = 24.5
+export const RAFALE_TV_LANE_GAP_REM = 0.25
 
 export const rafaleTvLaneRem = (count: number) =>
-  Math.min(4, (RAFALE_TV_LANES_BUDGET_REM - (count - 1) * LANE_GAP_REM) / Math.max(1, count))
+  Math.min(4.5, (RAFALE_TV_LANES_BUDGET_REM - (count - 1) * RAFALE_TV_LANE_GAP_REM) / Math.max(1, count))
 
-/** Les pions posés sur la table : une rangée, ou deux. `nameRem` : la ligne du nom et l'air dessous. */
-const NAME_REM = 2.75
+/** Largeur utile du tapis, marges ôtées. */
+const MAT_REM = 46
+
+/** Les pions posés sur la table : une rangée, ou deux. `NAME_REM` : la ligne du nom et l'air dessous. */
+const NAME_REM = 2.5
 type Layout = { columns: number; pawnRem: number }
 
 function cellOf(index: number, count: number, { columns, pawnRem }: Layout) {
@@ -67,17 +73,21 @@ function cellOf(index: number, count: number, { columns, pawnRem }: Layout) {
 function PawnTable({
   seats,
   layout,
+  width,
   holder = null,
   fallen = null,
   children,
 }: {
   seats: readonly RafaleTableSeat[]
   layout: Layout
+  /** Largeur de la table, en rem : les noms se règlent sur la place de chacun. */
+  width: number
   holder?: string | null
   fallen?: string | null
   children?: ReactNode
 }) {
   const rows = Math.ceil(seats.length / layout.columns)
+  const room = width / layout.columns - 0.5
   return (
     <div className="relative w-full shrink-0" style={{ height: rem(rows * (layout.pawnRem + NAME_REM)) }}>
       {seats.map((seat, i) => {
@@ -91,8 +101,8 @@ function PawnTable({
             <TvPawn look={seat.look} height={layout.pawnRem} ringColor={seat.color} active={seat.id === holder} down={seat.id === fallen} />
             {/* L'air laissé sous le pion est celui de l'anneau doré du porteur. */}
             <span
-              className="w-full truncate px-1 text-center text-xl font-bold leading-7 text-white"
-              style={{ marginTop: rem(layout.pawnRem * 0.09) }}
+              className="max-w-full truncate px-1 text-center font-poster leading-[1.75rem]"
+              style={{ marginTop: rem(layout.pawnRem * 0.09), fontSize: rem(tvFit(seat.name, room, 1.75, 1.25)) }}
             >
               {seat.name}
             </span>
@@ -110,10 +120,12 @@ function BriefCard({ view, text }: { view: RafaleClientView; text: RafaleText })
   if (!view.roundId) return null
   const { title, sub } = text.brief({ id: view.roundId, seconds: view.seconds })
   return (
-    <div className="rounded-3xl border-2 border-[#D8CCAE] bg-cream px-10 py-10 text-center text-[#24201A] shadow-[0_0.875rem_1.875rem_-0.875rem_rgba(0,0,0,0.8)]">
-      <p className="text-2xl font-bold uppercase tracking-widest text-rose-800">{t('tv.phones')}</p>
-      <p className="mt-4 font-display text-7xl font-black leading-tight [text-wrap:balance]">{title}</p>
-      <p className="mt-4 text-3xl font-semibold leading-snug text-[#55503F] [text-wrap:balance]">{sub}</p>
+    <div className="on-paper relative w-full max-w-[44rem] rounded-[1.75rem] border-[0.1875rem] border-coal bg-sheet px-8 pb-9 pt-7 text-center text-ink">
+      <p className="text-2xl font-bold text-pop">{t('tv.phones')}</p>
+      <p className="mt-4 text-balance font-poster leading-[0.95]" style={{ fontSize: rem(tvFitBox(title, 38, 14, 7.5, 3, 0.95)) }}>
+        {title}
+      </p>
+      <p className="mt-5 text-balance text-3xl font-bold leading-snug">{sub}</p>
     </div>
   )
 }
@@ -160,7 +172,7 @@ function PotatoStage({
   if (spot.t === 'waiting') return <BriefCard view={view} text={text} />
 
   const twoRows = seats.length > 6
-  const layout = { columns: twoRows ? Math.ceil(seats.length / 2) : seats.length, pawnRem: twoRows ? 8 : 11 }
+  const layout = { columns: twoRows ? Math.ceil(seats.length / 2) : seats.length, pawnRem: twoRows ? 7.75 : 11 }
   const size = layout.pawnRem * 0.55
   /** Contre l'épaule du pion : son visage reste visible. */
   const spotRem = (id: string | null) => {
@@ -173,12 +185,18 @@ function PotatoStage({
   // Sans mouvement, elle reste chez le précédent jusqu'à l'instant où elle se pose.
   const to = spot.t === 'flying' && reduceMotion ? from : spotRem(spotOwner(spot))
   const boomed = spot.t === 'boom' ? spot.by : null
-  const owner = seats.find((seat) => seat.id === spotOwner(spot))
+  const owner = seats.find((seat) => seat.id === spotOwner(spot))?.name ?? ''
 
   return (
-    <div className="flex w-full flex-col items-center gap-4">
-      <PawnTable seats={seats} layout={layout} holder={spot.t === 'held' ? spot.by : null} fallen={boomed}>
-        {boomed === null ? (
+    <>
+      {boomed !== null && (
+        <>
+          <span aria-hidden className="absolute inset-0 bg-suit-red" />
+          <BoomBurst />
+        </>
+      )}
+      <PawnTable seats={seats} layout={layout} width={MAT_REM} holder={spot.t === 'held' ? spot.by : null} fallen={boomed}>
+        {boomed === null && (
           <motion.div
             aria-hidden
             className="absolute z-10 h-0 w-0"
@@ -194,7 +212,7 @@ function PotatoStage({
             transition={{ duration: flying && spot.t === 'flying' ? spot.ms / 1000 : 0, ease: 'linear' }}
           >
             <motion.div
-              className="absolute -translate-y-1/2 drop-shadow-[0_0.375rem_0.375rem_rgba(0,0,0,0.45)] [&>svg]:overflow-visible"
+              className="absolute -translate-y-1/2 [&>svg]:overflow-visible"
               style={{ width: rem(size), left: rem(layout.pawnRem * 0.12), top: rem(size * -0.5) }}
               animate={{ rotate: flying ? [0, 360] : 0 }}
               transition={{ duration: flying && spot.t === 'flying' ? spot.ms / 1000 : 0, ease: 'linear' }}
@@ -202,24 +220,15 @@ function PotatoStage({
               <PotatoArt />
             </motion.div>
           </motion.div>
-        ) : (
-          !reduceMotion && (
-            <div aria-hidden className="absolute h-0 w-0" style={{ left: `${to.left}%`, top: rem(to.top) }}>
-              <motion.div
-                className="absolute rounded-full bg-[radial-gradient(circle,#FFF2CF_0%,#F0C35F_35%,#E5533D_60%,transparent_72%)]"
-                style={{ width: rem(16), height: rem(16), left: rem(-8), top: rem(-8) }}
-                initial={{ scale: 0.3, opacity: 1 }}
-                animate={{ scale: 1.7, opacity: 0 }}
-                transition={{ duration: 0.7, ease: 'easeOut' }}
-              />
-            </div>
-          )
         )}
       </PawnTable>
-      <p className={cn('line-clamp-1 h-24 font-display font-black leading-[6rem]', boomed ? 'text-8xl text-red-300' : 'text-6xl text-cream')}>
-        {boomed ? t('rounds.patate.boom') : owner?.name}
+      <p
+        className="relative flex h-[6.5rem] max-w-full items-center font-poster leading-none"
+        style={{ fontSize: rem(boomed ? 7.5 : tvFit(owner, MAT_REM, 5, 2.5)) }}
+      >
+        {boomed ? t('rounds.patate.boom') : owner}
       </p>
-    </div>
+    </>
   )
 }
 
@@ -252,14 +261,13 @@ function RevealStage({
     return () => window.clearTimeout(timer)
   }, [runMs, onArrived])
 
-  const nameOf = (id: string) => seats.find((seat) => seat.id === id)?.name ?? '—'
+  const nameOf = (id: string) => keepName(seats.find((seat) => seat.id === id)?.name ?? '—')
   const laneRem = rafaleTvLaneRem(reveal.rows.length)
   const last = phrases.last(reveal.rows, nameOf)
-  // Avec trois prénoms longs, la phrase rapetisse et prend deux lignes : coupée, elle perdrait « boivent une gorgée ».
-  const lastSize = last.length <= 40 ? 'line-clamp-1 text-4xl' : reveal.answer ? 'line-clamp-2 text-2xl' : 'line-clamp-2 text-3xl'
+  const answer = reveal.answer && phrases.answer(reveal.answer)
   return (
     <>
-      <ol className="flex w-full flex-col" style={{ gap: rem(LANE_GAP_REM) }}>
+      <ol className="flex w-full flex-col" style={{ gap: rem(RAFALE_TV_LANE_GAP_REM) }}>
         {reveal.rows.map((row) => {
           const seat = seats.find(({ id }) => id === row.playerId)
           return (
@@ -278,9 +286,14 @@ function RevealStage({
         })}
       </ol>
       {/* La place est prise d'avance : rien ne saute quand le verdict tombe. */}
-      <div className={cn('flex h-24 w-full flex-col items-center justify-center text-center transition-opacity duration-300', !arrived && 'opacity-0')}>
-        <p className={cn('font-display font-black leading-tight', lastSize, reveal.rows.some((row) => row.drinks) ? 'text-gold' : 'text-cream')}>{last}</p>
-        {reveal.answer && <p className="text-2xl font-semibold text-white/80">{phrases.answer(reveal.answer)}</p>}
+      <div className={cn('flex h-[5.5rem] w-full flex-col items-center justify-center gap-1 transition-opacity duration-300', !arrived && 'opacity-0')}>
+        <p
+          className={cn('text-balance font-poster leading-none', reveal.rows.some((row) => row.drinks) && 'text-gold')}
+          style={{ fontSize: rem(tvFitBox(last, MAT_REM, answer ? 3.5 : 5.5, 3.5, 1.625)) }}
+        >
+          {last}
+        </p>
+        {answer && <p className="text-2xl font-bold leading-tight">{answer}</p>}
       </div>
     </>
   )
@@ -304,18 +317,19 @@ function Lane({
   const percent = (100 * row.points) / RAFALE_ROUND_POINTS
   const duration = (runMs * percent) / 100_000
   const out = arrived && row.drinks
-  const large = laneRem >= 2.5
+  const size = Math.min(2.25, Math.max(1.375, laneRem * 0.6))
   return (
     <li
       className={cn(
-        'flex shrink-0 items-center gap-4 rounded-xl px-4 transition-colors duration-300',
-        large ? 'text-2xl' : 'text-xl leading-none',
-        out && 'bg-suit-red'
+        'flex shrink-0 items-center gap-4 rounded-xl border-[0.125rem] px-3 font-poster leading-none transition-colors duration-300',
+        out ? 'border-coal bg-suit-red' : 'border-transparent'
       )}
-      style={{ height: rem(laneRem) }}
+      style={{ height: rem(laneRem), fontSize: rem(size) }}
     >
-      <span className="w-44 shrink-0 truncate font-bold text-white">{seat.name}</span>
-      <span className="relative h-full min-w-0 flex-1 overflow-hidden rounded-lg border-b-4 bg-black/25" style={{ borderColor: seat.color }}>
+      <span className="w-[10rem] shrink-0 truncate py-[0.08em] text-left" style={{ fontSize: rem(tvFit(seat.name, 9.75, size, 1.25)) }}>
+        {seat.name}
+      </span>
+      <span className="relative h-full min-w-0 flex-1 overflow-hidden rounded-lg border-b-[0.25rem] bg-felt-deep" style={{ borderColor: seat.color }}>
         <motion.span
           className="absolute bottom-0 block"
           initial={runMs > 0 ? { left: '0%', x: '0%' } : false}
@@ -329,15 +343,13 @@ function Lane({
         </motion.span>
       </span>
       <motion.span
-        className="flex w-56 shrink-0 items-center justify-end gap-4"
+        className="flex w-[12.5rem] shrink-0 items-center justify-end gap-4"
         initial={runMs > 0 ? { opacity: 0 } : false}
         animate={{ opacity: 1 }}
         transition={{ delay: duration, duration: 0.2 }}
       >
-        <span className="min-w-0 truncate font-semibold text-white/80">{label}</span>
-        <span className={cn('w-14 shrink-0 text-right font-display font-black lining-nums tabular-nums', arrived && row.best ? 'text-gold' : 'text-white')}>
-          {row.points}
-        </span>
+        <span className={cn('min-w-0 truncate font-sans font-bold', laneRem < 2.5 ? 'text-xl leading-none' : 'text-2xl leading-tight')}>{label}</span>
+        <span className={cn('w-[1.6em] shrink-0 text-right tabular-nums', arrived && row.best && 'text-gold')}>{row.points}</span>
       </motion.span>
     </li>
   )
@@ -357,22 +369,24 @@ function Standings({
   const reduceMotion = useReducedMotion() ?? false
   const rows = view.reveal && !arrived ? rafaleRankingBefore(view) : view.ranking
   const tier = rafaleTvRowTier(rows.length)
+  /** Ce que laissent au nom le rang, le pion, les points et la coche. */
+  const room = 18.25 - tier.pawnRem * PAWN_RATIO - tier.nameRem * 2.6
   // La patate passe de main en main : personne n'y « finit » sa manche.
   const checking = view.phase === 'round' && !view.potato
   const present = rafalePresentHumans(view.players)
   return (
-    <aside className="flex min-h-0 w-96 shrink-0 flex-col gap-2">
-      <div className="flex h-8 shrink-0 items-center justify-between gap-3">
-        <p className="text-xl font-semibold uppercase tracking-[0.25em] text-gold/90">{tTv('standings')}</p>
+    <aside className="flex min-h-0 w-[26rem] shrink-0 flex-col gap-2 rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-5 py-3">
+      <div className="flex h-9 shrink-0 items-center justify-between gap-3 font-poster text-[2rem] leading-none">
+        <p className="text-pop">{tTv('standings')}</p>
         {checking && (
-          <span className="flex shrink-0 items-center gap-1.5 text-2xl font-black tabular-nums text-emerald-200">
-            <Check aria-hidden className="h-7 w-7" strokeWidth={3} />
-            {present.filter((p) => p.done).length}/{present.length}
-          </span>
+          <p className="flex shrink-0 items-center gap-2 tabular-nums">
+            <Check aria-hidden className="h-7 w-7" strokeWidth={3.5} />
+            {`${present.filter((p) => p.done).length}/${present.length}`}
+          </p>
         )}
       </div>
-      <ol className={cn('flex min-h-0 flex-col overflow-hidden', tier.list)}>
-        {rows.map((row) => {
+      <ol className="flex min-h-0 flex-col">
+        {rows.map((row, i) => {
           const seat = seats.find(({ id }) => id === row.playerId)
           if (!seat) return null
           return (
@@ -380,19 +394,26 @@ function Standings({
               key={row.playerId}
               layout={reduceMotion ? false : 'position'}
               transition={{ duration: 0.45, ease: 'easeInOut' }}
-              className={cn('flex shrink-0 items-center border-2 border-white/10 bg-black/20', tier.row, seat.away && 'opacity-50')}
-            >
-              <span className="w-8 shrink-0 text-center font-display font-black lining-nums tabular-nums text-gold">{row.rank}</span>
-              <TvPawn look={seat.look} height={tier.pawnRem} ringColor={seat.color} />
-              <span className="min-w-0 flex-1 truncate font-bold text-white">{seat.name}</span>
-              <span className="shrink-0 font-display font-black lining-nums tabular-nums text-gold">{row.score}</span>
-              {seat.away ? (
-                <WifiOff aria-hidden className="h-6 w-6 shrink-0 text-white/70" />
-              ) : checking && seat.done ? (
-                <Check aria-hidden className="h-6 w-6 shrink-0 text-emerald-300" strokeWidth={3} />
-              ) : (
-                <span className="w-6 shrink-0" />
+              className={cn(
+                'flex shrink-0 items-center gap-3 border-line/40 font-poster leading-none',
+                i > 0 && 'border-t-[0.125rem] border-dashed',
+                seat.away && 'opacity-50'
               )}
+              style={{ height: rem(tier.rowRem), fontSize: rem(tier.nameRem) }}
+            >
+              <span className="w-[1.2em] shrink-0 text-center tabular-nums">{row.rank}</span>
+              <TvPawn look={seat.look} height={tier.pawnRem} ringColor={seat.color} />
+              <span className="min-w-0 flex-1 truncate py-[0.08em]" style={{ fontSize: rem(tvFit(seat.name, room, tier.nameRem, 1.25)) }}>
+                {seat.name}
+              </span>
+              <span className="shrink-0 tabular-nums text-pop">{row.score}</span>
+              <span className="flex w-6 shrink-0 justify-center">
+                {seat.away ? (
+                  <WifiOff aria-hidden className="h-6 w-6" strokeWidth={2.4} />
+                ) : (
+                  checking && seat.done && <Check aria-hidden className="h-6 w-6" strokeWidth={4} />
+                )}
+              </span>
             </motion.li>
           )
         })}
@@ -401,66 +422,47 @@ function Standings({
   )
 }
 
-/** Fin de partie : une colonne et le trophée jusqu'à six joueurs, deux colonnes sans trophée au-delà. */
-export const RAFALE_TV_END_BUDGET_REM = 37.5
-
-export function rafaleTvEndLayout(count: number) {
-  const twoColumns = count > 6
-  return {
-    twoColumns,
-    rows: twoColumns ? Math.ceil(count / 2) : count,
-    rowRem: 3.25,
-    gapRem: 0.375,
-    /** Trophée, titre, sous-titre, pastille de revanche, et les écarts de la colonne. */
-    chromeRem: (twoColumns ? 0 : 3.5 + 0.75) + 3.75 + 0.75 + 2 + 0.75 + 0.75 + 3.25,
-  }
-}
-
-function EndStage({ room, view, seats, text }: { room: TvRoomDto; view: RafaleClientView; seats: readonly RafaleTableSeat[]; text: RafaleText }) {
+function EndStage({
+  room,
+  view,
+  seats,
+  text,
+  soft,
+}: {
+  room: TvRoomDto
+  view: RafaleClientView
+  seats: readonly RafaleTableSeat[]
+  text: RafaleText
+  soft: boolean
+}) {
   const t = useTranslations('games.rafale')
-  const tTv = useTranslations('tv')
   const seatOf = (id: string) => seats.find((seat) => seat.id === id)
-  const winners = view.ranking.filter((row) => row.won).map((row) => seatOf(row.playerId)?.name ?? '—')
-  // Même quorum que les téléphones : les bots et les absents ne votent jamais la revanche.
-  const rematch = rematchCounter(room.members, view.rematchVotes, null)
-  const layout = rafaleTvEndLayout(view.ranking.length)
+  const winners = view.ranking.filter((row) => row.won).map((row) => seatOf(row.playerId))
+  const alone = winners.length === 1 ? winners[0] : undefined
   return (
-    <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-3 px-12 py-4 text-center">
-      {!layout.twoColumns && <Trophy aria-hidden className="h-14 w-14 shrink-0 text-gold" />}
-      <p className="line-clamp-1 w-full shrink-0 font-display text-5xl font-bold leading-tight text-gold">
-        {winners.length === 0 ? t('online.end.nobody') : t('online.end.winner', { names: text.names(winners), count: winners.length })}
-      </p>
-      <p className="shrink-0 text-2xl text-white/80">{t('online.end.subtitle', { count: view.total })}</p>
-      <ol
-        className={cn('grid min-h-0 w-full max-w-[64rem] gap-x-4 gap-y-1.5 overflow-hidden', layout.twoColumns ? 'grid-flow-col grid-cols-2' : 'grid-cols-1')}
-        style={layout.twoColumns ? { gridTemplateRows: `repeat(${layout.rows}, minmax(0, auto))` } : undefined}
-      >
-        {view.ranking.map((row) => {
-          const seat = seatOf(row.playerId)
-          return (
-            seat && (
-              <li
-                key={row.playerId}
-                className={cn(
-                  'flex h-[3.25rem] min-w-0 items-center gap-3 rounded-2xl border-2 px-4 text-left text-2xl',
-                  row.won ? 'border-gold bg-gold/[0.15]' : 'border-white/10 bg-black/20'
-                )}
-              >
-                <span className="w-10 shrink-0 text-center font-display font-black lining-nums tabular-nums text-gold">{row.rank}</span>
-                <TvPawn look={seat.look} height={2.75} ringColor={seat.color} />
-                <span className="min-w-0 flex-1 truncate font-bold text-white">{seat.name}</span>
-                <span className="shrink-0 font-display font-black lining-nums tabular-nums text-gold">{t('solo.points', { points: row.score })}</span>
-              </li>
-            )
-          )
-        })}
-      </ol>
-      {rematch.total > 1 && rematch.count > 0 && (
-        <p className="shrink-0 rounded-full border-2 border-gold/50 bg-gold/10 px-8 py-2 text-2xl font-bold text-gold">
-          {tTv('rematchPending')} {rematch.count}/{rematch.total}
-        </p>
-      )}
-    </div>
+    <TvPodium
+      room={room}
+      votes={view.rematchVotes}
+      hero={alone && <TvPawn look={alone.look} height={8} ringColor={alone.color} active />}
+      title={
+        winners.length === 0
+          ? t('online.end.nobody')
+          : t('online.end.winner', { names: text.names(winners.map((seat) => seat?.name ?? '—')), count: winners.length })
+      }
+      subtitle={t('online.end.subtitle', { count: view.total })}
+      rows={view.ranking.flatMap((row) => {
+        const seat = seatOf(row.playerId)
+        if (!seat) return []
+        return {
+          id: row.playerId,
+          position: row.rank,
+          icon: <TvPawn look={seat.look} height={2.7} ringColor={seat.color} />,
+          name: seat.name,
+          value: row.score,
+          sips: soft ? undefined : row.sips,
+        }
+      })}
+    />
   )
 }
 
@@ -477,15 +479,18 @@ export function TvRafale({ room, state: view }: { room: TvRoomDto; state: Rafale
   const [arrived, setArrived] = useState(-1)
   const onArrived = useCallback(() => setArrived(index), [index])
 
-  if (phase === 'finished') return <EndStage room={room} view={view} seats={seats} text={text} />
+  if (phase === 'finished') return <EndStage room={room} view={view} seats={seats} text={text} soft={soft} />
 
   if (phase === 'ready') {
-    // Toute la largeur de l'écran : douze pions y tiennent sur une rangée.
-    const pawnRem = Math.min(11, (70 / Math.max(1, seats.length)) * 1.3)
+    const twoRows = seats.length > 6
+    const layout = { columns: twoRows ? Math.ceil(seats.length / 2) : Math.max(1, seats.length), pawnRem: twoRows ? 5.5 : 9.5 }
+    const ready = t('tv.ready')
     return (
-      <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-6 px-8 py-4 text-center">
-        <p className="shrink-0 font-display text-4xl font-bold leading-tight text-cream">{t('tv.ready')}</p>
-        <PawnTable seats={seats} layout={{ columns: Math.max(1, seats.length), pawnRem }} />
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-6 pb-5 pt-3 text-center">
+        <h2 className="shrink-0 text-balance font-poster leading-none" style={{ fontSize: rem(tvFit(ready, 76, 4, 2.5)) }}>
+          {ready}
+        </h2>
+        <PawnTable seats={seats} layout={layout} width={77} />
         <PhaseCountdown endsAt={view.phaseEndsAt === null ? null : view.phaseEndsAt + offsetMs}>
           {({ seconds }) => <TvBigCountdown seconds={Math.max(1, seconds)} />}
         </PhaseCountdown>
@@ -495,24 +500,27 @@ export function TvRafale({ room, state: view }: { room: TvRoomDto; state: Rafale
 
   // Clé en toutes lettres : la manche et sa révélation vivent à la même place.
   const key = `${phase}-${index}`
+  const name = view.roundId && t(`rounds.${view.roundId}.name`)
+  /** La consigne porte souvent le nom de la manche : pas deux fois à l'écran. */
+  const named = phase === 'round' && !potato && view.roundId !== null && text.brief({ id: view.roundId, seconds: view.seconds }).title === name
   return (
-    <div className="relative flex h-full min-h-0 w-full gap-6 px-8 py-4">
-      {/* La mèche brûle : tout l'écran chauffe. */}
-      {potato && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_70%_at_35%_45%,rgb(229_83_61/0.05),rgb(179_56_46/0.72))] transition-opacity duration-500"
-          style={{ opacity: potato.heat }}
-        />
-      )}
-      <section className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-        <div className="flex shrink-0 items-center gap-5">
-          <span className="shrink-0 rounded-full border border-white/20 bg-white/10 px-5 py-1 text-2xl font-black tabular-nums text-white">
+    <div className="flex min-h-0 flex-1 gap-6 px-6 pb-5 pt-3">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+        <div className="flex h-12 shrink-0 items-center gap-5">
+          <p className="shrink-0 font-poster text-[3rem] leading-none tabular-nums">
             {t('arena.progress', { current: index + 1, total: view.total })}
-          </span>
-          {view.roundId && <span className="min-w-0 truncate font-display text-3xl font-bold text-gold">{t(`rounds.${view.roundId}.name`)}</span>}
+          </p>
+          {name && !named && <TvPill className="shrink">{name}</TvPill>}
         </div>
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
+        <div className="on-felt relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-hidden rounded-[1.75rem] border-[0.1875rem] border-coal bg-felt px-6 py-4 text-center text-cream">
+          {/* La mèche brûle : toute la table chauffe. */}
+          {potato && (
+            <span
+              aria-hidden
+              className="absolute inset-0 bg-suit-red/[0.55] transition-opacity duration-500"
+              style={{ opacity: potato.heat }}
+            />
+          )}
           {phase === 'reveal' && reveal ? (
             <RevealStage
               key={key}

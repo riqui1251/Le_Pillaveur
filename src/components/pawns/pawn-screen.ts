@@ -19,7 +19,7 @@ import { accountPawn, localPlayerPawn, type LocalPawnUnlocks } from '@/lib/pawns
  * textes sortent en clés + valeurs, traduites par la page sous `pawns`.
  */
 
-/** Couleur d'accent par rareté (nom, étiquette, liseré du détail). */
+/** Couleur de l'étiquette par rareté : claire, elle porte un texte à l'encre. */
 export const PAWN_RARITY_COLORS: Readonly<Record<PawnRarity, string>> = {
   commun: '#D6CDB4',
   rare: '#8DB2F2',

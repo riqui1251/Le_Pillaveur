@@ -3,13 +3,14 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Droplets, Minus, Pencil, Plus } from 'lucide-react'
+import { PlayerPawn } from '@/components/pawns/PlayerPawn'
+import { RankingRow } from '@/components/ranking/RankingRow'
+import { BistroCard } from '@/components/ui/BistroCard'
 import { Button } from '@/components/ui/button'
-import { PlayerIcon } from '@/components/ui/PlayerIcon'
 import { useLocalizedGames } from '@/lib/games-i18n'
-import { soireeCounting, soireeMinutes } from '@/lib/soiree/catalog'
+import { soireeCounting } from '@/lib/soiree/catalog'
 import { soireeMetric, soireeStandings, upcomingProgram, upcomingRoom, type Soiree } from '@/lib/soiree/state'
-import { cn } from '@/lib/utils'
-import { GameBadge, MEDALS, SoireeCta, StepHeader, gameGradient, playerBarClass, useSoireePlayer, useSoireeUnits } from './soiree-ui'
+import { GameBadge, GameFacts, SoireeCta, SoireePlayerRow, StepHeader, useSoireePlayers, useSoireeUnits } from './soiree-ui'
 import { ProgrammeEditor } from './ProgrammeEditor'
 import { SoireeVote } from './SoireeVote'
 
@@ -37,7 +38,7 @@ export function EntracteView({
 }) {
   const t = useTranslations('soiree.entracte')
   const units = useSoireeUnits()
-  const playerOf = useSoireePlayer(soiree)
+  const playerOf = useSoireePlayers(soiree)
   const games = useLocalizedGames()
   const title = (id: string) => games.find((g) => g.id === id)?.title ?? id
   const metric = soireeMetric(soiree)
@@ -50,8 +51,6 @@ export function EntracteView({
   const [confirmFinish, setConfirmFinish] = useState(false)
 
   const standings = soireeStandings(soiree)
-  const max = Math.max(1, ...standings.map((s) => s[metric]))
-  const name = (id: string) => soiree.playerNames[id] ?? '?'
   const lastTotal = last ? Object.values(last.results).reduce((sum, r) => sum + r[metric], 0) : 0
   const showWater = !soiree.soft && soiree.current > 0 && soiree.current % 2 === 0 && Boolean(next)
 
@@ -63,48 +62,65 @@ export function EntracteView({
         lead={metric === 'drinks' ? t('leadDrinks') : t('leadWins')}
       />
 
+      <BistroCard className="px-4 py-5">
+        <ol aria-label={t('title')}>
+          {standings.map((row, i) => {
+            const player = playerOf(row.playerId)
+            return (
+              <RankingRow
+                key={row.playerId}
+                position={i + 1}
+                figure={<PlayerPawn look={player.look} height={56} />}
+                name={player.name}
+                value={row[metric]}
+                className="soiree-deal"
+                style={{ animationDelay: `${i * 80}ms` }}
+              />
+            )
+          })}
+        </ol>
+      </BistroCard>
+
       {last && (
-        <section className="space-y-3 rounded-2xl border border-gold/20 bg-felt-deep/50 p-4" aria-label={t('lastLabel')}>
-          <div className="flex items-start gap-3">
+        <section className="rounded-[18px] border-[2.5px] border-line bg-sheet p-4" aria-label={t('lastLabel')}>
+          <div className="flex items-center gap-3">
             <GameBadge gameId={last.gameId} />
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-gold">{t('lastEyebrow', { number: lastIndex + 1 })}</p>
-              <p className="font-display text-xl font-bold">{title(last.gameId)}</p>
-              <p className="text-sm text-cream/70">
+              <p className="text-sm font-bold text-pop">{t('lastEyebrow', { number: lastIndex + 1 })}</p>
+              <p className="font-poster text-[28px] leading-[0.95]">{title(last.gameId)}</p>
+              <p className="mt-0.5 text-[15px] font-semibold text-ink/75">
                 {last.status === 'skipped' ? t('skipped') : lastTotal > 0 ? units(metric, lastTotal) : metric === 'drinks' ? t('nobodyDrank') : t('nobodyWon')}
               </p>
             </div>
             {last.status === 'done' && (
-              <Button variant="quiet" size="game" onClick={() => setEditing((v) => !v)} aria-expanded={editing}>
-                <Pencil aria-hidden className="mr-1.5 h-4 w-4" />
-                {t('correct')}
+              <Button variant="quiet" size="gameIcon" onClick={() => setEditing((v) => !v)} aria-expanded={editing} aria-label={t('correct')}>
+                <Pencil aria-hidden className="h-5 w-5" />
               </Button>
             )}
           </div>
           {editing && last.status === 'done' && (
-            <div className="space-y-2 border-t border-gold/20 pt-3">
-              <p className="text-sm text-amber-100">
+            <div className="mt-4 space-y-3 border-t-2 border-dashed border-line/40 pt-3">
+              <p className="text-[15px] font-semibold">
                 {soireeCounting(last.gameId) === 'manual'
                   ? t('manualPrompt', { game: title(last.gameId) })
                   : soireeCounting(last.gameId) === 'partial'
                     ? t('partialPrompt', { game: title(last.gameId) })
                     : t('correctLead')}
               </p>
-              <ul className="space-y-1.5">
+              <ul>
                 {last.playerIds.map((id) => {
                   const value = last.results[id]?.[metric] ?? 0
+                  const player = playerOf(id)
                   return (
-                    <li key={id} className="flex items-center gap-2.5">
-                      <PlayerIcon player={playerOf(id)} size="sm" />
-                      <span className="min-w-0 flex-1 truncate font-semibold">{name(id)}</span>
-                      <button type="button" onClick={() => onCorrect(lastIndex, id, value - 1)} disabled={value <= 0} aria-label={t('less', { name: name(id) })} className="grid h-10 w-10 place-items-center rounded-xl border border-gold/30 transition hover:bg-gold/10 disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
-                        <Minus aria-hidden className="h-4 w-4" />
-                      </button>
-                      <span className="w-8 text-center font-display text-xl font-bold tabular-nums" aria-live="polite">{value}</span>
-                      <button type="button" onClick={() => onCorrect(lastIndex, id, value + 1)} aria-label={t('more', { name: name(id) })} className="grid h-10 w-10 place-items-center rounded-xl border border-gold/30 transition hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
-                        <Plus aria-hidden className="h-4 w-4" />
-                      </button>
-                    </li>
+                    <SoireePlayerRow key={id} player={player}>
+                      <Button variant="quiet" size="gameIcon" onClick={() => onCorrect(lastIndex, id, value - 1)} disabled={value <= 0} aria-label={t('less', { name: player.name })}>
+                        <Minus aria-hidden className="h-5 w-5" strokeWidth={3} />
+                      </Button>
+                      <span className="w-9 text-center font-poster text-[34px] leading-none" aria-live="polite">{value}</span>
+                      <Button variant="quiet" size="gameIcon" onClick={() => onCorrect(lastIndex, id, value + 1)} aria-label={t('more', { name: player.name })}>
+                        <Plus aria-hidden className="h-5 w-5" strokeWidth={3} />
+                      </Button>
+                    </SoireePlayerRow>
                   )
                 })}
               </ul>
@@ -115,7 +131,7 @@ export function EntracteView({
           )}
           {last.status === 'done' && (
             <SoireeVote
-              className="border-t border-gold/20 pt-3"
+              className="mt-4 border-t-2 border-dashed border-line/40 pt-3"
               target={{ scope: 'round', soireeId: soiree.id, round: lastIndex, gameId: last.gameId }}
               soft={soiree.soft}
               value={last.vote}
@@ -125,49 +141,24 @@ export function EntracteView({
         </section>
       )}
 
-      <section className="space-y-2.5 rounded-2xl border border-gold/20 bg-felt-deep/50 p-4" aria-label={t('title')}>
-        {standings.map((row, i) => (
-          <div key={row.playerId} className="soiree-deal grid grid-cols-[1.75rem_auto_1fr_auto] items-center gap-2.5" style={{ animationDelay: `${i * 80}ms` }}>
-            <span
-              className={cn('grid h-7 w-7 place-items-center rounded-full text-xs font-bold tabular-nums', i < 3 && row[metric] > 0 ? 'text-[#24201A]' : 'text-cream/60')}
-              style={i < 3 && row[metric] > 0 ? { background: MEDALS[i] } : undefined}
-            >
-              {i + 1}
-            </span>
-            <PlayerIcon player={playerOf(row.playerId)} size="sm" />
-            <div className="min-w-0">
-              <p className="truncate font-semibold">{name(row.playerId)}</p>
-              <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-black/30">
-                <div
-                  className={cn('soiree-grow h-full rounded-full', playerBarClass(playerOf(row.playerId)))}
-                  style={{ width: `${Math.round((row[metric] / max) * 100)}%`, animationDelay: `${200 + i * 80}ms` }}
-                />
-              </div>
-            </div>
-            <span className="text-right font-display text-xl font-bold tabular-nums">{row[metric]}</span>
-          </div>
-        ))}
-      </section>
-
       {showWater && (
-        <p className="flex items-center gap-2.5 rounded-xl border border-dashed border-emerald-300/50 px-3 py-2.5 text-sm font-semibold text-emerald-200">
-          <Droplets aria-hidden className="h-5 w-5 shrink-0" />
+        <p className="flex items-center gap-3 text-[15px] font-bold">
+          <Droplets aria-hidden className="h-7 w-7 shrink-0 fill-sky-300 text-ink" />
           {t('water')}
         </p>
       )}
 
       {next && (
-        <section className="space-y-2" aria-label={t('nextLabel')}>
-          <div className="soiree-deal relative flex items-center gap-3 overflow-hidden rounded-xl border border-[#D8CCAE] bg-cream p-3 pt-4 text-[#24201A]" style={{ animationDelay: '250ms' }}>
-            <span aria-hidden className="absolute inset-x-0 top-0 h-1.5" style={{ background: gameGradient(next.gameId, 90) }} />
+        <section className="space-y-3" aria-label={t('nextLabel')}>
+          <div className="soiree-deal flex items-center gap-3 rounded-[18px] border-[2.5px] border-line bg-gold p-3 text-coal" style={{ animationDelay: '250ms' }}>
             <GameBadge gameId={next.gameId} />
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-[#5E5444]">{t('nextEyebrow', { number: soiree.current + 1 })}</p>
-              <p className="font-display text-lg font-bold leading-tight">{title(next.gameId)}</p>
-              <p className="text-xs text-[#5E5444]">{t('minutes', { minutes: soireeMinutes(next.gameId) })}</p>
+              <p className="text-sm font-bold">{t('nextEyebrow', { number: soiree.current + 1 })}</p>
+              <p className="font-poster text-[28px] leading-[0.95]">{title(next.gameId)}</p>
+              <GameFacts gameId={next.gameId} className="mt-1.5 text-coal" />
             </div>
           </div>
-          <button type="button" onClick={() => setEditingProgram((v) => !v)} aria-expanded={editingProgram} className="text-sm font-bold text-amber-200 underline underline-offset-4 hover:text-amber-100">
+          <button type="button" onClick={() => setEditingProgram((v) => !v)} aria-expanded={editingProgram} className="py-1 text-[15px] font-bold underline underline-offset-4">
             {editingProgram ? t('closeProgram') : t('editProgram')}
           </button>
           {editingProgram && (
@@ -183,9 +174,9 @@ export function EntracteView({
       )}
 
       {confirmFinish && (
-        <div role="alertdialog" aria-label={t('confirmTitle')} className="space-y-3 rounded-2xl border border-gold/40 bg-gold/10 p-4">
-          <p className="font-display text-lg font-bold">{t('confirmTitle')}</p>
-          <p className="text-sm text-cream/70">{t('confirmBody', { count: soiree.current })}</p>
+        <div role="alertdialog" aria-label={t('confirmTitle')} className="space-y-3 rounded-[18px] border-[2.5px] border-line bg-sheet p-4">
+          <p className="font-poster text-[28px] leading-[0.95]">{t('confirmTitle')}</p>
+          <p className="text-[15px] font-medium">{t('confirmBody', { count: soiree.current })}</p>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="primary" size="game" onClick={onFinish}>{t('confirmOk')}</Button>
             <Button variant="quiet" size="game" onClick={() => setConfirmFinish(false)}>{t('confirmCancel')}</Button>
@@ -196,16 +187,16 @@ export function EntracteView({
       <SoireeCta>
         {next ? (
           <>
-            <Button variant="primary" size="gameLg" className="w-full" onClick={onLaunchNext}>
-              {t('next', { number: soiree.current + 1, game: title(next.gameId) })}
+            <Button variant="primary" size="page" className="w-full" onClick={onLaunchNext}>
+              {t('nextLabel')}
             </Button>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <Button variant="quiet" size="game" onClick={onSkipNext}>{t('skip')}</Button>
               <Button variant="quiet" size="game" onClick={() => setConfirmFinish(true)}>{t('finish')}</Button>
             </div>
           </>
         ) : (
-          <Button variant="primary" size="gameLg" className="w-full" onClick={onFinish}>
+          <Button variant="primary" size="page" className="w-full" onClick={onFinish}>
             {t('addition')}
           </Button>
         )}

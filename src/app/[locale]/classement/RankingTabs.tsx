@@ -3,9 +3,9 @@
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import { Beer, Trophy, Zap } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/Spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { OnlineDrinkBoards } from '@/components/online/OnlineDrinkBoards'
 import { OnlineRankingBoard, type OverviewResponse } from '@/components/online/OnlineRankingBoard'
@@ -29,23 +29,11 @@ const RafaleRanking = dynamic(() => import('@/components/rafale/RafaleRanking').
 
 type RankingTab = 'online' | 'drinks' | 'rafale'
 
-function Spinner() {
-  return (
-    <div className="flex justify-center py-12">
-      <div className="h-7 w-7 animate-spin rounded-full border-2 border-amber-400/30 border-t-amber-400" />
-    </div>
-  )
-}
-
 const TAB_CLASS =
-  'min-h-[44px] gap-2 rounded-full px-2 text-sm font-semibold text-cream/60 transition-colors hover:text-cream ' +
-  'focus-visible:ring-gold focus-visible:ring-offset-0 ' +
-  'data-[state=active]:bg-gold/[0.15] data-[state=active]:text-amber-200 data-[state=active]:shadow-none'
+  'h-full rounded-none px-1 text-[16.5px] shadow-none hover:text-pop data-[state=active]:bg-transparent data-[state=active]:text-pop ' +
+  'data-[state=active]:shadow-[inset_0_-4px_0_rgb(var(--pop-rgb))]'
 
-/** Trois onglets : sous 420 px, il n'y a la place que des mots. */
-const ICON_CLASS = 'hidden h-4 w-4 min-[420px]:block'
-
-const PANEL_CLASS = 'mt-0 rounded-2xl focus-visible:ring-gold/50 focus-visible:ring-offset-0 data-[state=inactive]:hidden'
+const PANEL_CLASS = 'mt-0 data-[state=inactive]:hidden'
 
 /**
  * Les classements de la page : les victoires en ligne (par défaut), les
@@ -75,34 +63,29 @@ export function RankingTabs({ initialOverview }: { initialOverview: OverviewResp
       <TabsList
         aria-label={t('tabs.label')}
         className={cn(
-          'mx-auto grid h-auto w-full max-w-md rounded-full border border-gold/25 bg-white/[0.03] p-1',
+          'mx-auto mt-3 grid h-[46px] w-full max-w-md rounded-none border-0 bg-transparent p-0',
           hasRafale ? 'grid-cols-3' : 'grid-cols-2'
         )}
       >
         <TabsTrigger value="online" className={TAB_CLASS}>
-          <Trophy aria-hidden className={ICON_CLASS} />
           {t('tabs.online')}
         </TabsTrigger>
         <TabsTrigger value="drinks" className={TAB_CLASS}>
-          <Beer aria-hidden className={ICON_CLASS} />
           {t('tabs.drinks')}
         </TabsTrigger>
         {hasRafale && (
           <TabsTrigger value="rafale" className={TAB_CLASS}>
-            <Zap aria-hidden className={ICON_CLASS} />
             {t('tabs.rafale')}
           </TabsTrigger>
         )}
       </TabsList>
 
       <TabsContent value="online" forceMount className={PANEL_CLASS}>
-        <p className="mb-6 mt-3 text-center text-sm text-white/50">{t('online.subtitle')}</p>
         <OnlineRankingBoard initialOverview={initialOverview} />
       </TabsContent>
 
       {drinksOpened && (
-        <TabsContent value="drinks" forceMount className={`${PANEL_CLASS} text-cream`}>
-          <p className="mb-6 mt-3 text-center text-sm text-white/50">{t('drinks.subtitle')}</p>
+        <TabsContent value="drinks" forceMount className={PANEL_CLASS}>
           <DrinkStatsSections afterSite={<OnlineDrinkBoards />} />
           <div className="mt-8 flex justify-center">
             <Button variant="primary" size="game" asChild>
@@ -113,7 +96,7 @@ export function RankingTabs({ initialOverview }: { initialOverview: OverviewResp
       )}
 
       {hasRafale && rafaleOpened && (
-        <TabsContent value="rafale" forceMount className={`${PANEL_CLASS} text-cream`}>
+        <TabsContent value="rafale" forceMount className={PANEL_CLASS}>
           <RafaleRanking />
         </TabsContent>
       )}

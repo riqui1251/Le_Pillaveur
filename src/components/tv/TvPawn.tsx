@@ -12,7 +12,7 @@ const rem = (value: number) => `${Math.round(value * 1000) / 1000}rem`
  * anneau et son initiale, qui ne suivent pas l'échelle de l'écran (1 rem vaut
  * 16 px sur un 720p, 48 px sur une 4K) : l'anneau, qui dit QUI est ce pion à
  * trois mètres, devenait un fil. Même dessin, même anneau à la couleur du
- * siège, même halo or pour le joueur au tour.
+ * siège, cerné d'encre, et un second anneau jaune pour le joueur au tour.
  */
 export function TvPawn({
   look,
@@ -48,8 +48,8 @@ export function TvPawn({
         style={{
           border: `${rem(ring)} solid ${ringColor}`,
           boxShadow: active
-            ? `0 0 0 ${rem(ring)} rgb(var(--felt-deep-rgb)), 0 0 0 ${rem(ring * 2.2)} rgb(var(--gold-rgb)), 0 0 ${rem(height * 0.2)} 0 ${ringColor}`
-            : `0 0 ${rem(height * 0.16)} 0 ${ringColor}`,
+            ? `0 0 0 ${rem(ring * 0.6)} var(--coal), 0 0 0 ${rem(ring * 2.2)} var(--gold), 0 0 0 ${rem(ring * 2.8)} var(--coal)`
+            : `0 0 0 ${rem(ring * 0.6)} var(--coal)`,
         }}
       />
       {/* eslint-disable-next-line @next/next/no-img-element -- SVG généré sur l'appareil (data URI) */}
@@ -64,8 +64,8 @@ export function TvPawn({
       />
       {initial && (
         <span
-          className="absolute right-0 top-0 flex translate-x-1/4 items-center justify-center rounded-full font-black leading-none text-[#24201A] shadow"
-          style={{ width: rem(badge), height: rem(badge), fontSize: rem(badge * 0.62), background: ringColor }}
+          className="absolute right-0 top-0 flex translate-x-1/4 items-center justify-center rounded-full border-[0.125rem] border-coal font-poster leading-none text-coal"
+          style={{ width: rem(badge), height: rem(badge), fontSize: rem(badge * 0.72), background: ringColor }}
         >
           {initial}
         </span>

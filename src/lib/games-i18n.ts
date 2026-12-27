@@ -7,6 +7,8 @@ import { GAMES, type GameMeta } from '@/lib/games'
 export type LocalizedGameMeta = GameMeta & {
   title: string
   description: string
+  /** L'accroche de son affiche : quelques mots (la description en fait une phrase). */
+  hook: string
 }
 
 export function useLocalizedGames(): LocalizedGameMeta[] {
@@ -20,10 +22,14 @@ export function useLocalizedGames(): LocalizedGameMeta[] {
   return GAMES.map((game) => {
     const softTitleKey = `${game.id}.softTitle`
     const softDescriptionKey = `${game.id}.softDescription`
+    const hookKey = `${game.id}.hook`
+    const softHookKey = `${game.id}.softHook`
+    const description = isSoft && t.has(softDescriptionKey) ? t(softDescriptionKey) : t(`${game.id}.description`)
     return {
       ...game,
       title: isSoft && t.has(softTitleKey) ? t(softTitleKey) : t(`${game.id}.title`),
-      description: isSoft && t.has(softDescriptionKey) ? t(softDescriptionKey) : t(`${game.id}.description`),
+      description,
+      hook: isSoft && t.has(softHookKey) ? t(softHookKey) : t.has(hookKey) ? t(hookKey) : description,
     }
   })
 }

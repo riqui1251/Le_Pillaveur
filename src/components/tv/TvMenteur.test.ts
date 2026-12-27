@@ -164,13 +164,12 @@ describe('révélation : échelle et bluffs', () => {
     expect(hiddenBluffCount(bids, 2)).toBe(2)
   })
 
-  it('le bandeau « joueur parti » et un verdict sur deux lignes laissent moins de lignes, jamais zéro', () => {
-    const base = { diceRows: 6, banner: false, verdictRem: 60, outcomeChars: 40, eliminatedChars: 0 }
-    const rows = tvRevealLadderRows(base)
-    expect(rows).toBe(2)
-    expect(tvRevealLadderRows({ ...base, banner: true })).toBe(1)
-    expect(tvRevealLadderRows({ ...base, banner: true, verdictRem: 90 })).toBe(1)
-    expect(tvRevealLadderRows({ ...base, diceRows: 2 })).toBeGreaterThan(rows)
+  it('des paroles et une élimination laissent moins de lignes, jamais zéro', () => {
+    const alone = tvRevealLadderRows({ eliminated: false, feed: false })
+    const withFeed = tvRevealLadderRows({ eliminated: false, feed: true })
+    expect(alone).toBe(5)
+    expect(withFeed).toBe(2)
+    expect(tvRevealLadderRows({ eliminated: true, feed: true })).toBe(1)
   })
 })
 

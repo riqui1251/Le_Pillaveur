@@ -38,12 +38,12 @@ export function PinCodeInput({ onSubmit, error }: PinCodeInputProps) {
     <div className="flex flex-col items-center">
       {/* Header */}
       <div className="mb-8 flex flex-col items-center gap-3">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-amber-500/15 shadow-[0_0_32px_rgba(245,158,11,0.2)]">
-          <Lock className="h-7 w-7 text-amber-300" />
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-line/20 bg-gold/40">
+          <Lock className="h-7 w-7 text-pop" />
         </div>
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-white">Accès sécurisé</h1>
-          <p className="mt-1 text-sm text-white/50">Entrez votre code à 6 chiffres</p>
+          <h1 className="text-2xl font-bold text-ink">Accès sécurisé</h1>
+          <p className="mt-1 text-sm text-ink/70">Entrez votre code à 6 chiffres</p>
         </div>
       </div>
 
@@ -60,8 +60,8 @@ export function PinCodeInput({ onSubmit, error }: PinCodeInputProps) {
             className={cn(
               'h-3 w-3 rounded-full border-2 transition-all duration-150',
               pin.length > i
-                ? 'border-amber-400 bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.6)]'
-                : 'border-white/20 bg-transparent'
+                ? 'border-line bg-gold'
+                : 'border-line bg-transparent'
             )}
           />
         ))}
@@ -69,7 +69,7 @@ export function PinCodeInput({ onSubmit, error }: PinCodeInputProps) {
 
       {/* Erreur */}
       {error && (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm text-red-400">
+        <div className="mb-4 flex items-center gap-2 rounded-xl border-2 border-red-700/60 bg-red-500/[0.15] px-4 py-2 text-sm text-red-400">
           <AlertCircle className="h-4 w-4 shrink-0" />
           {error}
         </div>
@@ -82,10 +82,10 @@ export function PinCodeInput({ onSubmit, error }: PinCodeInputProps) {
             key={key}
             onClick={() => handleKey(key)}
             className={cn(
-              'flex h-14 items-center justify-center rounded-2xl border text-lg font-semibold transition-all duration-100',
-              'border-white/10 bg-white/[0.05] text-white',
-              'hover:border-white/20 hover:bg-white/10 active:scale-95',
-              key === 'C' && 'text-base text-white/50',
+              'flex h-14 items-center justify-center rounded-2xl border-2 text-lg font-semibold transition-all duration-100',
+              'border-line/20 bg-ink/5 text-ink',
+              'hover:border-line hover:bg-ink/10 active:scale-95',
+              key === 'C' && 'text-base text-ink/70',
               key === '⌫' && 'text-base'
             )}
           >
@@ -101,8 +101,8 @@ export function PinCodeInput({ onSubmit, error }: PinCodeInputProps) {
         className={cn(
           'h-12 w-full max-w-xs rounded-2xl font-semibold transition-all duration-200',
           pin.length === 6
-            ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-[0_4px_20px_rgba(245,158,11,0.35)] hover:from-amber-400 hover:to-orange-400 active:scale-[0.98]'
-            : 'cursor-not-allowed bg-white/[0.05] text-white/30'
+            ? 'bg-action text-cream hover:bg-action-strong active:scale-[0.98] border-2 border-line'
+            : 'cursor-not-allowed bg-ink/5 text-ink/60'
         )}
       >
         Valider

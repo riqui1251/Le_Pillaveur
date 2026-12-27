@@ -5,11 +5,13 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useAccountSheets } from '@/components/account/AccountSheets'
 import { requestAgeVerification } from '@/components/legal/AgeGate'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Input, pageField } from '@/components/ui/input'
+import { Notice } from '@/components/ui/Notice'
 import { useAuth } from '@/hooks/useAuth'
 import { apiErrorMessage } from '@/lib/api-response'
 import { createGuestSession, rejectGuestName } from '@/lib/guest-session-client'
 import type { RafaleSubmission } from '@/hooks/useRafaleSubmission'
+import { cn } from '@/lib/utils'
 
 /** Où en est le score : un pseudo à donner, un envoi en cours, une place au classement, ou un refus. */
 export function ScoreStatus({ submission, points }: { submission: RafaleSubmission; points: number }) {
@@ -23,7 +25,7 @@ export function ScoreStatus({ submission, points }: { submission: RafaleSubmissi
     case 'checking':
     case 'sending':
       return (
-        <p role="status" className="animate-pulse text-center text-sm text-cream/80">
+        <p role="status" className="text-center text-base font-semibold motion-safe:animate-pulse">
           {t('sending')}
         </p>
       )
@@ -32,7 +34,7 @@ export function ScoreStatus({ submission, points }: { submission: RafaleSubmissi
     case 'sent': {
       const { me, total } = submission.response.board
       return (
-        <p role="status" className="[text-wrap:balance] text-center text-lg font-semibold text-gold">
+        <p role="status" className="text-balance text-center font-poster text-[32px] leading-none">
           {/* Absent du classement rendu : la série a changé (jeudi 18 h) entre le départ et l'envoi. */}
           {me ? t('rank', { position: me.position, total }) : t('closed')}
         </p>
@@ -40,14 +42,14 @@ export function ScoreStatus({ submission, points }: { submission: RafaleSubmissi
     }
     case 'failed':
       return (
-        <div role="alert" className="space-y-3 rounded-2xl border border-gold/20 bg-felt-deep/70 p-4 text-center">
-          <p className="[text-wrap:balance] text-sm text-cream/90">{apiErrorMessage(submission.error, tErrors, t('failed'))}</p>
+        <Notice tone="error" role="alert">
+          <p>{apiErrorMessage(submission.error, tErrors, t('failed'))}</p>
           {submission.retry && (
-            <Button variant="quiet" size="game" onClick={submission.retry}>
+            <Button variant="quiet" size="game" className="mt-2.5" onClick={submission.retry}>
               {tRetry('retry')}
             </Button>
           )}
-        </div>
+        </Notice>
       )
   }
 }
@@ -106,8 +108,8 @@ function ScoreClaim({ points }: { points: number }) {
   }
 
   return (
-    <section aria-labelledby={`${id}-title`} className="rounded-2xl border border-gold/50 bg-felt-deep/80 p-4">
-      <h3 id={`${id}-title`} className="[text-wrap:balance] text-center font-display text-xl font-bold text-cream">
+    <section aria-labelledby={`${id}-title`} className="rounded-[18px] border-[2.5px] border-line bg-gold p-4 text-coal">
+      <h3 id={`${id}-title`} className="text-balance text-center font-poster text-[30px] leading-[0.95]">
         {t('title', { points })}
       </h3>
       <form onSubmit={enter} noValidate className="mt-3 flex flex-wrap gap-2">
@@ -124,24 +126,24 @@ function ScoreClaim({ points }: { points: number }) {
           enterKeyHint="send"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error ${id}-note` : `${id}-note`}
-          className="h-12 min-w-0 flex-[1_1_11rem] rounded-2xl border-gold/50 bg-black/25 px-3.5 text-base font-semibold text-cream placeholder:font-normal placeholder:text-cream/60 focus-visible:ring-gold focus-visible:ring-offset-felt-deep"
+          className={cn(pageField, 'min-w-0 flex-[1_1_11rem]')}
         />
-        <Button type="submit" variant="primary" size="game" disabled={busy || name.trim().length === 0} className="flex-[1_0_auto]">
+        <Button type="submit" variant="primary" size="gameLg" disabled={busy || name.trim().length === 0} className="h-[58px] flex-[1_0_auto]">
           {busy ? tCommon('loading') : t('submit')}
         </Button>
       </form>
       {error && (
-        <p id={`${id}-error`} role="alert" className="mt-2 rounded-lg bg-red-500/[0.15] px-3 py-2 text-sm text-red-300">
+        <Notice tone="error" id={`${id}-error`} role="alert" className="mt-2.5 bg-carton">
           {error}
-        </p>
+        </Notice>
       )}
-      <p id={`${id}-note`} className="mt-2 text-xs leading-snug text-cream/70">
+      <p id={`${id}-note`} className="mt-2.5 text-pretty text-sm font-medium leading-snug">
         {t('note')}
       </p>
       <button
         type="button"
         onClick={() => openAuth({ tab: 'login' })}
-        className="mt-1 inline-flex min-h-[44px] items-center text-sm font-semibold text-gold underline-offset-4 hover:underline"
+        className="mt-1 min-h-[44px] text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line"
       >
         {t('login')}
       </button>

@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { Ban, Check, Loader2, Send, Trophy } from 'lucide-react'
+import { Ban, Check, Loader2 } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { GameOnlineLobby } from './GameOnlineLobby'
@@ -13,6 +13,13 @@ import { PhaseCountdown } from './PhaseCountdown'
 import { PhaseCountdownLaunch } from './PhaseCountdownLaunch'
 import { PhaseHeader } from './PhaseHeader'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/Spinner'
+import { BistroCard } from '@/components/ui/BistroCard'
+import { Notice } from '@/components/ui/Notice'
+import { pageField } from '@/components/ui/input'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
+import { typeset } from '@/i18n/typography'
 import { cn } from '@/lib/utils'
 import {
   BLUFF_FAKE_MAX_LEN,
@@ -54,13 +61,37 @@ function AnswerTag({ icon, children, tone }: { icon: 'check' | 'ban'; children: 
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold',
-        tone === 'gold' ? 'bg-gold text-[#24201A]' : 'border border-cream/30 text-cream'
+        'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 px-2.5 py-0.5 text-sm font-bold',
+        tone === 'gold' ? 'border-coal bg-carton text-coal' : 'border-line bg-sheet text-ink'
       )}
     >
-      {icon === 'check' ? <Check aria-hidden className="h-3.5 w-3.5" /> : <Ban aria-hidden className="h-3.5 w-3.5" />}
+      {icon === 'check' ? (
+        <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={4} />
+      ) : (
+        <Ban aria-hidden className="h-3.5 w-3.5" strokeWidth={3} />
+      )}
       {children}
     </span>
+  )
+}
+
+/** La question de la manche, en très grand tant qu'on y répond ; en petit quand les réponses tombent. */
+function PromptCard({ label, prompt, small, children }: { label: string; prompt: string; small?: boolean; children?: ReactNode }) {
+  const size = small
+    ? 'text-[24px]'
+    : prompt.length <= 50
+      ? 'text-[40px]'
+      : prompt.length <= 90
+        ? 'text-[34px] [@media(max-height:700px)]:text-[28px]'
+        : 'text-[28px] [@media(max-height:700px)]:text-[24px]'
+  return (
+    <div className={cn('shrink-0 rounded-[22px] border-[3px] border-line bg-sheet px-4 text-center', small ? 'py-3 [@media(max-height:700px)]:py-2' : 'py-4')}>
+      <p className="text-[15px] font-bold text-pop">{label}</p>
+      <p className={cn('mt-1 text-balance break-words font-poster', size, 'leading-[0.98]')}>
+        {typeset(prompt)}
+      </p>
+      {children}
+    </div>
   )
 }
 
@@ -69,6 +100,7 @@ export function BluffOnline() {
   const { room, voteRematch, leaveRoom, fetchRoom } = useOnlineRoom()
   const t = useTranslations('games.bluff.game')
   const tc = useTranslations('common')
+  const tr = useTranslations('ranking.online')
   const reduceMotion = useReducedMotion()
   const { busy: posting, actionError, sendAction: postAction } = useGameAction(room?.id)
   // Relecture de la salle entre deux essais d'une intention (cf. sendIntent) :
@@ -145,8 +177,7 @@ export function BluffOnline() {
   if (!view || !user || !room) {
     return (
       <div role="status" className="flex flex-1 items-center justify-center p-6">
-        <Loader2 aria-hidden className="h-8 w-8 text-gold motion-safe:animate-spin" />
-        <span className="sr-only">{tc('loading')}</span>
+        <Spinner label={tc('loading')} />
       </div>
     )
   }
@@ -201,40 +232,26 @@ export function BluffOnline() {
         onRematch={voteRematch}
         onLeave={leaveRoom}
         header={
-          <motion.div
-            initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
-            <Trophy aria-hidden className="h-14 w-14 text-gold" />
-            <h2 className="font-display text-3xl font-bold text-gold">
-              {view.winnerId ? t('victory.winnerIs', { name: nameOf(view.winnerId) }) : t('victory.tie')}
-            </h2>
-          </motion.div>
+          <EndHeading
+            title={view.winnerId ? t('victory.winnerIs', { name: nameOf(view.winnerId) }) : t('victory.tie')}
+            className="soiree-pop"
+          />
         }
         ranking={
-          <div className="w-full max-w-sm space-y-2">
-            <p className="text-center text-xs font-bold uppercase tracking-[0.18em] text-gold">
-              {t('victory.finalScore')}
-            </p>
-            {sorted.map((p, i) => (
-              <div
+          <EndScores title={t('victory.finalScore')}>
+            {sorted.map((p) => (
+              <RankingRow
                 key={p.id}
-                className={cn(
-                  'flex items-center gap-3 rounded-2xl border px-4 py-2.5',
-                  p.id === view.winnerId ? 'border-gold/60 bg-gold/10' : 'border-gold/20 bg-felt-deep/70'
-                )}
-              >
-                <span className="w-6 shrink-0 text-center text-sm font-bold tabular-nums text-cream/70">{i + 1}</span>
-                <span className="text-xl" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
-                <span className="min-w-0 flex-1 truncate text-base font-bold">
-                  <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
-                </span>
-                <span className="shrink-0 text-base font-black tabular-nums text-gold">{p.score}</span>
-              </div>
+                position={sorted.findIndex((q) => q.score === p.score) + 1}
+                figure={<span className="text-3xl" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>}
+                name={<OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />}
+                mark={p.id === user.id ? tr('you') : undefined}
+                value={p.score}
+                mine={p.id === user.id}
+                lead={p.id === view.winnerId}
+              />
             ))}
-          </div>
+          </EndScores>
         }
         xp={<XpGainBanner won={won} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
       />
@@ -244,10 +261,10 @@ export function BluffOnline() {
   // ── Compte à rebours de lancement ────────────────────────────────────────
   if (view.phase === 'countdown') {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center text-cream">
-        <p className="font-display text-2xl font-bold text-gold">{t('countdown.title')}</p>
-        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="font-display text-8xl font-black tabular-nums text-cream" />
-        <p className="text-sm text-cream/70">{t('countdown.hint')}</p>
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center text-ink">
+        <p className="text-balance font-poster text-[30px] leading-[0.95]">{t('countdown.title')}</p>
+        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="font-poster text-[140px] leading-[0.8] text-pop" />
+        <p className="text-pretty text-base font-medium leading-snug">{t('countdown.hint')}</p>
       </div>
     )
   }
@@ -280,50 +297,88 @@ export function BluffOnline() {
   const barStatus = actionError ? (
     <span className="font-semibold text-red-300">{actionError}</span>
   ) : view.phase === 'submit' ? (
-    view.myFake ? t('submitted', { count: submittedCount, total }) : t('submitProgress', { count: submittedCount, total })
+    t('submitProgress', { count: submittedCount, total })
   ) : view.phase === 'vote' ? (
-    view.myVote ? t('voted', { count: votedCount, total }) : t('voteProgress', { count: votedCount, total })
+    t('voteProgress', { count: votedCount, total })
   ) : undefined
+
+  // Pendant qu'on attend : qui a déjà joué, qui réfléchit encore.
+  const waitingOn = view.phase === 'submit' && view.myFake ? 'submit' : view.phase === 'vote' && view.myVote ? 'vote' : null
+  const doneList = waitingOn && (
+    <ul className="flex flex-wrap justify-center gap-1.5">
+      {view.players
+        .filter((p) => !p.leftAt)
+        .map((p) => {
+          const done = waitingOn === 'submit' ? p.hasSubmitted : p.hasVoted
+          return (
+            <li
+              key={p.id}
+              className={cn(
+                'flex min-w-0 max-w-full items-center gap-1.5 rounded-full border-2 px-3 py-1 text-[15px] font-semibold',
+                done ? 'border-line bg-sheet' : 'border-dashed border-line/50'
+              )}
+            >
+              <span aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
+              <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="truncate" />
+              {done && (
+                <span aria-hidden className="-mr-1.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-cream">
+                  <Check className="h-3 w-3" strokeWidth={4} />
+                </span>
+              )}
+            </li>
+          )
+        })}
+    </ul>
+  )
+
+  // Au reveal : la vraie réponse à part, puis les bluffs, les plus payants d'abord.
+  const truth = view.phase === 'reveal' ? reveal?.candidates.find((c) => c.isReal) : undefined
+  const bluffs =
+    view.phase === 'reveal' && reveal
+      ? reveal.candidates.filter((c) => !c.isReal).sort((a, b) => b.votes.length - a.votes.length)
+      : []
+  const votersOf = (votes: string[]) =>
+    votes.length > 0 ? t('reveal.votedBy', { names: votes.map((id) => nameOf(id)).join(', ') }) : t('reveal.noVotes')
 
   return (
     <>
-    <div className={cn('mx-auto flex w-full max-w-lg flex-1 flex-col gap-3 p-3 text-cream', onlineActionBarPadding('tall'))}>
+    <div className={cn('mx-auto flex w-full max-w-lg flex-1 flex-col gap-3 p-3 text-ink', onlineActionBarPadding('tall'))}>
       <PhaseHeader
         round={t('round', { n: view.promptIdx + 1, total: view.totalRounds })}
         phase={phaseLabel}
         endsAt={view.phaseEndsAt}
         total={totalPhaseMs}
-        timerColorClassName="bg-rose-400"
         right={<TutorialReopenButton onClick={tutorial.reopen} className="h-11 w-11" />}
       />
 
       {/* Bannière retour */}
       {leftPlayer?.leftAt && (
-        <div className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
+        <Notice>
           <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
             {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
           </PhaseCountdown>
-        </div>
+        </Notice>
       )}
 
       {/* Question + consigne de la phase */}
       {view.prompt && (
-        <div className="rounded-2xl border border-rose-300/40 bg-felt-deep/70 px-4 py-3 text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">{t('promptLabel')}</p>
-          <p className="mt-1 break-words text-lg font-bold leading-snug">{view.prompt}</p>
-          {canSubmit && <p className="mt-2 text-sm text-cream/80">{t('submitPrompt')}</p>}
-          {canVote && <p className="mt-2 text-sm text-cream/80">{t('votePickHint')}</p>}
-        </div>
+        <PromptCard label={t('promptLabel')} prompt={view.prompt} small={view.phase !== 'submit'}>
+          {canSubmit && <p className="mt-2.5 text-pretty text-base font-semibold leading-snug">{t('submitPrompt')}</p>}
+          {/* Écran court : la barre du bas dit déjà « Choisis une réponse », les réponses passent avant. */}
+          {canVote && (
+            <p className="mt-2 text-pretty text-[15px] font-semibold leading-snug [@media(max-height:700px)]:hidden">{t('votePickHint')}</p>
+          )}
+        </PromptCard>
       )}
 
       {/* Bluff envoyé : on le relit en entier, le champ est parti */}
       {view.phase === 'submit' && view.myFake && (
-        <div className="rounded-2xl border border-gold/20 bg-felt-deep/70 px-4 py-3">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-gold">
-            <Check aria-hidden className="h-4 w-4" />
-            {t('myFakeLabel')}
+        <div className="space-y-3 py-2 text-center">
+          <p className="text-balance font-poster text-[30px] leading-[0.95]">{t('myFakeLabel')}</p>
+          <p className="break-words rounded-[18px] border-[2.5px] border-line bg-gold px-4 py-3 font-poster text-[30px] leading-[0.98] text-coal">
+            {t('quoted', { text: view.myFake })}
           </p>
-          <p className="mt-1 break-words text-base font-semibold leading-snug">{t('quoted', { text: view.myFake })}</p>
+          {doneList}
         </div>
       )}
 
@@ -345,18 +400,19 @@ export function BluffOnline() {
                   disabled={disabled}
                   aria-pressed={chosen || selected}
                   className={cn(
-                    'flex min-h-[52px] w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-cream transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-felt-deep',
-                    chosen || selected ? 'border-gold bg-gold/[0.15] ring-2 ring-gold' : 'border-cream/30 bg-felt-deep/70',
-                    !disabled && !selected && 'hover:border-gold/40 active:bg-gold/10',
-                    (isMine || (locked && !chosen && !pending)) && 'opacity-60'
+                    'flex min-h-[56px] w-full items-center gap-3 rounded-2xl border-[2.5px] px-4 py-2.5 text-left transition-colors',
+                    chosen || selected ? 'border-coal bg-gold text-coal' : 'border-line bg-sheet text-ink',
+                    !disabled && !selected && 'hover:bg-gold/40 active:bg-gold/40',
+                    isMine && 'border-dashed border-line/50 bg-transparent text-ink/75',
+                    !isMine && locked && !chosen && !pending && 'opacity-60'
                   )}
                 >
-                  <span className="min-w-0 flex-1 whitespace-normal break-words text-base font-semibold leading-snug">
+                  <span className="min-w-0 flex-1 whitespace-normal break-words font-poster text-[26px] leading-[0.98]">
                     {t('quoted', { text: opt.text })}
                   </span>
                   {pending ? (
                     <span className="shrink-0">
-                      <Loader2 aria-hidden className="h-5 w-5 text-gold motion-safe:animate-spin" />
+                      <Loader2 aria-hidden className="h-5 w-5 motion-safe:animate-spin" />
                       <span className="sr-only">{tc('sending')}</span>
                     </span>
                   ) : chosen ? (
@@ -364,8 +420,8 @@ export function BluffOnline() {
                   ) : isMine ? (
                     <AnswerTag icon="ban" tone="plain">{t('yourFake')}</AnswerTag>
                   ) : selected ? (
-                    <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold text-[#24201A]">
-                      <Check className="h-4 w-4" />
+                    <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-coal text-cream">
+                      <Check className="h-4 w-4" strokeWidth={4} />
                     </span>
                   ) : null}
                 </button>
@@ -374,6 +430,7 @@ export function BluffOnline() {
           })}
         </ul>
       )}
+      {view.phase === 'vote' && view.myVote && doneList}
 
       {/* Révélation */}
       <AnimatePresence>
@@ -384,60 +441,59 @@ export function BluffOnline() {
             exit={{ opacity: 0 }}
             className="space-y-3"
           >
-            <p className="text-center font-display text-xl font-bold leading-snug text-gold">
-              {t('reveal.realAnswer', { answer: reveal.realAnswer })}
-            </p>
-            <ul className="space-y-2">
-              {reveal.candidates.map((c) => {
-                const voters = c.votes.map((id) => nameOf(id))
-                return (
-                  <li
-                    key={c.candidateId}
-                    className={cn(
-                      'rounded-2xl border px-4 py-3',
-                      c.isReal ? 'border-emerald-300/60 bg-emerald-500/10' : 'border-cream/20 bg-felt-deep/70'
-                    )}
-                  >
-                    <div className="flex items-start gap-3">
-                      <p className="min-w-0 flex-1 break-words text-base font-semibold leading-snug">
-                        {t('quoted', { text: c.text })}
+            <div className="rounded-[22px] border-[3px] border-coal bg-emerald-600 px-4 py-3 text-center text-cream">
+              <p className="flex items-center justify-center gap-1.5 font-poster text-[24px] leading-none">
+                <Check aria-hidden className="h-5 w-5" strokeWidth={4} />
+                {t('reveal.realTag')}
+              </p>
+              <p className="mt-1.5 text-balance break-words font-poster text-[46px] leading-[0.92]">{reveal.realAnswer}</p>
+              {truth && (
+                <p className="mt-2 flex flex-wrap items-center justify-center gap-2 rounded-xl bg-emerald-800 px-3 py-1.5 text-[15px] font-bold">
+                  <span className="min-w-0 break-words">{votersOf(truth.votes)}</span>
+                  {truth.votes.includes(user.id) && <AnswerTag icon="check" tone="gold">{t('yourVote')}</AnswerTag>}
+                </p>
+              )}
+            </div>
+
+            <BistroCard className="px-5 pb-3 pt-4">
+              <p className="text-center font-poster text-[32px] leading-none text-pop">{t('reveal.bluffsTitle')}</p>
+              <ul className="mt-1">
+                {bluffs.map((c) => (
+                  <li key={c.candidateId} className="border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0">
+                    <p className="break-words font-poster text-[29px] leading-[0.98]">{t('quoted', { text: c.text })}</p>
+                    <p className="mt-0.5 text-[15px] font-semibold leading-snug">{t('reveal.bluffBy', { name: nameOf(c.authorId) })}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <p
+                        className={cn(
+                          'min-w-0 break-words text-[15px] leading-snug',
+                          c.votes.length > 0
+                            ? 'rounded-xl border-2 border-coal bg-suit-red px-2.5 py-0.5 font-bold text-cream'
+                            : 'font-medium text-ink/75'
+                        )}
+                      >
+                        {votersOf(c.votes)}
                       </p>
                       {c.votes.includes(user.id) && <AnswerTag icon="check" tone="gold">{t('yourVote')}</AnswerTag>}
                     </div>
-                    <p className="mt-1.5 text-sm">
-                      {c.isReal ? (
-                        <span className="inline-flex items-center gap-1 font-bold text-emerald-300">
-                          <Check aria-hidden className="h-4 w-4" />
-                          {t('reveal.realTag')}
-                        </span>
-                      ) : (
-                        <span className="text-cream/80">{t('reveal.bluffBy', { name: nameOf(c.authorId) })}</span>
-                      )}
-                    </p>
-                    <p className="mt-0.5 break-words text-sm text-cream/70">
-                      {voters.length > 0 ? t('reveal.votedBy', { names: voters.join(', ') }) : t('reveal.noVotes')}
-                    </p>
                   </li>
-                )
-              })}
-            </ul>
+                ))}
+              </ul>
+            </BistroCard>
+
             {Object.keys(reveal.pointsAwarded).length > 0 && (
-              <div className="rounded-2xl border border-gold/20 bg-felt-deep/70 px-4 py-3">
-                <p className="text-center text-xs font-bold uppercase tracking-[0.18em] text-gold">
-                  {t('reveal.pointsTitle')}
-                </p>
-                <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+              <div className="rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-3">
+                <p className="font-poster text-[28px] leading-none text-pop">{t('reveal.pointsTitle')}</p>
+                <ul className="mt-1">
                   {Object.entries(reveal.pointsAwarded)
                     .sort((a, b) => b[1] - a[1])
                     .map(([id, pts]) => (
-                      <span
-                        key={id}
-                        className="rounded-full border border-gold/30 bg-gold/10 px-3 py-1 text-sm font-bold text-cream"
-                      >
-                        {nameOf(id)} <span className="tabular-nums text-gold">+{pts}</span>
-                      </span>
+                      <li key={id} className="flex items-baseline gap-2 py-0.5">
+                        <span className="min-w-0 truncate text-base font-semibold">{nameOf(id)}</span>
+                        <span aria-hidden className="dots-leader" />
+                        <span className="shrink-0 font-poster text-[29px] leading-none tabular-nums">+{pts}</span>
+                      </li>
                     ))}
-                </div>
+                </ul>
               </div>
             )}
           </motion.div>
@@ -466,7 +522,7 @@ export function BluffOnline() {
             autoComplete="off"
             // Tuto ouvert (première partie) : le champ ne lui vole pas le focus.
             autoFocus={!tutorial.open}
-            className="h-14 min-w-0 flex-1 rounded-xl border border-cream/50 bg-black/30 px-4 text-base font-semibold text-cream placeholder:text-cream/60 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40"
+            className={cn(pageField, 'min-w-0 flex-1 border-line bg-paper text-ink placeholder:text-ink/75')}
           />
           <Button
             type="submit"
@@ -474,13 +530,9 @@ export function BluffOnline() {
             size="gameLg"
             disabled={busy || !fakeOk}
             aria-label={t('submitSend')}
-            className="shrink-0 gap-2 px-4"
+            className="h-[58px] shrink-0"
           >
-            {busy ? (
-              <Loader2 aria-hidden className="h-5 w-5 motion-safe:animate-spin" />
-            ) : (
-              <Send aria-hidden className="h-5 w-5" />
-            )}
+            {busy && <Loader2 aria-hidden className="mr-2 h-5 w-5 motion-safe:animate-spin" />}
             <span>{tc('send')}</span>
           </Button>
         </form>

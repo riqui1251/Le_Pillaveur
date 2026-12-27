@@ -8,6 +8,7 @@
  */
 
 import { BOT_PERSONAS } from '@/lib/online/bot-personas'
+import { PAWN_STYLES } from '@/lib/pawns/catalog'
 import { DEFAULT_PAWN_LOOK, defaultPawnLook, type PawnLook } from '@/lib/pawns/look'
 import { createRng } from '@/lib/petit-buveur/rng'
 
@@ -24,6 +25,7 @@ const dressed = (shape: string, finish: string, extra: Partial<PawnLook> = {}): 
   ...extra,
 })
 
+/** Le costume de chaque personnage. Son style, lui, vient de la table : il change d'une partie à l'autre. */
 export const RAFALE_BOT_PAWNS: Readonly<Record<string, PawnLook>> = {
   Barnabé: dressed('bouteille', 'encre', { acc: 'lunettes' }),
   Gépéto: dressed('joker', 'or'),
@@ -53,12 +55,14 @@ export function rafalePace(tempoMinMs: number): RafalePace {
   return tempoMinMs <= 2_000 ? 'medium' : 'slow'
 }
 
-/** Les adversaires de la série, dans l'ordre des places 1 à 3. */
+/** Les adversaires de la série, dans l'ordre des places 1 à 3 : un par style de pion. */
 export function rafaleBots(seed: string): RafaleBot[] {
   const rng = createRng(`${seed}:bots`)
   const drawn = PACES.map((pace): RafaleBot => {
     const { name } = rng.pick(BOT_PERSONAS.filter((persona) => rafalePace(persona.tempoMinMs) === pace))
     return { name, pace, look: RAFALE_BOT_PAWNS[name] ?? defaultPawnLook(name) }
   })
-  return rng.shuffle(drawn)
+  const seated = rng.shuffle(drawn)
+  const styles = rng.shuffle(PAWN_STYLES)
+  return seated.map((bot, i) => ({ ...bot, look: { ...bot.look, style: styles[i % styles.length] } }))
 }

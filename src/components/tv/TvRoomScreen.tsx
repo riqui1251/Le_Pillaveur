@@ -91,15 +91,11 @@ function TvBriefingSteps({ gameId }: { gameId: string }) {
       {steps.slice(0, 4).map((step, i) => (
         <li
           key={i}
-          className="flex min-w-0 flex-col rounded-3xl border border-[#D8CCAE] bg-cream p-5 text-[#24201A] shadow-[0_14px_30px_-14px_rgba(0,0,0,0.7)]"
+          className="flex min-w-0 flex-col rounded-[1.75rem] border-[0.1875rem] border-line bg-sheet px-6 pb-6 pt-5"
         >
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold text-2xl font-black text-felt-deep">
-              {i + 1}
-            </span>
-            <p className="min-w-0 font-display text-2xl font-bold leading-tight">{step.title}</p>
-          </div>
-          <p className="mt-3 text-xl leading-snug text-[#4A443A]">{step.body}</p>
+          <span className="font-poster text-[5rem] leading-[0.8] text-pop">{i + 1}</span>
+          <p className="mt-3 text-balance font-poster text-[2.25rem] leading-[0.95]">{step.title}</p>
+          <p className="mt-3 text-pretty text-xl font-medium leading-snug">{step.body}</p>
         </li>
       ))}
     </ol>
@@ -116,12 +112,12 @@ function TvBriefing({ gameId, playerCount }: { gameId: string | null; playerCoun
   const tBriefing = useTranslations('briefing')
   const tLobby = useTranslations('onlineLobby')
   return (
-    <div className="flex min-h-0 flex-1 flex-col justify-center gap-6 px-10 py-5">
+    <div className="flex min-h-0 flex-1 flex-col justify-center gap-7 px-10 py-5">
       <div className="text-center">
-        <p className="text-xl font-bold uppercase tracking-[0.3em] text-gold/90">{tBriefing('title')}</p>
-        <p className="mt-1 text-5xl font-black text-cream">{t('starting')}</p>
-        <p className="mt-2 text-2xl text-white/80">
-          {t('startingHint')} · {tLobby('playersCount', { count: playerCount })}
+        <h2 className="font-poster text-[5.5rem] leading-[0.85]">{tBriefing('title')}</h2>
+        <p className="mt-4 flex justify-center gap-6 text-2xl font-semibold">
+          <span>{t('startingHint')}</span>
+          <span className="font-bold text-pop">{tLobby('playersCount', { count: playerCount })}</span>
         </p>
       </div>
       {gameId && <TvBriefingSteps gameId={gameId} />}
@@ -154,13 +150,13 @@ export function TvRoomScreen({
     return (
       <TvStage title={t('brand')} code={normalized}>
         <div className="flex flex-1 flex-col items-center justify-center gap-6 px-10 text-center">
-          <p className="text-7xl font-black text-cream">{t('notFound')}</p>
-          <p className="text-3xl text-white/80">{t('notFoundHint')}</p>
+          <p className="font-poster text-[8rem] leading-[0.85]">{t('notFound')}</p>
+          <p className="text-3xl font-semibold">{t('notFoundHint')}</p>
           {/* Sans issue, cet écran était un cul-de-sac : sur une télé, il n'y
               a ni barre d'adresse ni bouton « retour » à portée de main. */}
           <Link
             href="/tv"
-            className="mt-2 rounded-2xl border border-gold/50 bg-gold/[0.15] px-10 py-4 text-3xl font-bold text-gold transition-colors hover:bg-gold/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="mt-2 rounded-2xl border-[0.1875rem] border-coal bg-action px-12 pb-4 pt-3 font-poster text-[3rem] leading-none text-cream transition-colors hover:bg-action-strong"
           >
             {t('changeCode')}
           </Link>
@@ -173,7 +169,7 @@ export function TvRoomScreen({
     return (
       <TvStage title={t('brand')} code={normalized}>
         <div className="flex flex-1 items-center justify-center">
-          <p className="text-5xl font-black text-white/80">{t('loading')}</p>
+          <p className="font-poster text-[5rem] leading-none">{t('loading')}</p>
         </div>
       </TvStage>
     )
@@ -194,7 +190,7 @@ export function TvRoomScreen({
           <TvPetitBuveurCast room={room} state={castState} />
         ) : (
           <div className="flex flex-1 items-center justify-center">
-            <p className="text-5xl font-black text-white/80">{t('loading')}</p>
+            <p className="font-poster text-[5rem] leading-none">{t('loading')}</p>
           </div>
         )}
       </TvStage>
@@ -284,7 +280,7 @@ export function TvRoomScreen({
     room.status !== 'waiting' && (!finished || room.gameId === 'petit-buveur') ? joinUrl : undefined
 
   return (
-    <TvStage title={title} gameId={room.gameId} code={room.code} joinUrl={headerJoinUrl}>
+    <TvStage title={title} code={room.code} joinUrl={headerJoinUrl}>
       {content}
     </TvStage>
   )

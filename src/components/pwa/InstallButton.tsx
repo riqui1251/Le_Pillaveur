@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Download, Share, Sparkles, SquarePlus } from 'lucide-react'
+import { Check, Download, Share, SquarePlus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { isCapacitorApp } from '@/lib/native-app'
 import {
   heldInstallPrompt,
@@ -42,6 +43,11 @@ type InstallState =
  * src/lib/pwa-install.ts) ; la carte le retrouve là au montage, et écoute
  * elle-même les levées suivantes.
  */
+
+const IOS_STEPS = [
+  { key: 'iosStep1', Icon: Share },
+  { key: 'iosStep2', Icon: SquarePlus },
+] as const
 
 export function InstallButton() {
   const t = useTranslations('mobileApp')
@@ -108,60 +114,44 @@ export function InstallButton() {
 
   if (state === 'silent') return null
 
-  if (state === 'in-app') {
+  if (state === 'in-app' || state === 'accepted') {
     return (
-      <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-100">
-        <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" aria-hidden />
-        <p>{t('alreadyInApp')}</p>
-      </div>
-    )
-  }
-
-  if (state === 'accepted') {
-    return (
-      <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-100">
-        <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" aria-hidden />
-        <p>{t('install.done')}</p>
-      </div>
+      <p className="flex items-start gap-3 rounded-[18px] border-[2.5px] border-line bg-gold p-4 text-base font-bold leading-snug text-coal">
+        <Check aria-hidden className="mt-0.5 h-6 w-6 shrink-0" strokeWidth={3} />
+        {state === 'in-app' ? t('alreadyInApp') : t('install.done')}
+      </p>
     )
   }
 
   return (
-    <section className="rounded-3xl border border-gold/30 bg-gold/[0.06] p-5 sm:p-6">
-      <h2 className="font-display text-lg font-bold text-cream">{t('install.title')}</h2>
-      <p className="mt-1 text-sm leading-relaxed text-white/65">{t('install.hint')}</p>
+    <section className="rounded-[18px] border-[2.5px] border-line bg-gold p-4 text-coal sm:p-5">
+      <h2 className="text-balance font-poster text-[34px] leading-[0.95]">{t('install.title')}</h2>
+      <p className="mt-2 text-pretty text-base font-semibold leading-[1.35]">{t('install.hint')}</p>
 
       {state === 'prompt' ? (
-        <button
+        <Button
           type="button"
+          variant="primary"
+          size="gameLg"
           onClick={() => void install()}
           disabled={prompting}
-          className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 px-6 text-base font-bold text-white shadow-lg shadow-amber-500/25 transition-all hover:from-amber-400 hover:to-orange-500 disabled:opacity-60"
+          className="mt-4 w-full gap-2.5"
         >
-          <Download className="h-5 w-5" aria-hidden />
+          <Download aria-hidden className="h-6 w-6" strokeWidth={2.6} />
           {t('install.button')}
-        </button>
+        </Button>
       ) : (
         // Safari iOS : pas d'invite, deux gestes à faire soi-même.
-        <ol className="mt-4 space-y-2 text-sm text-white/80">
-          <li className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-cream">
-              <Share className="h-4 w-4" aria-hidden />
-            </span>
-            <span>
-              <span className="mr-2 font-display font-bold text-gold">1.</span>
-              {t('install.iosStep1')}
-            </span>
-          </li>
-          <li className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-cream">
-              <SquarePlus className="h-4 w-4" aria-hidden />
-            </span>
-            <span>
-              <span className="mr-2 font-display font-bold text-gold">2.</span>
-              {t('install.iosStep2')}
-            </span>
-          </li>
+        <ol className="mt-4 space-y-3">
+          {IOS_STEPS.map(({ key, Icon }, i) => (
+            <li key={key} className="flex items-start gap-3 text-base font-semibold leading-[1.35]">
+              <span aria-hidden className="w-5 shrink-0 text-center font-poster text-[34px] leading-[0.85]">
+                {i + 1}
+              </span>
+              <span className="min-w-0 flex-1">{t(`install.${key}`)}</span>
+              <Icon aria-hidden className="h-7 w-7 shrink-0" strokeWidth={2.3} />
+            </li>
+          ))}
         </ol>
       )}
     </section>

@@ -68,12 +68,12 @@ const NAME_LOCALES = ['fr', 'en', 'es', 'it'] as const
 const OTHER_NAME_KEYS = { en: 'nameEn', es: 'nameEs', it: 'nameIt' } as const
 
 const BUTTON =
-  'inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 text-xs font-medium text-cream/80 transition-colors hover:bg-white/10 hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:px-2.5'
+  'inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-line bg-paper px-3 text-xs font-medium text-ink/90 transition-colors hover:bg-gold/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50 disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:px-2.5'
 const ICON_BUTTON = `${BUTTON} !px-0 w-11 sm:w-8`
 const PRIMARY_BUTTON =
-  'inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-gold/50 bg-gold/[0.15] px-4 text-xs font-semibold text-cream transition-colors hover:bg-gold/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:h-9'
+  'inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-line bg-gold/40 px-4 text-xs font-semibold text-ink transition-colors hover:bg-gold/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:h-9'
 const INPUT =
-  'h-11 w-full rounded-lg border border-white/20 bg-black/30 px-3 text-base text-cream placeholder:text-cream/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 aria-disabled:opacity-60 sm:h-9 sm:text-sm'
+  'h-11 w-full rounded-lg border-[1.5px] border-line bg-paper px-3 text-base text-ink placeholder:text-ink/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-disabled:opacity-60 sm:h-9 sm:text-sm'
 
 /** Nom français obligatoire, autres langues dans un dépliant : mêmes champs pour créer et renommer. */
 function NameFields({
@@ -96,10 +96,10 @@ function NameFields({
     <div className="space-y-2">
       <div className="space-y-1">
         <div className="flex items-baseline justify-between gap-2">
-          <label htmlFor={`${uid}-fr`} className="text-xs font-medium text-cream">
+          <label htmlFor={`${uid}-fr`} className="text-xs font-medium text-ink">
             {t('nameFr')}
           </label>
-          <span className="text-[11px] tabular-nums text-cream/70" aria-hidden>
+          <span className="text-[11px] tabular-nums text-ink/80" aria-hidden>
             {t('nameCounter', { count: inputs.fr.length, max })}
           </span>
         </div>
@@ -117,20 +117,20 @@ function NameFields({
           onChange={(e) => onChange({ ...inputs, fr: e.target.value })}
           className={INPUT}
         />
-        <p id={`${uid}-hint`} className="text-[11px] leading-snug text-cream/70">
+        <p id={`${uid}-hint`} className="text-[11px] leading-snug text-ink/80">
           {t('nameHint', { max })}
         </p>
       </div>
-      <details className="group rounded-lg border border-white/10 bg-black/20" open={startsOpen || undefined}>
-        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-xs font-medium text-cream/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 sm:min-h-[36px] [&::-webkit-details-marker]:hidden">
+      <details className="group rounded-lg border-[1.5px] border-line bg-paper" open={startsOpen || undefined}>
+        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 text-xs font-medium text-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus sm:min-h-[36px] [&::-webkit-details-marker]:hidden">
           <span>{t('otherLanguages')}</span>
           <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
         </summary>
-        <div className="space-y-2 border-t border-white/[0.07] p-3">
-          <p className="text-[11px] leading-snug text-cream/70">{t('otherLanguagesHint')}</p>
+        <div className="space-y-2 border-t border-line/20 p-3">
+          <p className="text-[11px] leading-snug text-ink/80">{t('otherLanguagesHint')}</p>
           {(['en', 'es', 'it'] as const).map((locale) => (
             <div key={locale} className="space-y-1">
-              <label htmlFor={`${uid}-${locale}`} className="text-xs font-medium text-cream">
+              <label htmlFor={`${uid}-${locale}`} className="text-xs font-medium text-ink">
                 {t(OTHER_NAME_KEYS[locale])}
               </label>
               <input
@@ -271,15 +271,15 @@ function CategoryCard({
       data-category-card={category.id}
       tabIndex={-1}
       aria-labelledby={`${uid}-name`}
-      className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
+      className="space-y-3 rounded-xl border-[1.5px] border-line bg-paper p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-40">
-          <p id={`${uid}-name`} className="break-words text-sm font-semibold text-cream">
+          <p id={`${uid}-name`} className="break-words text-sm font-semibold text-ink">
             {name}
           </p>
-          <p className="text-xs text-cream/70">{t('gamesCount', { count: category.gameIds.length })}</p>
-          {nameLine.length > 1 && <p className="break-words text-[11px] leading-snug text-cream/70">{nameLine.join(' · ')}</p>}
+          <p className="text-xs text-ink/80">{t('gamesCount', { count: category.gameIds.length })}</p>
+          {nameLine.length > 1 && <p className="break-words text-[11px] leading-snug text-ink/80">{nameLine.join(' · ')}</p>}
         </div>
         {canEdit && !renaming && (
           <div className="flex shrink-0 items-center gap-1.5">
@@ -338,7 +338,7 @@ function CategoryCard({
           onKeyDown={(e) => {
             if (e.key === 'Escape') closeRename()
           }}
-          className="space-y-2 rounded-lg border border-white/10 bg-black/20 p-3"
+          className="space-y-2 rounded-lg border-[1.5px] border-line bg-paper p-3"
         >
           <NameFields inputs={inputs} onChange={setInputs} locked={renameSaving} autoFocus />
           {invalid && (
@@ -359,7 +359,7 @@ function CategoryCard({
       )}
 
       {confirming && (
-        <div role="group" aria-label={t('deleteGroup', { name })} className="space-y-2 rounded-lg border border-rose-500/25 bg-rose-500/[0.06] p-3">
+        <div role="group" aria-label={t('deleteGroup', { name })} className="space-y-2 rounded-lg border border-rose-700/60 bg-rose-500/10 p-3">
           <p role="alert" className="text-sm text-rose-100">
             {t('deleteConfirm', { name })}
           </p>
@@ -369,7 +369,7 @@ function CategoryCard({
               aria-disabled={deleting}
               aria-busy={deleting}
               onClick={() => void remove()}
-              className={cn(BUTTON, 'border-rose-500/40 text-rose-100 hover:text-rose-50')}
+              className={cn(BUTTON, 'border-rose-700/60 text-rose-100 hover:text-rose-50')}
             >
               {deleting ? <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden /> : <Trash2 className="h-3.5 w-3.5" aria-hidden />}
               {t('deleteConfirmButton')}
@@ -406,7 +406,7 @@ function CategoryCard({
                   className={INPUT}
                 />
                 {visibleIds.length === 0 ? (
-                  <p className="text-xs text-cream/70">{t('noResult')}</p>
+                  <p className="text-xs text-ink/80">{t('noResult')}</p>
                 ) : (
                   <ul aria-label={t('gamesGroup', { name })} className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
                     {visibleIds.map((gameId) => {
@@ -423,20 +423,20 @@ function CategoryCard({
                             }}
                             className={cn(
                               'flex h-11 w-full min-w-0 items-center gap-2 rounded-lg border px-2.5 text-left text-xs font-medium transition-colors',
-                              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 aria-busy:cursor-progress sm:h-9',
+                              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-busy:cursor-progress sm:h-9',
                               on
-                                ? 'border-gold/50 bg-gold/[0.15] text-cream'
-                                : 'border-white/10 bg-white/5 text-cream/80 hover:bg-white/10 hover:text-cream'
+                                ? 'border-line bg-gold text-coal'
+                                : 'border-line/50 bg-paper text-ink/90 hover:bg-gold/40 hover:text-ink'
                             )}
                           >
                             <span aria-hidden>
-                              <GameIconById id={gameId} surface="feltGold" className="h-5 w-5 shrink-0" />
+                              <GameIconById id={gameId} surface="auto" className="h-5 w-5 shrink-0" />
                             </span>
                             <span className="min-w-0 flex-1 truncate">{gameTitle(gameId)}</span>
                             {saving ? (
-                              <Loader2 className="h-3.5 w-3.5 shrink-0 text-gold motion-safe:animate-spin" aria-hidden />
+                              <Loader2 className="h-3.5 w-3.5 shrink-0 text-pop motion-safe:animate-spin" aria-hidden />
                             ) : (
-                              on && <Check className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden />
+                              on && <Check className="h-3.5 w-3.5 shrink-0 text-pop" aria-hidden />
                             )}
                           </button>
                         </li>
@@ -452,9 +452,9 @@ function CategoryCard({
         category.gameIds.length > 0 && (
           <ul className="flex flex-wrap gap-1.5">
             {category.gameIds.map((gameId) => (
-              <li key={gameId} className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-[11px] font-medium text-cream/80">
+              <li key={gameId} className="inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-line bg-paper px-2 py-1 text-[11px] font-medium text-ink/90">
                 <span aria-hidden>
-                  <GameIconById id={gameId} surface="feltGold" className="h-4 w-4 shrink-0" />
+                  <GameIconById id={gameId} surface="auto" className="h-4 w-4 shrink-0" />
                 </span>
                 {gameTitle(gameId)}
               </li>
@@ -662,7 +662,7 @@ export function GameCategoriesPanel() {
       onClick={() => void load()}
       aria-busy={loading}
       aria-disabled={busyAny}
-      className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 text-xs font-medium text-cream/80 transition-colors hover:bg-white/10 hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:h-8 sm:px-2.5"
+      className="inline-flex h-11 items-center gap-1.5 rounded-lg border-[1.5px] border-line bg-paper px-3 text-xs font-medium text-ink/90 transition-colors hover:bg-gold/40 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:h-8 sm:px-2.5"
     >
       <RefreshCw className={cn('h-3.5 w-3.5', loading && 'motion-safe:animate-spin')} aria-hidden />
       {t('refresh')}
@@ -680,15 +680,15 @@ export function GameCategoriesPanel() {
           <p role="status" className="sr-only">
             {announcement}
           </p>
-          <div className="space-y-1 text-xs text-cream/70">
-            <p ref={countRef} tabIndex={-1} className="font-semibold text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50">
+          <div className="space-y-1 text-xs text-ink/80">
+            <p ref={countRef} tabIndex={-1} className="font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
               {t('count', { count: data.categories.length })}
             </p>
             {!data.canEdit && <p>{t('readOnly')}</p>}
           </div>
 
           {failure && (
-            <p role="alert" className="rounded-xl border border-rose-500/25 bg-rose-500/[0.06] px-3 py-2 text-sm text-rose-100">
+            <p role="alert" className="rounded-xl border border-rose-700/60 bg-rose-500/10 px-3 py-2 text-sm text-rose-100">
               {t(failure, { max: GAME_CATEGORY_LIMITS.maxCategories })}
             </p>
           )}
@@ -698,9 +698,9 @@ export function GameCategoriesPanel() {
               <form
                 onSubmit={(e) => void create(e)}
                 aria-label={t('createTitle')}
-                className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-3"
+                className="space-y-3 rounded-xl border-[1.5px] border-line bg-paper p-3"
               >
-                <h3 className="text-sm font-semibold text-cream">{t('createTitle')}</h3>
+                <h3 className="text-sm font-semibold text-ink">{t('createTitle')}</h3>
                 <NameFields inputs={createInputs} onChange={setCreateInputs} locked={isPending(CREATE_KEY)} />
                 {createInvalid && (
                   <p role="alert" className="text-xs text-rose-100">
@@ -722,13 +722,13 @@ export function GameCategoriesPanel() {
                 </button>
               </form>
             ) : (
-              <p className="rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs text-cream/80">
+              <p className="rounded-xl border-[1.5px] border-line bg-paper px-3 py-2 text-xs text-ink/90">
                 {t('limitReached', { max: GAME_CATEGORY_LIMITS.maxCategories })}
               </p>
             ))}
 
           {data.categories.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-white/15 px-3 py-6 text-center text-sm text-cream/70">
+            <p className="rounded-xl border border-dashed border-line/50 px-3 py-6 text-center text-sm text-ink/80">
               {data.canEdit ? t('emptyEdit') : t('emptyReadOnly')}
             </p>
           ) : (

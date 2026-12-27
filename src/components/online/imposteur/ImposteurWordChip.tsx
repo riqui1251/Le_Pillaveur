@@ -7,13 +7,13 @@ import { PlayingCard, PlayingCardBack } from '@/components/ui/PlayingCard'
 import { cn } from '@/lib/utils'
 
 /**
- * MON MOT SECRET pendant la partie — une bande de 56 px au lieu de la carte
- * pleine (≈ 100 px) : la carte entière, figée en haut de chaque phase,
- * repoussait le fil d'indices et le vote sous la ligne de flottaison. La
- * pleine carte reste à l'échauffement (compte à rebours), où l'on mémorise.
+ * MON MOT SECRET pendant la partie — une carte basse au lieu de la carte
+ * pleine : la carte entière, figée en haut de chaque phase, repoussait le fil
+ * d'indices et le vote sous la ligne de flottaison. La pleine carte reste à
+ * l'échauffement (compte à rebours), où l'on mémorise.
  *
- * Retournable : face crème quand visible, dos treillis or quand masquée (le
- * mot quitte alors le DOM — le voisin de canapé voit l'écran).
+ * Retournable : face crème quand visible, dos rayé quand masquée (le mot
+ * quitte alors le DOM — le voisin de canapé voit l'écran).
  */
 export function ImposteurWordChip({
   word,
@@ -40,31 +40,31 @@ export function ImposteurWordChip({
       <AnimatePresence mode="wait" initial={false}>
         {hidden ? (
           <motion.div key="word-back" {...flip}>
-            <PlayingCardBack className="h-14" />
+            <PlayingCardBack className="h-[5.25rem]" />
           </motion.div>
         ) : (
           <motion.div key="word-face" {...flip}>
-            <PlayingCard corners={false} className="flex min-h-[3.5rem] items-center gap-3 py-2 pl-3 pr-14">
-              {/* Le coin « K ♠ » de la carte, en 14 px : les coins de PlayingCard sont à 10 px. */}
+            <PlayingCard corners={false} className="flex min-h-[5.25rem] items-center gap-3 py-2 pl-3 pr-16">
+              {/* Le coin « K ♠ » de la carte, en grand : ceux de PlayingCard se perdent sur une carte basse. */}
               <span
                 aria-hidden
-                className="flex h-10 w-8 shrink-0 flex-col items-center justify-center rounded-md border border-[#D8CCAE] font-display text-sm font-bold leading-none text-[#24201A]"
+                className="flex h-14 w-10 shrink-0 flex-col items-center justify-center rounded-lg border-2 border-coal font-poster text-[24px] leading-[0.95] text-coal"
               >
                 <span>K</span>
-                <span>♠</span>
+                <span className="font-sans text-base leading-none">♠</span>
               </span>
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-[#6B6455]">
-                  {eliminated && <Ghost aria-hidden className="h-3.5 w-3.5 shrink-0" />}
+                <p className="flex items-center gap-1 text-[15px] font-bold text-coal">
+                  {eliminated && <Ghost aria-hidden className="h-4 w-4 shrink-0" />}
                   <span className="truncate">{eliminated ? t('eliminatedYou') : t('yourWord')}</span>
                 </p>
                 {/* Jamais tronqué : « contratto a tempo determinato » contre
                     « … indeterminato », la nuance est souvent en fin de mot.
-                    Éliminé : le mot seul s'estompe (la carte entière à 70 %
-                    laissait l'intitulé de 12 px sous 4,5:1). */}
+                    Éliminé : le mot seul s'estompe, l'intitulé reste lisible. */}
                 <p
                   className={cn(
-                    'break-words font-display text-lg font-bold leading-snug tracking-wide text-[#24201A]',
+                    'break-words py-0.5 font-poster text-coal',
+                    word.length > 16 ? 'text-[28px] leading-[0.95]' : 'text-[38px] leading-[0.95]',
                     eliminated && 'opacity-70'
                   )}
                 >
@@ -82,15 +82,13 @@ export function ImposteurWordChip({
         onClick={() => onHiddenChange(!hidden)}
         aria-label={hidden ? undefined : t('hideWord')}
         className={cn(
-          'absolute inset-y-0 right-1.5 z-10 my-auto flex h-11 items-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2',
-          hidden
-            ? 'gap-1.5 border-gold/40 bg-felt-deep/90 px-3 text-sm font-semibold text-gold hover:bg-felt-deep focus-visible:ring-gold'
-            : 'w-11 justify-center border-[#24201A]/20 bg-[#24201A]/5 text-[#24201A]/70 hover:bg-[#24201A]/10 focus-visible:ring-[#24201A]'
+          'absolute inset-y-0 right-3 z-10 my-auto flex h-11 items-center rounded-xl border-2 border-coal bg-carton text-coal transition-colors hover:bg-gold',
+          hidden ? 'gap-1.5 px-4 text-base font-bold' : 'w-11 justify-center'
         )}
       >
         {hidden ? (
           <>
-            <Eye aria-hidden className="h-4 w-4" />
+            <Eye aria-hidden className="h-5 w-5" />
             {t('showWord')}
           </>
         ) : (

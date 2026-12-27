@@ -4,8 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { usePathname, useRouter } from '@/i18n/navigation'
 import {
+  HUB_LAYERS,
   LOCAL_STEPS,
   chapterProgress,
+  followOpened,
   hasLaterScreen,
   resolveBackward,
   resolveForward,
@@ -16,9 +18,9 @@ import { TourBubble, TourSpot, findAnchor, useAnchorBox, useViewport, type Dock 
 
 /**
  * Premier temps du tuto : le jeu « sur un téléphone », guidé sur les VRAIS
- * écrans. Le joueur ajoute ses vrais prénoms, choisit son vrai jeu et lance
- * sa vraie partie ; le tuto entoure d'or l'élément du moment et suit ce que
- * le joueur fait (une carte ajoutée, une page ouverte, une partie lancée).
+ * écrans. Le joueur choisit son vrai jeu, dit qui joue et lance sa vraie
+ * partie ; le tuto entoure d'or l'élément du moment et suit ce que le joueur
+ * fait (une affiche ouverte, une page changée, une partie lancée).
  *
  * Rien n'est simulé ici : « Suivant » sur un bouton (`nextClicks`) touche le
  * vrai bouton à la place du joueur.
@@ -35,8 +37,18 @@ const NAV_GUARD_MS = 3000
 
 const stepIndex = (id: string) => LOCAL_STEPS.findIndex((step) => step.id === id)
 
-function countCards(): number {
-  return document.querySelectorAll('[data-tour="player-card"]').length
+/** Les deux étapes où l'on réunit la table. */
+const gathers = (id: string) => id === 'names' || id === 'bench'
+
+/** Il manque encore du monde pour ce jeu : son bouton de départ le dit. */
+function tableShort(): boolean {
+  return findAnchor('who-go')?.getAttribute('aria-disabled') === 'true'
+}
+
+/** Bas de la barre du site, frange comprise : rien de visé ne doit se caler dessous. */
+function siteBarBottom(): number {
+  const bar = findAnchor('nav-burger')?.closest('header')
+  return bar ? bar.getBoundingClientRect().bottom + parseFloat(getComputedStyle(bar).marginBottom) : 0
 }
 
 function drawerOpen(): boolean {
@@ -49,15 +61,20 @@ function closeDrawer(): void {
 
 /** L'écran de jeu a monté son pré-lobby ou sa table : ses éléments facultatifs sont là, ou ne viendront pas. */
 function gameScreenReady(): boolean {
-  return (
-    findAnchor('prelobby-start') !== null || findAnchor('prelobby-rules') !== null || findAnchor('game-action') !== null
-  )
+  return ['prelobby-start', 'prelobby-rules', 'game-screen'].some((anchor) => findAnchor(anchor) !== null)
 }
 
+function scrolls(node: HTMLElement): boolean {
+  const overflow = getComputedStyle(node).overflowY
+  return (overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight + 1
+}
+
+/** Fixe à l'écran — sauf ce qui défile à l'intérieur d'un panneau fixe (les jeux d'une envie). */
 function isPinned(el: HTMLElement): boolean {
   for (let node: HTMLElement | null = el; node && node !== document.body; node = node.parentElement) {
     const position = getComputedStyle(node).position
     if (position === 'fixed' || position === 'sticky') return true
+    if (node !== el && scrolls(node)) return false
   }
   return false
 }
@@ -69,8 +86,7 @@ function isPinned(el: HTMLElement): boolean {
  */
 function scrollParent(el: HTMLElement): HTMLElement | Window {
   for (let node = el.parentElement; node && node !== document.documentElement; node = node.parentElement) {
-    const overflow = getComputedStyle(node).overflowY
-    if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight + 1) return node
+    if (scrolls(node)) return node
   }
   return window
 }
@@ -111,7 +127,7 @@ export function TourLocal({
   const [bubbleHeight, setBubbleHeight] = useState(230)
 
   const indexRef = useRef<number | null>(null)
-  const memo = useRef({ missingSince: 0, seen: false, baseCards: 0, navUntil: 0, navFrom: '', offSince: 0, placedFor: -1 })
+  const memo = useRef({ missingSince: 0, seen: false, navUntil: 0, navFrom: '', offSince: 0, placedFor: -1 })
   const callbacks = useRef({ onFinished, onLeft })
   callbacks.current = { onFinished, onLeft }
 
@@ -124,7 +140,6 @@ export function TourLocal({
     indexRef.current = next
     memo.current.missingSince = 0
     memo.current.seen = false
-    memo.current.baseCards = countCards()
     memo.current.placedFor = -1
     setIndex(next)
     setNudge(null)
@@ -163,21 +178,15 @@ export function TourLocal({
       if (current && current.screen === here.screen) {
         const present = here.has(current.anchor)
         if (present) {
-          // Les cartes déjà enregistrées se montent avec la page : on ne les
-          // compte qu'une fois l'écran là, sinon elles passeraient pour des
-          // prénoms que le joueur vient d'ajouter.
-          if (!state.seen) state.baseCards = countCards()
           state.seen = true
           state.missingSince = 0
         } else if (!state.missingSince) {
           state.missingSince = now
         }
-        advanced =
-          (current.id === 'addRow' && state.seen && countCards() > state.baseCards) ||
-          (current.id === 'launch' && state.seen && !present) ||
-          (current.id === 'menu' && drawerOpen())
+        advanced = (current.id === 'launch' && state.seen && !present) || (current.id === 'menu' && drawerOpen())
         if (advanced) from += 1
       }
+      from = followOpened(from, here)
 
       const missingFor = state.missingSince ? now - state.missingSince : 0
       const pageReady = here.screen !== 'game' || gameScreenReady()
@@ -196,6 +205,8 @@ export function TourLocal({
       }
       if (resolved !== indexRef.current) enter(resolved)
       else if (missingFor > STUCK_MS) setStuck(true)
+      // Le compte y est : le rappel « il manque du monde » n'a plus lieu d'être.
+      if (gathers(LOCAL_STEPS[resolved].id) && !tableShort()) setNudge(null)
     }
 
     run()
@@ -225,11 +236,12 @@ export function TourLocal({
     const scroller = scrollParent(el)
     const range = scrollRange(scroller)
     const clear = bubbleHeight + 12 + 22
+    const top = siteBarBottom()
     const zones: { dock: Dock; top: number; bottom: number }[] = [
-      { dock: 'bottom', top: 72, bottom: viewport.height - clear },
+      { dock: 'bottom', top, bottom: viewport.height - clear },
       { dock: 'top', top: clear, bottom: viewport.height - 12 },
     ]
-    let choice = { dock: 'bottom' as Dock, delta: Math.min(Math.max(r.top - 72, range.min), range.max) }
+    let choice = { dock: 'bottom' as Dock, delta: Math.min(Math.max(r.top - top, range.min), range.max) }
     for (const zone of zones) {
       const room = zone.bottom - zone.top - r.height
       const wanted = [r.top - (zone.top + Math.max(0, room) / 2), r.top - zone.top, r.bottom - zone.bottom]
@@ -262,8 +274,8 @@ export function TourLocal({
     if (current === null) return
     const s = LOCAL_STEPS[current]
     const blocked = () => setNudge(s.nudge ? t(`nudge.${s.nudge}`) : null)
-    if (s.id === 'addRow') return countCards() === 0 ? blocked() : goNext()
-    if (s.id === 'pickGame') return blocked()
+    if (gathers(s.id)) return tableShort() ? blocked() : goNext()
+    if (s.id === 'pickMood' || s.id === 'pickGame') return blocked()
     if (!s.nextClicks) return goNext()
     const el = findAnchor(s.anchor)
     const target = el?.matches('button, a') ? el : el?.querySelector<HTMLElement>('button, a')
@@ -275,23 +287,25 @@ export function TourLocal({
   const here = env()
   const previous = index === null ? null : resolveBackward(index, here)
   const canLeaveGame = here.screen === 'game' && findAnchor('prelobby-start') !== null
-  const canBack = previous !== null || here.screen === 'hub' || canLeaveGame
+  const canBack = previous !== null || canLeaveGame
 
   const handleBack = useCallback(() => {
     const current = indexRef.current
     if (current === null) return
     const now = env()
     const back = resolveBackward(current, now)
+    const opened = HUB_LAYERS.find((layer) => layer.id === LOCAL_STEPS[current].layer)
+    // Première étape d'un écran ouvert : le refermer suffit, l'étape suit.
+    if (opened && (back === null || LOCAL_STEPS[back].layer !== opened.id)) return findAnchor(opened.closedBy)?.click()
     if (back !== null) {
       if (LOCAL_STEPS[current].id === 'menuRules') closeDrawer()
       enter(back)
       return
     }
-    const target = now.screen === 'hub' ? { path: '/joueurs', step: 'cards' } : { path: '/jeux', step: 'pickGame' }
     memo.current.navUntil = Date.now() + NAV_GUARD_MS
     memo.current.navFrom = pathname
-    enter(stepIndex(target.step))
-    router.push(target.path)
+    enter(stepIndex('pickMood'))
+    router.push('/jeux')
   }, [env, enter, pathname, router])
 
   if (hidden || index === null || !step) return null

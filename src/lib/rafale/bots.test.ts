@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BOT_PERSONAS } from '@/lib/online/bot-personas'
-import { PAWN_SLOTS, findPawnPiece } from '@/lib/pawns/catalog'
+import { PAWN_SLOTS, PAWN_STYLES, findPawnPiece } from '@/lib/pawns/catalog'
 import { RAFALE_BOTS, RAFALE_BOT_PAWNS, rafaleBots, rafalePace } from './bots'
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => `graine ${i}`)
@@ -30,6 +30,19 @@ describe('les bots de La Rafale', () => {
     expect([...seen].sort()).toEqual(BOT_PERSONAS.map((persona) => persona.name).sort())
     expect(Object.keys(RAFALE_BOT_PAWNS).sort()).toEqual(BOT_PERSONAS.map((persona) => persona.name).sort())
     expect(new Set(Object.values(RAFALE_BOT_PAWNS).map((look) => JSON.stringify(look))).size).toBe(BOT_PERSONAS.length)
+  })
+
+  it('portent chacun un style de pion différent, jamais toujours le même pour un personnage', () => {
+    const styles = new Map<string, Set<string>>()
+    for (const seed of SEEDS) {
+      const bots = rafaleBots(seed)
+      expect(new Set(bots.map((bot) => bot.look.style))).toEqual(new Set(PAWN_STYLES))
+      for (const { name, look } of bots) {
+        styles.set(name, (styles.get(name) ?? new Set()).add(look.style))
+        expect({ ...look, style: '' }, name).toEqual({ ...RAFALE_BOT_PAWNS[name], style: '' })
+      }
+    }
+    expect([...styles.values()].every((seen) => seen.size === PAWN_STYLES.length)).toBe(true)
   })
 
   it('leurs pions n’utilisent que des pièces du catalogue', () => {

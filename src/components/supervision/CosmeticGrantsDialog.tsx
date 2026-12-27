@@ -125,7 +125,7 @@ export function CosmeticGrantsDialog({
       <DialogContent className="max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-amber-300" />
+            <Sparkles className="h-4 w-4 text-pop" />
             {t('title', { name: target?.displayName ?? '' })}
           </DialogTitle>
           <DialogDescription>
@@ -139,7 +139,7 @@ export function CosmeticGrantsDialog({
               <Button
                 size="sm"
                 disabled={busyKey !== null}
-                className="flex-1 bg-gradient-to-r from-amber-500 to-amber-600 text-xs font-bold"
+                className="flex-1 bg-action text-xs font-bold border-2 border-line"
                 onClick={() => void bulk('grant-all')}
               >
                 <Gift className="mr-1 h-3 w-3" />
@@ -157,16 +157,16 @@ export function CosmeticGrantsDialog({
               </Button>
             </div>
             <div>
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-white/40">{t('pawns')}</p>
+              <p className="mb-1.5 text-xs font-semibold text-ink/60">{t('pawns')}</p>
               {(() => {
                 const granted = progression.grantedKeys.includes(PAWN_VIP_GRANT_KEY)
                 return (
-                  <div className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-3 py-1.5">
+                  <div className="flex items-center gap-2 rounded-lg border-[1.5px] border-line bg-paper px-3 py-1.5">
                     <span className="min-w-0 flex-1 text-sm">
                       {t('pawnVip')}
-                      <span className="block text-[10px] text-white/35">{t('pawnVipHint')}</span>
+                      <span className="block text-[10px] text-ink/60">{t('pawnVipHint')}</span>
                     </span>
-                    <span className={cn('flex items-center gap-1 text-[10px]', granted ? 'text-amber-300' : 'text-white/30')}>
+                    <span className={cn('flex items-center gap-1 text-[10px]', granted ? 'text-pop' : 'text-ink/60')}>
                       {granted ? <Gift className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
                       {granted ? t('stateGranted') : t('stateLocked')}
                     </span>
@@ -186,7 +186,7 @@ export function CosmeticGrantsDialog({
             </div>
             {sections.map(({ kind, title }) => (
               <div key={kind}>
-                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-white/40">
+                <p className="mb-1.5 text-xs font-semibold text-ink/60">
                   {title}
                 </p>
                 <div className="space-y-1">
@@ -198,18 +198,18 @@ export function CosmeticGrantsDialog({
                     return (
                       <div
                         key={key}
-                        className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-3 py-1.5"
+                        className="flex items-center gap-2 rounded-lg border-[1.5px] border-line bg-paper px-3 py-1.5"
                       >
                         <span className="min-w-0 flex-1 truncate text-sm">
                           {labelFor(c.kind, c.id)}
-                          <span className="ml-1.5 text-[10px] text-white/35">
+                          <span className="ml-1.5 text-[10px] text-ink/60">
                             {t('levelRequired', { level: c.unlockLevel })}
                           </span>
                         </span>
                         <span
                           className={cn(
                             'flex items-center gap-1 text-[10px]',
-                            granted ? 'text-amber-300' : byLevel ? 'text-emerald-300' : 'text-white/30'
+                            granted ? 'text-pop' : byLevel ? 'text-emerald-300' : 'text-ink/60'
                           )}
                         >
                           {granted ? (

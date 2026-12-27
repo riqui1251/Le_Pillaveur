@@ -8,6 +8,7 @@ import { MiniStage } from '@/app/[locale]/games/rafale/components/mini/mini-stag
 import { Plan, Scene } from '@/app/[locale]/games/rafale/components/scene'
 import { useArenaInput } from '@/app/[locale]/games/rafale/components/use-arena-input'
 import { useRafaleEngine } from '@/app/[locale]/games/rafale/components/use-rafale-engine'
+import { PAWN_STYLES } from '@/lib/pawns/catalog'
 import { rafaleSeatView } from '@/lib/rafale/display'
 import { openRafaleRound, type RafaleState } from '@/lib/rafale/engine'
 import { isMiniPlan } from '@/lib/rafale/mini'
@@ -54,7 +55,7 @@ function LiveRound({
   const t = useTranslations('games.rafale')
   const { root, register, hop } = body
   const [waiting, setWaiting] = useState(false)
-  const [companions] = useState(() => extrasFor(me.look, 3))
+  const [companions] = useState(() => extrasFor(me.look, PAWN_STYLES.length).map((extra, i) => ({ ...extra, style: PAWN_STYLES[i] })))
   const timer = useRef(0)
   useEffect(() => () => window.clearTimeout(timer.current), [])
 

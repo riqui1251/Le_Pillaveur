@@ -70,7 +70,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
  * Réponse de /api/auth/me. Seul un 401 (ou une réponse sans compte) veut dire
  * « pas de session ». Une erreur serveur (5xx), réseau ou une réponse
  * illisible est une panne passagère : la traiter comme une déconnexion
- * faisait réafficher JoinGate / TryBotsGate à un joueur connecté, qui
+ * faisait réafficher FirstName / TryBotsGate à un joueur connecté, qui
  * créait alors un SECOND invité et rendait le premier orphelin.
  */
 type MeResult =

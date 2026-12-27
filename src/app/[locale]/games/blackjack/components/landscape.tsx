@@ -16,6 +16,8 @@ import { cn } from '@/lib/utils'
  */
 
 const LANDSCAPE_PHONE = '(orientation: landscape) and (max-height: 500px)'
+const ROOMY = '(min-width: 700px) and (min-height: 560px)'
+const TALL = '(min-height: 760px)'
 const COARSE = '(pointer: coarse)'
 
 function useMedia(query: string): boolean {
@@ -33,6 +35,16 @@ function useMedia(query: string): boolean {
 /** Téléphone tenu en paysage (écran bas et large). */
 export function usePhoneLandscape(): boolean {
   return useMedia(LANDSCAPE_PHONE)
+}
+
+/** Ordinateur ou tablette : la grande table tient au-dessus de la barre d'action. */
+export function useRoomyTable(): boolean {
+  return useMedia(ROOMY)
+}
+
+/** Téléphone assez haut pour la table du téléphone en grand. */
+export function useTallPhone(): boolean {
+  return useMedia(TALL)
 }
 
 type LockableOrientation = ScreenOrientation & {
@@ -87,12 +99,12 @@ export function BjLandscapeButton({ onClick, className }: { onClick: () => void;
   if (!touch || landscape) return null
   return (
     <Button
-      variant="ghost"
+      variant="outline"
       size="gameIcon"
       onClick={onClick}
       aria-label={t('landscape.enter')}
       title={t('landscape.enter')}
-      className={cn('border border-gold/20 bg-black/20 text-cream/80 hover:bg-gold/10 hover:text-gold', className)}
+      className={className}
     >
       <RotateCw aria-hidden className="h-5 w-5" />
     </Button>
@@ -106,46 +118,48 @@ export function BjLandscapeHint({ show }: { show: boolean }) {
   return (
     <p
       role="status"
-      className="fixed inset-x-4 top-20 z-50 mx-auto flex max-w-sm items-center gap-2 rounded-2xl border border-gold/40 bg-felt-deep px-4 py-3 text-sm font-semibold text-cream shadow-2xl"
+      className="fixed inset-x-4 top-20 z-50 mx-auto flex max-w-sm items-center gap-2 rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-3 text-[15px] font-semibold text-ink"
     >
-      <Smartphone aria-hidden className="h-5 w-5 shrink-0 rotate-90 text-gold" />
+      <Smartphone aria-hidden className="h-5 w-5 shrink-0 rotate-90 text-pop" />
       {t('landscape.hint')}
     </p>
   )
 }
 
-/** Taille de dessin de la table TV : elle est réduite à l'échelle de l'écran. */
-const DESIGN_W = 1000
-const DESIGN_H = 560
-
 /**
- * La table dessinée à la taille TV puis réduite pour tenir dans la place
- * restante : mêmes proportions que sur grand écran, quel que soit le téléphone.
+ * La grande table, dessinée à sa taille puis mise à l'échelle de la place
+ * restante : mêmes proportions sur ordinateur que sur un téléphone couché.
  */
-function ScaledTable({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
+function ScaledTable({ children, className }: { children: ReactNode; className?: string }) {
+  const boxRef = useRef<HTMLDivElement>(null)
+  const drawingRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(0)
   useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const update = () => setScale(Math.min(el.clientWidth / DESIGN_W, el.clientHeight / DESIGN_H))
+    const box = boxRef.current
+    const drawing = drawingRef.current
+    if (!box || !drawing) return
+    const update = () => setScale(Math.min(1.25, box.clientWidth / drawing.offsetWidth, box.clientHeight / drawing.offsetHeight))
     update()
     const observer = new ResizeObserver(update)
-    observer.observe(el)
+    observer.observe(box)
     return () => observer.disconnect()
   }, [])
   return (
-    <div ref={ref} className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
-      {scale > 0 && (
-        <div
-          className="absolute left-1/2 top-1/2"
-          style={{ width: DESIGN_W, height: DESIGN_H, transform: `translate(-50%, -50%) scale(${scale})` }}
-        >
-          {children}
-        </div>
-      )}
+    <div ref={boxRef} className={cn('relative min-w-0 overflow-hidden', className)}>
+      <div
+        ref={drawingRef}
+        className="absolute left-1/2 top-1/2"
+        style={{ transform: `translate(-50%, -50%) scale(${scale})`, visibility: scale > 0 ? undefined : 'hidden' }}
+      >
+        {children}
+      </div>
     </div>
   )
+}
+
+/** La grande table dans la page, aussi haute que la place entre la barre du site et celle des actions. */
+export function BjRoomyTable({ children }: { children: ReactNode }) {
+  return <ScaledTable className="h-[calc(100dvh-var(--bar-h)-var(--fringe-h)-20.25rem)] min-h-[20rem] w-full">{children}</ScaledTable>
 }
 
 /**
@@ -174,7 +188,7 @@ export function BjLandscapeShell({
   if (!mounted) return null
   return createPortal(
     <div
-      className="fixed inset-0 z-[45] flex gap-2 bg-felt-deep text-cream"
+      className="fixed inset-0 z-[45] flex gap-2 bg-sheet text-ink"
       style={{
         paddingTop: 'max(0.5rem, env(safe-area-inset-top))',
         paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))',
@@ -182,14 +196,14 @@ export function BjLandscapeShell({
         paddingRight: 'max(0.5rem, env(safe-area-inset-right))',
       }}
     >
-      <ScaledTable>{table}</ScaledTable>
-      <aside className="flex w-44 shrink-0 flex-col gap-2">
+      <ScaledTable className="min-h-0 flex-1">{table}</ScaledTable>
+      <aside className="flex w-48 shrink-0 flex-col gap-2">
         <div className="flex items-center gap-1.5">
           <Button
             variant="quiet"
             size="game"
             onClick={onExit}
-            className="h-11 min-w-0 flex-1 px-2 text-xs"
+            className="h-11 min-w-0 flex-1 px-2 text-sm"
             aria-label={t('landscape.exit')}
           >
             <Smartphone aria-hidden className="mr-1.5 h-4 w-4 shrink-0" />
@@ -197,7 +211,7 @@ export function BjLandscapeShell({
           </Button>
           {extra}
         </div>
-        {status && <div className="text-center text-xs font-semibold leading-snug text-cream/80">{status}</div>}
+        {status && <div className="text-center text-sm font-semibold leading-snug text-ink/90">{status}</div>}
         <div className="min-h-0 flex-1" />
         {actions && <div className="flex flex-col gap-2">{actions}</div>}
       </aside>

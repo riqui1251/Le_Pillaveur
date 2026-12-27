@@ -1,19 +1,19 @@
 import { cn } from '@/lib/utils'
 
 /**
- * Jeton de casino « Cartes sur Table » : tranche à huit liserés, filet
+ * Jeton de casino en aplats : tranche à huit liserés cernée d'encre, filet
  * pointillé, médaillon central à la valeur. Une couleur par valeur, comme
- * au casino : ivoire liseré bleu (1), rouge carreau liseré ivoire (2), encre
- * liseré or (3). Dessiné en CSS (dégradé conique) : net à toutes les tailles,
- * de la case de mise au lobby TV.
+ * au casino : carton liseré bleu (1), rouge liseré crème (2), encre liseré
+ * jaune (3). Dessiné en CSS : net à toutes les tailles, de la case de mise
+ * au lobby TV.
  */
 
-type ChipStyle = { base: string; stripe: string; ink: string; face: string }
+type ChipStyle = { base: string; stripe: string; ink: string }
 
 const CHIP_STYLES: Record<number, ChipStyle> = {
-  1: { base: '#EFE4C8', stripe: '#2B5BA8', ink: '#24201A', face: '#F8F1DF' },
-  2: { base: '#B3382E', stripe: '#F3EAD3', ink: '#F3EAD3', face: '#C4473C' },
-  3: { base: '#1F1B16', stripe: '#D9A441', ink: '#E7BD62', face: '#2C2620' },
+  1: { base: '#fffaf0', stripe: '#3352cc', ink: '#1a100b' },
+  2: { base: '#bd2c37', stripe: '#fdeccb', ink: '#fdeccb' },
+  3: { base: '#1a100b', stripe: '#fcbb28', ink: '#fcbb28' },
 }
 
 export type CasinoChipSize = 'xs' | 'sm' | 'md' | 'lg'
@@ -24,37 +24,43 @@ function styleFor(value: number): ChipStyle {
   return CHIP_STYLES[value] ?? CHIP_STYLES[3]
 }
 
+/** Longueur en px, ou en rem quand le jeton grandit avec l'écran (TV). */
+const length = (px: number, rem?: number) => (rem ? `${px / 16}rem` : `${px}px`)
+
 export function CasinoChip({
   value,
   size = 'md',
+  rem,
   className,
 }: {
   value: number
   size?: CasinoChipSize
+  /** Diamètre en rem, à la place de `size` : le jeton suit alors l'échelle de l'écran. */
+  rem?: number
   className?: string
 }) {
-  const px = SIZE_PX[size]
+  const px = rem ? rem * 16 : SIZE_PX[size]
   const s = styleFor(value)
   return (
     <span
       aria-hidden
       className={cn('relative inline-block shrink-0 rounded-full', className)}
       style={{
-        width: px,
-        height: px,
+        width: length(px, rem),
+        height: length(px, rem),
         // Huit liserés sur la tranche : 30° de couleur, 15° de liseré.
         background: `repeating-conic-gradient(from 7.5deg, ${s.base} 0deg 30deg, ${s.stripe} 30deg 45deg)`,
-        boxShadow: `inset 0 0 0 ${px > 30 ? 2 : 1}px rgba(0,0,0,0.28), 0 ${px > 30 ? 3 : 2}px 0 rgba(0,0,0,0.35), 0 6px 12px -6px rgba(0,0,0,0.7)`,
+        border: `${length(px > 30 ? 2.5 : 2, rem)} solid #1a100b`,
       }}
     >
       <span
-        className="absolute grid place-items-center rounded-full font-display font-bold leading-none tabular-nums"
+        className="absolute grid place-items-center rounded-full font-poster leading-none"
         style={{
-          inset: '17%',
-          background: `radial-gradient(circle at 35% 30%, ${s.face}, ${s.base} 75%)`,
-          border: `${px > 30 ? 2 : 1}px dashed ${s.stripe}`,
+          inset: '13%',
+          background: s.base,
+          border: `${length(px > 30 ? 2 : 1, rem)} dashed ${s.stripe}`,
           color: s.ink,
-          fontSize: Math.round(px * 0.36),
+          fontSize: length(Math.round(px * 0.5), rem),
         }}
       >
         {value}
@@ -71,21 +77,23 @@ export function CasinoChipStack({
   value,
   count = 1,
   size = 'md',
+  rem,
   className,
 }: {
   value: number
   count?: number
   size?: CasinoChipSize
+  rem?: number
   className?: string
 }) {
-  const px = SIZE_PX[size]
+  const px = rem ? rem * 16 : SIZE_PX[size]
   const step = Math.max(3, Math.round(px * 0.14))
   const n = Math.max(1, count)
   return (
-    <span aria-hidden className={cn('relative inline-block shrink-0', className)} style={{ width: px, height: px + step * (n - 1) }}>
+    <span aria-hidden className={cn('relative inline-block shrink-0', className)} style={{ width: length(px, rem), height: length(px + step * (n - 1), rem) }}>
       {Array.from({ length: n }, (_, i) => (
-        <span key={i} className="absolute left-0" style={{ bottom: i * step, zIndex: i }}>
-          <CasinoChip value={value} size={size} />
+        <span key={i} className="absolute left-0" style={{ bottom: length(i * step, rem), zIndex: i }}>
+          <CasinoChip value={value} size={size} rem={rem} />
         </span>
       ))}
     </span>

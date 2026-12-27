@@ -3,8 +3,8 @@ import type { RafaleCard, RafaleDieFace } from '@/lib/rafale/rounds'
 
 /** Dessins de la scène, au trait des pions : contour encre, filet crème, aplats. Décoratifs : le texte dit déjà tout. */
 
-const INK = '#24201A'
-const CREAM = '#F3EAD3'
+const INK = '#1a100b'
+const CREAM = '#fdeccb'
 
 const POTATO = 'M60 14C84 10 108 30 108 60C108 88 88 108 60 108C32 108 13 92 13 64C13 40 32 18 60 14Z'
 
@@ -84,10 +84,10 @@ export function DieArt({ face }: { face: RafaleDieFace }) {
   const three = face === 3
   return (
     <svg viewBox="0 0 100 100" className="rf-art" aria-hidden="true">
-      <rect x="4" y="4" width="92" height="92" rx="20" fill="#FBF5E6" stroke={INK} strokeWidth="5" />
-      <path d="M80 8c8 2 12 6 12 14v56c0 9-5 14-14 14H22c-6 0-10-2-12-6 40 2 70-10 70-78z" fill="#D8CCAE" opacity=".6" />
+      <rect x="4" y="4" width="92" height="92" rx="20" fill="#FFFAF0" stroke={INK} strokeWidth="5" />
+      <path d="M80 8c8 2 12 6 12 14v56c0 9-5 14-14 14H22c-6 0-10-2-12-6 40 2 70-10 70-78z" fill="#1a100b" opacity=".6" />
       {PIPS[face].map(([x, y]) => (
-        <circle key={`${x}-${y}`} cx={x} cy={y} r={three ? 10 : 9} fill={three ? '#B3382E' : INK} />
+        <circle key={`${x}-${y}`} cx={x} cy={y} r={three ? 10 : 9} fill={three ? '#bd2c37' : INK} />
       ))}
     </svg>
   )

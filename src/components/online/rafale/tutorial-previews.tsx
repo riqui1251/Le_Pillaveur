@@ -7,17 +7,17 @@ import { cn } from '@/lib/utils'
 
 /** Les trois vignettes du tutoriel, avec les vrais pions. Sans un mot : elles servent dans toutes les langues. */
 
-const pawn = (shape: string, finish: string): PawnLook => ({ ...DEFAULT_PAWN_LOOK, shape, finish })
-const TRIO = [pawn('pion', 'bleu'), pawn('chope', 'ambre'), pawn('de', 'rouge')] as const
+const pawn = (style: string, shape: string, finish: string): PawnLook => ({ ...DEFAULT_PAWN_LOOK, style, shape, finish })
+const TRIO = [pawn('dessin', 'pion', 'bleu'), pawn('email', 'chope', 'ambre'), pawn('bois', 'de', 'rouge')] as const
 
-const BOX = 'flex h-24 items-center justify-center'
+const BOX = 'flex h-28 items-center justify-center'
 
 /** Le bas d'un téléphone : là où se trouve le pion. */
 function Phone({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div
       className={cn(
-        'relative flex h-24 flex-col items-center justify-end rounded-b-2xl border-[3px] border-t-0 border-[#24201A] bg-felt pb-1.5',
+        'relative flex h-24 flex-col items-center justify-end rounded-b-2xl border-[3px] border-t-0 border-coal bg-felt pb-1.5',
         className
       )}
     >
@@ -31,9 +31,9 @@ export function PawnButtonPreview() {
   return (
     <div className={BOX}>
       <Phone className="w-32">
-        <span className="absolute left-1/2 top-1.5 flex h-6 w-20 -translate-x-1/2 flex-col items-center justify-center gap-1 rounded-md border border-[#D8CCAE] bg-cream">
-          <span className="h-[3px] w-10 rounded-full bg-[#24201A]" />
-          <span className="h-0.5 w-14 rounded-full bg-[#24201A]/30" />
+        <span className="absolute left-1/2 top-1.5 flex h-6 w-20 -translate-x-1/2 flex-col items-center justify-center gap-1 rounded-md border-2 border-coal bg-carton">
+          <span className="h-[3px] w-10 rounded-full bg-coal" />
+          <span className="h-0.5 w-14 rounded-full bg-coal/30" />
         </span>
         <PlayerPawn look={TRIO[0]} height={54} ringColor={RAFALE_SEAT_COLORS[1]} active />
       </Phone>
@@ -52,7 +52,7 @@ export function PotatoHopPreview() {
           </Phone>
         ))}
         <svg viewBox="0 0 208 96" className="absolute inset-0 h-full w-full" aria-hidden>
-          <path d="M36 44C70 4 130 0 172 40" fill="none" stroke="#F0C35F" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 8" />
+          <path d="M36 44C70 4 130 0 172 40" fill="none" stroke="var(--gold)" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 8" />
         </svg>
         <span className="absolute left-1/2 top-1 h-9 w-9 -translate-x-1/2 -rotate-12 [&>svg]:h-full [&>svg]:w-full [&>svg]:overflow-visible">
           <PotatoArt />
@@ -72,16 +72,16 @@ export function LastPlacePreview() {
         {LANES.map((points, i) => {
           const last = i === LANES.length - 1
           return (
-            <div key={points} className={cn('flex h-7 items-center gap-2 rounded-md pr-2', last ? 'bg-suit-red text-white' : 'text-[#24201A]')}>
+            <div key={points} className={cn('flex h-7 items-center gap-2 rounded-md pr-2', last ? 'bg-suit-red text-cream' : 'text-coal')}>
               <span
-                className={cn('relative h-full flex-1 overflow-hidden rounded-md border-b-2', last ? 'bg-black/20' : 'bg-[#24201A]/10')}
+                className={cn('relative h-full flex-1 overflow-hidden rounded-md border-b-2', last ? 'bg-paper' : 'bg-coal/10')}
                 style={{ borderColor: RAFALE_SEAT_COLORS[i] }}
               >
                 <span className="absolute bottom-0 block" style={{ left: `${points}%`, transform: `translateX(-${points}%)` }}>
                   <PlayerPawn look={TRIO[i]} height={25} className="block" imgClassName={last ? 'translate-x-1 rotate-[70deg]' : undefined} />
                 </span>
               </span>
-              <b className="w-6 text-right font-display text-sm tabular-nums">{points}</b>
+              <b className="w-6 text-right font-poster text-xl leading-none">{points}</b>
             </div>
           )
         })}

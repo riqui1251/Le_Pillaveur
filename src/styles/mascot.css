@@ -1,0 +1,24 @@
+/* Le personnage d'un jeu (src/components/hub/moods/Mascot.tsx) : son décor derrière, lui devant. */
+
+.mood-mascot {
+  position: relative;
+  display: block;
+  flex: none;
+}
+
+.mood-mascot > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.mood-mascot-icon {
+  display: grid;
+  place-items: center;
+}
+
+.mood-front {
+  transform-origin: 50% 90%;
+}

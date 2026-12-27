@@ -204,7 +204,7 @@ export function Arena(props: ArenaProps) {
 
   // `!mt-0` : l'arène est rendue dans le conteneur `space-y-*` de games/layout.tsx, dont la marge la décalerait
   // de 12 à 24 px et laisserait la Navbar cliquable au-dessus.
-  if (!viewport) return <div className="fixed inset-0 z-[45] !mt-0 bg-felt-deep" />
+  if (!viewport) return <div className="on-felt fixed inset-0 z-[45] !mt-0 bg-felt" />
 
   const { width, height, portrait, upsideDown } = viewport
   const frameW = portrait ? height : width
@@ -218,20 +218,20 @@ export function Arena(props: ArenaProps) {
   const bandFont = Math.max(14, Math.round(frameH * 0.05))
   const padX = Math.max(28, Math.round(frameW * 0.05))
   const gap = Math.max(10, Math.round(frameW * 0.02))
-  const sideCol = Math.round(frameW * 0.17)
+  const sideCol = Math.round(frameW * 0.16)
   const middleH = frameH - 2 * band
   const ring = Math.round(Math.min(middleH * 0.62, sideCol))
   const cardW = Math.max(120, frameW - 2 * padX - 2 * sideCol - 2 * gap)
   const cardH = Math.round(middleH * 0.86)
   const pillFont = Math.max(12, Math.round(frameH * 0.04))
   const wordPx = word
-    ? fitWordFontPx(word.word, cardW - 40, cardH - pillFont * 3.2 - 32, Math.round(frameH * 0.3))
+    ? fitWordFontPx(word.word, cardW - 32, cardH - pillFont * 2.4 - 28, Math.round(frameH * 0.45))
     : 0
   const ratio = durationMs > 0 ? Math.min(1, remainingMs / durationMs) : 0
 
   return (
     <div
-      className="fixed inset-0 z-[45] !mt-0 touch-none select-none overflow-hidden bg-felt-deep [-webkit-touch-callout:none]"
+      className="on-felt fixed inset-0 z-[45] !mt-0 touch-none select-none overflow-hidden bg-felt [-webkit-touch-callout:none]"
       onContextMenu={(event) => event.preventDefault()}
     >
       <div
@@ -251,7 +251,7 @@ export function Arena(props: ArenaProps) {
               role="button"
               tabIndex={0}
               aria-label={gesture === 'found' ? t('arena.foundZone') : t('arena.passZone')}
-              className="h-full w-full focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-gold/40"
+              className="h-full w-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-focus"
               onPointerDown={onPointerDown}
               onPointerUp={pointerUp(gesture)}
               onPointerCancel={onPointerCancel}
@@ -262,21 +262,18 @@ export function Arena(props: ArenaProps) {
 
         <div className="pointer-events-none relative flex h-full flex-col">
           <div
-            className={cn(
-              'relative flex shrink-0 items-center justify-center gap-2 border-b px-16 text-center font-semibold leading-tight',
-              touchOnly ? 'border-red-300/30 bg-suit-red/20 text-red-300' : 'border-gold/20 bg-black/25 text-cream/80'
-            )}
-            style={{ height: band, fontSize: bandFont }}
+            className="relative flex shrink-0 items-center justify-center gap-2 border-b-[3px] border-coal bg-suit-red px-16 text-center font-poster leading-none text-cream"
+            style={{ height: band, fontSize: bandFont * 1.3 }}
           >
-            {touchOnly ? <Hand aria-hidden className="h-[1.2em] w-[1.2em] shrink-0" /> : <ArrowUp aria-hidden className="h-[1.2em] w-[1.2em] shrink-0" />}
+            {touchOnly ? <Hand aria-hidden className="h-[1em] w-[1em] shrink-0" /> : <ArrowUp aria-hidden className="h-[1em] w-[1em] shrink-0" />}
             <span className="line-clamp-2">{touchOnly ? t('arena.touchUp') : t('arena.up')}</span>
             <button
               type="button"
               onClick={props.onStop}
               aria-label={t('arena.stop')}
-              className="pointer-events-auto absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl border border-gold/20 bg-black/30 text-cream/70 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="pointer-events-auto absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl border-2 border-coal bg-carton text-coal"
             >
-              <X aria-hidden className="h-5 w-5" />
+              <X aria-hidden className="h-5 w-5" strokeWidth={2.6} />
             </button>
           </div>
 
@@ -285,8 +282,8 @@ export function Arena(props: ArenaProps) {
             style={{ gridTemplateColumns: `${sideCol}px minmax(0, 1fr) ${sideCol}px`, columnGap: gap, paddingLeft: padX, paddingRight: padX }}
           >
             {phase === 'countdown' ? (
-              <div className="col-span-3 flex flex-col items-center justify-center gap-2 text-center">
-                <p className="font-semibold text-cream/80" style={{ fontSize: bandFont }}>
+              <div className="col-span-3 flex flex-col items-center justify-center gap-3 text-center">
+                <p className="text-balance font-poster leading-none" style={{ fontSize: bandFont * 1.6 }}>
                   {t('arena.getReady')}
                 </p>
                 <motion.p
@@ -294,8 +291,8 @@ export function Arena(props: ArenaProps) {
                   initial={reduceMotion ? false : { scale: 1.35, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-                  className="font-display font-black leading-none tabular-nums text-gold"
-                  style={{ fontSize: Math.round(middleH * 0.55) }}
+                  className="font-poster leading-[0.8] tabular-nums text-gold"
+                  style={{ fontSize: Math.round(middleH * 0.7) }}
                 >
                   {format.number(Math.max(1, secondsLeft))}
                 </motion.p>
@@ -305,70 +302,71 @@ export function Arena(props: ArenaProps) {
                 <div className="flex flex-col items-center justify-center gap-1 text-center">
                   <div className="relative" style={{ width: ring, height: ring }}>
                     <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
-                      <circle cx="50" cy="50" r={RING_RADIUS} fill="none" strokeWidth="9" className="stroke-black/30" />
+                      <circle cx="50" cy="50" r={RING_RADIUS} className="fill-carton" />
                       <circle
                         cx="50"
                         cy="50"
                         r={RING_RADIUS}
                         fill="none"
-                        strokeWidth="9"
-                        strokeLinecap="round"
+                        strokeWidth="11"
                         strokeDasharray={RING_LENGTH}
                         strokeDashoffset={RING_LENGTH * (1 - ratio)}
                         className={cn(
                           'transition-[stroke-dashoffset] duration-200 ease-linear',
-                          urgent ? 'stroke-red-400' : 'stroke-gold'
+                          urgent ? 'stroke-suit-red' : 'stroke-gold'
                         )}
                       />
+                      <circle cx="50" cy="50" r={RING_RADIUS + 5.5} fill="none" strokeWidth="2.5" className="stroke-coal" />
+                      <circle cx="50" cy="50" r={RING_RADIUS - 5.5} fill="none" strokeWidth="2.5" className="stroke-coal" />
                     </svg>
                     <span
                       className={cn(
-                        'absolute inset-0 flex items-center justify-center font-display font-black tabular-nums',
-                        urgent ? 'text-red-300' : 'text-cream'
+                        'absolute inset-0 flex items-center justify-center font-poster leading-none tabular-nums',
+                        urgent ? 'text-suit-red' : 'text-coal'
                       )}
-                      style={{ fontSize: Math.round(ring * 0.36) }}
+                      style={{ fontSize: Math.round(ring * 0.46) }}
                     >
                       {format.number(secondsLeft)}
                     </span>
                   </div>
-                  <span className="text-cream/70" style={{ fontSize: pillFont }}>
+                  <span className="font-semibold leading-tight" style={{ fontSize: pillFont }}>
                     {t('arena.secondsLeft', { count: secondsLeft })}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-center" style={{ height: cardH }}>
-                  <PlayingCard suit="heart" rank="6" className="flex h-full w-full flex-col items-center justify-center gap-3 px-5 py-4">
+                  <PlayingCard corners={false} className="flex h-full w-full flex-col items-center justify-center gap-2 border-[3px] px-4 py-3">
                     {word && mode ? (
                       <>
                         <span
-                          className="rounded-full bg-suit-red px-[0.9em] py-[0.35em] font-bold uppercase leading-none tracking-[0.2em] text-cream"
-                          style={{ fontSize: pillFont }}
+                          className="rounded-full border-2 border-coal bg-gold px-[0.9em] py-[0.25em] font-poster leading-none text-coal"
+                          style={{ fontSize: pillFont * 1.25 }}
                         >
                           {t(`modes.${mode}`)}
                         </span>
                         <p
-                          className="max-w-full text-center font-display font-black leading-[1.05] text-[#24201A] [overflow-wrap:anywhere] [text-wrap:balance]"
+                          className="max-w-full text-center font-poster leading-[1] text-coal [overflow-wrap:anywhere] [text-wrap:balance]"
                           style={{ fontSize: wordPx }}
                         >
                           {word.word}
                         </p>
                       </>
                     ) : (
-                      <p className="text-center font-display font-bold text-[#24201A]" style={{ fontSize: bandFont }}>
+                      <p className="text-balance text-center font-poster leading-none text-coal" style={{ fontSize: bandFont * 1.5 }}>
                         {t('arena.noWords')}
                       </p>
                     )}
                   </PlayingCard>
                 </div>
 
-                <div className="flex flex-col items-center justify-center gap-1 text-center">
-                  <span className="font-display font-black leading-none tabular-nums text-gold" style={{ fontSize: Math.round(middleH * 0.32) }}>
+                <div className="flex flex-col items-center justify-center text-center">
+                  <span className="font-poster leading-[0.85] tabular-nums text-gold" style={{ fontSize: Math.round(middleH * 0.42) }}>
                     {format.number(found)}
                   </span>
-                  <span className="text-cream/70" style={{ fontSize: pillFont }}>
+                  <span className="font-semibold leading-tight" style={{ fontSize: pillFont }}>
                     {t('arena.foundLabel', { count: found })}
                   </span>
-                  <span className="font-semibold text-red-300" style={{ fontSize: pillFont }}>
+                  <span className="mt-2 whitespace-nowrap rounded-full border-2 border-coal bg-suit-red px-[0.6em] py-[0.15em] font-poster leading-none text-cream" style={{ fontSize: pillFont * 1.25 }}>
                     {t('arena.passedCount', { count: passed })}
                   </span>
                 </div>
@@ -377,10 +375,10 @@ export function Arena(props: ArenaProps) {
           </div>
 
           <div
-            className="flex shrink-0 items-center justify-center gap-2 border-t border-emerald-300/30 bg-emerald-500/20 px-16 text-center font-semibold leading-tight text-emerald-200"
-            style={{ height: band, fontSize: bandFont }}
+            className="flex shrink-0 items-center justify-center gap-2 border-t-[3px] border-coal bg-emerald-600 px-16 text-center font-poster leading-none text-cream"
+            style={{ height: band, fontSize: bandFont * 1.3 }}
           >
-            {touchOnly ? <Hand aria-hidden className="h-[1.2em] w-[1.2em] shrink-0" /> : <ArrowDown aria-hidden className="h-[1.2em] w-[1.2em] shrink-0" />}
+            {touchOnly ? <Hand aria-hidden className="h-[1em] w-[1em] shrink-0" /> : <ArrowDown aria-hidden className="h-[1em] w-[1em] shrink-0" />}
             <span className="line-clamp-2">{touchOnly ? t('arena.touchDown') : t('arena.down')}</span>
           </div>
         </div>
@@ -389,11 +387,11 @@ export function Arena(props: ArenaProps) {
           <div
             key={flash.key}
             className={cn(
-              'pointer-events-none absolute inset-0 flex items-center justify-center',
+              'pointer-events-none absolute inset-0 flex items-center justify-center text-cream',
               flash.gesture === 'found' ? 'bg-emerald-600' : 'bg-suit-red'
             )}
           >
-            <span className="font-display font-black text-cream" style={{ fontSize: Math.round(frameH * 0.22) }}>
+            <span className="text-center font-poster leading-none text-cream" style={{ fontSize: Math.round(frameH * 0.32) }}>
               {flash.gesture === 'found' ? t('arena.flashFound') : t('arena.flashPassed')}
             </span>
           </div>

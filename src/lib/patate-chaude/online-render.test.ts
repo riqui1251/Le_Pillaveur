@@ -168,6 +168,17 @@ const onlineText = (key: string, word?: string) => sliceText('online', key, word
 /** Le HTML sans ce qui n'est lu qu'au lecteur d'écran. */
 const visible = (html: string) => html.replace(/<span class="sr-only">.*?<\/span>/g, '')
 
+/** La ligne de liste (<li>) qui porte ce nom, contenu compris. */
+function rowOf(html: string, name: string): string {
+  return (
+    html
+      .split('<li ')
+      .slice(1)
+      .map((chunk) => chunk.split('</li>')[0])
+      .find((chunk) => chunk.includes(name)) ?? ''
+  )
+}
+
 /** Classe de la ligne de liste (<li>) qui porte ce nom. */
 function rowClass(html: string, name: string): string {
   const row = html
@@ -353,9 +364,10 @@ describe('Patate Chaude en ligne — écran du téléphone', () => {
     const html = renderPhone(finishedAfterDeparture(), 'u2')
     expect(html).toContain('Joueur u1 gagne')
     expect(html).not.toContain('Joueur u4 gagne')
-    expect(rowClass(html, 'Joueur u1')).toContain('border-gold/60')
-    // Toujours listé (ses explosions comptent pour ses gorgées), mais sans or.
-    expect(rowClass(html, 'Joueur u4')).not.toContain('border-gold/60')
+    // Le premier passe au rouge (rang et total).
+    expect(rowOf(html, 'Joueur u1')).toContain('text-pop')
+    // Toujours listé (ses explosions comptent pour ses gorgées), mais sans honneur.
+    expect(rowOf(html, 'Joueur u4')).not.toContain('text-pop')
     expect(rowClass(html, 'Joueur u4')).toContain('opacity-60')
   })
 })
@@ -387,8 +399,9 @@ describe('Patate Chaude en ligne — TV', () => {
     const { html } = renderTv(finishedAfterDeparture())
     expect(html).toContain('Joueur u1 gagne')
     expect(html).not.toContain('Joueur u4 gagne')
-    expect(rowClass(html, 'Joueur u1')).toContain('ring-gold/60')
-    expect(rowClass(html, 'Joueur u4')).not.toContain('ring-gold/60')
+    expect(rowOf(html, 'Joueur u1')).toContain('aria-label="#1"')
+    expect(rowOf(html, 'Joueur u4')).not.toContain('aria-label="#')
+    expect(rowOf(html, 'Joueur u4')).toContain(onlineText('leftTag'))
   })
 
   it('« Déjà dit » : le nom de chaque auteur, le mot le plus récent en haut', () => {
@@ -400,16 +413,23 @@ describe('Patate Chaude en ligne — TV', () => {
     expect(words.indexOf('Cerise')).toBeLessThan(words.indexOf('Brocoli'))
   })
 
-  it('un thème long descend d’un cran ou deux : la colonne tient dans la télé', () => {
-    const challengeClass = (value: string) => {
+  it('un thème long rétrécit : la colonne tient dans la télé', () => {
+    const challengeRem = (value: string) => {
       const state = passed()
       const { html } = renderTv({ ...state, game: { ...state.game, challenge: { kind: 'theme', id: 'x', value } } })
-      return /<p class="([^"]*font-extrabold[^"]*)">/.exec(html)?.[1] ?? ''
+      return Number(/<p data-challenge="true" [^>]*font-size:([\d.]+)rem/.exec(html)?.[1])
     }
-    expect(challengeClass('Un fruit')).toContain('text-6xl')
-    expect(challengeClass('Quelque chose de minuscule')).toContain('text-5xl')
-    expect(challengeClass('Quelque chose qu’on trouve à la plage')).toContain('text-4xl')
-    expect(challengeClass('Quelque chose qu’on trouve au fond d’un sac à main')).toContain('text-4xl')
+    const [short, medium, long, longest] = [
+      'Un fruit',
+      'Quelque chose de minuscule',
+      'Quelque chose qu’on trouve à la plage',
+      'Quelque chose qu’on trouve au fond d’un sac à main',
+    ].map(challengeRem)
+    expect(short).toBeGreaterThanOrEqual(6)
+    expect(medium).toBeLessThanOrEqual(short)
+    expect(long).toBeLessThan(medium)
+    expect(longest).toBeLessThan(short)
+    expect(longest).toBeGreaterThanOrEqual(2.25)
   })
 
   it('table vidée et joueur mis de côté : dits à l’écran', () => {

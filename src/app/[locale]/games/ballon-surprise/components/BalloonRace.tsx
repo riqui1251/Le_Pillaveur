@@ -25,6 +25,17 @@ const PAWN_PX = 26;
 const BALLOON_GROUP_PX = 100;
 const FINISH_LABEL_PX = 20;
 const BALLOON_SHAPE = '50% 50% 50% 50% / 44% 44% 56% 56%';
+// Classes écrites en entier : Tailwind ne génère pas un nom composé à l'exécution.
+const BALLOON_FILL: Record<string, string> = {
+  red: 'bg-red-500',
+  blue: 'bg-blue-500',
+  green: 'bg-green-500',
+  yellow: 'bg-yellow-500',
+  purple: 'bg-purple-500',
+  orange: 'bg-orange-500',
+  pink: 'bg-pink-500',
+  cyan: 'bg-cyan-500',
+};
 
 export default function BalloonRace({ players, playerChoices, onRaceFinish }: BalloonRaceProps) {
   const t = useTranslations('games.ballon-surprise');
@@ -129,14 +140,10 @@ export default function BalloonRace({ players, playerChoices, onRaceFinish }: Ba
   return (
     <div
       ref={containerRef}
-      className="relative w-full border-2 border-dashed border-gray-400 rounded-lg overflow-hidden"
+      className="relative w-full overflow-hidden rounded-[18px] border-[2.5px] border-line bg-sheet"
       style={{ height: `${raceHeightPx + BALLOON_GROUP_PX + FINISH_LABEL_PX}px` }}
     >
-      <div 
-        className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-green-400 to-blue-500 z-10"
-        style={{ top: '1px' }}
-      ></div>
-      <div className="absolute top-1 left-0 right-0 text-center text-xs font-semibold text-white z-20 bg-black/30 py-0.5">
+      <div className="absolute left-0 right-0 top-0 z-20 border-b-[3px] border-dashed border-line bg-gold py-0.5 text-center font-poster text-[20px] leading-none text-coal">
         {t('finishLine')}
       </div>
 
@@ -151,12 +158,12 @@ export default function BalloonRace({ players, playerChoices, onRaceFinish }: Ba
               transform: `translateX(-50%) translateY(-${positions[color] || 0}px)`,
             }}
           >
-            <span className={`relative block h-10 w-8 sm:h-12 sm:w-10 bg-${color}-500 shadow-lg`} style={{ borderRadius: BALLOON_SHAPE }}>
-              <span aria-hidden className="absolute left-[22%] top-[14%] h-[28%] w-[20%] rotate-[24deg] rounded-full bg-white/40" />
+            <span className={`relative block h-10 w-8 border-2 border-coal sm:h-12 sm:w-10 ${BALLOON_FILL[color]}`} style={{ borderRadius: BALLOON_SHAPE }}>
+              <span aria-hidden className="absolute left-[22%] top-[14%] h-[28%] w-[20%] rotate-[24deg] rounded-full bg-cream/[0.45]" />
             </span>
-            <span aria-hidden className={`-mt-px block h-1.5 w-2.5 bg-${color}-600`} style={{ clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }} />
+            <span aria-hidden className={`-mt-px block h-1.5 w-2.5 ${BALLOON_FILL[color]}`} style={{ clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }} />
             <svg aria-hidden viewBox="0 0 10 22" className="block h-[22px] w-2.5 overflow-visible">
-              <path d="M5 0 C2 5, 8 9, 5 13 S3 19, 5 22" fill="none" stroke="#F3EAD3" strokeOpacity={0.8} strokeWidth={1.2} strokeLinecap="round" />
+              <path d="M5 0 C2 5, 8 9, 5 13 S3 19, 5 22" fill="none" stroke="currentColor" strokeOpacity={0.8} strokeWidth={1.2} strokeLinecap="round" />
             </svg>
             {/* Remonté sur le haut vide du dessin des pions : la ficelle les touche. */}
             <span className="-mt-1 flex items-end">
@@ -173,7 +180,7 @@ export default function BalloonRace({ players, playerChoices, onRaceFinish }: Ba
                 );
               })}
               {extra > 0 && (
-                <span className="relative ml-0.5 self-center rounded-full bg-cream px-1.5 py-0.5 text-xs font-bold leading-none tabular-nums text-[#1d1914] shadow">
+                <span className="relative ml-0.5 self-center rounded-full border-2 border-coal bg-carton px-1.5 py-0.5 text-sm font-bold leading-none tabular-nums text-coal">
                   +{extra}
                 </span>
               )}

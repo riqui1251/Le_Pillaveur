@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { AlertTriangle, Check, Megaphone, Pencil, Send, Shield, Skull, Trophy, UserX } from 'lucide-react'
+import { AlertTriangle, Check, Megaphone, Pencil, Skull } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { useDeadline } from '@/hooks/useDeadline'
@@ -15,6 +15,11 @@ import { PhaseCountdown } from './PhaseCountdown'
 import { PhaseCountdownLaunch } from './PhaseCountdownLaunch'
 import { TurnBanner } from '@/components/game/TurnBanner'
 import { Button } from '@/components/ui/button'
+import { Input, pageField } from '@/components/ui/input'
+import { Notice } from '@/components/ui/Notice'
+import { Spinner } from '@/components/ui/Spinner'
+import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { RankingRow } from '@/components/ranking/RankingRow'
 import { PlayingCard } from '@/components/ui/PlayingCard'
 import { cn } from '@/lib/utils'
 import {
@@ -224,8 +229,8 @@ export function ImposteurOnline() {
 
   if (!view || !user || !room) {
     return (
-      <div className="flex flex-1 items-center justify-center p-6 text-cream/70">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-gold/30 border-t-gold" />
+      <div className="flex flex-1 items-center justify-center p-6">
+        <Spinner />
       </div>
     )
   }
@@ -309,77 +314,51 @@ export function ImposteurOnline() {
         onRematch={voteRematch}
         onLeave={leaveRoom}
         header={
-          <motion.div
-            initial={reducedMotion ? false : { scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-            className="flex flex-col items-center gap-2 text-center"
-          >
-            <Trophy aria-hidden className="h-14 w-14 text-gold" />
-            <h2 className="font-display text-3xl font-bold text-gold">
-              {civilWon ? t('victory.civilWin') : t('victory.imposteurWin')}
-            </h2>
-            {!isSoft && humanLosers && (
-              <p className="text-sm text-cream/80">
-                {civilWon ? t('victory.civilDrinks') : t('victory.imposteurDrinks')}
-              </p>
-            )}
-          </motion.div>
+          <EndHeading title={civilWon ? t('victory.civilWin') : t('victory.imposteurWin')} className="soiree-pop">
+            {!isSoft && humanLosers && <p>{civilWon ? t('victory.civilDrinks') : t('victory.imposteurDrinks')}</p>}
+          </EndHeading>
         }
         ranking={
           // Révélation complète
-          <div className="w-full max-w-sm space-y-2">
-            <p className="text-center text-xs font-semibold uppercase tracking-wide text-gold">
-              {t('victory.fullReveal')}
-            </p>
+          <EndScores title={t('victory.fullReveal')}>
             {view.players.map((p) => (
-              <div
+              <RankingRow
                 key={p.id}
-                className={cn(
-                  'flex items-center gap-3 rounded-2xl border px-4 py-2.5',
-                  p.team === 'imposteur'
-                    ? 'border-suit-red/40 bg-suit-red/10'
-                    : 'border-gold/20 bg-felt-deep/70'
-                )}
-              >
-                <RankCrest role={cosmetics.get(p.id)?.role} />
-                {/* Éliminé : seul l'avatar s'estompe — la ligne entière à 60 %
-                    passait le mot révélé (cream/80) sous 4,5:1 ; le crâne et le
-                    nom barré portent l'état. */}
-                <span className={cn('text-xl', p.eliminated && 'opacity-50')} aria-hidden>
-                  <PlayerAvatarGlyph value={iconOf(p)} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1 text-sm font-bold">
+                figure={
+                  <>
+                    <RankCrest role={cosmetics.get(p.id)?.role} />
+                    {/* Éliminé : seul l'avatar s'estompe, le mot révélé reste lisible ; le crâne et le nom barré portent l'état. */}
+                    <span className={cn('flex text-2xl leading-none', p.eliminated && 'opacity-50')} aria-hidden>
+                      <PlayerAvatarGlyph value={iconOf(p)} />
+                    </span>
+                  </>
+                }
+                name={
+                  <>
                     <OnlinePlayerName
                       name={p.name}
                       cosmetics={cosmetics.get(p.id)}
-                      className={cn('truncate', p.eliminated && 'line-through')}
+                      className={cn(p.eliminated && 'line-through')}
                     />
                     {p.eliminated && (
                       <>
-                        <Skull aria-hidden className="h-4 w-4 shrink-0 text-cream/70" />
+                        <Skull aria-hidden className="ml-1 inline-block h-5 w-5 align-[-2px]" />
                         <span className="sr-only">{` (${tTargets('dead')})`}</span>
                       </>
                     )}
-                  </p>
-                  <p className="break-words text-sm text-cream/80">« {p.word} »</p>
-                </div>
-                <span
-                  className={cn(
-                    'shrink-0 rounded-full px-2 py-0.5 text-xs font-black uppercase',
-                    p.team === 'imposteur'
-                      ? 'bg-suit-red/30 text-red-100'
-                      : 'bg-emerald-500/20 text-emerald-100'
-                  )}
-                >
-                  {p.team === 'imposteur'
+                  </>
+                }
+                value={
+                  p.team === 'imposteur'
                     ? t('victory.teamImposteur', { genre: genreOf(p) })
-                    : t('victory.teamCivil', { genre: genreOf(p) })}
-                </span>
-              </div>
+                    : t('victory.teamCivil', { genre: genreOf(p) })
+                }
+                note={<span className="text-[17px] font-bold text-ink">« {p.word} »</span>}
+                mine={p.id === user.id}
+                lead={p.team === 'imposteur'}
+              />
             ))}
-          </div>
+          </EndScores>
         }
         xp={<XpGainBanner won={won} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
       />
@@ -390,25 +369,31 @@ export function ImposteurOnline() {
   // La pleine carte du mot, une seule fois : c'est le moment de le mémoriser.
   if (view.phase === 'countdown') {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-cream">
-        <p className="font-display text-base font-bold uppercase tracking-widest text-gold">
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center text-ink">
+        <p className="text-balance font-poster text-[30px] leading-[0.95]">
           {t('countdown.title')}
         </p>
-        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="font-display text-8xl font-bold tabular-nums text-gold" />
+        <PhaseCountdownLaunch endsAt={view.phaseEndsAt} className="block font-poster text-[140px] leading-[0.8] text-pop" />
         {me && (
           <PlayingCard suit="spade" rank="K" className="w-full max-w-xs">
-            <div className="px-6 py-3 text-center">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#6B6455]">
+            <div className="px-5 py-10 text-center">
+              <p className="text-[15px] font-bold text-coal">
                 {t('yourWord')}
               </p>
-              <p className="break-words font-display text-2xl font-bold tracking-wide text-[#24201A]">
+              {/* Les mots vont de « chat » à « contratto a tempo determinato » : le corps suit la longueur. */}
+              <p
+                className={cn(
+                  'break-words py-2 font-poster text-coal',
+                  me.word.length > 14 ? 'text-[40px] leading-[0.95]' : 'text-[64px] leading-[0.9]'
+                )}
+              >
                 {me.word}
               </p>
-              <p className="mt-1 text-xs leading-snug text-[#6B6455]">{t('wordHint')}</p>
+              <p className="text-pretty text-[15px] font-semibold leading-snug text-coal">{t('wordHint')}</p>
             </div>
           </PlayingCard>
         )}
-        <p className="text-center text-sm font-semibold text-cream/80">{t('countdown.hint')}</p>
+        <p className="max-w-xs text-balance text-base font-semibold leading-snug">{t('countdown.hint')}</p>
       </div>
     )
   }
@@ -456,9 +441,9 @@ export function ImposteurOnline() {
   // le refus s'affiche dans le panneau du débat, sous le doigt — en haut de
   // l'écran, il tombait hors de vue. 3 s.
   const errorAlert = actionError ? (
-    <div role="alert" className="rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-2 text-center text-sm font-semibold text-red-300">
+    <Notice tone="error" role="alert" className="text-center">
       {actionError}
-    </div>
+    </Notice>
   ) : null
   const barStatus = errorLine
     ?? (showClueBar && clueRejected
@@ -475,7 +460,7 @@ export function ImposteurOnline() {
     view.phase === 'clue' ? t('phaseHeader.clue') : isVote ? t('phaseHeader.vote') : t('phaseHeader.reveal')
 
   const clueList = (
-    <ul className="space-y-1.5">
+    <ul>
       {view.clueOrder.map((pid) => {
         const p = view.players.find((q) => q.id === pid)
         if (!p) return null
@@ -485,33 +470,33 @@ export function ImposteurOnline() {
           <li
             key={pid}
             className={cn(
-              'flex items-center gap-2 rounded-xl border px-3 py-2',
-              isActive ? 'border-gold/50 bg-gold/10' : 'border-cream/10 bg-black/20',
-              p.eliminated && 'opacity-40'
+              'flex min-h-[2.75rem] items-center gap-2 border-t-2 border-dashed border-line/40 py-1.5 first:border-t-0',
+              isActive && '-mx-2 rounded-xl border-t-transparent bg-gold px-2 text-coal',
+              p.eliminated && 'opacity-50'
             )}
           >
-            <span className="shrink-0 text-lg" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
+            <span className="flex shrink-0 text-xl leading-none" aria-hidden><PlayerAvatarGlyph value={iconOf(p)} /></span>
             <span
               className={cn(
-                'w-[6.5rem] shrink-0 truncate text-sm font-semibold text-cream/80',
+                'w-[6.75rem] shrink-0 truncate text-base font-bold',
                 p.eliminated && 'line-through'
               )}
             >
               <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
-              {p.id === user.id && <span className="text-cream/70"> {t('you')}</span>}
+              {p.id === user.id && <span className="font-semibold"> {t('you')}</span>}
             </span>
-            <span className="min-w-0 flex-1 break-words text-sm font-bold text-cream">
+            <span className="min-w-0 flex-1 break-words font-poster text-[26px] leading-[1.05]">
               {clue ? (
                 `« ${clue.text} »`
               ) : isActive ? (
-                <Pencil aria-hidden className="inline-block h-4 w-4 text-gold motion-safe:animate-pulse" />
+                <Pencil aria-hidden className="inline-block h-5 w-5 motion-safe:animate-pulse" />
               ) : (
                 ''
               )}
             </span>
             {p.eliminated && (
               <>
-                <Skull aria-hidden className="h-4 w-4 shrink-0 text-cream/70" />
+                <Skull aria-hidden className="h-5 w-5 shrink-0" />
                 <span className="sr-only">{` (${tTargets('dead')})`}</span>
               </>
             )}
@@ -523,7 +508,7 @@ export function ImposteurOnline() {
 
   return (
     <>
-    <div className={cn('flex flex-1 flex-col gap-3 p-3 text-cream sm:mx-auto sm:w-full sm:max-w-lg', flowPadding)}>
+    <div className={cn('flex flex-1 flex-col gap-3 p-3 text-ink sm:mx-auto sm:w-full sm:max-w-lg', flowPadding)}>
       <PhaseHeader
         round={t('round', { n: view.round })}
         phase={phaseTitle}
@@ -555,15 +540,14 @@ export function ImposteurOnline() {
       {!hasBar && !speaking && errorAlert}
       {/* Bannières retour / AFK */}
       {leftPlayer?.leftAt && (
-        <div className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2 text-center text-sm font-semibold text-cream">
+        <Notice className="text-center">
           <PhaseCountdown endsAt={leftPlayer.leftAt + ONLINE_REPLACE_GRACE_MS}>
             {({ seconds }) => t('waitingReturn', { name: leftPlayer.name, seconds })}
           </PhaseCountdown>
-        </div>
+        </Notice>
       )}
       {afkWatch && afkTarget && (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-2 text-center text-sm font-semibold text-red-300">
-          {afkTarget.id === user.id && <AlertTriangle aria-hidden className="h-4 w-4 shrink-0" />}
+        <Notice tone="error" icon={afkTarget.id === user.id ? AlertTriangle : undefined} className="text-center">
           <PhaseCountdown endsAt={turnStartRef.current.at + ONLINE_REPLACE_GRACE_MS}>
             {({ seconds }) =>
               afkTarget.id === user.id
@@ -571,46 +555,40 @@ export function ImposteurOnline() {
                 : t('afkWarning', { name: afkTarget.name, seconds })
             }
           </PhaseCountdown>
-        </div>
+        </Notice>
       )}
 
-      {/* Mon mot secret : une bande retournable (la pleine carte est au compte à rebours). */}
-      {me && (
-        <ImposteurWordChip word={me.word} eliminated={!iAmAlive} hidden={hideWord} onHiddenChange={setHideWord} />
-      )}
-
-      {/* Révélation */}
+      {/* Révélation : le verdict d'abord, c'est ce que toute la table vient lire. */}
       <AnimatePresence>
         {view.phase === 'reveal' && reveal && (
           <motion.div
             initial={reducedMotion ? false : { opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            className="space-y-3 rounded-2xl border border-gold/25 bg-felt-deep/80 p-4 text-center"
+            className="space-y-3 rounded-[22px] border-[3px] border-line bg-sheet p-4 text-center"
           >
             {reveal.eliminatedId ? (
               <>
-                <UserX aria-hidden className="mx-auto h-8 w-8 text-red-300" />
-                <p className="font-display text-lg font-bold text-gold">
+                <p className="text-balance break-words font-poster text-[44px] leading-[0.95]">
                   {t('reveal.outTitle', { name: nameOf(reveal.eliminatedId), genre: revealGenre })}
-                </p>
-                <p className="text-sm text-cream/80">
-                  {t('reveal.outWord', { word: reveal.word ?? '—', genre: revealGenre })}
                 </p>
                 <p
                   className={cn(
-                    'mx-auto w-fit rounded-full px-3 py-1 text-sm font-black uppercase',
+                    'text-balance font-poster',
                     reveal.team === 'imposteur'
-                      ? 'bg-suit-red/25 text-red-100'
-                      : 'bg-emerald-500/20 text-emerald-100'
+                      ? 'rounded-2xl border-2 border-coal bg-emerald-600 px-4 py-2 text-[30px] leading-[0.95] text-cream'
+                      : 'text-[34px] leading-[0.95] text-red-300'
                   )}
                 >
                   {reveal.team === 'imposteur'
                     ? t('reveal.wasImposteur', { genre: revealGenre })
                     : t('reveal.wasCivil', { genre: revealGenre })}
                 </p>
+                <p className="text-[17px] font-semibold">
+                  {t('reveal.outWord', { word: reveal.word ?? '—', genre: revealGenre })}
+                </p>
                 {!isSoft && reveal.sips > 0 && (
-                  <p className="text-sm font-bold text-amber-200">
+                  <p className="text-balance font-poster text-[30px] leading-[0.95] text-red-300">
                     {t('reveal.sips', { name: nameOf(reveal.eliminatedId), sips: reveal.sips })}
                   </p>
                 )}
@@ -618,36 +596,41 @@ export function ImposteurOnline() {
             ) : (
               <>
                 {/* Zéro voix exprimée n'est pas une égalité (tie = false). */}
-                <p className="font-display text-lg font-bold text-gold">
+                <p className="text-balance font-poster text-[44px] leading-[0.95]">
                   {reveal.tie ? t('reveal.tieTitle') : t('reveal.noVote')}
                 </p>
-                <p className="text-sm text-cream/80">{t('reveal.tieMsg')}</p>
+                <p className="text-pretty text-[17px] font-semibold">{t('reveal.tieMsg')}</p>
               </>
             )}
             {/* Décompte public */}
             {Object.keys(reveal.tally).length > 0 && (
-              <div className="flex flex-wrap justify-center gap-1.5">
+              <ul className="border-t-2 border-dashed border-line/40 pt-1 text-left">
                 {Object.entries(reveal.tally)
                   .sort((a, b) => b[1] - a[1])
                   .map(([id, count]) => (
-                    <span
-                      key={id}
-                      className="rounded-full border border-cream/20 bg-black/20 px-2.5 py-0.5 text-sm text-cream/80"
-                    >
-                      {nameOf(id)} : <span className="font-bold tabular-nums text-cream">{count}</span>
-                    </span>
+                    <li key={id} className="flex items-baseline gap-2 py-0.5">
+                      <span className="min-w-0 truncate text-base font-bold">{nameOf(id)}</span>
+                      <span aria-hidden className="dots-leader" />
+                      <span className="font-poster text-[29px] leading-[1.1]">{count}</span>
+                    </li>
                   ))}
-              </div>
+              </ul>
             )}
           </motion.div>
         )}
       </AnimatePresence>
 
+      {/* Mon mot secret : une bande retournable (la pleine carte est au compte à rebours). */}
+      {me && (
+        <ImposteurWordChip word={me.word} eliminated={!iAmAlive} hidden={hideWord} onHiddenChange={setHideWord} />
+      )}
+
       {/* Vote : les cartes portent l'indice de chacun — on décide sans
           remonter au fil. Un toucher choisit, la barre du bas valide. */}
       {isVote && (
-        <div className="space-y-2.5 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <p className="text-center text-sm font-semibold text-cream/80">
+        <div className="space-y-2.5">
+          {/* La question est déjà au bandeau : ici, seulement comment voter. */}
+          <p className="text-pretty text-center text-base font-semibold leading-snug">
             {iAmAlive ? (view.myVote ? t('voted') : t('votePickHint')) : t('spectatorVote')}
           </p>
           <TargetGrid
@@ -668,18 +651,18 @@ export function ImposteurOnline() {
               return (
                 <>
                   {/* L'indice décide du vote : 14 px en encre, au-dessus des 12 px gris de l'état. */}
-                  {clue && <span className="block break-words text-sm text-[#24201A]">« {clue.text} »</span>}
+                  {clue && <span className="block break-words text-[15px] text-coal">« {clue.text} »</span>}
                   {(accused > 0 || voted) && (
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-2">
                       {accused > 0 && (
                         <span className="inline-flex items-center gap-1">
-                          <Megaphone aria-hidden className="h-3 w-3 shrink-0" />
+                          <Megaphone aria-hidden className="h-3.5 w-3.5 shrink-0" />
                           {t('accusations', { count: accused })}
                         </span>
                       )}
                       {voted && (
                         <span className="inline-flex items-center gap-1">
-                          <Check aria-hidden className="h-3 w-3 shrink-0" strokeWidth={3} />
+                          <Check aria-hidden className="h-3.5 w-3.5 shrink-0" strokeWidth={3} />
                           {t('hasVotedMeta')}
                         </span>
                       )}
@@ -696,9 +679,9 @@ export function ImposteurOnline() {
 
       {/* Fil d'indices de la manche (au vote, les cartes de vote le portent). */}
       {!isVote && (
-        <div className="space-y-2 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gold">
-            {t('cluesTitle', { n: view.round })}
+        <div className="rounded-[18px] border-[2.5px] border-line bg-sheet px-4 pb-1.5 pt-3">
+          <p className="pb-1 font-poster text-[28px] leading-none text-pop">
+            {t('cluesTitle')}
           </p>
           {clueList}
         </div>
@@ -706,8 +689,8 @@ export function ImposteurOnline() {
 
       {/* Débat : fil des paroles (bots et humains), Accuser / Me défendre */}
       {speaking && (
-        <div className="space-y-2.5 rounded-2xl border border-gold/20 bg-felt-deep/70 p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gold">{t('feedAria')}</p>
+        <div className="space-y-2.5 pt-1">
+          {roundSpeech.length > 0 && <p className="font-poster text-[28px] leading-none text-pop">{t('feedAria')}</p>}
           <BotSpeechFeed
             speeches={view.speech ?? []}
             round={view.round}
@@ -728,7 +711,7 @@ export function ImposteurOnline() {
           {iAmAlive && !isMyClueTurn && (
             speakMode ? (
               <div className="space-y-2">
-                <p className="text-center text-sm font-semibold text-cream/80">{t('speakPickAccuse')}</p>
+                <p className="text-balance text-center font-poster text-[30px] leading-[0.95]">{t('speakPickAccuse')}</p>
                 <TargetGrid
                   players={view.players.filter((p) => !p.eliminated && p.id !== user.id)}
                   iconOf={iconOf}
@@ -746,7 +729,7 @@ export function ImposteurOnline() {
               <div className="space-y-1.5">
                 <div className={cn('grid gap-2', accuserId ? 'grid-cols-2' : 'grid-cols-1')}>
                   <Button
-                    variant="danger"
+                    variant="quiet"
                     size="game"
                     className="min-w-0 px-3"
                     onClick={() => setSpeakMode(true)}
@@ -763,12 +746,11 @@ export function ImposteurOnline() {
                       onClick={() => void speak('defend', accuserId)}
                       disabled={!canSpeak}
                     >
-                      <Shield aria-hidden className="mr-1.5 h-4 w-4 shrink-0" />
                       <span className="truncate">{t('speakDefend')}</span>
                     </Button>
                   )}
                 </div>
-                <p className="text-center text-xs text-cream/70">
+                <p className="text-center text-[15px] font-medium">
                   {t('speechLeft', { n: speechLeft, max: IMPOSTEUR_SPEECH_CAP })}
                 </p>
               </div>
@@ -779,15 +761,22 @@ export function ImposteurOnline() {
 
       {/* Manches précédentes (aide-mémoire compact) */}
       {pastClues.length > 0 && (
-        <details className="rounded-2xl border border-gold/20 bg-felt-deep/70 px-3 text-sm text-cream/80">
-          <summary className="cursor-pointer py-3 font-semibold text-cream">
+        <details className="rounded-[18px] border-[2.5px] border-line bg-sheet px-4">
+          <summary className="cursor-pointer py-3 font-poster text-[23px] leading-none">
             {t('pastClues')}
           </summary>
-          <div className="space-y-1 pb-3">
-            {pastClues.map((c, i) => (
-              <p key={i} className="break-words">
-                <span className="text-cream/70">{t('round', { n: c.round })} · {nameOf(c.playerId)} ·</span> « {c.text} »
-              </p>
+          <div className="pb-2">
+            {Array.from(new Set(pastClues.map((c) => c.round))).map((n) => (
+              <div key={n} className="border-t-2 border-dashed border-line/40 py-1.5">
+                <p className="text-[15px] font-bold text-pop">{t('round', { n })}</p>
+                {pastClues
+                  .filter((c) => c.round === n)
+                  .map((c, i) => (
+                    <p key={i} className="break-words text-base font-medium">
+                      <span className="font-bold">{nameOf(c.playerId)}</span> « {c.text} »
+                    </p>
+                  ))}
+              </div>
             ))}
           </div>
         </details>
@@ -817,7 +806,7 @@ export function ImposteurOnline() {
               sendClue()
             }}
           >
-            <input
+            <Input
               value={clueInput}
               onChange={(e) => setClueInput(e.target.value)}
               maxLength={IMPOSTEUR_CLUE_MAX_LEN}
@@ -827,18 +816,16 @@ export function ImposteurOnline() {
               autoComplete="off"
               enterKeyHint="send"
               autoFocus
-              // text-base : sous 16 px, iOS zoome sur le champ au toucher.
-              className="h-12 min-w-0 flex-1 rounded-xl border border-cream/[0.25] bg-black/30 px-4 text-base font-semibold text-cream placeholder:text-cream/60 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40"
+              className={cn(pageField, 'h-14 min-w-0 flex-1')}
             />
             <Button
               type="submit"
               variant="primary"
-              size="game"
+              size="gameLg"
               disabled={busy || !clueOk}
               aria-label={t('clueSend')}
               className="shrink-0 px-4"
             >
-              <Send aria-hidden className="mr-1.5 h-4 w-4" />
               {t('clueSendShort')}
             </Button>
           </form>
@@ -862,7 +849,7 @@ export function ImposteurOnline() {
               disabled={!votePick || busy}
               onClick={() => void confirmVote()}
             >
-              <span className="truncate">
+              <span className="line-clamp-2 min-w-0 whitespace-normal leading-[0.95]">
                 {votePick ? t('voteFor', { name: nameOf(votePick) }) : t('votePickFirst')}
               </span>
             </Button>

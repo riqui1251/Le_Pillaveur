@@ -1,40 +1,23 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { Info } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { AmbianceModeToggle } from '@/components/auth/AmbianceModeToggle'
-import { BrandLogo } from '@/components/brand/BrandLogo'
-import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import { useHiddenGamesPurge } from '@/components/soiree/useHiddenGamesPurge'
 import { useSoiree } from '@/components/soiree/useSoiree'
 import { useGameCatalog } from '@/hooks/useGameCatalog'
 import { useAuth } from '@/hooks/useAuth'
 import { Link } from '@/i18n/navigation'
+import { isGameListed } from '@/lib/game-catalog'
 import { GAMES } from '@/lib/games'
 import { readBandes, readHistory, type SoireeBande } from '@/lib/soiree/storage'
 import type { SoireeHistoryEntry } from '@/lib/soiree/summary'
 import { getSafeStorage } from '@/lib/storage'
-import { cn } from '@/lib/utils'
-import { Chip, CHIP_COLORS } from './Chip'
-import { LibreDetail, SoireeDetail } from './HomeDetails'
-import {
-  HOME_PICK_KEY,
-  SOIREE_PLAYERS,
-  homeGameCounts,
-  initialHomeChoice,
-  parseHomePick,
-  type HomePick,
-  type LibreWhere,
-} from './home-choice'
-import { ModeCards } from './ModeCards'
-
-const FLOATING_SUITS = [
-  { glyph: '♠', left: '4%', top: '6%', size: '2.6rem', delay: '0s', red: false },
-  { glyph: '♥', left: '86%', top: '2%', size: '2.2rem', delay: '-2s', red: true },
-  { glyph: '♦', left: '90%', top: '52%', size: '1.8rem', delay: '-4s', red: true },
-  { glyph: '♣', left: '2%', top: '58%', size: '2rem', delay: '-5.5s', red: false },
-] as const
+import { HandOfCards } from './HandOfCards'
+import { DrawDetail, LibreDetail, SoireeDetail } from './HomeDetails'
+import { HOME_PICK_KEY, SOIREE_PLAYERS, initialHomePick, parseHomePick, type HomePick } from './home-choice'
+import '@/styles/home.css'
 
 type LastBande = { bande: SoireeBande; night: number; last: SoireeHistoryEntry | null }
 
@@ -54,6 +37,21 @@ function storePick(pick: HomePick | null) {
   } catch {
     // Stockage refusé (navigation privée) : le choix vaut pour cette visite.
   }
+}
+
+const bannerClass =
+  'mx-auto mb-3 flex w-full max-w-[560px] items-center gap-3 rounded-2xl border-[2.5px] border-line bg-gold px-4 py-2.5 text-coal transition-colors hover:bg-gold-strong lg:mx-0'
+
+function Banner({ title, text }: { title: string; text: string }) {
+  return (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block font-poster text-[25px] leading-none">{title}</span>
+        <span className="mt-0.5 block truncate text-sm font-semibold">{text}</span>
+      </span>
+      <ChevronRight aria-hidden className="h-6 w-6 shrink-0" strokeWidth={3} />
+    </>
+  )
 }
 
 /** La reprise d'une soirée en cours, sinon la revanche de la dernière bande. */
@@ -77,82 +75,76 @@ function SoireeBanners() {
 
   if (inProgress && soiree) {
     return (
-      <Link href="/soiree" className="flex items-center gap-3 rounded-2xl border border-gold/40 bg-gold/10 p-4 transition hover:bg-gold/20">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-gold">{t('resume.eyebrow')}</p>
-          <p className="mt-1 font-display text-lg font-bold text-cream">
-            {t('resume.title', { round: Math.min(soiree.current + 1, soiree.rounds.length), total: soiree.rounds.length })}
-          </p>
-          <p className="truncate text-sm text-cream/70">{soiree.playerIds.map((id) => soiree.playerNames[id]).join(', ')}</p>
-        </div>
-        <span className="shrink-0 font-bold text-amber-200">{t('resume.cta')}</span>
+      <Link href="/soiree" className={bannerClass}>
+        <Banner
+          title={t('resume.title', { round: Math.min(soiree.current + 1, soiree.rounds.length), total: soiree.rounds.length })}
+          text={soiree.playerIds.map((id) => soiree.playerNames[id]).join(', ')}
+        />
       </Link>
     )
   }
 
   if (!lastBande) return null
   return (
-    <Link
-      href={{ pathname: '/soiree', query: { bande: lastBande.bande.id } }}
-      className="flex items-center gap-3 rounded-2xl border border-gold/25 bg-felt-deep/50 p-4 transition hover:bg-gold/10"
-    >
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-gold">{t('revenge.eyebrow')}</p>
-        <p className="mt-1 font-display text-lg font-bold text-cream">
-          {t('revenge.title', { name: lastBande.bande.name, number: lastBande.night })}
-        </p>
-        <p className="text-sm text-cream/70">
-          {lastBande.last ? (lastPayer ? t('revenge.lastPayer', { name: lastPayer }) : t('revenge.lastTie')) : t('revenge.ready')}
-        </p>
-      </div>
-      <div className="flex shrink-0 -space-x-2">
-        {lastBande.bande.playerIds.slice(0, 4).map((id, i) => (
-          <Chip key={id} color={CHIP_COLORS[i % CHIP_COLORS.length]} />
-        ))}
-      </div>
+    <Link href={{ pathname: '/soiree', query: { bande: lastBande.bande.id } }} className={bannerClass}>
+      <Banner
+        title={`${t('revenge.eyebrow')} ${t('revenge.title', { name: lastBande.bande.name, number: lastBande.night })}`}
+        text={lastBande.last ? (lastPayer ? t('revenge.lastPayer', { name: lastPayer }) : t('revenge.lastTie')) : t('revenge.ready')}
+      />
     </Link>
   )
 }
 
-/** L'accueil : deux cartes, Mode Soirée ou Jeu libre, et le détail de celle qu'on a choisie. */
+/** Le carton suit la hauteur de ce qu'il porte, sans à-coup : la main posée dessus descend avec lui. */
+function Unfolding({ children }: { children: ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState<number>()
+  useEffect(() => {
+    const el = inner.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => setHeight(el.offsetHeight))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div style={{ height }} className="transition-[height] duration-500 motion-reduce:transition-none">
+      <div ref={inner}>{children}</div>
+    </div>
+  )
+}
+
+/** L'accueil : une main tend deux cartes, Mode Soirée ou Jeu libre ; le carton du bas suit celle qu'on tire. */
 export function HomeLanding() {
   const t = useTranslations('soiree.home')
-  const tOg = useTranslations('og')
+  const tNav = useTranslations('nav')
   const { user, loading } = useAuth()
   const { hiddenIds } = useGameCatalog()
-  const { mode: ambiance } = useAmbianceMode()
-  const counts = useMemo(() => homeGameCounts(GAMES, hiddenIds, ambiance === 'soft'), [hiddenIds, ambiance])
+  const gameCount = useMemo(() => GAMES.filter((game) => isGameListed(game, hiddenIds)).length, [hiddenIds])
 
   const [pick, setPick] = useState<HomePick | null>(null)
-  const [where, setWhere] = useState<LibreWhere>('local')
   const [count, setCount] = useState<number>(SOIREE_PLAYERS.initial)
   const [choiceReady, setChoiceReady] = useState(false)
   const [announce, setAnnounce] = useState('')
   const [revealOnPick, setRevealOnPick] = useState(false)
-  const detailRef = useRef<HTMLElement>(null)
+  const sheet = useRef<HTMLDivElement>(null)
   const playMode = user?.playMode ?? null
 
   // Le stockage et la session ne se lisent qu'après montage : le premier rendu
   // reste celui du serveur, sans écart d'hydratation.
   useEffect(() => {
     if (loading || choiceReady) return
-    const choice = initialHomeChoice({ playMode, stored: readStoredPick() })
-    setPick(choice.pick)
-    setWhere(choice.where)
+    setPick(initialHomePick({ playMode, stored: readStoredPick() }))
     setChoiceReady(true)
   }, [loading, choiceReady, playMode])
 
-  useEffect(() => {
-    if (playMode) setWhere(playMode)
-  }, [playMode])
-
+  // Écran trop bas pour que le carton y tienne sous les cartes : on descend jusqu'à lui.
   useEffect(() => {
     if (!revealOnPick || !pick) return
     setRevealOnPick(false)
-    const detail = detailRef.current
-    if (!detail || detail.getBoundingClientRect().top <= window.innerHeight - 260) return
+    const el = sheet.current
+    if (!el || getComputedStyle(el).position !== 'relative' || el.getBoundingClientRect().top <= window.innerHeight - 260) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    detail.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'end' })
   }, [revealOnPick, pick])
 
   const choose = (id: HomePick) => {
@@ -164,50 +156,29 @@ export function HomeLanding() {
   }
 
   return (
-    <>
-      <section className="relative flex flex-col items-center gap-1.5 pt-1 text-center">
-        {/* Enseignes qui flottent sur le feutre : décor seulement, figé si l'appareil réduit les animations. */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 select-none overflow-visible">
-          {FLOATING_SUITS.map((s) => (
-            <span
-              key={s.left}
-              className={cn('soiree-float absolute font-display', s.red ? 'text-suit-red/40' : 'text-amber-300/20')}
-              style={{ left: s.left, top: s.top, fontSize: s.size, animationDelay: s.delay }}
-            >
-              {s.glyph}
-            </span>
-          ))}
-        </div>
-        <h1 className="relative w-full max-w-[360px]">
-          <BrandLogo tagline={tOg('siteTagline')} />
-        </h1>
-        <p className="relative font-display text-[clamp(21px,5.6vw,26px)] font-bold italic text-cream">{t('ask')}</p>
-      </section>
+    <div className="home">
+      <div className="home-top">
+        <SoireeBanners />
+        <h1 className="home-title">{tNav('brand')}</h1>
+      </div>
 
-      <SoireeBanners />
-
-      <ModeCards pick={pick} onPick={choose} gameCount={counts.all} />
+      <HandOfCards pick={pick} onPick={choose} gameCount={gameCount} />
       <p className="sr-only" aria-live="polite">
         {announce}
       </p>
 
-      <AmbianceModeToggle />
-
-      {pick === 'soiree' ? (
-        <SoireeDetail key="soiree" ref={detailRef} count={count} onCount={setCount} />
-      ) : pick === 'libre' ? (
-        <LibreDetail key="libre" ref={detailRef} where={where} onWhere={setWhere} localCount={counts.local} onlineCount={counts.online} />
-      ) : choiceReady ? (
-        <p className="flex items-center justify-center gap-2 text-center text-sm text-cream/75">
-          <Info aria-hidden className="h-[18px] w-[18px] shrink-0" />
-          <span>{t.rich('modes.hint', { b: (chunks) => <b className="font-bold text-amber-300">{chunks}</b> })}</span>
-        </p>
-      ) : null}
-
-      <footer className="flex flex-col gap-1.5 text-center text-[12.5px] text-cream/70">
-        <p>{t('footer', { count: counts.all })}</p>
-        <p>{t('health')}</p>
-      </footer>
-    </>
+      <div ref={sheet} className="home-sheet">
+        <AmbianceModeToggle hint="app" />
+        <Unfolding>
+          {pick === 'soiree' ? (
+            <SoireeDetail count={count} onCount={setCount} />
+          ) : pick === 'libre' ? (
+            <LibreDetail gameCount={gameCount} />
+          ) : (
+            <DrawDetail />
+          )}
+        </Unfolding>
+      </div>
+    </div>
   )
 }

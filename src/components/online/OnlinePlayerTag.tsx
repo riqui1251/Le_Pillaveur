@@ -133,7 +133,7 @@ export function OnlineLevelBadge({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center rounded-full border border-sky-400/30 bg-sky-500/10 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-sky-300',
+        'inline-flex shrink-0 items-center rounded-full border-[1.5px] border-coal bg-sky-400 px-1.5 py-0.5 text-xs font-bold leading-none tabular-nums text-coal',
         className
       )}
       title={t('level', { level: cosmetics.level })}

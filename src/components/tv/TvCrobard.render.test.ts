@@ -69,7 +69,7 @@ describe('TvCrobard — écran TV du Crobard', () => {
   it('signale le joueur parti, comme le bandeau des téléphones', () => {
     const left = steps.map(render).find((r) => r.view.players.some((p) => p.leftAt))!
     const name = left.view.players.find((p) => p.leftAt)!.name
-    expect(left.html).toContain(`En attente du retour de ${name}`)
+    expect(left.html).toContain(`On attend ${name}`)
   })
 
   it('nomme le dessinateur pendant le choix du mot, la fin de la phrase hors troncature', () => {
@@ -84,7 +84,7 @@ describe('TvCrobard — écran TV du Crobard', () => {
   it('pose le bandeau du joueur parti au-dessus de la toile, sans la recouvrir', () => {
     const { html } = steps.map(render).find((r) => r.view.players.some((p) => p.leftAt))!
     expect(html).not.toMatch(/absolute[^"]*bottom-/)
-    expect(html.indexOf('En attente du retour')).toBeLessThan(html.indexOf('<canvas'))
+    expect(html.indexOf('On attend')).toBeLessThan(html.indexOf('<canvas'))
   })
 
   it('compte les votes de revanche sur les membres de la table, sans les bots', () => {
@@ -92,7 +92,7 @@ describe('TvCrobard — écran TV du Crobard', () => {
     expect(ends.length).toBeGreaterThan(0)
     for (const { html, view } of ends) {
       const humans = view.players.filter((p) => !p.isBot).length
-      expect(html).toContain(`(${view.rematchVotes?.length}/${humans})`)
+      expect(html).toContain(`>${view.rematchVotes?.length}/${humans}<`)
     }
   })
 

@@ -80,30 +80,30 @@ export function NameModerationAttemptsPanel() {
   return (
     <SectionCard icon={UserSearch} title={t('attemptsTitle')} description={t('attemptsDescription')} bodyClassName="space-y-6">
         {loading ? (
-          <p className="text-sm text-white/50">{t('loading')}</p>
+          <p className="text-sm text-ink/70">{t('loading')}</p>
         ) : error ? (
           <p className="text-sm text-red-400">{error}</p>
         ) : (
           <>
             {flaggedUsers.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-amber-300/80">
+                <p className="text-xs font-semibold text-pop">
                   {t('flaggedUsersTitle')}
                 </p>
                 <div className="space-y-2">
                   {flaggedUsers.map(({ user, profanityAttemptCount }) => (
                     <div
                       key={user.id}
-                      className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-sm text-amber-100"
+                      className="flex flex-wrap items-center gap-2 rounded-xl border-[1.5px] border-line bg-gold/30 px-3 py-2 text-sm text-ink"
                     >
-                      <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-pop" />
                       <span className="font-medium">
                         {user.displayName ?? user.email ?? user.accountCode ?? user.id}
                       </span>
                       {user.accountCode && (
-                        <span className="font-mono text-xs text-amber-200/70">{user.accountCode}</span>
+                        <span className="font-mono text-xs text-ink/80">{user.accountCode}</span>
                       )}
-                      <span className="text-xs text-amber-200/80">
+                      <span className="text-xs text-ink/90">
                         {t('attemptCount', { count: profanityAttemptCount })}
                       </span>
                     </div>
@@ -113,11 +113,11 @@ export function NameModerationAttemptsPanel() {
             )}
 
             {attempts.length === 0 ? (
-              <p className="text-sm text-white/50">{t('attemptsEmpty')}</p>
+              <p className="text-sm text-ink/70">{t('attemptsEmpty')}</p>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-white/10">
+              <div className="overflow-x-auto rounded-xl border border-line/40">
                 <table className="w-full min-w-[640px] text-left text-sm">
-                  <thead className="border-b border-white/10 bg-white/[0.04] text-xs uppercase tracking-wide text-white/45">
+                  <thead className="border-b border-line/50 bg-paper text-xs text-ink/60">
                     <tr>
                       <th className="px-3 py-2">{t('attemptsColDate')}</th>
                       <th className="px-3 py-2">{t('attemptsColName')}</th>
@@ -127,24 +127,24 @@ export function NameModerationAttemptsPanel() {
                   </thead>
                   <tbody>
                     {attempts.map((row) => (
-                      <tr key={row.id} className="border-b border-white/5 text-white/85">
-                        <td className="whitespace-nowrap px-3 py-2 text-xs text-white/55">
+                      <tr key={row.id} className="border-b border-line/20 text-ink/90">
+                        <td className="whitespace-nowrap px-3 py-2 text-xs text-ink/70">
                           {formatDate(row.createdAt)}
                         </td>
-                        <td className="px-3 py-2 font-mono text-amber-200">{row.attemptedName}</td>
+                        <td className="px-3 py-2 font-mono text-ink">{row.attemptedName}</td>
                         <td className="px-3 py-2">
                           {row.user ? (
                             <span>
                               {row.user.displayName ?? row.user.email ?? '—'}
                               {row.user.warnedAt && (
-                                <AlertTriangle className="ml-1 inline h-3.5 w-3.5 text-amber-400" />
+                                <AlertTriangle className="ml-1 inline h-3.5 w-3.5 text-pop" />
                               )}
                             </span>
                           ) : (
-                            <span className="text-white/45">{t('attemptsAnonymous')}</span>
+                            <span className="text-ink/60">{t('attemptsAnonymous')}</span>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-xs text-white/55">{row.context}</td>
+                        <td className="px-3 py-2 text-xs text-ink/70">{row.context}</td>
                       </tr>
                     ))}
                   </tbody>

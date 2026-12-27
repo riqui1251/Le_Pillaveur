@@ -2,7 +2,6 @@
 
 import { useId } from 'react'
 import { useTranslations } from 'next-intl'
-import { RotateCcw } from 'lucide-react'
 import type { AmbianceMode } from '@/lib/ambiance-mode'
 import { Button } from '@/components/ui/button'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
@@ -62,8 +61,8 @@ export function RulesEditor({
   return (
     <div className="space-y-3">
       {confirmDialog}
-      <p className="text-sm text-cream/70">{t('page.customizeHint')}</p>
-      <ul className="space-y-2">
+      <p className="text-pretty text-base font-medium leading-snug">{t('page.customizeHint')}</p>
+      <ul>
         {COUPE_RANKS.map((rank, index) => {
           const original = ruleText(rank, originals)
           const inputId = `${baseId}-${rank}`
@@ -72,20 +71,23 @@ export function RulesEditor({
           return (
             <li
               key={rank}
-              className={cn('rounded-xl border p-3', changed ? 'border-gold/40 bg-gold/10' : 'border-transparent bg-black/20')}
+              className={cn(
+                'border-t-2 border-dashed border-line/40 py-3 first:border-t-0',
+                changed && '-mx-2 rounded-xl bg-gold/30 px-2'
+              )}
             >
               <div className="flex items-start gap-3">
                 <span
                   aria-hidden
-                  className="flex h-9 w-7 shrink-0 items-center justify-center rounded-md border border-[#D8CCAE] bg-cream font-display text-xs font-bold text-[#24201A]"
+                  className="flex h-11 w-8 shrink-0 items-center justify-center rounded-md border-2 border-coal bg-carton font-poster text-[22px] leading-none text-coal"
                 >
                   {rank}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <label htmlFor={inputId} className="block text-sm font-bold text-cream">
+                  <label htmlFor={inputId} className="block text-base font-bold leading-snug">
                     {t('page.rankRule', { rank: t(`ranks.${rank}`), title: original.title })}
                   </label>
-                  <p className="mt-0.5 text-xs leading-snug text-cream/70">{original.text}</p>
+                  <p className="mt-0.5 text-pretty text-[15px] font-medium leading-snug">{original.text}</p>
                 </div>
               </div>
               <input
@@ -104,7 +106,7 @@ export function RulesEditor({
                   if (nextRank) document.getElementById(`${baseId}-${nextRank}`)?.focus()
                   else e.currentTarget.blur()
                 }}
-                className="mt-2 h-12 w-full min-w-0 rounded-xl border border-cream/50 bg-black/30 px-4 text-base font-semibold text-cream placeholder:text-cream/60 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40"
+                className="mt-2 h-12 w-full min-w-0 rounded-xl border-2 border-line bg-paper px-4 text-base font-semibold text-ink placeholder:font-medium placeholder:text-ink/75"
               />
             </li>
           )
@@ -118,7 +120,6 @@ export function RulesEditor({
         disabled={modified === 0}
         onClick={() => void askReset()}
       >
-        <RotateCcw aria-hidden className="mr-2 h-5 w-5" />
         {t('page.reset')}
       </Button>
     </div>

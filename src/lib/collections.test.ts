@@ -141,7 +141,7 @@ describe('collections sur le vrai registre', () => {
   })
 
   it('« seul avec des bots » = exactement les jeux que le filtre ?solo=1 du hub affiche', () => {
-    // Même définition que GamesGrid (botsFillable && onlineReady && cartes dans
+    // Même définition que useHubGames (botsFillable && onlineReady && cartes dans
     // la langue de la page, hors masqués) : la collection et le funnel « jouer
     // seul » doivent promettre la même liste, dans chaque langue.
     for (const locale of ['fr', 'en', 'es', 'it']) {

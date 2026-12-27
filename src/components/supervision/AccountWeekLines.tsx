@@ -64,7 +64,7 @@ export function AccountWeekLines({
   if (!visitsLine && !playLine) return null
 
   return (
-    <span className="inline-flex min-w-0 flex-col gap-0.5 text-[11px] tabular-nums text-white/45">
+    <span className="inline-flex min-w-0 flex-col gap-0.5 text-[11px] tabular-nums text-ink/60">
       {visitsLine && <span className="min-w-0 break-words">{visitsLine}</span>}
       {playLine && <span className="min-w-0 break-words">{playLine}</span>}
     </span>

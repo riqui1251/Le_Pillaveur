@@ -1,15 +1,17 @@
 "use client"
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { GameBadge } from '@/components/game/GameBadge'
+import { chipClass } from '@/components/ui/chip'
+import { cn } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Check, RotateCcw } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { useLocalizedGames } from '@/lib/games-i18n'
 import { isGameListed } from '@/lib/game-catalog'
 import { useGameCatalog } from '@/hooks/useGameCatalog'
-import { GameIconById } from '@/components/hub/GameIconById'
 import { Button } from '@/components/ui/button'
 
 type ReplayMate = { userId: string; displayName: string }
@@ -41,7 +43,7 @@ type ReplayProposal = {
  * décide) ; sans partenaire invitable, le clic ouvre directement la table.
  */
 export function RecentGamesRow() {
-  const { user } = useAuth()
+  const { user, setPlayMode } = useAuth()
   const { room, createRoom, loading } = useOnlineRoom()
   const t = useTranslations('hub.jeuxOnline.recent')
   const router = useRouter()
@@ -55,7 +57,7 @@ export function RecentGamesRow() {
   const titleId = useId()
 
   useEffect(() => {
-    if (!user || user.playMode !== 'online' || fetchedRef.current) return
+    if (!user || fetchedRef.current) return
     fetchedRef.current = true
     void (async () => {
       try {
@@ -74,10 +76,10 @@ export function RecentGamesRow() {
         // pas d'historique, pas de rangée — jamais bloquant
       }
     })()
-  }, [user?.id, user?.playMode]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Une table active se gère via RejoinBanner / le lobby du jeu.
-  if (!user || user.playMode !== 'online' || room) return null
+  if (!user || room) return null
 
   const soft = user.ambianceMode === 'soft'
   const entries = history
@@ -93,6 +95,8 @@ export function RecentGamesRow() {
   const startReplay = async (gameId: string, path: string, mateIds: string[]) => {
     setReplayingId(gameId)
     try {
+      // Avant de créer : la page du jeu n'ouvre la salle qu'à un compte en ligne.
+      if (user.playMode !== 'online' && (await setPlayMode('online'))) return
       const created = await createRoom(gameId, { visibility: 'private' })
       if (!created) return
       // Invitations tolérantes : un ami perdu entre-temps, un compte supprimé
@@ -148,24 +152,15 @@ export function RecentGamesRow() {
             type="button"
             disabled={busy}
             onClick={() => handleReplay(entry, game.id, game.path, game.title)}
-            className="group flex min-h-[48px] shrink-0 items-center gap-2.5 rounded-2xl border border-gold/20 bg-felt-deep/70 py-1.5 pl-2 pr-3 text-left transition-all duration-200 hover:border-gold/40 hover:bg-gold/10 active:scale-[0.98] disabled:opacity-60"
+            className="flex min-h-[56px] shrink-0 items-center gap-2.5 rounded-2xl border-[2.5px] border-line bg-sheet py-1.5 pl-1.5 pr-4 text-left transition-colors hover:bg-gold/40 disabled:opacity-60"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-felt">
-              <GameIconById id={game.id} surface="felt" className="h-5 w-5" />
-            </span>
+            <GameBadge gameId={game.id} size="sm" />
             <span className="min-w-0">
-              <span className="block max-w-[9rem] truncate text-xs font-semibold text-cream">
+              <span className="block max-w-[9rem] truncate font-poster text-[22px] leading-[1.05]">
                 {game.title}
               </span>
-              <span className="flex items-center gap-1 text-xs text-gold">
-                {replayingId === entry.gameId ? (
-                  t('replaying')
-                ) : (
-                  <>
-                    <RotateCcw className="h-3 w-3" aria-hidden />
-                    {t('replay')}
-                  </>
-                )}
+              <span className="block text-[15px] font-bold leading-tight text-pop">
+                {replayingId === entry.gameId ? t('replaying') : t('replay')}
               </span>
             </span>
           </button>
@@ -173,11 +168,11 @@ export function RecentGamesRow() {
       </div>
 
       {proposal && (
-        <div className="mt-2 rounded-2xl border border-gold/30 bg-felt-deep/90 p-3">
-          <p className="text-sm font-semibold text-cream">
+        <div className="mt-2 rounded-[18px] border-[2.5px] border-line bg-sheet p-4">
+          <p className="text-balance font-poster text-[28px] leading-[0.95]">
             {t('inviteTitle', { game: proposal.gameTitle })}
           </p>
-          <p className="mt-0.5 text-xs leading-relaxed text-cream/70">{t('inviteHint')}</p>
+          <p className="mt-1.5 text-pretty text-[15px] font-medium leading-snug">{t('inviteHint')}</p>
           {/* Puces de 36 px, 44 au doigt (.touch-target) : les 8 px d'écart
               font se rejoindre les zones invisibles sans qu'elles se
               chevauchent d'une rangée à l'autre. */}
@@ -191,13 +186,9 @@ export function RecentGamesRow() {
                   aria-pressed={on}
                   disabled={busy}
                   onClick={() => toggleMate(mate.userId)}
-                  className={`touch-target flex h-9 items-center gap-1 rounded-full border px-3 text-sm transition-colors disabled:opacity-60 ${
-                    on
-                      ? 'border-amber-400/50 bg-amber-500/[0.15] text-amber-100'
-                      : 'border-gold/20 bg-white/[0.03] text-cream/70 line-through decoration-cream/50'
-                  }`}
+                  className={chipClass(on, cn('touch-target disabled:opacity-60', !on && 'line-through decoration-current'))}
                 >
-                  {on && <Check className="h-3.5 w-3.5" aria-hidden />}
+                  {on && <Check className="h-4 w-4" strokeWidth={3} aria-hidden />}
                   <span className="max-w-[8rem] truncate">{mate.displayName}</span>
                 </button>
               )

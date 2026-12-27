@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import fr from '../../../messages/fr.json'
+import { typeset } from '@/i18n/typography'
 import type { BluffClientView } from '@/lib/bluff/engine'
 import { build } from '@/app/[locale]/tv/apercu-dev/fixtures/bluff'
 import { TvBluff } from './TvBluff'
@@ -48,8 +49,8 @@ describe('TvBluff — écran TV du Grand Bluff', () => {
       expect(view.myVote).toBeNull()
       expect(view.lastReveal).toBeNull()
       expect(JSON.stringify(view)).not.toMatch(/"isReal"|"authorId"|"pendingVotes"|"candidates"/)
-      for (const opt of view.voteOptions ?? []) expect(html).toContain(opt.text)
-      expect(html).not.toContain('border-emerald-400/70')
+      for (const opt of view.voteOptions ?? []) expect(html).toContain(typeset(opt.text))
+      expect(html).not.toContain(fr.games.bluff.game.reveal.realTag)
       expect(html).not.toMatch(/\+\d{3,}/)
     }
   })
@@ -58,7 +59,7 @@ describe('TvBluff — écran TV du Grand Bluff', () => {
     const reveal = steps.map(render).find((r) => r.view.phase === 'reveal')!
     const lr = reveal.view.lastReveal!
     expect(reveal.html).toContain(lr.realAnswer)
-    expect(reveal.html).toContain('border-emerald-400/70')
+    expect(reveal.html).toContain(fr.games.bluff.game.reveal.realTag)
     expect(reveal.html).toMatch(/\+\d{3,}/)
   })
 
@@ -66,8 +67,7 @@ describe('TvBluff — écran TV du Grand Bluff', () => {
     const left = steps.filter((s) => s.fixture === 'depart-seize').map(render)
     expect(left.map((r) => r.view.phase)).toEqual(['vote', 'reveal'])
     for (const r of left) {
-      expect(r.html).toContain('En attente du retour de')
-      expect(r.html).toContain('leading-[1.1]')
+      expect(r.html).toMatch(/On attend .+\. Un bot prend sa place/)
     }
     expect(left[0].view.voteOptions).toHaveLength(17)
     expect(left[1].view.lastReveal?.candidates.length).toBeGreaterThanOrEqual(16)
@@ -79,7 +79,7 @@ describe('TvBluff — écran TV du Grand Bluff', () => {
     const view = JSON.parse(room.gameStateJson!) as BluffClientView
     const withVotes = { ...end, room: { ...room, gameStateJson: JSON.stringify({ ...view, rematchVotes: ['u1', 'u2', 'u3', 'bot-1'] }) } }
     const { html } = render(withVotes)
-    expect(html).toContain('(3/12)')
+    expect(html).toContain('>3/12<')
   })
 
   it('aucune taille de texte illisible à 3 m ni opacité inexistante en Tailwind 3.3', () => {

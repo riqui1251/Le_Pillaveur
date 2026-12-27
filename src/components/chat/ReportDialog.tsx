@@ -3,8 +3,11 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { motion } from 'framer-motion'
-import { Flag, Loader2, X } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
+import { panelIconButton, panelTitle } from '@/components/layout/BarPanel'
 import { Button } from '@/components/ui/button'
+import { fieldLabel } from '@/components/ui/input'
+import { Notice } from '@/components/ui/Notice'
 import { cn } from '@/lib/utils'
 
 /**
@@ -77,50 +80,35 @@ export function ReportDialog({ target, onClose }: Props) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="absolute inset-0 z-10 flex flex-col bg-felt-deep text-cream"
+      className="absolute inset-0 z-10 flex flex-col bg-sheet text-ink"
       role="dialog"
       aria-modal="true"
       aria-label={target.messageId ? t('reportTitle') : t('reportPlayerTitle')}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-gold/20 px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Flag className="h-4 w-4 shrink-0 text-red-300" />
-          <h3 className="truncate text-sm font-bold text-cream">
-            {target.messageId ? t('reportTitle') : t('reportPlayerTitle')}
-          </h3>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={tCommon('cancel')}
-          className="touch-target flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-cream/70 transition-colors hover:bg-gold/10 hover:text-cream"
-        >
-          <X className="h-4 w-4" />
+      <div className="flex items-center gap-2 border-b-2 border-dashed border-line/40 py-1 pl-4 pr-1">
+        <h3 className={cn(panelTitle, 'flex-1')}>
+          {target.messageId ? t('reportTitle') : t('reportPlayerTitle')}
+        </h3>
+        <button type="button" onClick={onClose} aria-label={tCommon('cancel')} className={panelIconButton}>
+          <X className="h-5 w-5" strokeWidth={2.6} aria-hidden />
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-        <p className="text-xs text-cream/70">{target.displayName}</p>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+        <p className="text-[17px] font-bold">{target.displayName}</p>
 
         {result === 'sent' || result === 'already' ? (
-          <p className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100">
+          <Notice tone="success" role="status">
             {result === 'sent' ? t('reportSent') : t('reportAlready')}
-          </p>
+          </Notice>
         ) : (
           <>
-            <fieldset className="space-y-1.5">
-              <legend className="mb-1.5 text-xs font-semibold uppercase tracking-widest text-cream/60">
-                {t('reportReason')}
-              </legend>
+            <fieldset>
+              <legend className={fieldLabel}>{t('reportReason')}</legend>
               {REASONS.map((value) => (
                 <label
                   key={value}
-                  className={cn(
-                    'flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors',
-                    reason === value
-                      ? 'border-gold/60 bg-gold/[0.15] text-cream'
-                      : 'border-gold/20 bg-white/[0.03] text-cream/80 hover:bg-white/[0.07]'
-                  )}
+                  className="flex min-h-[46px] cursor-pointer items-center gap-3 border-t-2 border-dashed border-line/40 py-1.5 text-base font-semibold transition-colors first-of-type:border-t-0 hover:text-pop"
                 >
                   <input
                     type="radio"
@@ -128,7 +116,7 @@ export function ReportDialog({ target, onClose }: Props) {
                     value={value}
                     checked={reason === value}
                     onChange={() => setReason(value)}
-                    className="h-4 w-4 accent-amber-500"
+                    className="h-5 w-5 shrink-0 accent-action"
                   />
                   {t(`reportReasons.${value}`)}
                 </label>
@@ -136,28 +124,24 @@ export function ReportDialog({ target, onClose }: Props) {
             </fieldset>
 
             <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-cream/60">
-                {t('reportComment')}
-              </span>
+              <span className={cn(fieldLabel, 'mb-1.5 block')}>{t('reportComment')}</span>
               <textarea
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 maxLength={500}
                 rows={3}
-                className="w-full rounded-xl border border-gold/20 bg-black/20 px-3 py-2 text-sm text-cream placeholder:text-cream/50 focus:border-gold/60 focus:outline-none"
+                className="w-full rounded-xl border-[2.5px] border-line bg-paper px-3 py-2 text-base font-medium text-ink placeholder:text-ink/75"
               />
             </label>
 
             {result === 'failed' && (
-              <p role="status" className="text-xs text-red-300">
-                {t('reportFailed')}
-              </p>
+              <Notice tone="error" role="status">{t('reportFailed')}</Notice>
             )}
           </>
         )}
       </div>
 
-      <div className="flex gap-2 border-t border-gold/20 p-2.5">
+      <div className="flex gap-2 border-t-[2.5px] border-line p-3">
         {result === 'sent' || result === 'already' ? (
           <Button type="button" variant="quiet" size="game" onClick={onClose} className="flex-1">
             {t('back')}
@@ -175,7 +159,7 @@ export function ReportDialog({ target, onClose }: Props) {
               disabled={sending}
               className="flex-1 gap-1.5"
             >
-              {sending ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Flag className="h-4 w-4" />}
+              {sending && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />}
               {t('reportSubmit')}
             </Button>
           </>

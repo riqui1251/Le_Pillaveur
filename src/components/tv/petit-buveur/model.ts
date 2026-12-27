@@ -1,5 +1,6 @@
 import type { EnginePlayer } from '@/lib/petit-buveur/engine'
 import type { PawnLook } from '@/lib/pawns/look'
+import { tvFitBox, tvLines } from '../tv-fit'
 
 /**
  * Ce que l'écran TV du Petit Buveur affiche, déjà calé sur la chronologie du
@@ -133,15 +134,6 @@ export function engineEffects(
   return out
 }
 
-export const EFFECT_ICON: Record<TvPbEffectKind, string> = {
-  protection: '🛡️',
-  curse: '👻',
-  chain: '🔗',
-  skip: '⏭️',
-  anchor: '⚓',
-  mirror: '🪞',
-}
-
 /** Clé de titre sous `games.petit-buveur.game.effects`. */
 export const EFFECT_TITLE_KEY: Record<TvPbEffectKind, string> = {
   protection: 'protection',
@@ -152,17 +144,8 @@ export const EFFECT_TITLE_KEY: Record<TvPbEffectKind, string> = {
   mirror: 'mirror',
 }
 
-export const EFFECT_ACCENT: Record<TvPbEffectKind, string> = {
-  protection: 'border-blue-400/50 bg-blue-500/[0.15]',
-  curse: 'border-red-400/50 bg-red-500/[0.15]',
-  chain: 'border-chip-blue/60 bg-chip-blue/20',
-  skip: 'border-slate-400/50 bg-slate-500/[0.15]',
-  anchor: 'border-cyan-400/50 bg-cyan-500/[0.15]',
-  mirror: 'border-red-400/50 bg-red-500/[0.15]',
-}
-
-/** Intérieur utile d'une case du plateau (5,05 rem moins `inset-1`). */
-export const CELL_INNER_REM = 4.55
+/** Intérieur utile d'une case du plateau (5 rem, moins son trait et sa marge). */
+export const CELL_INNER_REM = 4.5
 /** Écart entre deux pions d'une même case. */
 export const PAWN_GAP_REM = 0.125
 /** Hauteur de la ligne « +N » sous les pions d'une case bondée (text-lg leading-none). */
@@ -191,61 +174,44 @@ export function pawnGridHeight(count: number): number {
   return heights.reduce((a, b) => a + b, 0) + (rows - 1) * PAWN_GAP_REM
 }
 
-/** Hauteur de la liste du classement (colonne de droite, 37 rem moins son titre), un peu de marge comprise. */
-export const RANKING_LIST_REM = 34.5
-
-const RANKING_ROW: Record<'detailed' | 'single' | 'dense', { height: number; gap: number }> = {
-  detailed: { height: 3.85, gap: 0.5 },
-  single: { height: 2.475, gap: 0.25 },
-  dense: { height: 2.125, gap: 0.125 },
-}
-
-/** Hauteur (rem) de `rows` lignes du classement dans le mode donné. */
-export function rankingHeight(mode: 'detailed' | 'single' | 'dense', rows: number): number {
-  const { height, gap } = RANKING_ROW[mode]
-  return rows * height + Math.max(0, rows - 1) * gap
-}
+/** Hauteur des lignes du classement : colonne de droite (37 rem), cadre et titre du panneau retirés. */
+export const RANKING_LIST_REM = 32.5
+const RANKING_ROW_MAX_REM = 5
+/** En dessous, un nom ne se lit plus du canapé. */
+const RANKING_ROW_MIN_REM = 2.1
 
 /**
- * Lignes du classement : avec la case sous le nom jusqu'à 7 joueurs, sur une
- * ligne jusqu'à 12, serrées au-delà ; ce qui ne tient pas (joueurs nombreux,
- * encadré des absents en tête de colonne) est résumé par « +N ».
+ * Lignes du classement : elles se partagent la hauteur de la colonne, hautes à
+ * peu de joueurs, serrées à beaucoup ; ce qui ne tient pas (table nombreuse,
+ * encadré des absents en tête de colonne) est résumé par une ligne « +N ».
  */
-export function rankingDensity(
-  count: number,
-  reservedRem = 0
-): { mode: 'detailed' | 'single' | 'dense'; visible: number } {
+export function rankingRows(count: number, reservedRem = 0): { height: number; visible: number } {
   const avail = RANKING_LIST_REM - reservedRem
-  const modes: ('detailed' | 'single' | 'dense')[] =
-    count <= 7 ? ['detailed', 'single', 'dense'] : count <= 12 ? ['single', 'dense'] : ['dense']
-  for (const mode of modes) {
-    if (rankingHeight(mode, count) <= avail) return { mode, visible: count }
-  }
-  const { height, gap } = RANKING_ROW.dense
-  const rows = Math.max(2, Math.floor((avail + gap) / (height + gap)))
-  return { mode: 'dense', visible: Math.min(count, rows - 1) }
+  const rows = Math.max(1, Math.min(count, Math.max(2, Math.floor(avail / RANKING_ROW_MIN_REM))))
+  const height = Math.min(RANKING_ROW_MAX_REM, Math.floor((avail / rows) * 20) / 20)
+  return { height, visible: rows < count ? rows - 1 : count }
 }
 
 /** Absents nommés dans l'encadré ; les autres résumés par « +N ». */
 export const ABSENTS_VISIBLE = 2
 
 /**
- * Hauteur (rem) de l'encadré « En attente du retour de X » en tête du
- * classement, écart compris : chaque absent sur deux lignes au plus.
+ * Hauteur (rem) de l'encadré « On attend X » en tête du classement, écart
+ * compris : chaque absent sur deux lignes au plus.
  */
 export function absentsBlockRem(count: number): number {
   if (count <= 0) return 0
   const named = Math.min(count, ABSENTS_VISIBLE)
   const line = 1.125 * 1.375
-  let h = 0.875 + named * 2 * line + (named - 1) * 0.25
+  let h = 1.125 + named * 2 * line + (named - 1) * 0.25
   if (count > named) h += 0.25 + line
-  return h + 0.5
+  return h + 0.75
 }
 
-/** Hauteur de la liste des effets (bandeau sous le plateau, titre retiré), un peu de marge comprise. */
-export const EFFECTS_LIST_REM = 11
-const EFFECT_ROW_TWO_REM = 3.69
-const EFFECT_ROW_LINE_REM = 2.25
+/** Hauteur de la liste des effets (à droite de la carte, cadre et titre du panneau retirés). */
+export const EFFECTS_LIST_REM = 10.75
+const EFFECT_ROW_TWO_REM = 3.5
+const EFFECT_ROW_LINE_REM = 2.5
 const EFFECT_GAP_REM = 0.25
 /** Pastilles sur deux colonnes, quatre rangées. */
 const EFFECT_CHIPS_MAX = 8
@@ -265,23 +231,21 @@ function effectRowsHeight(rows: EffectRow[]): number {
  * Liste des effets en cours : jusqu'à 4, une ligne par effet avec le pion et
  * le nom de son porteur ; le partenaire d'une chaîne ou d'un miroir sur sa
  * propre ligne quand elle tient (sinon son pion seul), le titre de l'effet de
- * même. Au-delà, des pastilles sur deux colonnes où pions et emoji
+ * même. Au-delà, des pastilles sur deux colonnes où pions et icône
  * identifient joueurs et effet, puis « +N ».
  */
 export function effectsLayout(effects: readonly Pick<TvPbEffect, 'partnerId'>[]): EffectsLayout {
   const n = effects.length
   if (n <= 4) {
     const rows: EffectRow[] = effects.map(() => 'line')
-    if (effectRowsHeight(rows) <= EFFECTS_LIST_REM) {
-      effects.forEach((e, i) => {
-        if (!e.partnerId) return
-        rows[i] = 'two'
-        if (effectRowsHeight(rows) > EFFECTS_LIST_REM) rows[i] = 'line'
-      })
-      // Titres des effets sans partenaire : tous ou aucun, pour des lignes régulières.
-      const titled = rows.map((r, i) => (effects[i].partnerId ? r : 'two'))
-      return { mode: 'rows', rows: effectRowsHeight(titled) <= EFFECTS_LIST_REM ? titled : rows }
-    }
+    effects.forEach((e, i) => {
+      if (!e.partnerId) return
+      rows[i] = 'two'
+      if (effectRowsHeight(rows) > EFFECTS_LIST_REM) rows[i] = 'line'
+    })
+    // Titres des effets sans partenaire : tous ou aucun, pour des lignes régulières.
+    const titled = rows.map((r, i) => (effects[i].partnerId ? r : 'two'))
+    return { mode: 'rows', rows: effectRowsHeight(titled) <= EFFECTS_LIST_REM ? titled : rows }
   }
   return { mode: 'chips', visible: n <= EFFECT_CHIPS_MAX ? n : EFFECT_CHIPS_MAX - 1 }
 }
@@ -294,55 +258,54 @@ export function effectsLayoutHeight(layout: EffectsLayout, count: number): numbe
   return rows * EFFECT_ROW_LINE_REM + Math.max(0, rows - 1) * EFFECT_GAP_REM
 }
 
-/** Largeur (rem) laissée au titre d'une carte : intérieur de la carte moins l'emoji de la case et l'écart. */
-export const CARD_TITLE_WIDTH_REM = 25
+/** Interligne des titres et lignes d'attente en lettre d'affiche. */
+export const POSTER_LEADING = 0.95
 
-export type TitleLayout = { size: '4xl' | '3xl'; lines: 1 | 2; heightRem: number }
+export type TitleLayout = { sizeRem: number; lines: number; heightRem: number }
 
-/**
- * Titre de case en entier : text-4xl s'il tient sur la largeur, sinon
- * text-3xl, sur deux lignes pour une double case aux noms longs.
- * Estimation large (un demi-cadratin par caractère, police font-black).
- */
-export function titleLayout(title: string, widthRem = CARD_TITLE_WIDTH_REM): TitleLayout {
-  const chars = title.length
-  if (chars * 2.25 * 0.5 <= widthRem) return { size: '4xl', lines: 1, heightRem: 2.25 * 1.25 }
-  if (chars * 1.875 * 0.5 <= widthRem) return { size: '3xl', lines: 1, heightRem: 1.875 * 1.25 }
-  return { size: '3xl', lines: 2, heightRem: 2 * 1.875 * 1.25 }
+/** Nom de la case dans son bandeau : une ligne tant qu'il reste grand, deux pour une double case. */
+export function titleLayout(title: string, widthRem: number): TitleLayout {
+  const sizeRem = tvFitBox(title, widthRem, 4, 3, 1.5, POSTER_LEADING)
+  const lines = Math.min(2, tvLines(title, widthRem, sizeRem))
+  return { sizeRem, lines, heightRem: lines * sizeRem * POSTER_LEADING }
 }
 
-/** Emoji de la case en tête de carte (text-6xl leading-none). */
-const CARD_EMOJI_REM = 3.75
-/** Ligne « Case N · dé » sous le titre : l'icône du dé (h-6) dépasse le text-lg leading-tight. */
-const CARD_META_REM = 1.5
+/** Jeton de la case en tête de carte. */
+export const CARD_TOKEN_REM = 3
 
-/** Hauteur (rem) de l'en-tête d'une carte : emoji à gauche, titre et ligne « Case N · dé » à droite. */
-export function cardHeaderRem(title: TitleLayout, meta: boolean): number {
-  return Math.max(CARD_EMOJI_REM, title.heightRem + (meta ? CARD_META_REM : 0))
+/** Hauteur (rem) du bandeau d'une carte : jeton et titre, marges et trait du bas compris. */
+export function cardHeaderRem(title: TitleLayout): number {
+  return Math.max(CARD_TOKEN_REM, title.heightRem) + 0.9375
 }
 
 /**
- * Hauteurs (rem) de la carte de case sur la toile 16:9 : le bandeau sous le
- * plateau laisse ≈ 12,5 rem utiles à la carte (12,25 retenus, de la marge
- * pour les arrondis). Sert à choisir ce qui tient
- * en entier plutôt que de laisser `overflow-hidden` couper une ligne.
+ * Hauteurs (rem) de la carte de case : la bande sous le plateau fait 14,4 rem,
+ * dont 13 utiles une fois retirés le cadre et les marges du contenu. Sert à
+ * choisir ce qui tient en entier plutôt que de laisser `overflow-hidden`
+ * couper une ligne.
  */
 const CARD = {
-  budget: 12.25,
+  budget: 13,
   gap: 0.5,
   textLine: 1.72,
-  chipRow: 2.625,
+  namedRow: 2.5,
+  chipRow: 2.5,
   nothing: 2,
-  width: 30,
-  charWidth: 0.7,
+  width: 29.5,
+  charWidth: 0.6,
 }
 
-function chipWidth(change: TvPbChange, name: string, plain: boolean): number {
+/** Largeur du nom de la case : jeton retiré, et le numéro de case et le dé quand ils sont là. */
+export const CARD_TITLE_REM = { alone: 25.5, withMeta: 17.5 }
+
+/** Joueurs nommés un par ligne ; au-delà, des pastilles à pion seul. */
+const NAMED_ROWS_MAX = 3
+
+function chipWidth(change: TvPbChange): number {
   const digits = (n: number) => String(n).length
-  let w = 0.25 + 2 + 0.75 + 0.125
-  if (plain) w += 0.5 + Math.min(9, CARD.charWidth * name.length)
-  if (change.drinks > 0) w += 0.5 + CARD.charWidth * (1 + digits(change.drinks)) + 0.25 + 1.5
-  if (change.to !== change.from) w += 0.5 + CARD.charWidth * ((plain ? 7 : 2) + digits(change.to + 1))
+  let w = 1.25 + 1.4
+  if (change.drinks > 0) w += 0.5 + CARD.charWidth * (1 + digits(change.drinks)) + 1.75
+  if (change.to !== change.from) w += 0.5 + 1.75 + CARD.charWidth * digits(change.to + 1)
   return w
 }
 
@@ -358,91 +321,90 @@ function packRows(widths: number[]): number {
   return rows
 }
 
-/** Cible à montrer en tête des pastilles : visée, mais absente des gorgées et déplacements. */
+/** Cible à montrer en tête des joueurs touchés : visée, mais absente des gorgées et déplacements. */
 export function cardTargetId(card: Pick<TvPbCard, 'targetId' | 'changes'>): string | null {
   if (!card.targetId) return null
   return card.changes.some((c) => c.playerId === card.targetId) ? null : card.targetId
 }
 
 export type CardLayout = {
-  /** Pastilles avec le nom du joueur (sinon pion seul). */
-  plainChips: boolean
-  /** Pastilles affichées ; le reste résumé par « +N ». */
-  visibleChips: number
-  detailClamp: 0 | 1 | 2
+  /** Une ligne par joueur touché, avec son nom ; sinon des pastilles à pion seul. */
+  named: boolean
+  /** Joueurs touchés affichés ; le reste résumé par « +N ». */
+  visibleChanges: number
+  detailClamp: 0 | 1 | 2 | 3
   lineCount: number
   lineClamp: 1 | 2
   title: TitleLayout
 }
 
-/** Ce que la carte peut montrer EN ENTIER : le titre, les pastilles, puis les notes, puis le texte du défi. */
+/** Ce que la carte peut montrer EN ENTIER : le titre, les joueurs touchés, puis les notes, puis le texte du défi. */
 export function cardLayout(
   card: Pick<TvPbCard, 'detail' | 'changes' | 'lines' | 'nothing' | 'targetId'> &
-    Partial<Pick<TvPbCard, 'title' | 'caseNumber' | 'dice'>>,
-  nameOf: (id: string) => string
+    Partial<Pick<TvPbCard, 'title' | 'caseNumber' | 'dice'>>
 ): CardLayout {
-  const title = titleLayout(card.title ?? '')
-  let avail = CARD.budget - cardHeaderRem(title, card.caseNumber != null || card.dice != null)
-  // Rangées de pastilles qui tiennent sous l'en-tête (deux au plus).
-  const maxRows = Math.max(1, Math.min(2, Math.floor(avail / (CARD.chipRow + CARD.gap))))
-  const target = cardTargetId(card)
-  // Pastille « 🎯 cible » : pion, emoji et nom, toujours en entier.
-  const targetWidth = target ? 0.25 + 2 + 0.75 + 0.125 + 0.5 + 2.25 + 0.5 + Math.min(9, CARD.charWidth * nameOf(target).length) : 0
-  let plainChips = card.changes.length <= 2
-  let visibleChips = card.changes.length
-  const rowsFor = (plain: boolean, count: number) => {
-    const widths = card.changes.slice(0, count).map((c) => chipWidth(c, nameOf(c.playerId), plain))
-    if (target) widths.unshift(targetWidth)
-    if (count < card.changes.length) widths.push(3)
-    return packRows(widths)
-  }
-  let rows = card.changes.length > 0 || target ? rowsFor(plainChips, visibleChips) : 0
-  // Les noms coûtent une rangée de pastilles : on les retire s'il faut la place pour les notes ou le défi.
-  if (plainChips && (rows > maxRows || (rows === maxRows && maxRows > 1 && (card.lines.length > 0 || card.detail)))) {
-    const compactRows = rowsFor(false, visibleChips)
-    if (rows > maxRows || compactRows < rows) {
-      plainChips = false
-      rows = compactRows
-    }
-  }
-  while (rows > maxRows && visibleChips > 1) {
-    visibleChips -= 1
-    rows = rowsFor(plainChips, visibleChips)
-  }
-  if (rows > 0) avail -= CARD.gap + rows * CARD.chipRow + (rows - 1) * CARD.gap
+  const meta = card.caseNumber != null || card.dice != null
+  const title = titleLayout(card.title ?? '', meta ? CARD_TITLE_REM.withMeta : CARD_TITLE_REM.alone)
+  let avail = CARD.budget - cardHeaderRem(title) + CARD.gap
+  const lineCost = (clamp: number) => CARD.gap + clamp * CARD.textLine
   if (card.nothing) avail -= CARD.gap + CARD.nothing
 
-  const lineCost = (clamp: number) => CARD.gap + clamp * CARD.textLine
+  const target = cardTargetId(card)
+  const count = card.changes.length
+  const namedRows = count + (target ? 1 : 0)
+  // Les noms coûtent une ligne chacun : seulement si les notes et le défi gardent la leur.
+  const named =
+    namedRows <= NAMED_ROWS_MAX &&
+    CARD.gap + namedRows * CARD.namedRow + card.lines.length * lineCost(1) + (card.detail ? lineCost(1) : 0) <= avail
+  let visibleChanges = count
+  if (namedRows > 0) {
+    if (named) {
+      avail -= CARD.gap + namedRows * CARD.namedRow
+    } else {
+      const maxRows = avail >= 2 * (CARD.chipRow + CARD.gap) + (card.lines.length > 0 || card.detail ? lineCost(1) : 0) ? 2 : 1
+      const rowsFor = (shown: number) => {
+        const widths = card.changes.slice(0, shown).map(chipWidth)
+        if (target) widths.unshift(chipWidth({ playerId: target, drinks: 0, from: 0, to: 0 }))
+        if (shown < count) widths.push(3)
+        return packRows(widths)
+      }
+      while (rowsFor(visibleChanges) > maxRows && visibleChanges > 1) visibleChanges -= 1
+      const rows = rowsFor(visibleChanges)
+      avail -= CARD.gap + rows * CARD.chipRow + (rows - 1) * CARD.gap
+    }
+  }
+
   let lineCount = 0
   while (lineCount < card.lines.length && avail >= lineCost(1)) {
     avail -= lineCost(1)
     lineCount += 1
   }
-  let detailClamp: 0 | 1 | 2 = 0
+  let detailClamp: 0 | 1 | 2 | 3 = 0
   if (card.detail && avail >= lineCost(1)) {
-    detailClamp = avail >= lineCost(2) ? 2 : 1
+    detailClamp = avail >= lineCost(3) ? 3 : avail >= lineCost(2) ? 2 : 1
     avail -= lineCost(detailClamp)
   }
   const lineClamp: 1 | 2 = lineCount > 0 && avail >= lineCount * CARD.textLine ? 2 : 1
-  return { plainChips, visibleChips, detailClamp, lineCount, lineClamp, title }
+  return { named, visibleChanges, detailClamp, lineCount, lineClamp, title }
 }
 
-/** Largeur (rem) des lignes de l'encadré « en attente » (intérieur de la carte). */
-const PENDING_WIDTH_REM = 30
-/** Ligne d'attente ou de tirage (text-2xl leading-snug). */
-const PENDING_STATUS_LINE_REM = 1.5 * 1.375
-/** Dé de la honte posé à côté du résultat. */
-const PENDING_DIE_REM = 3.5
-/** Rangée « 🎯 cible » sous le titre (pion de 2,25 rem). */
-const PENDING_TARGET_REM = 2.25
+/** Dé posé à côté du résultat d'un tirage. */
+export const PENDING_DIE_REM = 3.5
+/** Rangée de la cible sous le bandeau. */
+const PENDING_TARGET_REM = 2.5
 
-export type PendingLayout = { title: TitleLayout; detailClamp: 0 | 1 | 2; statusClamp: 1 | 2 }
+export type PendingLayout = {
+  title: TitleLayout
+  detailClamp: 0 | 1 | 2 | 3
+  /** Corps de la ligne d'attente ou de tirage, sur deux lignes au plus. */
+  statusRem: number
+  statusLines: number
+}
 
 /**
  * Ce que l'encadré « en attente » montre en entier dans la hauteur de la
- * carte : le titre, la cible quand la ligne d'attente ne la nomme pas, qui
- * décide (au moins une ligne), puis le texte du défi, puis la seconde ligne
- * de chacun s'il reste la place.
+ * carte : le nom de la case, la cible quand la ligne d'attente ne la nomme
+ * pas, qui décide, puis le texte du défi dans ce qui reste.
  */
 export function pendingLayout(p: {
   title: string
@@ -452,25 +414,15 @@ export function pendingLayout(p: {
   status: string
   die: boolean
 }): PendingLayout {
-  const title = titleLayout(p.title)
-  let avail = CARD.budget - cardHeaderRem(title, false)
+  const title = titleLayout(p.title, CARD_TITLE_REM.alone)
+  let avail = CARD.budget - cardHeaderRem(title) + CARD.gap
   if (p.targetRow) avail -= CARD.gap + PENDING_TARGET_REM
-  const statusWidth = PENDING_WIDTH_REM - (p.die ? PENDING_DIE_REM + 1 : 0)
-  const statusNeeds = p.status.length * 1.5 * 0.5 > statusWidth ? 2 : 1
-  const statusRow = (lines: number) => Math.max(p.die ? PENDING_DIE_REM : 0, lines * PENDING_STATUS_LINE_REM)
-  avail -= CARD.gap + statusRow(1)
-  const detailNeeds = p.detail ? (p.detail.length * 1.25 * 0.5 > PENDING_WIDTH_REM ? 2 : 1) : 0
-  let detailClamp: 0 | 1 | 2 = 0
-  if (detailNeeds > 0 && avail >= CARD.gap + CARD.textLine) {
-    detailClamp = 1
-    avail -= CARD.gap + CARD.textLine
-  }
-  let statusClamp: 1 | 2 = 1
-  const extra = statusRow(2) - statusRow(1)
-  if (statusNeeds === 2 && avail >= extra) {
-    statusClamp = 2
-    avail -= extra
-  }
-  if (detailNeeds === 2 && detailClamp === 1 && avail >= CARD.textLine) detailClamp = 2
-  return { title, detailClamp, statusClamp }
+  const statusWidth = CARD.width - (p.die ? PENDING_DIE_REM + 1 : 0)
+  const statusMax = Math.min(4.75, avail - CARD.gap - (p.detail ? CARD.gap + CARD.textLine : 0))
+  const statusRem = tvFitBox(p.status, statusWidth, statusMax, 2.5, 1.5, POSTER_LEADING)
+  const statusLines = Math.min(2, tvLines(p.status, statusWidth, statusRem))
+  avail -= CARD.gap + Math.max(p.die ? PENDING_DIE_REM : 0, statusLines * statusRem * POSTER_LEADING)
+  const detailLines = p.detail ? Math.floor((avail - CARD.gap) / CARD.textLine) : 0
+  const detailClamp = Math.max(0, Math.min(3, detailLines)) as 0 | 1 | 2 | 3
+  return { title, detailClamp, statusRem, statusLines }
 }

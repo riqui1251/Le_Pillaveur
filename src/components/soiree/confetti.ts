@@ -1,7 +1,7 @@
 "use client"
 
 /** Couleurs de la table « Cartes sur Table » (mêmes que EndConfetti). */
-const COLORS = ['#D9A441', '#E8C373', '#F3EAD3', '#B3382E', '#274B8F']
+const COLORS = ['#fcbb28', '#E8C373', '#fdeccb', '#bd2c37', '#3352cc']
 
 /**
  * Deux salves pour l'addition. canvas-confetti n'est chargée qu'ici, à la

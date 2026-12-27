@@ -8,9 +8,9 @@ import { QuizOnline } from '@/components/online/QuizOnline'
 
 /**
  * L'écran téléphone du Grand Pillaveur rendu côté serveur, hooks de salle
- * simulés : buzzers lisibles (encre sur l'or, crème ailleurs), réponse
- * envoyée qui éteint les autres cases, reveal qui atténue VRAIMENT les
- * mauvaises réponses (opacité générée par Tailwind 3.3).
+ * simulés : buzzers lisibles (encre sur le jaune, crème ailleurs), réponse
+ * envoyée qui éteint les autres cases, reveal en vert la juste et en rouge mon
+ * erreur, les autres revenues au papier.
  */
 
 const room = vi.hoisted(() => ({ current: null as unknown }))
@@ -92,7 +92,7 @@ describe('QuizOnline — les buzzers', () => {
     const classes = buzzers(html)
     expect(classes).toHaveLength(4)
     for (const c of classes) expect(c).not.toContain('game-grid-cell')
-    expect(classes.filter((c) => c.includes('from-amber-400') && c.includes('text-[#24201A]'))).toHaveLength(1)
+    expect(classes.filter((c) => c.includes('bg-gold') && c.includes('text-coal'))).toHaveLength(1)
     expect(classes.filter((c) => c.includes('text-cream'))).toHaveLength(3)
     expect(html).not.toMatch(/\btext-white\b/)
     expect(html).toContain('role="status"')
@@ -106,11 +106,11 @@ describe('QuizOnline — les buzzers', () => {
     const pick = wrongOf(open)
     const html = render(reduceQuiz(open, { type: 'ANSWER', playerId: 'h', choice: pick, now: T0 + 6_000 }))
     const classes = buzzers(html)
-    expect(classes[pick]).toContain('ring-cream')
+    expect(classes[pick]).toContain('outline-line')
     expect(classes.filter((c) => c.includes('opacity-50'))).toHaveLength(3)
   })
 
-  it('reveal : bonne réponse cerclée, mon mauvais choix marqué, les autres atténuées', () => {
+  it('reveal : bonne réponse en vert, mon mauvais choix en rouge, les autres au papier', () => {
     const open = questionOpen()
     const right = open.questions[open.qIdx].answer
     const pick = wrongOf(open)
@@ -122,10 +122,11 @@ describe('QuizOnline — les buzzers', () => {
     // Au reveal, le classement garde un plancher (il défile au lieu de s'écraser).
     expect(html).toContain('min-h-[4rem]')
     const classes = buzzers(html)
-    expect(classes[right]).toContain('ring-cream')
-    expect(classes[pick]).toContain('ring-red-300')
-    expect(classes.filter((c) => /\bopacity-30\b/.test(c))).toHaveLength(2)
-    // opacity-35 ne génère aucun CSS en Tailwind 3.3.
-    for (const c of classes) expect(c).not.toMatch(/opacity-(15|35|45|55|65|85)\b/)
+    expect(classes[right]).toContain('bg-emerald-600')
+    expect(classes[pick]).toContain('bg-suit-red')
+    expect(classes.filter((c) => /\bbg-sheet\b/.test(c))).toHaveLength(2)
+    // La couleur ne dit rien seule : chaque case marquée porte aussi ses mots.
+    expect(html).toContain('Bonne réponse')
+    expect(html).toContain('Ton choix')
   })
 })
