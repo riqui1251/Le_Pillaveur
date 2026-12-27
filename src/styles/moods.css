@@ -33,6 +33,10 @@
     --mood-name: min(calc(43vw / var(--mood-em, 2.75)), calc(var(--mood-h) * 0.4));
     --mood-x: 26px;
     --mood-y: 24px;
+    /* Largeur d'une bande, ascenseur déduit, et colonne de sa légende : le personnage se loge dans ce qui reste. */
+    --mood-w: calc((100vw - 16px) / 2);
+    --mood-hint-size: 17px;
+    --mood-hint-w: calc(8.6 * var(--mood-hint-size));
   }
 }
 
@@ -44,6 +48,9 @@
     --mood-name: min(calc(28.7vw / var(--mood-em, 2.75)), calc(var(--mood-h) * 0.376));
     --mood-x: 32px;
     --mood-y: 30px;
+    --mood-w: calc((100vw - 16px) / 3);
+    --mood-hint-size: clamp(16px, 1.5vw, 21px);
+    --mood-hint-w: calc(7.2 * var(--mood-hint-size));
   }
 }
 
@@ -292,26 +299,37 @@
   .mood-hint {
     left: calc(var(--mood-x) + 2px);
     bottom: 22px;
-    width: 8.6em;
+    width: var(--mood-hint-w);
     height: auto;
     overflow: visible;
     clip-path: none;
-    font-size: 17px;
+    font-size: var(--mood-hint-size);
     font-weight: 700;
     line-height: 1.22;
   }
 
+  /*
+   * Le personnage suit la hauteur de la bande. Dans une bande étroite pour sa
+   * hauteur (fenêtre réduite, demi-écran), il recouvrait sa légende : là, c'est
+   * la largeur que la légende laisse libre qui commande.
+   * `--reach` : du bord droit de la bande au point le plus à gauche du dessin,
+   * en unités, survol compris — à remesurer si le dessin d'une envie change.
+   */
   .mood-band,
   .mood-panel {
     --size: 262;
-    --unit: calc(var(--mood-h) / 356);
+    --reach: 268;
+    --unit: min(
+      calc(var(--mood-h) / 356),
+      calc((var(--mood-w) - var(--mood-x) - var(--mood-hint-w) - 14px) / var(--reach))
+    );
   }
-  :is(.mood-band, .mood-panel)[data-mood='bluffer'] { --size: 308; }
-  :is(.mood-band, .mood-panel)[data-mood='deviner'] { --dx: 6; }
-  :is(.mood-band, .mood-panel)[data-mood='parier'] { --dx: 0; }
-  :is(.mood-band, .mood-panel)[data-mood='oser'] { --dx: -10; --size: 258; }
-  :is(.mood-band, .mood-panel)[data-mood='foncer'] { --dx: -10; }
-  :is(.mood-band, .mood-panel)[data-mood='cogiter'] { --dx: -14; --size: 292; }
+  :is(.mood-band, .mood-panel)[data-mood='bluffer'] { --size: 308; --reach: 213; }
+  :is(.mood-band, .mood-panel)[data-mood='deviner'] { --dx: 6; --reach: 202; }
+  :is(.mood-band, .mood-panel)[data-mood='parier'] { --dx: 0; --reach: 268; }
+  :is(.mood-band, .mood-panel)[data-mood='oser'] { --dx: -10; --size: 258; --reach: 256; }
+  :is(.mood-band, .mood-panel)[data-mood='foncer'] { --dx: -10; --reach: 255; }
+  :is(.mood-band, .mood-panel)[data-mood='cogiter'] { --dx: -14; --size: 292; --reach: 235; }
 
   .mood-band .mood-mascot,
   .mood-leaver {
@@ -331,8 +349,6 @@
 
   .mood-hint {
     bottom: 28px;
-    width: 7.2em;
-    font-size: clamp(16px, 1.5vw, 21px);
   }
 }
 
