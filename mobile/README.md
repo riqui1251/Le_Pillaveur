@@ -57,9 +57,11 @@ Le JSON n'a pas de commentaires, d'où ce récapitulatif :
   se savoir dans l'app — même sur une page servie depuis le cache du service
   worker sans pont : l'entrée « Application mobile » du menu, la carte
   d'installation et le bouton plein écran restent cachés.
-- `backgroundColor` + `plugins.SystemBars.style: "DARK"` : fond feutre avant le
-  premier rendu et icônes claires dans les barres système (le site est toujours
-  sombre). Les bandes des barres viennent de `res/values/styles.xml`.
+- `backgroundColor` + `plugins.SystemBars.style: "DARK"` : papier crème avant le
+  premier rendu et icônes claires dans les barres système (leurs bandes ont la
+  couleur du store, rouge ou bleu). Le rouge vient de `res/values/styles.xml` ;
+  `BandesPlugin.java` passe au bleu quand le site est en « Sans alcool »
+  (`src/lib/ambiance-paint.ts` l'appelle à chaque changement d'ambiance).
 - `plugins.SocialLogin.providers` : Google seulement. Facebook activé par
   défaut embarquait son SDK et les permissions publicitaires (AD_ID…), qui font
   refuser la release si la Play Console déclare « pas d'identifiant

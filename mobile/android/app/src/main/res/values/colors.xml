@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Feutre profond du site (variable CSS felt-deep, #0A2C22). Le site est toujours sombre :
-         les bandes des barres système, le fond de la WebView avant le premier rendu et
-         le splash Android 12+ prennent cette teinte au lieu du blanc ou du gris système. -->
-    <color name="felt_deep">#0A2C22</color>
+    <!-- Rouge du store (variable CSS suit-red du site, #BD2C37). Les bandes des barres système
+         et le splash Android 12+ prennent cette teinte : le store du site commence tout en haut
+         du téléphone, sans bande blanche ou grise au-dessus. -->
+    <color name="store_red">#BD2C37</color>
+    <!-- Le store en ambiance « Sans alcool » : BandesPlugin passe les bandes de l'un à l'autre. -->
+    <color name="store_blue">#3352CC</color>
 </resources>

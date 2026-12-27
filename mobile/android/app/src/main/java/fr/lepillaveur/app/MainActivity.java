@@ -92,6 +92,7 @@ public class MainActivity extends BridgeActivity {
         // Lu AVANT super.onCreate : c'est lui qui charge la première page (load() → onNewIntent).
         restauration = savedInstanceState != null;
         pageRestauree = restauration ? savedInstanceState.getString(ETAT_PAGE) : null;
+        registerPlugin(BandesPlugin.class);
         super.onCreate(savedInstanceState);
         // Retour (bouton et geste) : Capacitor ne le gère pas, il sortait de l'app au lieu de
         // remonter l'historique. Callback AndroidX : c'est la seule voie avec le retour
@@ -440,6 +441,7 @@ public class MainActivity extends BridgeActivity {
                 return;
             }
             if (urlErreur.equals(url)) {
+                BandesPlugin.poser(MainActivity.this, false); // cet écran a toujours le store rouge
                 proposerDeReessayer(vue);
                 return;
             }

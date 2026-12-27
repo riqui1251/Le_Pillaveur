@@ -3,7 +3,7 @@
   "appName": "Le Pillaveur",
   "webDir": "www",
   "appendUserAgent": "LePillaveurApp/1",
-  "backgroundColor": "#0A2C22",
+  "backgroundColor": "#FDECCB",
   "server": {
     "url": "https://lepillaveur.fr",
     "errorPath": "index.html"

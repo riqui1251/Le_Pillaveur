@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0a2c22" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#bd2c37" />
     <title>Le Pillaveur</title>
     <!--
       Écran de secours de l'app (server.errorPath) : Capacitor l'affiche, servi depuis les
@@ -15,102 +15,113 @@
       réseau n'est joignable ici.
     -->
     <style>
+      /* La lettre d'affiche du site, réduite aux signes de cet écran (quatre langues). */
+      @font-face {
+        font-family: Affiche;
+        font-weight: 900;
+        src: url(data:font/woff;base64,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) format('woff');
+      }
       :root {
-        --felt: #0e3b2e;
-        --felt-deep: #0a2c22;
-        --gold: #d9a441;
-        --cream: #f3ead3;
+        --papier: #fdeccb;
+        --encre: #1a100b;
+        --rouge: #bd2c37;
       }
       * {
         box-sizing: border-box;
       }
       html {
         height: 100%;
-        /* Même teinte que les barres système (felt_deep) : pas de couture autour de la page. */
-        background: var(--felt-deep);
+        background: var(--papier);
       }
       body {
         margin: 0;
         min-height: 100%;
         min-height: 100dvh;
         display: flex;
-        align-items: center;
-        justify-content: center;
+        flex-direction: column;
         text-align: center;
-        background: radial-gradient(120% 80% at 50% 0%, var(--felt), var(--felt-deep) 70%);
-        color: var(--cream);
+        color: var(--encre);
         font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         -webkit-tap-highlight-color: transparent;
       }
+      /* La frange du store tombe de la barre d'état, rouge elle aussi (store_red). */
+      .store {
+        display: block;
+        flex: none;
+      }
       main {
         width: 100%;
-        max-width: 22rem;
+        max-width: 24rem;
+        margin: auto;
         padding: 32px 24px;
       }
       .cartes {
         display: block;
-        width: 72px;
-        height: 84px;
-        margin: 0 auto 24px;
+        width: 88px;
+        height: 110px;
+        margin: 0 auto 20px;
       }
       .marque {
-        margin: 0 0 12px;
-        font-family: Georgia, 'Times New Roman', serif;
-        font-size: 13px;
-        letter-spacing: 0.2em;
-        color: var(--gold);
+        margin: 0 0 10px;
+        font: 900 26px / 1 Affiche, system-ui, sans-serif;
+        color: var(--rouge);
       }
       h1 {
-        margin: 0 0 12px;
-        font-family: Georgia, 'Times New Roman', serif;
-        font-size: 26px;
-        font-weight: 400;
-        line-height: 1.2;
+        margin: 0 0 14px;
+        font: 900 52px / 0.92 Affiche, system-ui, sans-serif;
+        text-wrap: balance;
+        letter-spacing: -0.01em;
       }
       p {
-        margin: 0 0 32px;
-        font-size: 16px;
-        line-height: 1.5;
-        color: rgba(243, 234, 211, 0.75);
+        margin: 0 0 28px;
+        font-size: 17px;
+        font-weight: 500;
+        line-height: 1.4;
       }
       .bouton {
-        display: inline-flex;
+        display: flex;
         align-items: center;
         justify-content: center;
-        min-width: 11rem;
-        min-height: 48px;
+        min-height: 64px;
         padding: 0 28px;
-        border-radius: 999px;
-        background: var(--gold);
-        color: var(--felt-deep);
-        font-size: 16px;
-        font-weight: 600;
+        border: 2.5px solid var(--encre);
+        border-radius: 16px;
+        background: var(--rouge);
+        color: var(--papier);
+        font: 900 35px / 1 Affiche, system-ui, sans-serif;
         text-decoration: none;
       }
       .bouton:active {
         transform: scale(0.98);
       }
       .bouton:focus-visible {
-        outline: 2px solid var(--cream);
-        outline-offset: 3px;
+        outline: 3px solid #3352cc;
+        outline-offset: 2px;
       }
       .bouton[aria-disabled='true'] {
-        opacity: 0.7;
+        opacity: 0.6;
         pointer-events: none;
       }
     </style>
   </head>
   <body>
+    <!-- Même frange que src/components/layout/AwningFringe.tsx. -->
+    <svg class="store" width="100%" height="19" aria-hidden="true">
+      <pattern id="festons" width="52" height="19" patternUnits="userSpaceOnUse">
+        <path d="M0 -2V5.985a13 11.78 0 0 0 26 0V-2Z" fill="#bd2c37" />
+        <path d="M26 -2V5.985a13 11.78 0 0 0 26 0V-2Z" fill="#fffaf0" />
+        <path d="M0 -2V5.985a13 11.78 0 0 0 26 0V-2ZM26 -2V5.985a13 11.78 0 0 0 26 0V-2Z" fill="none" stroke="#1a100b" stroke-width="2" />
+      </pattern>
+      <svg x="50%" overflow="visible"><rect x="-1560" width="3120" height="19" fill="url(#festons)" /></svg>
+    </svg>
     <main>
-      <!-- Même dessin que l'icône de l'app et le favicon du site (mobile/gen-assets.mjs). -->
-      <svg class="cartes" viewBox="7.4 4.1 32.3 38" aria-hidden="true">
-        <rect x="14.5" y="6.5" width="22" height="31" rx="3.5" transform="rotate(9 25.5 22)" fill="#0A2C22" stroke="#D9A441" stroke-width="1.8" />
-        <rect x="10" y="9" width="22" height="31" rx="3.5" transform="rotate(-6 21 24.5)" fill="#F3EAD3" stroke="#D9A441" stroke-width="1.8" />
-        <g transform="rotate(-6 21 24.5)">
-          <path d="M21 15.5 c3.4 4 5.6 6.1 5.6 8.9 a3.4 3.4 0 0 1 -5 3 c.3 1.7 .9 2.9 1.8 3.9 h-4.8 c.9 -1 1.5 -2.2 1.8 -3.9 a3.4 3.4 0 0 1 -5 -3 c0 -2.8 2.2 -4.9 5.6 -8.9 z" fill="#B3382E" />
-        </g>
+      <!-- Même dessin que l'icône de l'app et le favicon du site (mobile/brand-art.mjs). -->
+      <svg class="cartes" viewBox="0 0 32 40" stroke="#1a100b" stroke-width="2" aria-hidden="true">
+        <rect x="9" y="3" width="20" height="29" rx="3.5" transform="rotate(9 19 17)" fill="#fcbb28" />
+        <rect x="4" y="6" width="20" height="29" rx="3.5" transform="rotate(-6 14 20)" fill="#fdeccb" />
+        <path d="M14 13.5 19 20.5 14 27.5 9 20.5Z" transform="rotate(-6 14 20)" fill="#bd2c37" stroke="none" />
       </svg>
-      <p class="marque">LE PILLAVEUR</p>
+      <p class="marque">Le Pillaveur</p>
       <h1 id="titre">La table ne répond pas</h1>
       <p id="texte">Vérifie ta connexion internet ou réessaie dans un instant.</p>
       <!--
