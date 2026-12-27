@@ -8601,6 +8601,38 @@
     "gameEditing": {
       "pickerLabel": "Gioco da modificare"
     },
+    "ambient": {
+      "title": "Tavoli simulati",
+      "desc": "Tavoli calcolati in base all'ora, mescolati alle partite in corso che vedono i giocatori e contati in «giocatori online», perché il sito non sembri mai vuoto. Nessuna partita gira davvero: nulla viene scritto nel database, e le statistiche, il registro delle partite e le classifiche contano solo il reale.",
+      "levelLabel": "Livello",
+      "level": {
+        "off": "Spenti",
+        "calm": "Discreti",
+        "lively": "Animati"
+      },
+      "levelHint": {
+        "off": "L'elenco dei tavoli e il contatore mostrano solo il reale.",
+        "calm": "Sempre almeno un tavolo: uno o due di giorno, da due a quattro la sera.",
+        "lively": "Sempre almeno un tavolo: due o tre di giorno, da quattro a sei la sera."
+      },
+      "readOnly": "Solo un super admin può cambiare il livello.",
+      "realPlayers": "Giocatori reali online",
+      "realPlayersHint": "Senza i tavoli simulati",
+      "simulatedPlayers": "Giocatori simulati",
+      "simulatedPlayersHint": "Aggiunti al contatore pubblico",
+      "simulatedGames": "Partite simulate",
+      "simulatedGamesHint": "Mostrate in corso ai giocatori",
+      "simulatedLaunches": "Avvii simulati",
+      "simulatedLaunchesHint": "Nell'ultima ora",
+      "listTitle": "Sullo schermo adesso",
+      "listEmpty": "Nessun tavolo simulato sullo schermo.",
+      "row": "{count, plural, one {# giocatore} other {# giocatori}} · aperto {minutes} min fa",
+      "private": "Tavolo privato",
+      "refresh": "Aggiorna",
+      "loadError": "Impossibile caricare i tavoli simulati.",
+      "saveError": "Il livello non è stato salvato. Riprova.",
+      "forbidden": "Sessione scaduta o accesso revocato: occorre accedere di nuovo."
+    },
     "gameCatalog": {
       "title": "Catalogo dei giochi",
       "desc": "Nascondi un gioco per toglierlo dal sito (hub, Modalità Serata, lobby, vetrina) o rimettilo, mettilo in primo piano, mettilo in categorie e regola la sua difficoltà (Facile, Media, Difficile) e il suo livello «fa bere» (Poco, Medio, Molto) come li vedono i giocatori. La posizione tra i più giocati si calcola da sola, sugli ultimi 30 giorni.",

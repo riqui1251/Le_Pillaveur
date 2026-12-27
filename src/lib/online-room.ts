@@ -503,9 +503,11 @@ export async function buildLobbyList(): Promise<LobbyListItem[]> {
 /**
  * Une partie vraiment vivante réécrit sa ligne salle à chaque coup joué
  * (`stateVersion` → `updatedAt`) : au-delà de ce délai sans la moindre
- * écriture, la salle est un fantôme et ne doit pas gonfler le compteur —
- * annoncer « 4 parties en cours » alors que personne ne joue serait un
- * mensonge. On FILTRE plutôt que de purger : le ménage des salles actives
+ * écriture, la salle est un fantôme et ne doit pas gonfler le compte des
+ * VRAIES parties : des salles oubliées l'enfleraient sans que personne l'ait
+ * voulu. (Les tables simulées du guichet, elles, sont un choix de l'équipe,
+ * réglé en Supervision et ajouté à part : online/ambient-tables.ts.) On FILTRE
+ * plutôt que de purger : le ménage des salles actives
  * (cleanupStaleActiveRooms, seuil 60 min) reste hors de ce chemin très chaud.
  */
 const LIVE_ROOM_FRESH_MS = 15 * 60 * 1000

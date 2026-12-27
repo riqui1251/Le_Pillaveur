@@ -8601,6 +8601,38 @@
     "gameEditing": {
       "pickerLabel": "Jeu à modifier"
     },
+    "ambient": {
+      "title": "Tables simulées",
+      "desc": "Des tables calculées d'après l'heure, mêlées aux parties en cours du guichet et comptées dans « joueurs en ligne », pour que le site ne paraisse jamais vide. Aucune partie ne tourne : rien n'est écrit en base, et les statistiques, le journal et les classements ne comptent que le réel.",
+      "levelLabel": "Niveau",
+      "level": {
+        "off": "Éteintes",
+        "calm": "Discrètes",
+        "lively": "Animées"
+      },
+      "levelHint": {
+        "off": "Le guichet et le compteur ne montrent que le réel.",
+        "calm": "Toujours au moins une table : une à deux le jour, deux à quatre le soir.",
+        "lively": "Toujours au moins une table : deux à trois le jour, quatre à six le soir."
+      },
+      "readOnly": "Seul un super admin peut changer le niveau.",
+      "realPlayers": "Vrais joueurs en ligne",
+      "realPlayersHint": "Sans les tables simulées",
+      "simulatedPlayers": "Joueurs simulés",
+      "simulatedPlayersHint": "Ajoutés au compteur public",
+      "simulatedGames": "Parties simulées",
+      "simulatedGamesHint": "Affichées en cours au guichet",
+      "simulatedLaunches": "Lancements simulés",
+      "simulatedLaunchesHint": "Sur la dernière heure",
+      "listTitle": "Affichées en ce moment",
+      "listEmpty": "Aucune table simulée à l'écran.",
+      "row": "{count, plural, one {# joueur} other {# joueurs}} · ouverte il y a {minutes} min",
+      "private": "Table fermée",
+      "refresh": "Actualiser",
+      "loadError": "Impossible de charger les tables simulées.",
+      "saveError": "Le niveau n'a pas été enregistré. Réessayez.",
+      "forbidden": "Session expirée ou accès retiré : reconnectez-vous."
+    },
     "gameCatalog": {
       "title": "Catalogue des jeux",
       "desc": "Cachez un jeu pour le retirer du site (hub, Mode Soirée, lobby, vitrine) ou remettez-le, mettez-le à la une, rangez-le dans des catégories et réglez sa difficulté (Facile, Moyen, Difficile) et son barème « fait boire » (Peu, Moyen, Beaucoup) tels que les joueurs les voient. Le rang parmi les plus joués se calcule seul, sur 30 jours.",

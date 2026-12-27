@@ -8601,6 +8601,38 @@
     "gameEditing": {
       "pickerLabel": "Game to edit"
     },
+    "ambient": {
+      "title": "Simulated tables",
+      "desc": "Tables computed from the time of day, mixed into the games in progress shown to players and counted in “players online”, so the site never looks empty. No game actually runs: nothing is written to the database, and the stats, the game log and the leaderboards only count what is real.",
+      "levelLabel": "Level",
+      "level": {
+        "off": "Off",
+        "calm": "Quiet",
+        "lively": "Busy"
+      },
+      "levelHint": {
+        "off": "The table list and the counter show real activity only.",
+        "calm": "Always at least one table: one or two by day, two to four in the evening.",
+        "lively": "Always at least one table: two or three by day, four to six in the evening."
+      },
+      "readOnly": "Only a super admin can change the level.",
+      "realPlayers": "Real players online",
+      "realPlayersHint": "Without the simulated tables",
+      "simulatedPlayers": "Simulated players",
+      "simulatedPlayersHint": "Added to the public counter",
+      "simulatedGames": "Simulated games",
+      "simulatedGamesHint": "Shown as in progress to players",
+      "simulatedLaunches": "Simulated launches",
+      "simulatedLaunchesHint": "Over the last hour",
+      "listTitle": "On screen right now",
+      "listEmpty": "No simulated table on screen.",
+      "row": "{count, plural, one {# player} other {# players}} · opened {minutes} min ago",
+      "private": "Private table",
+      "refresh": "Refresh",
+      "loadError": "Couldn't load the simulated tables.",
+      "saveError": "The level wasn't saved. Try again.",
+      "forbidden": "Session expired or access removed: sign in again."
+    },
     "gameCatalog": {
       "title": "Game catalog",
       "desc": "Hide a game to remove it from the site (hub, Party Mode, lobby, showcase) or bring it back, feature it, file it in categories, and set its difficulty (Easy, Medium, Hard) and its drinking level (Light, Medium, Heavy) as players see them. The ranking among the most played is worked out on its own, over 30 days.",

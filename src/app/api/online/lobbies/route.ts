@@ -1,24 +1,33 @@
 import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth-server'
 import { buildLobbyOverview } from '@/lib/online-room'
-import { listRecentLaunches } from '@/lib/online/game-sessions'
+import { RECENT_LAUNCHES_MAX, listRecentLaunches } from '@/lib/online/game-sessions'
 import { readLobbiesCached, type LobbiesResponse } from '@/lib/online/lobbies-cache'
+import { readAmbientSnapshot } from '@/lib/online/ambient-server'
+import { mergeLiveGames, mergeRecentLaunches } from '@/lib/online/ambient-tables'
 import { onlineErrorBody } from '@/lib/online-errors'
 
 /**
- * Ce que le guichet affiche, lu en base. `lobbies` reste en tête de la
- * réponse : c'est le contrat historique du guichet. `liveGames`/
- * `liveGamesTotal` s'y ajoutent pour montrer que le site est vivant même
- * quand aucune table n'attend de joueurs, et `recentLaunches` pour qu'il le
- * reste quand plus personne ne joue à l'instant : c'est le journal des
- * lancements, borné aux 10 derniers.
+ * Ce que le guichet affiche. `lobbies` reste en tête de la réponse : c'est le
+ * contrat historique du guichet, et il ne porte QUE de vraies tables — on ne
+ * s'assoit jamais à une table simulée. `liveGames`/`liveGamesTotal` s'y
+ * ajoutent pour montrer que le site est vivant même quand aucune table
+ * n'attend de joueurs, et `recentLaunches` (10 au plus) pour qu'il le reste
+ * quand plus personne ne joue à l'instant. Ces deux-là mêlent le vrai, lu en
+ * base, aux tables simulées que l'équipe allume en Supervision
+ * (ambient-tables.ts) : rien ne les distingue à l'écran, c'est leur objet.
  */
 async function loadLobbiesResponse(): Promise<LobbiesResponse> {
-  const [{ lobbies, liveGames, liveGamesTotal }, recentLaunches] = await Promise.all([
+  const [{ lobbies, liveGames, liveGamesTotal }, recentLaunches, ambient] = await Promise.all([
     buildLobbyOverview(),
     listRecentLaunches(),
+    readAmbientSnapshot(),
   ])
-  return { lobbies, liveGames, liveGamesTotal, recentLaunches }
+  return {
+    lobbies,
+    ...mergeLiveGames({ liveGames, liveGamesTotal }, ambient.liveGames),
+    recentLaunches: mergeRecentLaunches(recentLaunches, ambient.recentLaunches, RECENT_LAUNCHES_MAX),
+  }
 }
 
 export async function GET() {

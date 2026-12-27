@@ -140,6 +140,7 @@ import { GameSessionsPanel } from '@/components/supervision/GameSessionsPanel'
 import { ClientErrorsPanel } from '@/components/supervision/ClientErrorsPanel'
 import { FirstGameFeedbackMeta, FirstGameFeedbackPanel } from '@/components/supervision/FirstGameFeedbackPanel'
 import { AcquisitionPanel } from '@/components/supervision/AcquisitionPanel'
+import { AmbientTablesPanel } from '@/components/supervision/AmbientTablesPanel'
 import { GamesEditingTab } from '@/components/supervision/GamesEditingTab'
 import { OpsStatusPanel } from '@/components/supervision/OpsStatusPanel'
 import { ACCOUNT_KIND_BADGES, AccountKindBadge } from '@/components/supervision/AccountKindBadge'
@@ -4957,6 +4958,10 @@ function SupervisionDashboard() {
               </SectionCard>
             </div>
           </div>
+
+          {/* Sous les vraies tables en direct : ce que le guichet affiche en
+              plus d'elles aux joueurs. */}
+          <AmbientTablesPanel />
 
           {/* La semaine en quatre plaques, sans graphique : le détail, les
               définitions et les autres périodes sont dans Statistiques. */}

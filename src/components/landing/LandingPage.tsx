@@ -52,10 +52,11 @@ const PANEL = 'rounded-[18px] border-[2.5px] border-line bg-sheet p-4 sm:p-5'
 const LEAD = 'mt-2 max-w-2xl text-pretty text-[16.5px] font-semibold leading-[1.3]'
 
 /**
- * Joueurs actifs en ce moment. On appelle le handler public déjà utilisé par
- * la navbar plutôt que de refaire la requête : même définition (RGPD compris)
- * et même cache de 15 s, sans aller-retour HTTP. Base indisponible ou table
- * vide → 0, et la vitrine se tait : elle n'affiche jamais « 0 joueur ».
+ * Joueurs en ligne en ce moment. On appelle le handler public déjà utilisé par
+ * la navbar plutôt que de refaire la requête : même définition (RGPD compris,
+ * joueurs des tables simulées compris quand l'équipe les a allumées) et même
+ * cache de 15 s, sans aller-retour HTTP. Base indisponible ou table vide → 0,
+ * et la vitrine se tait : elle n'affiche jamais « 0 joueur ».
  */
 async function readPlayersOnline(): Promise<number> {
   try {
@@ -161,9 +162,11 @@ export async function LandingPage({ locale }: { locale: string }) {
               {t('hero.ctaSolo')}
             </Link>
           </div>
-          {/* Preuve sociale : le compteur de présence réel et les parties
-              lancées, jamais un chiffre inventé. Personne en ligne → rien du
-              tout, plutôt que « 0 joueur » ; trop peu de parties → rien non plus. */}
+          {/* Preuve sociale : le compteur de joueurs en ligne (le même que la
+              barre, tables simulées comprises si l'équipe les a allumées) et
+              les parties lancées, elles toujours comptées dans le journal
+              réel. Personne en ligne → rien du tout, plutôt que « 0 joueur » ;
+              trop peu de parties → rien non plus. */}
           {(playersOnline > 0 || launches) && (
             <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 text-[15px] font-bold">
               {playersOnline > 0 && (

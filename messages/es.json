@@ -8601,6 +8601,38 @@
     "gameEditing": {
       "pickerLabel": "Juego a modificar"
     },
+    "ambient": {
+      "title": "Mesas simuladas",
+      "desc": "Mesas calculadas según la hora, mezcladas con las partidas en curso que ven los jugadores y contadas en «jugadores en línea», para que el sitio nunca parezca vacío. No se juega ninguna partida: no se escribe nada en la base, y las estadísticas, el registro de partidas y las clasificaciones solo cuentan lo real.",
+      "levelLabel": "Nivel",
+      "level": {
+        "off": "Apagadas",
+        "calm": "Discretas",
+        "lively": "Animadas"
+      },
+      "levelHint": {
+        "off": "La lista de mesas y el contador solo muestran lo real.",
+        "calm": "Siempre al menos una mesa: una o dos de día, de dos a cuatro por la noche.",
+        "lively": "Siempre al menos una mesa: dos o tres de día, de cuatro a seis por la noche."
+      },
+      "readOnly": "Solo un super admin puede cambiar el nivel.",
+      "realPlayers": "Jugadores reales en línea",
+      "realPlayersHint": "Sin las mesas simuladas",
+      "simulatedPlayers": "Jugadores simulados",
+      "simulatedPlayersHint": "Añadidos al contador público",
+      "simulatedGames": "Partidas simuladas",
+      "simulatedGamesHint": "Mostradas en curso a los jugadores",
+      "simulatedLaunches": "Inicios simulados",
+      "simulatedLaunchesHint": "En la última hora",
+      "listTitle": "En pantalla ahora mismo",
+      "listEmpty": "Ninguna mesa simulada en pantalla.",
+      "row": "{count, plural, one {# jugador} other {# jugadores}} · abierta hace {minutes} min",
+      "private": "Mesa privada",
+      "refresh": "Actualizar",
+      "loadError": "No se pudieron cargar las mesas simuladas.",
+      "saveError": "El nivel no se ha guardado. Inténtalo de nuevo.",
+      "forbidden": "Sesión caducada o acceso retirado: hay que volver a iniciar sesión."
+    },
     "gameCatalog": {
       "title": "Catálogo de juegos",
       "desc": "Oculta un juego para retirarlo del sitio (hub, Modo Fiesta, lobby, escaparate) o vuelve a mostrarlo, destácalo, clasifícalo en categorías y ajusta su dificultad (Fácil, Media, Difícil) y su nivel de «hace beber» (Poco, Medio, Mucho) tal como los ven los jugadores. El puesto entre los más jugados se calcula solo, sobre 30 días.",
