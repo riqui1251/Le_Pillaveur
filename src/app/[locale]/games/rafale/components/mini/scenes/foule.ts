@@ -1,19 +1,13 @@
 import { createRng } from '@/lib/petit-buveur/rng'
 import { crowdPlaces } from '@/lib/rafale/mini/foule'
 import { crowdFor, lookalikes } from '../cast'
-import type { MiniKey, MiniScene } from '../mini-arena'
+import { ARROW_STEPS, type MiniScene } from '../mini-arena'
 import type { StagePawn } from '../stage-pawn'
 import { GOLD, INK, PAPER, at, group, linear, pick, place, show } from '../svg'
 
 const HEIGHT = 94
 /** Au clavier, on commence au milieu de la foule. */
 const MIDDLE = 16
-const STEPS: Partial<Record<MiniKey, readonly [dx: number, dy: number]>> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
-}
 const TILES = ['#5a3474', '#4a2a63', '#6d3f7f', '#53306e']
 const FACETS = ['#fdeccb', '#aeb9c2', '#efc872', '#d6dee4']
 
@@ -118,7 +112,7 @@ export const foule: MiniScene<'foule'> = {
             if (pointed !== null) point(pointed, t)
             return
           }
-          const way = STEPS[key]
+          const way = ARROW_STEPS[key]
           if (!way) return
           pointed = step(way)
           show(ring, true)

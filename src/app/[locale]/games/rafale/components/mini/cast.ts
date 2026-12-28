@@ -23,8 +23,9 @@ const EXTRAS: readonly PawnLook[] = [
   inked('machine', 'rouge'),
 ]
 
-/** Jamais de figurant à la forme du joueur : il ne doit pas se chercher. */
-export const extrasFor = (look: PawnLook, count: number): PawnLook[] => EXTRAS.filter(({ shape }) => shape !== look.shape).slice(0, count)
+/** Jamais de figurant à la forme d'un joueur déjà en scène : personne ne doit se chercher. */
+export const extrasFor = (onStage: readonly PawnLook[], count: number): PawnLook[] =>
+  EXTRAS.filter(({ shape }) => onStage.every((look) => look.shape !== shape)).slice(0, count)
 
 const COOL_FINISHES = new Set(['bleu', 'violet', 'vert', 'feutre', 'holo', 'nacre', 'verre'])
 
@@ -43,10 +44,30 @@ const CROWD_SHAPES = ['pion', 'bouchon', 'de', 'jeton', 'boule', 'chope', 'boute
 const CROWD_FINISHES = ['ivoire', 'encre', 'rouge', 'bleu', 'vert', 'ambre', 'rose', 'violet']
 const CROWD_HATS = ['none', 'none', 'none', 'pointu', 'beret', 'melon']
 
+/** Tête nue, aucune de ces formes n'a l'air de porter un chapeau : ni bouchon, ni mousse, ni couronne. */
+const GUEST_SHAPES = ['pion', 'de', 'jeton', 'shooter', 'boule', 'tonneau', 'alien', 'quille']
+/** Quatre chapeaux que personne ne prend pour autre chose. */
+const GUEST_HATS = ['sombrero', 'hautforme', 'melon', 'beret']
+
 /** Les dessins des figurants se chargent avant la première manche : une consigne ne dure que deux secondes. */
 export function preloadMiniArt(look: PawnLook) {
-  const crowd = CROWD_SHAPES.map((shape) => ({ ...DEFAULT_PAWN_LOOK, style: look.style, shape }))
-  for (const one of [...EXTRAS, ...crowd, ...lookalikes(look)]) void loadPawnArt(pawnArtKey(one))
+  const base = { ...DEFAULT_PAWN_LOOK, style: look.style }
+  const crowd = CROWD_SHAPES.map((shape) => ({ ...base, shape }))
+  const hatted = [...CROWD_HATS, ...GUEST_HATS].map((hat) => ({ ...base, hat }))
+  for (const one of [...EXTRAS, ...crowd, ...hatted, ...lookalikes(look)]) void loadPawnArt(pawnArtKey(one))
+}
+
+/** La file du videur, du trait du joueur : `hats` dit qui porte lequel des quatre chapeaux, 0 pour personne. */
+export function guestsFor(look: PawnLook, hats: readonly number[], rng: SeededRng): PawnLook[] {
+  const shapes = rng.shuffle(GUEST_SHAPES)
+  const finishes = rng.shuffle(CROWD_FINISHES)
+  return hats.map((hat, i) => ({
+    ...DEFAULT_PAWN_LOOK,
+    style: look.style,
+    shape: shapes[i % shapes.length],
+    finish: finishes[(i * 3) % finishes.length],
+    hat: hat === 0 ? 'none' : GUEST_HATS[hat - 1],
+  }))
 }
 
 /** Le reste de la foule, du même trait que le joueur : un pion doré au milieu des dessinés sauterait aux yeux. */

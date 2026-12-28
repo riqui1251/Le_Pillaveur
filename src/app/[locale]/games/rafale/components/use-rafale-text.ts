@@ -40,8 +40,11 @@ export function useRafaleText({ atTable = false }: { atTable?: boolean } = {}) {
             return time(label.ms) + crosses(label.misses)
           case 'count':
             return String(label.n)
-          case 'of':
-            return t('labels.of', { count: label.n, goal: label.goal }) + crosses(label.misses)
+          case 'of': {
+            // « 10 sur 15 ✗✗✗ » déborderait de sa case, au téléphone comme à la télé.
+            const short = label.misses !== undefined && label.goal > 9
+            return (short ? `${label.n}/${label.goal}` : t('labels.of', { count: label.n, goal: label.goal })) + crosses(label.misses)
+          }
           case 'cm':
             return t('labels.cm', { n: label.n })
           case 'percent':

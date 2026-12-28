@@ -1,5 +1,5 @@
 /**
- * Les manches de La Rafale : neuf jeux du site ramenés à six secondes, et douze mini-jeux dessinés
+ * Les manches de La Rafale : neuf jeux du site ramenés à six secondes, et quarante-deux mini-jeux dessinés
  * pour elle (`mini/`). En local, un joueur seul (contre trois bots quand la manche en demande) ; en
  * ligne, toute une table, chacun son téléphone.
  *
@@ -12,8 +12,9 @@
 import { createRng, type SeededRng } from '@/lib/petit-buveur/rng'
 import { RAFALE_BOTS, rafaleBots, type RafalePace } from './bots'
 import { RAFALE_MINI_IDS, drawMini, isMiniId, isMiniPlan, miniPlayMs, type MiniPlan } from './mini'
-import { MINI_GESTURES, MINI_OPENERS } from './mini/ids'
+import { MINI_GESTURES, MINI_OPENERS, type RafaleMiniId } from './mini/ids'
 import { between } from './mini/kit'
+import { rafaleWeekDate } from './week'
 
 /** Les jeux du site : un seul geste, toucher son pion. */
 const CLASSIC_ROUND_IDS = ['degaine', 'trois', 'pile', 'patate', 'ballon', 'hilo', 'rien', 'compte', 'coups'] as const
@@ -138,13 +139,13 @@ const sameGesture = (a: RafaleRoundId, b: RafaleRoundId) => isMiniId(a) && isMin
  * Huit manches : cinq mini-jeux dessinés pour La Rafale et trois jeux du site, dont un au moins contre
  * les bots. La première se comprend sans lire ; deux mini-jeux de suite n'ont jamais le même geste.
  */
-export function rafaleOrder(rng: SeededRng): RafaleRoundId[] {
+export function rafaleOrder(rng: SeededRng, deck: readonly RafaleMiniId[] = RAFALE_MINI_IDS): RafaleRoundId[] {
   const versus = rng.pick(BOT_ROUNDS)
   const others = rng.shuffle(CLASSIC_ROUND_IDS.filter((id) => id !== versus)).slice(0, CLASSICS_PER_SERIES - 1)
   const classics = rng.shuffle([versus, ...others])
-  const opener = rng.pick(MINI_OPENERS)
+  const opener = rng.pick(deck.filter((id) => MINI_OPENERS.includes(id)))
   for (let attempt = 0; ; attempt += 1) {
-    const minis = [opener, ...rng.shuffle(RAFALE_MINI_IDS.filter((id) => id !== opener))]
+    const minis = [opener, ...rng.shuffle(deck.filter((id) => id !== opener))]
     const slots = rng.pick(CLASSIC_SLOTS)
     let next = 0
     const order = Array.from({ length: RAFALE_ROUNDS }, (_, i): RafaleRoundId => {
@@ -155,9 +156,37 @@ export function rafaleOrder(rng: SeededRng): RafaleRoundId[] {
   }
 }
 
+const MINIS_PER_SERIES = RAFALE_ROUNDS - CLASSICS_PER_SERIES
+/** Le nombre de jeudis qu'il faut pour voir passer tous les mini-jeux. */
+export const RAFALE_DECK_WEEKS = Math.ceil(RAFALE_MINI_IDS.length / MINIS_PER_SERIES)
+const FIRST_DECK = Date.UTC(2026, 11, 31, 12)
+const WEEK_MS = 7 * 86_400_000
+/**
+ * Le numéro du paquet : celui-ci ouvre la série du 31/12/2026 par Tape-taupes et montre en sept jeudis les
+ * trente mini-jeux arrivés ensemble.
+ */
+const WEEK_DRAW = 105_570_961
+
+/**
+ * Les cinq mini-jeux d'une semaine. Au hasard, certains manqueraient des mois : ils forment un paquet,
+ * distribué en entier avant d'être rebattu, avec chaque jeudi un jeu qui se comprend sans lire.
+ */
+function weekMinis(weekKey: string): RafaleMiniId[] {
+  const week = Math.round(((rafaleWeekDate(weekKey)?.getTime() ?? FIRST_DECK) - FIRST_DECK) / WEEK_MS)
+  const deck = Math.floor(week / RAFALE_DECK_WEEKS)
+  const at = week - deck * RAFALE_DECK_WEEKS
+  const rng = createRng(`rafale-${WEEK_DRAW}:${deck}`)
+  const openers = rng.shuffle(MINI_OPENERS).slice(0, RAFALE_DECK_WEEKS)
+  const others = rng.shuffle(RAFALE_MINI_IDS.filter((id) => !openers.includes(id)))
+  const size = MINIS_PER_SERIES - 1
+  const hand = others.slice(at * size, (at + 1) * size)
+  // Le compte ne tombe pas juste : le dernier jeudi reprend les cartes du premier.
+  return [openers[at % openers.length], ...hand, ...others.slice(0, size - hand.length)]
+}
+
 /** Ordre des manches de la semaine : le même pour tout le monde, calculable hors ligne. */
 export function rafaleWeekOrder(weekKey: string): RafaleRoundId[] {
-  return rafaleOrder(createRng(`rafale:${weekKey}`))
+  return rafaleOrder(createRng(`rafale-${WEEK_DRAW}:${weekKey}`), weekMinis(weekKey))
 }
 
 /** Ordre des manches d'une partie en ligne. */

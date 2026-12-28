@@ -271,6 +271,20 @@ export function playSeatNote(seat: number) {
   }
 }
 
+/** Une note chantée (La Rafale) : `semitones` au-dessus du premier do. */
+export function playSungNote(semitones: number) {
+  if (isSoundMuted()) return
+  const ac = getCtx()
+  if (!ac) return
+  try {
+    const freq = SEAT_NOTES[0] * 2 ** (semitones / 12)
+    tone(ac, { freq, dur: 0.26, type: 'triangle', gain: 0.12 })
+    tone(ac, { freq: freq * 2, dur: 0.12, gain: 0.03 })
+  } catch {
+    // l'audio ne doit jamais casser le jeu
+  }
+}
+
 export type PourSound = {
   /** Le glouglou monte avec le niveau, de 0 à 1. */
   rise: (level: number) => void

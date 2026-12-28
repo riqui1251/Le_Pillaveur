@@ -23,6 +23,9 @@ import type { StageProps } from './stage'
 /** Les résultats tombent le plus souvent aussitôt : l'écran d'attente ne s'affiche que s'ils tardent. */
 const WAITING_AFTER_MS = 450
 
+/** Les mini-jeux où les figurants sont les amis de la table : ailleurs, leurs yeux doivent se lire. */
+const WITH_FRIENDS: ReadonlySet<RafaleTablePlan['id']> = new Set(['taupes', 'couloir', 'karaoke', 'chenille', 'chaises', 'pailles', 'tartes', 'traverse'])
+
 type RoundProps = StageProps & {
   /** Dernière manche jouée sur ce téléphone : si la salle se recharge, elle ne se rejoue pas. */
   played: MutableRefObject<number>
@@ -55,7 +58,12 @@ function LiveRound({
   const t = useTranslations('games.rafale')
   const { root, register, hop } = body
   const [waiting, setWaiting] = useState(false)
-  const [companions] = useState(() => extrasFor(me.look, PAWN_STYLES.length).map((extra, i) => ({ ...extra, style: PAWN_STYLES[i] })))
+  const [companions] = useState(() => {
+    const present = others.filter(({ away }) => !away).map(({ look }) => look)
+    const friends = WITH_FRIENDS.has(plan.id) ? present.filter(({ shape }) => shape !== me.look.shape) : []
+    const extras = extrasFor([me.look, ...friends], PAWN_STYLES.length).map((extra, i) => ({ ...extra, style: PAWN_STYLES[i] }))
+    return [...friends, ...extras].slice(0, PAWN_STYLES.length)
+  })
   const timer = useRef(0)
   useEffect(() => () => window.clearTimeout(timer.current), [])
 

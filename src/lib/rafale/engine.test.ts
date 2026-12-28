@@ -550,15 +550,18 @@ describe('mini-jeux', () => {
 })
 
 /** Un joueur presque parfait : il lit le plan et vise juste. `good` faux : il ne touche plus rien après le départ. */
-function playSeries(seed: string, good: boolean): Run {
-  const run = new Run(createRafale({ order: rafaleWeekOrder(WEEK), seed, now: 1_000 }))
+function playSeries(seed: string, good: boolean, week = WEEK): Run {
+  const run = new Run(createRafale({ order: rafaleWeekOrder(week), seed, now: 1_000 }))
+  // Calculé une fois par manche : à chaque image, la suite de tests prendrait dix fois plus longtemps.
+  const best = new Map<string, MiniMeasure>()
   run.tap()
   while (run.state.phase !== 'end') {
     const { round } = run.state
     if (run.state.phase === 'play' && round && good) {
       const t = run.now - round.startedAt
       if (isMiniPlan(round)) {
-        const measure = perfectMini(round)
+        const measure = best.get(round.id) ?? perfectMini(round)
+        best.set(round.id, measure)
         if (t >= miniMinMs(round, measure)) run.finish(measure)
       } else if ((round.id === 'degaine' || round.id === 'trois') && round.signalAt !== null && run.now - round.signalAt >= 200) run.tap()
       else if (round.id === 'pile' && t >= round.seconds * 1000 - 8) run.tap()
@@ -598,9 +601,11 @@ describe('série complète', () => {
   })
 
   it('dure moins d’une minute et demie, à peine plus si personne ne joue', () => {
-    for (const seed of SEEDS.slice(0, 12)) {
-      expect(playSeries(seed, true).now).toBeLessThan(80_000)
-      expect(playSeries(seed, false).now).toBeLessThan(105_000)
+    // Les manches changent chaque semaine, et la durée avec elles.
+    for (const [i, seed] of SEEDS.slice(0, 50).entries()) {
+      const week = new Date(Date.UTC(2026, 11, 31 + 7 * i)).toISOString().slice(0, 10)
+      expect(playSeries(seed, true, week).now, week).toBeLessThan(90_000)
+      expect(playSeries(seed, false, week).now, week).toBeLessThan(110_000)
     }
   })
 

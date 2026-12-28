@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/providers/AuthProvider'
@@ -11,12 +11,14 @@ import { OnlineGameSkeleton } from '@/components/online/OnlineGameSkeleton'
 import { OnlineGameStage } from '@/components/online/OnlineGameStage'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { playGameSound } from '@/lib/sound/game-sounds'
-import SoloGame from './components/solo-game'
 import { SoloLobby } from './components/solo-lobby'
 
 const RafaleOnline = dynamic(() => import('@/components/online/RafaleOnline').then((m) => m.RafaleOnline), {
   loading: () => <OnlineGameSkeleton gameId="rafale" />,
 })
+type SoloGame = ComponentType<{ onExit: () => void }>
+const loadSoloGame = () => import('./components/solo-game')
+const LateSoloGame: SoloGame = dynamic(loadSoloGame, { loading: () => <OnlineGameSkeleton gameId="rafale" /> })
 
 /** La série du jeudi reste ouverte à un compte en ligne : `?solo` dans l'adresse, ou pas de réseau. Null avant de le savoir. */
 function useSoloChoice() {
@@ -36,14 +38,21 @@ export default function RafalePage() {
   const { openAuth } = useAccountSheets()
   const { room } = useOnlineRoom()
   const { solo, choose } = useSoloChoice()
-  const [playing, setPlaying] = useState(false)
+  const [Game, setGame] = useState<SoloGame | null>(null)
+  const online = user?.playMode === 'online'
 
-  if (playing) return <SoloGame onExit={() => setPlaying(false)} />
+  // Le jeu et toutes ses manches arrivent pendant qu'on lit la page : elle s'ouvre plus vite, et le départ reste immédiat.
+  const soloGame = useRef(LateSoloGame)
+  const alone = !loading && solo !== null && (solo || !online)
+  useEffect(() => {
+    if (alone) loadSoloGame().then((m) => (soloGame.current = m.default), () => {})
+  }, [alone])
+
+  if (Game) return <Game onExit={() => setGame(null)} />
 
   // Compte pas encore connu : la vitrine du jeu, celle que lisent les moteurs de recherche.
   if (loading || solo === null) return <GameShowcase gameId="rafale" pending />
 
-  const online = user?.playMode === 'online'
   // Une table ouverte sur ce jeu passe devant : on y est attendu.
   if (online && (!solo || room?.gameId === 'rafale')) {
     return (
@@ -56,7 +65,7 @@ export default function RafalePage() {
   const start = () => {
     // Le geste qui lance la partie ouvre aussi l'audio (iOS le refuse ensuite).
     playGameSound('step')
-    setPlaying(true)
+    setGame(() => soloGame.current)
   }
   const openTable = () => {
     choose(false)

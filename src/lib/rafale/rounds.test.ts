@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createRng } from '@/lib/petit-buveur/rng'
 import { rafaleBots } from './bots'
-import { MINI_GESTURES, MINI_OPENERS, isMiniId } from './mini/ids'
+import { MINI_GESTURES, MINI_OPENERS, RAFALE_MINI_IDS, isMiniId } from './mini/ids'
 import {
   BALLON_LAST_MS,
   COUPS_WINDOW_MS,
   PATATE_FIRST_FLIGHT_MS,
   PATATE_PASS_FLIGHT_MS,
+  RAFALE_DECK_WEEKS,
   RAFALE_ROUNDS,
   RAFALE_ROUND_IDS,
   drawSoloRound,
@@ -24,6 +25,8 @@ const planOf = <Id extends RafaleRoundId>(id: Id, seed: string, index = 0) =>
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => `graine ${i}`)
 const LAST = RAFALE_ROUNDS - 1
+/** Les jeudis à partir du 31/12/2026, premier jour d'un paquet. */
+const thursday = (i: number) => new Date(Date.UTC(2026, 11, 31 + 7 * i)).toISOString().slice(0, 10)
 
 describe('ordre des manches', () => {
   const orders = SEEDS.map((seed) => rafaleOrder(createRng(seed)))
@@ -55,6 +58,32 @@ describe('ordre des manches', () => {
   it('donne le même ordre à tout le monde pour une semaine, et le change la semaine suivante', () => {
     expect(rafaleWeekOrder('2026-12-17')).toEqual(rafaleWeekOrder('2026-12-17'))
     expect(rafaleWeekOrder('2026-12-24')).not.toEqual(rafaleWeekOrder('2026-12-17'))
+  })
+
+  it('fait passer tous les mini-jeux en neuf jeudis, et le jeudi reste une série comme les autres', () => {
+    expect(RAFALE_DECK_WEEKS).toBe(9)
+    for (const deck of [-1, 0, 1, 2, 7]) {
+      const weeks = Array.from({ length: RAFALE_DECK_WEEKS }, (_, i) => rafaleWeekOrder(thursday(deck * RAFALE_DECK_WEEKS + i)))
+      for (const order of weeks) {
+        const gestures = order.map((id) => (isMiniId(id) ? MINI_GESTURES[id] : 'site'))
+        expect(new Set(order).size).toBe(RAFALE_ROUNDS)
+        expect(MINI_OPENERS).toContain(order[0])
+        expect(order.filter(isMiniId)).toHaveLength(5)
+        expect(gestures.filter((gesture, i) => gesture === gestures[i - 1]), order.join(' ')).toEqual([])
+      }
+      const minis = weeks.map((order) => order.filter(isMiniId))
+      expect(new Set(minis.flat())).toEqual(new Set(RAFALE_MINI_IDS))
+      // Avant le dernier jeudi, aucun mini-jeu ne revient.
+      expect(new Set(minis.slice(0, -1).flat()).size).toBe(5 * (RAFALE_DECK_WEEKS - 1))
+    }
+  })
+
+  // Février 2027 passé, ce test n'a plus de raison d'être : tout nouveau mini-jeu rebat les cartes.
+  it('montre tout de suite Tape-taupes, puis en sept jeudis les trente mini-jeux arrivés ensemble', () => {
+    const weeks = Array.from({ length: 7 }, (_, i) => rafaleWeekOrder(thursday(i)))
+    expect(rafaleWeekOrder(thursday(-1))).toContain('taupes')
+    expect(weeks[0][0]).toBe('taupes')
+    expect(RAFALE_MINI_IDS.slice(12).filter((id) => !weeks.flat().includes(id))).toEqual([])
   })
 
   it("accélère d'une manche à l'autre", () => {

@@ -99,6 +99,103 @@
       50% 0;
 }
 
+.rfm-stage[data-game='taupes'] > .rfm-decor {
+  background: repeating-linear-gradient(90deg, #7fc04a 0 55px, #72b23f 55px 110px) 50% 0;
+}
+.rfm-stage[data-game='verres'] > .rfm-decor {
+  background: repeating-conic-gradient(from 0deg at 50% 46%, #f3bd4a 0 10deg, #eab037 10deg 20deg);
+}
+.rfm-stage[data-game='poupees'] > .rfm-decor {
+  background: radial-gradient(circle, #fffaf0 4px, transparent 5px) 0 0 / 52px 52px, radial-gradient(circle, #5fa6cf 4px, transparent 5px) 26px 26px / 52px 52px, #8fcbe8;
+}
+.rfm-stage[data-game='cible'] > .rfm-decor {
+  background: repeating-conic-gradient(from 6deg at 50% 38%, #3377c0 0 12deg, #2a67aa 12deg 24deg);
+}
+.rfm-stage[data-game='torchon'] > .rfm-decor {
+  background: repeating-linear-gradient(rgb(255 255 255 / 0.28) 0 1px, transparent 1px 5px), linear-gradient(112deg, #c4d0ce, #e6eeec 34%, #cdd8d6 58%, #e2eae8);
+}
+.rfm-stage[data-game='couloir'] > .rfm-decor {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='240'%3E%3Crect width='136' height='240' fill='%233b3666'/%3E%3Cpath fill='%23433d74' d='M0 0h34v150H0zM68 60h34v180H68zM102 0h34v96h-34z'/%3E%3Cpath d='M0 0v240M34 0v240M68 0v240M102 0v240M0 150h34M34 40h34M68 60h34M102 96h34M34 208h34' fill='none' stroke='%23292450' stroke-width='3'/%3E%3C/svg%3E")
+      50% 0;
+}
+.rfm-stage[data-game='fusee'] > .rfm-decor {
+  background: radial-gradient(circle, rgb(255 255 255 / 0.3) 5px, transparent 6px) 0 0 / 64px 64px, radial-gradient(circle, rgb(255 255 255 / 0.22) 3px, transparent 4px) 32px 30px / 64px 64px, #f59db3;
+}
+.rfm-stage[data-game='pont'] > .rfm-decor {
+  background: linear-gradient(#8fd6ee, #d8f4f2 60%);
+}
+.rfm-stage[data-game='karaoke'] > .rfm-decor {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%23ffd98a' opacity='.55'%3E%3Cpath d='M24 14l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM88 66l2.5 6.5 6.5 2.5-6.5 2.5-2.5 6.5-2.5-6.5-6.5-2.5 6.5-2.5z'/%3E%3Ccircle cx='92' cy='22' r='2.6'/%3E%3Ccircle cx='34' cy='92' r='2.6'/%3E%3Ccircle cx='58' cy='52' r='1.8'/%3E%3C/g%3E%3C/svg%3E")
+      50% 0, radial-gradient(circle at 38% 34%, #cf3c88, #86205f 76%);
+}
+.rfm-stage[data-game='videur'] > .rfm-decor {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='88'%3E%3Crect width='132' height='88' fill='%23974624'/%3E%3Cg fill='%23c9693a'%3E%3Crect x='2' y='2' width='40' height='18' rx='3'/%3E%3Crect x='46' y='2' width='40' height='18' rx='3' fill='%23d47a48'/%3E%3Crect x='90' y='2' width='40' height='18' rx='3'/%3E%3Crect x='-20' y='24' width='40' height='18' rx='3' fill='%23bb5d31'/%3E%3Crect x='24' y='24' width='40' height='18' rx='3'/%3E%3Crect x='68' y='24' width='40' height='18' rx='3'/%3E%3Crect x='112' y='24' width='40' height='18' rx='3' fill='%23bb5d31'/%3E%3Crect x='2' y='46' width='40' height='18' rx='3'/%3E%3Crect x='46' y='46' width='40' height='18' rx='3' fill='%23bb5d31'/%3E%3Crect x='90' y='46' width='40' height='18' rx='3' fill='%23d47a48'/%3E%3Crect x='-20' y='68' width='40' height='18' rx='3'/%3E%3Crect x='24' y='68' width='40' height='18' rx='3' fill='%23d47a48'/%3E%3Crect x='68' y='68' width='40' height='18' rx='3'/%3E%3Crect x='112' y='68' width='40' height='18' rx='3'/%3E%3C/g%3E%3C/svg%3E")
+      50% 0;
+}
+.rfm-stage[data-game='chenille'] > .rfm-decor {
+  background: conic-gradient(#e2954a 25%, #d6863a 0 50%, #e2954a 0 75%, #d6863a 0) 50% 0 / 72px 72px;
+}
+.rfm-stage[data-game='lave'] > .rfm-decor {
+  background: radial-gradient(ellipse at 30% 40%, #ff9a35 0 24%, transparent 25%) 0 0 / 150px 104px, radial-gradient(ellipse at 62% 60%, #ff7d2a 0 30%, transparent 31%) 40px 52px / 190px 132px, #ec5423;
+}
+.rfm-stage[data-game='mur'] > .rfm-decor {
+  background: radial-gradient(circle at 50% 42%, #1c1440, #4b3a96 78%);
+}
+.rfm-stage[data-game='sabre'] > .rfm-decor {
+  background: repeating-linear-gradient(115deg, #7c3572 0 40px, #6e2b65 40px 80px);
+}
+.rfm-stage[data-game='crepe'] > .rfm-decor {
+  background: repeating-linear-gradient(#f7eed8 0 30px, #31538c 30px 42px);
+}
+
+.rfm-stage[data-game='chaises'] > .rfm-decor {
+  background: repeating-linear-gradient(90deg, #f6ead0 0 26px, #9fcdb8 26px 52px) 50% 0;
+}
+.rfm-stage[data-game='ane'] > .rfm-decor {
+  background: radial-gradient(circle, #d3c3f0 0 5px, transparent 5.5px) 0 0 / 46px 46px, radial-gradient(circle, #d3c3f0 0 5px, transparent 5.5px) 23px 23px / 46px 46px, #b29adf;
+}
+.rfm-stage[data-game='jackpot'] > .rfm-decor {
+  background: conic-gradient(#0c4a56 25%, #12616d 0 50%, #0c4a56 0 75%, #12616d 0) 50% 0 / 60px 60px;
+}
+.rfm-stage[data-game='artifice'] > .rfm-decor {
+  background: linear-gradient(#0a0f2e, #1c2a68 62%, #56458f);
+}
+.rfm-stage[data-game='salto'] > .rfm-decor {
+  background: linear-gradient(#74cbe6, #bdebe4 56%, #fdf1c0);
+}
+
+.rfm-stage[data-game='slalom'] > .rfm-decor {
+  background: #e4f1fb;
+}
+.rfm-stage[data-game='rasbord'] > .rfm-decor {
+  background: linear-gradient(#74c8e8, #d9f3f0 70%);
+}
+.rfm-stage[data-game='limbo'] > .rfm-decor {
+  background: linear-gradient(#54367f, #c9507f 44%, #ff9a5a 68%, #ffc870);
+}
+.rfm-stage[data-game='cles'] > .rfm-decor {
+  background: repeating-linear-gradient(90deg, #a56f42 0 40px, #8d5b33 40px 43px) 50% 0;
+}
+.rfm-stage[data-game='pailles'] > .rfm-decor {
+  background: radial-gradient(circle at 50% 0, transparent 21px, #7ccabf 21.5px 25px, transparent 25.5px) 0 0 / 56px 56px, radial-gradient(circle at 50% 0, transparent 21px, #7ccabf 21.5px 25px, transparent 25.5px) 28px 28px / 56px 56px, #a3ddd3;
+}
+
+.rfm-stage[data-game='bulles'] > .rfm-decor {
+  background: repeating-linear-gradient(90deg, #c9985c 0 9px, #c18f52 9px 12px) 50% 0;
+}
+.rfm-stage[data-game='tartes'] > .rfm-decor {
+  background: linear-gradient(#4fb0e2, #bfe6f7 55%);
+}
+.rfm-stage[data-game='houla'] > .rfm-decor {
+  background: #a94818;
+}
+.rfm-stage[data-game='danse'] > .rfm-decor {
+  background: radial-gradient(circle at 50% 56%, #3a2a86, #140c36 72%);
+}
+.rfm-stage[data-game='traverse'] > .rfm-decor {
+  background: linear-gradient(#214a43 50%, #8c4a3a 50%);
+}
+
 /* ── Le temps qui reste, et ce que la scène dit ── */
 .rfm-time {
   position: absolute;
@@ -606,6 +703,273 @@
   }
 }
 
+.rfm-demo[data-demo='order'] .rfm-demo-hand {
+  animation: rfm-order 2.1s ease-in-out infinite;
+}
+.rfm-demo-size {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: rfm-size 2.1s ease-out infinite;
+}
+.rfm-demo-size:nth-child(1) {
+  animation-delay: 0.3s;
+}
+.rfm-demo-size:nth-child(2) {
+  animation-delay: 0.93s;
+}
+.rfm-demo-size:nth-child(3) {
+  animation-delay: 1.56s;
+}
+@keyframes rfm-order {
+  0%,
+  100% {
+    transform: translate(38px, 96px);
+  }
+  14% {
+    transform: translate(29px, 75px) scale(0.92);
+  }
+  28% {
+    transform: translate(62px, 92px);
+  }
+  44% {
+    transform: translate(76px, 67px) scale(0.92);
+  }
+  58% {
+    transform: translate(118px, 84px);
+  }
+  74%,
+  82% {
+    transform: translate(135px, 60px) scale(0.92);
+  }
+}
+@keyframes rfm-size {
+  0%,
+  22%,
+  100% {
+    transform: scale(1);
+  }
+  8% {
+    transform: scale(1.28);
+  }
+}
+.rfm-demo[data-demo='rub'] .rfm-demo-hand {
+  animation: rfm-rub 0.42s ease-in-out infinite alternate;
+}
+@keyframes rfm-rub {
+  from {
+    transform: translate(54px, 58px);
+  }
+  to {
+    transform: translate(118px, 70px);
+  }
+}
+.rfm-demo-stain {
+  animation: rfm-stain 2.52s linear infinite;
+}
+@keyframes rfm-stain {
+  0%,
+  8% {
+    opacity: 1;
+  }
+  84%,
+  94% {
+    opacity: 0;
+  }
+}
+/* La main suit le tracé qui se dessine, au même pas que lui. */
+.rfm-demo[data-demo='path'] .rfm-demo-hand {
+  animation: rfm-path 2s linear infinite;
+}
+@keyframes rfm-path {
+  0% {
+    transform: translate(73px, 102px);
+  }
+  29% {
+    transform: translate(87px, 75px);
+  }
+  58% {
+    transform: translate(102px, 52px);
+  }
+  79% {
+    transform: translate(98px, 28px);
+  }
+  100% {
+    transform: translate(94px, 10px);
+  }
+}
+.rfm-demo[data-demo='gather'] .rfm-demo-hand {
+  animation: rfm-gather 2s linear infinite;
+}
+@keyframes rfm-gather {
+  0% {
+    transform: translate(29px, 96px);
+  }
+  12.5% {
+    transform: translate(24px, 67px);
+  }
+  25% {
+    transform: translate(34px, 41px);
+  }
+  37.5% {
+    transform: translate(59px, 29px);
+  }
+  50% {
+    transform: translate(82px, 44px);
+  }
+  62.5% {
+    transform: translate(95px, 69px);
+  }
+  75% {
+    transform: translate(122px, 73px);
+  }
+  87.5% {
+    transform: translate(140px, 52px);
+  }
+  100% {
+    transform: translate(143px, 23px);
+  }
+}
+.rfm-demo[data-demo='slash'] .rfm-demo-hand {
+  animation: rfm-slash 1.7s ease-in-out infinite;
+}
+.rfm-demo-cut {
+  stroke-dasharray: 100;
+  animation: rfm-cut 1.7s ease-in-out infinite;
+}
+.rfm-demo-half {
+  --way: -9px;
+  animation: rfm-half 1.7s ease-out infinite;
+}
+.rfm-demo-half:nth-child(2) {
+  --way: 9px;
+}
+@keyframes rfm-slash {
+  0%,
+  16%,
+  100% {
+    transform: translate(29px, 96px);
+  }
+  38%,
+  68% {
+    transform: translate(145px, 21px);
+  }
+}
+@keyframes rfm-cut {
+  0%,
+  16% {
+    opacity: 1;
+    stroke-dashoffset: 100;
+  }
+  38% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  56%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes rfm-half {
+  0%,
+  27% {
+    opacity: 1;
+    transform: none;
+  }
+  44%,
+  76% {
+    opacity: 1;
+    transform: translateY(var(--way));
+  }
+  90% {
+    opacity: 0;
+    transform: translateY(var(--way));
+  }
+  91% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+.rfm-demo[data-demo='swipe'] .rfm-demo-hand {
+  animation: rfm-swipe 2.1s ease-in-out infinite;
+}
+.rfm-demo-swipe {
+  stroke-dasharray: 100;
+  animation: rfm-swiped 2.1s ease-in-out infinite;
+}
+.rfm-demo-tile[data-turn='1'] {
+  animation: rfm-tile-first 2.1s linear infinite;
+}
+.rfm-demo-tile[data-turn='2'] {
+  animation: rfm-tile-next 2.1s linear infinite;
+}
+@keyframes rfm-tile-first {
+  0%,
+  31% {
+    opacity: 1;
+  }
+  34%,
+  93% {
+    opacity: 0;
+  }
+  96%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes rfm-tile-next {
+  0%,
+  31% {
+    opacity: 0;
+  }
+  34%,
+  69% {
+    opacity: 1;
+  }
+  72%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes rfm-swipe {
+  0%,
+  10%,
+  100% {
+    transform: translate(46px, 83px);
+  }
+  32%,
+  48% {
+    transform: translate(108px, 83px);
+  }
+  70%,
+  86% {
+    transform: translate(108px, 31px);
+  }
+}
+@keyframes rfm-swiped {
+  0%,
+  10% {
+    opacity: 1;
+    stroke-dashoffset: 100;
+  }
+  32%,
+  48% {
+    opacity: 1;
+    stroke-dashoffset: 45.5;
+  }
+  70%,
+  80% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  88%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
 /* ── Textes dans la scène ── */
 .rfm-bubble {
   font: 800 19px var(--font-sans), sans-serif;
@@ -855,9 +1219,18 @@
   .rfm-demo-held,
   .rfm-demo-lap,
   .rfm-demo-beat,
-  .rfm-demo-band {
+  .rfm-demo-band,
+  .rfm-demo-size,
+  .rfm-demo-stain,
+  .rfm-demo-swipe,
+  .rfm-demo-tile,
+  .rfm-demo-cut {
     opacity: 1;
     stroke-dashoffset: 0;
+    animation: none;
+  }
+  .rfm-demo-half {
+    transform: translateY(var(--way));
     animation: none;
   }
 }

@@ -7268,7 +7268,7 @@
       "page": {
         "rulesTitle": "Cómo funciona",
         "rules": {
-          "series": "Ocho rondas de entre veintiún minijuegos, en el mismo orden para todos. Cada jueves llega una serie nueva.",
+          "series": "Ocho rondas de entre cincuenta y un minijuegos, en el mismo orden para todos. Cada jueves llega una serie nueva.",
           "bots": "Algunos minijuegos se juegan contra tres bots: Desenfunda, Patata Caliente, Globo Sorpresa y Carrera PMU. En Desenfunda y en la carrera, cada bot más rápido que tú te cuesta 10 puntos.",
           "points": "Cada ronda da de 0 a 100 puntos: 800 como máximo.",
           "best": "Tantos intentos como quieras: cuenta tu mejor puntuación de la semana.",
@@ -7620,6 +7620,402 @@
             "above": "{n} % por encima de la raya",
             "below": "{n} % por debajo de la raya"
           }
+        },
+        "taupes": {
+          "name": "Aplasta Topos",
+          "title": "¡Topos!",
+          "sub": "Toca cada topo que asome, nunca a un amigo",
+          "scene": {
+            "ouch": "¡Ay!"
+          },
+          "words": {
+            "hit": "{n, plural, =0 {Ni un topo} one {# topo de {total}} other {# topos de {total}}}{more, plural, =0 {} one {, un amigo aplastado} other {, # amigos aplastados}}"
+          }
+        },
+        "verres": {
+          "name": "Copas Cantarinas",
+          "title": "La misma canción",
+          "sub": "Mira cómo suenan las copas y tócalas en el mismo orden",
+          "scene": {
+            "listen": "Mira…",
+            "answer": "¡Te toca!"
+          },
+          "words": {
+            "none": "Ni una nota",
+            "missing": "{n, plural, one {Falta una nota} other {Faltan # notas}}",
+            "same": "La misma canción en {time}",
+            "wrong": "La nota {n} suena mal"
+          }
+        },
+        "poupees": {
+          "name": "Muñecas Rusas",
+          "title": "De menor a mayor",
+          "sub": "Toca tus fichas de la más pequeña a la más grande",
+          "scene": {
+            "tooBig": "¡Demasiado grande!"
+          },
+          "words": {
+            "none": "Ni una muñeca guardada",
+            "left": "{n, plural, one {Queda una fuera} other {Quedan # fuera}}",
+            "nested": "Todo encaja en {time}{more, plural, =0 {} one {, un error} other {, # errores}}"
+          }
+        },
+        "cible": {
+          "name": "Diana Viviente",
+          "title": "Diana viviente",
+          "sub": "Toca para lanzar una ventosa. Nunca a ti ni encima de otra",
+          "verb": "Lanza",
+          "scene": {
+            "ouch": "¡Ay!"
+          },
+          "words": {
+            "none": "Ni una ventosa",
+            "perfect": "Alrededor de ti, nunca encima",
+            "stuck": "{n, plural, =0 {Ninguna ventosa aguanta} one {# ventosa de {total}} other {# ventosas de {total}}}{more, plural, =0 {} one {, una sobre ti} other {, # sobre ti}}"
+          }
+        },
+        "torchon": {
+          "name": "Pasa el Trapo",
+          "title": "¡Frota!",
+          "sub": "Frota cada mancha hasta que brille la barra",
+          "words": {
+            "none": "Ni una pasada",
+            "left": "{n, plural, one {Queda una mancha} other {Quedan # manchas}}",
+            "clean": "Barra impecable en {time}"
+          }
+        },
+        "couloir": {
+          "name": "De Puntillas",
+          "title": "De puntillas",
+          "sub": "Desliza tu ficha hasta la cama sin tirar nada",
+          "scene": {
+            "hush": "¡Chis!"
+          },
+          "words": {
+            "none": "Sin pasar de la puerta",
+            "lost": "En medio del salón{more, plural, =0 {} one {, un objeto por el suelo} other {, # objetos por el suelo}}",
+            "home": "En la cama en {time}{more, plural, =0 {} one {, un objeto por el suelo} other {, # objetos por el suelo}}"
+          }
+        },
+        "fusee": {
+          "name": "Cohete de Burbujas",
+          "title": "¡Despega!",
+          "sub": "Mantén pulsado para subir, suelta para bajar. Pasa entre las lámparas y las botellas",
+          "verb": "Sube",
+          "scene": {
+            "ouch": "¡Ay!"
+          },
+          "words": {
+            "none": "Un golpe tras otro",
+            "perfect": "Ni una botella por el suelo",
+            "passed": "{n, plural, one {Un paso} other {# pasos}} de {total}"
+          }
+        },
+        "pont": {
+          "name": "Puente de Pajita",
+          "title": "Haz un puente",
+          "sub": "Mantén pulsado para alargar la pajita, suelta cuando llegue al otro barril",
+          "verb": "Alarga",
+          "scene": {
+            "splash": "¡Chof!"
+          },
+          "words": {
+            "idle": "Ni una pajita",
+            "none": "Al agua todas las veces",
+            "perfect": "Llegada con los pies secos",
+            "held": "{n, plural, one {Un puente} other {# puentes}} de {total}"
+          }
+        },
+        "karaoke": {
+          "name": "Karaoke",
+          "title": "Al ritmo",
+          "sub": "Toca cuando cada nota llegue al aro",
+          "verb": "Canta",
+          "scene": {
+            "tune1": "Martinillo",
+            "tune2": "Au clair de la lune",
+            "tune3": "Estrellita, ¿dónde estás?",
+            "tune4": "Himno a la alegría",
+            "tune5": "Cumpleaños feliz"
+          },
+          "words": {
+            "none": "Ni un sonido",
+            "perfect": "Ni una nota falsa",
+            "sung": "{n, plural, =0 {Ni una nota buena} one {# nota buena de {total}} other {# notas buenas de {total}}}{more, plural, =0 {} one {, un gallo} other {, # gallos}}"
+          }
+        },
+        "videur": {
+          "name": "El Portero",
+          "title": "Con sombrero o fuera",
+          "sub": "Con sombrero: a la derecha, entra. Sin nada: a la izquierda, se va",
+          "scene": {
+            "hey": "¡Eh!"
+          },
+          "words": {
+            "none": "Nadie se ha movido",
+            "waiting": "{n, plural, one {Queda uno en la cola} other {Quedan # en la cola}}",
+            "sorted": "Cola resuelta en {time}{more, plural, =0 {} one {, un error} other {, # errores}}"
+          }
+        },
+        "chenille": {
+          "name": "La Conga",
+          "title": "Haz la conga",
+          "sub": "Ve a buscar a tus amigos uno a uno, sin cortar tu propia fila",
+          "scene": {
+            "cut": "¡Cortada!"
+          },
+          "words": {
+            "whole": "Toda la pandilla en {time}{more, plural, =0 {} one {, fila cortada una vez} other {, fila cortada # veces}}",
+            "joined": "{n, plural, one {Un amigo} other {# amigos}} de {total} en la fila{more, plural, =0 {} one {, cortada una vez} other {, cortada # veces}}",
+            "none": "Nadie en la fila"
+          }
+        },
+        "lave": {
+          "name": "El Suelo Es Lava",
+          "title": "¡Es lava!",
+          "sub": "Salta a una baldosa gris antes de que se hundan las rojas",
+          "scene": {
+            "hot": "¡Quema!"
+          },
+          "words": {
+            "perfect": "Ni una quemadura",
+            "none": "Una quemadura en cada oleada",
+            "safe": "{n, plural, one {Una oleada esquivada} other {# oleadas esquivadas}} de {total}"
+          }
+        },
+        "mur": {
+          "name": "Atraviesa el Muro",
+          "title": "Pasa el muro",
+          "sub": "Toca para girar y toma la forma del hueco antes de que llegue el muro",
+          "verb": "Gira",
+          "scene": {
+            "ouch": "¡Ay!"
+          },
+          "words": {
+            "perfect": "Todos los muros superados",
+            "none": "Un chichón en cada muro",
+            "passed": "{n, plural, one {Un muro superado} other {# muros superados}} de {total}"
+          }
+        },
+        "sabre": {
+          "name": "Macedonia",
+          "title": "¡Corta!",
+          "sub": "Corta las frutas con el dedo, nunca tu ficha",
+          "scene": {
+            "ouch": "¡Ay!"
+          },
+          "words": {
+            "sliced": "{n, plural, =0 {Ni una fruta cortada} one {# fruta cortada de {total}} other {# frutas cortadas de {total}}}{more, plural, =0 {} one {, un tajo en tu ficha} other {, # tajos en tu ficha}}"
+          }
+        },
+        "crepe": {
+          "name": "La Crepe",
+          "title": "¡En su punto!",
+          "sub": "Dale la vuelta a cada crepe cuando esté dorada, ni blanca ni quemada",
+          "verb": "Hop",
+          "scene": {
+            "pale": "Muy blanca",
+            "burnt": "¡Quemada!"
+          },
+          "words": {
+            "perfect": "Cuatro crepes en su punto",
+            "golden": "{n, plural, one {Una crepe dorada} other {# crepes doradas}} de {total}",
+            "coal": "Cuatro crepes de carbón",
+            "none": "Ni una crepe dorada"
+          }
+        },
+        "chaises": {
+          "name": "Sillas Musicales",
+          "title": "¡A sentarse!",
+          "sub": "Cuando pare la música, toca una silla libre",
+          "scene": {
+            "sit": "¡A sentarse!",
+            "early": "¡Muy pronto!",
+            "taken": "¡Ocupada!"
+          },
+          "words": {
+            "perfect": "Una silla en cada ronda{more, plural, =0 {} one {, una salida en falso} other {, # salidas en falso}}",
+            "none": "De pie en cada ronda",
+            "sat": "{n, plural, one {Una silla} other {# sillas}} de {total}{more, plural, =0 {} one {, una salida en falso} other {, # salidas en falso}}"
+          }
+        },
+        "ane": {
+          "name": "La Cola del Burro",
+          "title": "Ponle la cola",
+          "sub": "Fíjate bien en la cruz y clava la cola con los ojos vendados",
+          "scene": {
+            "pin": "¡Te toca!",
+            "spot": "¡Justo ahí!",
+            "near": "¡Casi!",
+            "astray": "¡Fuera!"
+          },
+          "words": {
+            "perfect": "Tres colas justo en su sitio",
+            "none": "Ni una cola puesta",
+            "pinned": "{n, plural, one {Una cola bien puesta} other {# colas bien puestas}} de {total}",
+            "astray": "Tres colas fuera de sitio"
+          }
+        },
+        "jackpot": {
+          "name": "Jackpot",
+          "title": "Ponte en línea",
+          "sub": "Toca para parar cada rodillo en tu ficha",
+          "verb": "Para",
+          "scene": {
+            "near": "¡Casi!"
+          },
+          "words": {
+            "jackpot": "¡Jackpot!",
+            "idle": "Ni un rodillo parado",
+            "none": "Ni una ficha en la línea",
+            "lined": "{n, plural, one {Una ficha en la línea} other {# fichas en la línea}}, hacían falta {total}"
+          }
+        },
+        "artifice": {
+          "name": "Fuegos Artificiales",
+          "title": "¡En lo más alto!",
+          "sub": "Toca cada cohete en lo más alto de su vuelo",
+          "words": {
+            "perfect": "Nueve cohetes, nueve maravillas",
+            "none": "Ni un cohete tocado",
+            "bloomed": "{n, plural, =0 {Ni un cohete en lo más alto} one {Un cohete de {total} en lo más alto} other {# cohetes de {total} en lo más alto}}"
+          }
+        },
+        "salto": {
+          "name": "Voltereta",
+          "title": "¡Voltereta!",
+          "sub": "Mantén pulsado para girar y suelta para caer de pie",
+          "verb": "Gira",
+          "scene": {
+            "great": "¡Clavada!",
+            "short": "Faltó giro",
+            "over": "Sobró giro"
+          },
+          "words": {
+            "perfect": "Cinco volteretas, cinco veces de pie",
+            "idle": "Ni una voltereta intentada",
+            "none": "Ni una vez de pie",
+            "landed": "{n, plural, one {Una voltereta lograda} other {# volteretas logradas}} de {total}"
+          }
+        },
+        "slalom": {
+          "name": "Eslalon",
+          "title": "¡Eslalon!",
+          "sub": "Toca para cambiar de lado y pasa entre los banderines",
+          "verb": "Gira",
+          "words": {
+            "perfect": "Las ocho puertas superadas",
+            "none": "Ni una puerta superada",
+            "passed": "{n, plural, one {Una puerta superada} other {# puertas superadas}} de {total}"
+          }
+        },
+        "rasbord": {
+          "name": "Hasta el Borde",
+          "title": "¡Con cuidado!",
+          "sub": "Desliza cada vaso hasta la otra mesa sin derramarlo",
+          "scene": {
+            "left": "{n} %"
+          },
+          "words": {
+            "perfect": "Cuatro vasos, ni una gota perdida",
+            "none": "Ni un vaso servido",
+            "served": "{n, plural, one {Un vaso servido} other {# vasos servidos}} de {total}, {n, plural, one {lleno} other {llenos}} al {more} %"
+          }
+        },
+        "limbo": {
+          "name": "Limbo",
+          "title": "¡Limbo!",
+          "sub": "Mantén pulsado para pasar bajo cada barra y levántate rápido",
+          "verb": "Dóblate",
+          "scene": {
+            "ouch": "¡Ay!",
+            "fell": "¡De espaldas!"
+          },
+          "words": {
+            "perfect": "Las seis barras superadas",
+            "none": "Un chichón en cada barra",
+            "under": "{n, plural, one {Una barra superada} other {# barras superadas}} de {total}{more, plural, =0 {} one {, una caída} other {, # caídas}}"
+          }
+        },
+        "cles": {
+          "name": "¡Mis Llaves!",
+          "title": "¿Dónde están mis llaves?",
+          "sub": "Barre la oscuridad con tu linterna y encuentra tus tres cosas",
+          "words": {
+            "found": "Todo encontrado en {time}",
+            "left": "{n, plural, one {Una cosa se quedó} other {# cosas se quedaron}} a oscuras",
+            "none": "Nada encontrado a oscuras"
+          }
+        },
+        "pailles": {
+          "name": "Pajitas Enredadas",
+          "title": "Sigue tu pajita",
+          "sub": "Sigue con la vista la pajita de tu ficha y toca el vaso correcto",
+          "words": {
+            "perfect": "Tres veces el vaso correcto en {time}",
+            "none": "Ni un vaso elegido",
+            "right": "{n, plural, =0 {Nunca el vaso correcto} one {Un vaso correcto de {total}} other {# vasos correctos de {total}}}"
+          }
+        },
+        "bulles": {
+          "name": "Papel de Burbujas",
+          "title": "¡Explótalas todas!",
+          "sub": "Explota todas las burbujas, con uno o varios dedos",
+          "words": {
+            "flat": "Todo explotado en {time}",
+            "left": "{n, plural, one {Una burbuja olvidada} other {# burbujas olvidadas}}",
+            "none": "Ni una burbuja explotada"
+          }
+        },
+        "tartes": {
+          "name": "Tartas de Nata",
+          "title": "¡Esquiva!",
+          "sub": "A izquierda o derecha: nunca te quedes bajo una tarta",
+          "scene": {
+            "splat": "¡Chof!"
+          },
+          "words": {
+            "perfect": "Ni una mancha de nata",
+            "none": "Nata por todas partes",
+            "dodged": "{n, plural, one {Una tanda esquivada} other {# tandas esquivadas}} de {total}"
+          }
+        },
+        "houla": {
+          "name": "Hula Hoop",
+          "title": "¡Hazlo girar!",
+          "sub": "Dibuja círculos sin parar o se cae el aro",
+          "scene": {
+            "dropped": "¡Se cae!"
+          },
+          "words": {
+            "perfect": "{n} vueltas sin una caída",
+            "none": "Ni una vuelta de aro",
+            "laps": "{n, plural, one {Una vuelta} other {# vueltas}} de {total}{more, plural, =0 {} one {, una caída} other {, # caídas}}"
+          }
+        },
+        "danse": {
+          "name": "Pasos de Baile",
+          "title": "¡Baila!",
+          "sub": "Desliza el dedo hacia la baldosa que se enciende",
+          "words": {
+            "danced": "Todos los pasos en {time}{more, plural, =0 {} one {, un paso en falso} other {, # pasos en falso}}",
+            "steps": "{n, plural, one {Un paso bueno} other {# pasos buenos}} de {total}{more, plural, =0 {} one {, un paso en falso} other {, # pasos en falso}}",
+            "none": "Ni un paso de baile"
+          }
+        },
+        "traverse": {
+          "name": "Cruza la Sala",
+          "title": "¡Cruza!",
+          "sub": "Toca para dar un paso, entre los camareros",
+          "verb": "Avanza",
+          "scene": {
+            "sorry": "¡Perdón!"
+          },
+          "words": {
+            "across": "En la barra en {time}{more, plural, =0 {} one {, una bandeja por el suelo} other {, # bandejas por el suelo}}",
+            "stuck": "La barra quedaba demasiado lejos{more, plural, =0 {} one {, una bandeja por el suelo} other {, # bandejas por el suelo}}",
+            "none": "Ni un paso en la sala"
+          }
         }
       },
       "verdict": {
@@ -7687,7 +8083,7 @@
         ]
       },
       "about": {
-        "p1": "La Ráfaga encadena ocho minijuegos relámpago, sacados de veintiuno: desenfundar con la palabra justa, dar la vuelta a un vaso sin temblar, encontrar tu ficha entre la multitud, servir justo hasta la raya, inflar un globo sin reventarlo… Una carta da la consigna y todo se decide en unos segundos, con la punta del dedo.",
+        "p1": "La Ráfaga encadena ocho minijuegos relámpago, sacados de cincuenta y uno: desenfundar con la palabra justa, dar la vuelta a un vaso sin temblar, encontrar tu ficha entre la multitud, servir justo hasta la raya, inflar un globo sin reventarlo… Una carta da la consigna y todo se decide en unos segundos, con la punta del dedo.",
         "p2": "Online, toda la mesa juega la misma ronda al mismo tiempo, cada uno en su móvil, de 2 a 12 jugadores. La Patata Caliente salta de verdad de una pantalla a otra, y nadie sabe cuándo explota. Al final de cada ronda, las fichas corren hasta sus puntos, de 0 a 100; tras las ocho, gana el total más alto.",
         "p3": "En modo aperitivo, el último de la ronda bebe un trago; en modo sin alcohol, solo cuentan los puntos. Los bots completan una mesa pequeña, cada uno con sus reflejos. En solitario, la serie del jueves propone ocho rondas en el mismo orden para todos y una clasificación cada semana."
       }

@@ -1,8 +1,9 @@
 import { clamp, mix } from '@/lib/rafale/mini/kit'
-import { zincRun, type ZincHold } from '@/lib/rafale/mini/zinc'
+import { zincRun } from '@/lib/rafale/mini/zinc'
 import { barmanBack, barmanFace, bubble, counterBell, shelf } from '../drawings'
 import type { MiniScene } from '../mini-arena'
 import { GOLD, INK, at, easeOut, linear, pick, pickAll, place, show } from '../svg'
+import { trackHolds } from './holds'
 
 /** Le milieu de chaque couloir, au départ puis au comptoir. */
 const LANES = [[52, 90], [137, 150], [223, 210], [308, 270]] as const
@@ -84,25 +85,12 @@ export const zinc: MiniScene<'zinc'> = {
     }
 
     return async () => {
-      const holds: [from: number, to: number | null][] = []
+      const round = arena.countdown(plan.durationMs)
+      const { holds, kept: heldUntil } = trackHolds(arena, plan.durationMs)
       const runs: (readonly (readonly [number, number | null])[])[] = [plan.friends[0], holds, plan.friends[1], plan.friends[2]]
       const seen = [0, 0, 0, 0]
       const shown = [0, 0, 0, 0]
       const thrown: ({ at: number; from: number } | null)[] = [null, null, null, null]
-      const round = arena.countdown(plan.durationMs)
-      const release = (t: number) => {
-        const last = holds[holds.length - 1]
-        if (last && last[1] === null) last[1] = Math.max(last[0] + 1, Math.round(t))
-      }
-      arena.press({
-        carry: true,
-        down: (t) => {
-          release(t)
-          const last = holds[holds.length - 1]
-          holds.push([Math.max(last?.[1] ?? 0, Math.round(t)), null])
-        },
-        up: release,
-      })
 
       arena.loop((t, dt) => {
         const look = plan.looks.find((l) => t >= l.alertMs && t < l.toMs)
@@ -143,8 +131,7 @@ export const zinc: MiniScene<'zinc'> = {
       })
       await round.over
 
-      release(Math.min(plan.durationMs, arena.time()))
-      const kept = holds.map(([a, b]): ZincHold => [a, Math.min(b ?? plan.durationMs, plan.durationMs)]).filter(([a, b]) => a < b)
+      const kept = heldUntil()
       return {
         measure: { id: 'zinc', holds: kept },
         async reveal() {

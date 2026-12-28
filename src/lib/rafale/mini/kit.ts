@@ -60,3 +60,50 @@ export const isInt = (n: unknown, min: number, max: number): n is number =>
 /** Des instants dans l'ordre, séparés d'au moins `gap` ms. */
 export const isTimeline = (list: unknown, max: number, until: number, gap = 0): list is number[] =>
   Array.isArray(list) && list.length <= max && list.every((t, i) => isInt(t, 0, until) && (i === 0 || t - list[i - 1] >= gap))
+
+/** Le barème au temps : cent points jusqu'à `easyMs`, un de moins toutes les `perPointMs`, jamais sous `least`. */
+export const paced = (ms: number, easyMs: number, perPointMs: number, least: number) =>
+  clamp(Math.round(100 - (ms - easyMs) / perPointMs), least, 100)
+
+export type Spot = readonly [x: number, y: number]
+export type Box = { left: number; right: number; top: number; bottom: number }
+/** Des points bien répartis dans un cadre : à chaque fois, le plus isolé de `tries` tirages. */
+export function scatter(rng: SeededRng, count: number, { left, right, top, bottom }: Box, kept: readonly Spot[] = [], tries = 14): Spot[] {
+  const spots: Spot[] = []
+  while (spots.length < count) {
+    const all = [...kept, ...spots]
+    const alone = ([x, y]: Spot) => Math.min(...all.map(([a, b]) => Math.hypot(a - x, b - y)))
+    spots.push(Array.from({ length: tries }, (): Spot => [rng.int(left, right), rng.int(top, bottom)]).reduce((a, b) => (alone(b) > alone(a) ? b : a)))
+  }
+  return spots
+}
+
+/** À quelle distance ce point passe-t-il d'un trait qui va de `a` à `b` ? */
+export function farFrom(x: number, y: number, a: { x: number; y: number }, b: { x: number; y: number }): number {
+  const [dx, dy] = [b.x - a.x, b.y - a.y]
+  const k = clamp(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1)
+  return Math.hypot(x - a.x - k * dx, y - a.y - k * dy)
+}
+
+/** Une réponse par chose du plan ; null : le doigt l'a manquée. */
+export const isAnswers = (list: unknown, count: number, fits: (ms: unknown, i: number) => boolean): list is (number | null)[] =>
+  Array.isArray(list) && list.length === count && list.every((ms, i) => ms === null || fits(ms, i))
+/** Des gestes datés, dans l'ordre : [instant, ce qu'il a visé]. */
+export const isMoves = (list: unknown, max: number, until: number, fits: (what: unknown) => boolean, gap = 0): list is [number, number][] =>
+  Array.isArray(list) &&
+  list.length <= max &&
+  list.every(
+    (move, i) => Array.isArray(move) && move.length === 2 && isInt(move[0], i === 0 ? 0 : list[i - 1][0] + gap, until) && fits(move[1])
+  )
+
+/** Un appui : quand le doigt se pose, quand il se lève (null : il y est encore). */
+export type Hold = readonly [from: number, to: number]
+export type LiveHold = readonly [from: number, to: number | null]
+/** Des appuis dans l'ordre, sans se chevaucher. */
+export const isHolds = (list: unknown, max: number, until: number): list is Hold[] =>
+  Array.isArray(list) &&
+  list.length <= max &&
+  list.every(
+    (hold, i) =>
+      Array.isArray(hold) && hold.length === 2 && isInt(hold[0], i === 0 ? 0 : list[i - 1][1], until) && isInt(hold[1], hold[0] + 1, until)
+  )

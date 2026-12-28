@@ -6,7 +6,7 @@ Huit **mini-jeux éclair** à la suite, du bout du doigt. À plusieurs, toute la
 
 Une carte annonce la consigne pendant deux secondes, puis le mini-jeu part. Il dure de deux à douze secondes et demande un seul geste : toucher, tenir puis lâcher, faire glisser ton pion… Une petite main te montre lequel.
 
-Chaque manche rapporte de 0 à 100 points. Une partie en compte huit, tirées parmi vingt et un mini-jeux, de plus en plus rapides.
+Chaque manche rapporte de 0 à 100 points. Une partie en compte huit, tirées parmi cinquante et un mini-jeux, de plus en plus rapides.
 
 ## À plusieurs, chacun sur son téléphone
 
@@ -34,7 +34,7 @@ Chaque **jeudi à 18 h** (heure de Paris), une nouvelle série commence : huit m
 
 Dégaine, Patate Chaude, Ballon Surprise et Course PMU se jouent alors contre **trois bots** : un rapide, un moyen et un lent. Les essais sont illimités, et c'est ton **meilleur score de la semaine** qui compte au classement. Seul, pas de gorgées : des points, et rien d'autre.
 
-## Les vingt et un mini-jeux
+## Les cinquante et un mini-jeux
 
 - **Rond de verre** : promène ton pion autour du verre, un tour entier. Plus c'est rond, mieux c'est, sans tomber dedans.
 - **1, 2, 3, zinc !** : tiens le bouton pour avancer vers le comptoir, lâche dès que le barman se retourne. S'il te voit bouger, tu repars du début.
@@ -48,6 +48,36 @@ Dégaine, Patate Chaude, Ballon Surprise et Course PMU se jouent alors contre **
 - **Saute-bouchon** : saute par-dessus les bouchons qui roulent, de plus en plus vite.
 - **Tiens debout** : ton pion penche. Touche du côté où il penche pour le redresser.
 - **Au trait** : tiens pour servir, lâche au trait. Une seule fois.
+- **Tape-taupes** : touche chaque taupe qui sort de son trou. Des amis sortent aussi : ceux-là, laisse-les tranquilles.
+- **Verres chantants** : quatre verres jouent un petit air. Touche-les ensuite dans le même ordre.
+- **Poupées russes** : tes pions sont de toutes les tailles. Touche-les du plus petit au plus grand, ils s'emboîtent.
+- **Cible vivante** : ton pion est attaché à une roue qui tourne. Lance huit ventouses autour de lui, jamais dessus, ni l'une sur l'autre.
+- **Coup de torchon** : frotte les cinq taches du comptoir jusqu'à ce qu'il brille.
+- **Sans bruit** : dans le noir, glisse ton pion jusqu'au lit sans renverser ce qui traîne.
+- **Fusée à bulles** : tiens pour monter, lâche pour descendre, et passe entre les lampes et les bouteilles.
+- **Pont de paille** : tiens pour allonger la paille, lâche quand elle atteint l'autre tonneau. Cinq ponts en tout.
+- **Karaoké** : les notes d'un air connu défilent. Touche quand chacune arrive dans le rond.
+- **Le videur** : un chapeau, tu touches à droite, il entre. Tête nue, tu touches à gauche, il repart.
+- **La chenille** : va chercher tes sept amis un par un. Ils s'accrochent derrière toi : ne coupe pas ta propre file.
+- **Sol en lave** : les dalles rouges vont s'enfoncer. Saute sur une grise avant.
+- **Passe-muraille** : un mur percé avance. Touche pour tourner ton pion et lui faire prendre la forme du trou.
+- **Salade de fruits** : tranche les fruits d'un coup de doigt quand ils sautent, jamais ton pion.
+- **La crêpe** : fais sauter chaque crêpe quand elle est dorée, ni blanche ni brûlée.
+- **Chaises musicales** : quand la musique s'arrête, touche une chaise libre avant les autres. À chaque tour, il y en a une de moins.
+- **La queue de l'âne** : une croix montre où va la queue, puis un bandeau te couvre les yeux. Touche au bon endroit, de mémoire.
+- **Jackpot** : trois rouleaux tournent. Arrête chacun sur ton pion.
+- **Feu d'artifice** : touche chaque fusée au sommet de sa course.
+- **Salto** : tiens pour tourner, lâche pour retomber sur tes pieds. Cinq sauts, jamais à la même vitesse.
+- **Slalom** : ton pion descend la piste en travers. Touche pour changer de côté et passer entre les fanions.
+- **À ras bord** : porte quatre verres pleins d'une table à l'autre. Trop vite, ils débordent.
+- **Limbo** : tiens pour te pencher sous chaque barre, puis relève-toi. Penché trop longtemps, tu tombes.
+- **Mes clés !** : ta lampe n'éclaire qu'un petit rond. Retrouve dans le noir tes clés, ton téléphone et tes lunettes.
+- **Pailles emmêlées** : suis des yeux la paille de ton pion, puis touche le verre qui est au bout. Trois nœuds, de plus en plus serrés.
+- **Papier bulle** : fais éclater toutes les bulles, à un ou plusieurs doigts.
+- **Tarte à la crème** : les tartes visent l'endroit où tu es. Fais un pas à gauche ou à droite.
+- **Houla-hoop** : dessine des ronds sans t'arrêter, sinon le cerceau tombe.
+- **Pas de danse** : une dalle s'allume à côté de ton pion. Glisse le doigt vers elle.
+- **Traverse la salle** : touche pour avancer d'un pas, et faufile-toi entre les serveurs jusqu'au bar.
 
 - **Dégaine** : touche au mot « Feu ! », pas avant. D'autres mots passent pour te piéger.
 - **Patate Chaude** : dès que la patate se pose chez toi, touche ton pion pour la renvoyer.
@@ -73,6 +103,36 @@ Dégaine, Patate Chaude, Ballon Surprise et Course PMU se jouent alors contre **
 - **Saute-bouchon** : la même part pour chaque obstacle sauté.
 - **Tiens debout** : 100 points si ton pion tient jusqu'au bout. Sinon, selon le temps tenu.
 - **Au trait** : 100 points au trait, puis environ 6 de moins par pour cent d'écart. Un verre qui déborde vaut zéro.
+- **Tape-taupes** : près de 8 points par taupe, sur treize, et 10 de moins par ami écrasé.
+- **Verres chantants** : de 70 à 100 points pour l'air en entier, selon ta vitesse. La première fausse note arrête tout : 55 au plus.
+- **Poupées russes** : de 30 à 100 points selon ton temps, 10 de moins par erreur. S'il reste un pion dehors, 50 au plus.
+- **Cible vivante** : 12 points et demi par ventouse qui tient, 10 de moins par ventouse sur toi.
+- **Coup de torchon** : de 55 à 100 points selon ton temps, une fois tout propre. Sinon, 50 au plus, selon ce que tu as frotté.
+- **Sans bruit** : de 40 à 100 points selon ton temps, une fois au lit. Sinon, 45 au plus, selon le chemin parcouru. Chaque objet renversé en coûte une dizaine.
+- **Fusée à bulles** : la même part pour chacun des six passages.
+- **Pont de paille** : 20 points par pont réussi.
+- **Karaoké** : la même part pour chaque note, 4 points de moins par touche à côté.
+- **Le videur** : de 45 à 100 points selon ton temps, une fois les douze passés. Sinon, 60 au plus. Chaque erreur en coûte 10.
+- **La chenille** : de 45 à 100 points selon ton temps, une fois les sept amis dans la file. Sinon, 45 au plus. Se couper soi-même en coûte 10, ou 5 si la file n'est pas complète.
+- **Sol en lave** : la même part pour chaque vague évitée.
+- **Passe-muraille** : la même part pour chacun des six murs.
+- **Salade de fruits** : près de 8 points par fruit, sur treize, et 15 de moins par coup sur toi.
+- **La crêpe** : 25 points par crêpe bien dorée, un peu moins si elle l'est trop ou pas assez.
+- **Chaises musicales** : jusqu'à 33 points par chaise, selon ta vitesse, et 6 de moins par faux départ.
+- **La queue de l'âne** : jusqu'à 33 points par queue, selon la distance au bon endroit.
+- **Jackpot** : 33 points par pion sur la ligne, un peu moins s'il est à peine décalé.
+- **Feu d'artifice** : 11 points par fusée touchée au sommet, un peu moins juste avant ou juste après.
+- **Salto** : 20 points par saut retombé bien droit, un peu moins s'il est de travers.
+- **Slalom** : 12 points et demi par porte.
+- **À ras bord** : 25 points par verre plein, moins ce que tu as renversé.
+- **Limbo** : la même part pour chacune des six barres, 8 points de moins par chute.
+- **Mes clés !** : de 50 à 100 points selon ton temps, une fois tout retrouvé. Sinon, 16 par affaire.
+- **Pailles emmêlées** : jusqu'à 33 points par bon verre, un peu moins si tu prends ton temps.
+- **Papier bulle** : de 50 à 100 points selon ton temps, une fois tout éclaté. Sinon, 48 au plus.
+- **Tarte à la crème** : 11 points par volée évitée.
+- **Houla-hoop** : la même part pour chaque tour, 8 points de moins par chute.
+- **Pas de danse** : de 55 à 100 points selon ton temps, une fois tous les pas faits. Sinon, 55 au plus. Chaque faux pas en coûte 8, ou 6 si la danse n'est pas finie.
+- **Traverse la salle** : de 52 à 100 points selon ton temps, une fois au bar. Sinon, 42 au plus. Chaque plateau renversé en coûte 13, ou 4 si tu n'arrives pas.
 
 - **Dégaine** et **Monsieur 3** : 100 points pour une réaction en 0,15 seconde, 80 en 0,25 seconde, 50 en 0,4 seconde. Trop tôt ou trop tard : zéro.
 - **Patate Chaude** : moins tu la gardes, plus tu gagnes. 82 points pour 0,15 seconde en moyenne, 52 pour 0,3 seconde. Si elle explose chez toi, c'est zéro.
@@ -90,6 +150,12 @@ En ligne, un joueur que la patate n'a jamais visité marque 60 points. En solo, 
 - À 1, 2, 3, zinc !, lâche dès que le barman lève la tête : mieux vaut un arrêt de trop.
 - À Au trait, lâche un peu avant : le jet finit de tomber.
 - À Toc toc, écoute les silences plutôt que les coups.
+- À Fusée à bulles, de petits appuis valent mieux qu'un long.
+- À Pont de paille, vise le milieu du tonneau : le bord ne pardonne pas.
+- À Verres chantants, chante l'air dans ta tête pendant que les verres jouent.
+- À Tarte à la crème, attends qu'elle soit lancée pour bouger : elle vise la place que tu viens de quitter.
+- À Traverse la salle, souffle sur le tapis du milieu : aucun serveur n'y passe.
+- À Limbo, relève-toi dès que la barre est derrière toi.
 - À Patate Chaude, suis la patate des yeux et vise l'instant où elle se pose.
 - À Ballon Surprise, le ballon tremble quand il va éclater.
 - À Vue de Nez, regarde la nappe entière plutôt que chaque verre.

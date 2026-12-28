@@ -184,9 +184,9 @@ export const RULES_META: Record<RulesGameId, { title: string; description: strin
       'Un doigt chacun sur l’écran, victime, camps, ordre ou survie : les règles. Puis joues-y gratuitement : dès 2 joueurs, sur un seul téléphone, sans appli.',
   },
   rafale: {
-    title: 'Règles de La Rafale : 21 mini-jeux de réflexe',
+    title: 'Règles de La Rafale : 51 mini-jeux de réflexe',
     description:
-      '21 mini-jeux de réflexe, seul ou de 2 à 12 joueurs en ligne : les règles, les points, qui boit. Puis joues-y gratuitement, chacun sur son téléphone.',
+      '51 mini-jeux de réflexe, seul ou de 2 à 12 joueurs en ligne : les règles, les points, qui boit. Puis joues-y gratuitement, chacun sur son téléphone.',
   },
 }
 

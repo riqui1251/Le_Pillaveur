@@ -7268,7 +7268,7 @@
       "page": {
         "rulesTitle": "Comment ça marche",
         "rules": {
-          "series": "Huit manches parmi vingt et un mini-jeux, dans le même ordre pour tout le monde. Une nouvelle série arrive chaque jeudi.",
+          "series": "Huit manches parmi cinquante et un mini-jeux, dans le même ordre pour tout le monde. Une nouvelle série arrive chaque jeudi.",
           "bots": "Certains mini-jeux se jouent contre trois bots : Dégaine, Patate Chaude, Ballon Surprise et Course PMU. À Dégaine et à la course, chaque bot plus rapide que toi te coûte 10 points.",
           "points": "Chaque manche rapporte de 0 à 100 points : 800 au maximum.",
           "best": "Autant d’essais que tu veux : ton meilleur score de la semaine est classé.",
@@ -7620,6 +7620,402 @@
             "above": "{n} % au-dessus du trait",
             "below": "{n} % sous le trait"
           }
+        },
+        "taupes": {
+          "name": "Tape-taupes",
+          "title": "Tape-taupes",
+          "sub": "Touche chaque taupe qui sort, jamais un ami",
+          "scene": {
+            "ouch": "Aïe !"
+          },
+          "words": {
+            "hit": "{n, plural, =0 {Pas une taupe} one {# taupe sur {total}} other {# taupes sur {total}}}{more, plural, =0 {} one {, un ami écrasé} other {, # amis écrasés}}"
+          }
+        },
+        "verres": {
+          "name": "Verres chantants",
+          "title": "Le même air",
+          "sub": "Regarde les verres sonner, puis touche-les dans le même ordre",
+          "scene": {
+            "listen": "Regarde…",
+            "answer": "À toi !"
+          },
+          "words": {
+            "none": "Pas une note",
+            "missing": "{n, plural, one {Il manque une note} other {Il manque # notes}}",
+            "same": "Le même air en {time}",
+            "wrong": "La note {n} sonne faux"
+          }
+        },
+        "poupees": {
+          "name": "Poupées russes",
+          "title": "Emboîte-toi",
+          "sub": "Touche tes pions du plus petit au plus grand",
+          "scene": {
+            "tooBig": "Trop grand !"
+          },
+          "words": {
+            "none": "Pas une poupée rangée",
+            "left": "{n, plural, one {Il en reste une dehors} other {Il en reste # dehors}}",
+            "nested": "Tout s’emboîte en {time}{more, plural, =0 {} one {, une erreur} other {, # erreurs}}"
+          }
+        },
+        "cible": {
+          "name": "Cible vivante",
+          "title": "Cible vivante",
+          "sub": "Touche pour lancer une ventouse. Jamais sur toi, ni sur une autre",
+          "verb": "Lance",
+          "scene": {
+            "ouch": "Aïe !"
+          },
+          "words": {
+            "none": "Pas une ventouse",
+            "perfect": "Tout autour, jamais dessus",
+            "stuck": "{n, plural, =0 {Pas une ventouse ne tient} one {# ventouse sur {total}} other {# ventouses sur {total}}}{more, plural, =0 {} one {, une sur toi} other {, # sur toi}}"
+          }
+        },
+        "torchon": {
+          "name": "Coup de torchon",
+          "title": "Frotte !",
+          "sub": "Frotte chaque tache jusqu’à ce que le comptoir brille",
+          "words": {
+            "none": "Pas un coup de torchon",
+            "left": "{n, plural, one {Il reste une tache} other {Il reste # taches}}",
+            "clean": "Comptoir impeccable en {time}"
+          }
+        },
+        "couloir": {
+          "name": "Sans bruit",
+          "title": "Sans bruit",
+          "sub": "Glisse ton pion jusqu’au lit sans rien renverser",
+          "scene": {
+            "hush": "Chut !"
+          },
+          "words": {
+            "none": "Resté à la porte",
+            "lost": "Perdu dans le salon{more, plural, =0 {} one {, un objet par terre} other {, # objets par terre}}",
+            "home": "Au lit en {time}{more, plural, =0 {} one {, un objet par terre} other {, # objets par terre}}"
+          }
+        },
+        "fusee": {
+          "name": "Fusée à bulles",
+          "title": "Décolle !",
+          "sub": "Tiens pour monter, lâche pour descendre. Passe entre les lampes et les bouteilles",
+          "verb": "Monte",
+          "scene": {
+            "ouch": "Aïe !"
+          },
+          "words": {
+            "none": "Un choc après l’autre",
+            "perfect": "Pas une bouteille renversée",
+            "passed": "{n, plural, one {Un passage} other {# passages}} sur {total}"
+          }
+        },
+        "pont": {
+          "name": "Pont de paille",
+          "title": "Fais un pont",
+          "sub": "Tiens pour allonger la paille, lâche quand elle atteint l’autre tonneau",
+          "verb": "Allonge",
+          "scene": {
+            "splash": "Plouf !"
+          },
+          "words": {
+            "idle": "Pas une paille",
+            "none": "À l’eau à chaque fois",
+            "perfect": "Arrivé les pieds au sec",
+            "held": "{n, plural, one {Un pont} other {# ponts}} sur {total}"
+          }
+        },
+        "karaoke": {
+          "name": "Karaoké",
+          "title": "En rythme",
+          "sub": "Touche quand chaque note arrive dans le rond",
+          "verb": "Chante",
+          "scene": {
+            "tune1": "Frère Jacques",
+            "tune2": "Au clair de la lune",
+            "tune3": "Ah ! vous dirai-je, maman",
+            "tune4": "L’Ode à la joie",
+            "tune5": "Joyeux anniversaire"
+          },
+          "words": {
+            "none": "Pas un son",
+            "perfect": "Pas une fausse note",
+            "sung": "{n, plural, =0 {Pas une note juste} one {# note juste sur {total}} other {# notes justes sur {total}}}{more, plural, =0 {} one {, un couac} other {, # couacs}}"
+          }
+        },
+        "videur": {
+          "name": "Le videur",
+          "title": "Chapeau ou dehors",
+          "sub": "Chapeau : à droite, il entre. Tête nue : à gauche, il repart",
+          "scene": {
+            "hey": "Hé !"
+          },
+          "words": {
+            "none": "Personne n’a bougé",
+            "waiting": "{n, plural, one {Il en reste un dans la file} other {Il en reste # dans la file}}",
+            "sorted": "File triée en {time}{more, plural, =0 {} one {, une erreur} other {, # erreurs}}"
+          }
+        },
+        "chenille": {
+          "name": "La chenille",
+          "title": "Fais la chenille",
+          "sub": "Passe chercher tes amis un par un, sans couper ta propre file",
+          "scene": {
+            "cut": "Coupé !"
+          },
+          "words": {
+            "whole": "Toute la bande en {time}{more, plural, =0 {} one {, file coupée une fois} other {, file coupée # fois}}",
+            "joined": "{n, plural, one {Un ami} other {# amis}} sur {total} dans la file{more, plural, =0 {} one {, coupée une fois} other {, coupée # fois}}",
+            "none": "Personne dans la file"
+          }
+        },
+        "lave": {
+          "name": "Sol en lave",
+          "title": "C’est de la lave !",
+          "sub": "Saute sur une dalle grise avant que les rouges s’enfoncent",
+          "scene": {
+            "hot": "Ça brûle !"
+          },
+          "words": {
+            "perfect": "Pas une brûlure",
+            "none": "Une brûlure à chaque vague",
+            "safe": "{n, plural, one {Une vague évitée} other {# vagues évitées}} sur {total}"
+          }
+        },
+        "mur": {
+          "name": "Passe-muraille",
+          "title": "Passe le mur",
+          "sub": "Touche pour tourner, et prends la forme du trou avant que le mur arrive",
+          "verb": "Tourne",
+          "scene": {
+            "ouch": "Aïe !"
+          },
+          "words": {
+            "perfect": "Tous les murs traversés",
+            "none": "Une bosse à chaque mur",
+            "passed": "{n, plural, one {Un mur traversé} other {# murs traversés}} sur {total}"
+          }
+        },
+        "sabre": {
+          "name": "Salade de fruits",
+          "title": "Tranche !",
+          "sub": "Tranche les fruits d’un coup de doigt, jamais ton pion",
+          "scene": {
+            "ouch": "Aïe !"
+          },
+          "words": {
+            "sliced": "{n, plural, =0 {Pas un fruit tranché} one {# fruit tranché sur {total}} other {# fruits tranchés sur {total}}}{more, plural, =0 {} one {, un coup sur toi} other {, # coups sur toi}}"
+          }
+        },
+        "crepe": {
+          "name": "La crêpe",
+          "title": "À point !",
+          "sub": "Fais sauter chaque crêpe quand elle est dorée, ni blanche ni brûlée",
+          "verb": "Hop",
+          "scene": {
+            "pale": "Trop blanche",
+            "burnt": "Brûlée !"
+          },
+          "words": {
+            "perfect": "Quatre crêpes dorées à point",
+            "golden": "{n, plural, one {Une crêpe dorée} other {# crêpes dorées}} sur {total}",
+            "coal": "Quatre crêpes en charbon",
+            "none": "Pas une crêpe dorée"
+          }
+        },
+        "chaises": {
+          "name": "Chaises musicales",
+          "title": "Assis !",
+          "sub": "Quand la musique s’arrête, touche une chaise libre",
+          "scene": {
+            "sit": "Assis !",
+            "early": "Trop tôt !",
+            "taken": "Prise !"
+          },
+          "words": {
+            "perfect": "Une chaise à chaque tour{more, plural, =0 {} one {, un faux départ} other {, # faux départs}}",
+            "none": "Debout à chaque tour",
+            "sat": "{n, plural, one {Une chaise prise} other {# chaises prises}} sur {total}{more, plural, =0 {} one {, un faux départ} other {, # faux départs}}"
+          }
+        },
+        "ane": {
+          "name": "La queue de l’âne",
+          "title": "Remets-lui sa queue",
+          "sub": "Regarde bien la croix, puis accroche la queue les yeux bandés",
+          "scene": {
+            "pin": "À toi !",
+            "spot": "Pile dessus !",
+            "near": "Pas loin !",
+            "astray": "Raté !"
+          },
+          "words": {
+            "perfect": "Trois queues pile à leur place",
+            "none": "Pas une queue accrochée",
+            "pinned": "{n, plural, one {Une queue bien mise} other {# queues bien mises}} sur {total}",
+            "astray": "Trois queues dans le décor"
+          }
+        },
+        "jackpot": {
+          "name": "Jackpot",
+          "title": "Aligne-toi",
+          "sub": "Touche pour arrêter chaque rouleau sur ton pion",
+          "verb": "Stop",
+          "scene": {
+            "near": "Presque !"
+          },
+          "words": {
+            "jackpot": "Jackpot !",
+            "idle": "Pas un rouleau arrêté",
+            "none": "Pas un pion sur la ligne",
+            "lined": "{n, plural, one {Un pion sur la ligne} other {# pions sur la ligne}}, il en fallait {total}"
+          }
+        },
+        "artifice": {
+          "name": "Feu d’artifice",
+          "title": "Tout en haut !",
+          "sub": "Touche chaque fusée au sommet de sa course",
+          "words": {
+            "perfect": "Neuf fusées, neuf belles bleues",
+            "none": "Pas une fusée touchée",
+            "bloomed": "{n, plural, =0 {Pas une fusée au sommet} one {Une fusée au sommet sur {total}} other {# fusées au sommet sur {total}}}"
+          }
+        },
+        "salto": {
+          "name": "Salto",
+          "title": "Salto !",
+          "sub": "Tiens pour tourner, lâche pour retomber sur tes pieds",
+          "verb": "Tourne",
+          "scene": {
+            "great": "Pile debout !",
+            "short": "Pas assez tourné",
+            "over": "Trop tourné"
+          },
+          "words": {
+            "perfect": "Cinq saltos, cinq fois debout",
+            "idle": "Pas un salto tenté",
+            "none": "Pas une fois sur tes pieds",
+            "landed": "{n, plural, one {Un salto réussi} other {# saltos réussis}} sur {total}"
+          }
+        },
+        "slalom": {
+          "name": "Slalom",
+          "title": "Slalome !",
+          "sub": "Touche pour changer de côté et passe entre les fanions",
+          "verb": "Vire",
+          "words": {
+            "perfect": "Les huit portes passées",
+            "none": "Pas une porte passée",
+            "passed": "{n, plural, one {Une porte passée} other {# portes passées}} sur {total}"
+          }
+        },
+        "rasbord": {
+          "name": "À ras bord",
+          "title": "Doucement !",
+          "sub": "Fais glisser chaque verre jusqu’à l’autre table sans le renverser",
+          "scene": {
+            "left": "{n} %"
+          },
+          "words": {
+            "perfect": "Quatre verres, pas une goutte perdue",
+            "none": "Pas un verre servi",
+            "served": "{n, plural, one {Un verre servi} other {# verres servis}} sur {total}, {n, plural, one {plein} other {pleins}} à {more} %"
+          }
+        },
+        "limbo": {
+          "name": "Limbo",
+          "title": "Limbo !",
+          "sub": "Tiens pour te pencher sous chaque barre, puis relève-toi vite",
+          "verb": "Penche",
+          "scene": {
+            "ouch": "Aïe !",
+            "fell": "À la renverse !"
+          },
+          "words": {
+            "perfect": "Les six barres franchies",
+            "none": "Une bosse à chaque barre",
+            "under": "{n, plural, one {Une barre franchie} other {# barres franchies}} sur {total}{more, plural, =0 {} one {, une chute} other {, # chutes}}"
+          }
+        },
+        "cles": {
+          "name": "Mes clés !",
+          "title": "Où sont mes clés ?",
+          "sub": "Balaie le noir avec ta lampe et retrouve tes trois affaires",
+          "words": {
+            "found": "Tout retrouvé en {time}",
+            "left": "{n, plural, one {Une affaire est restée} other {# affaires sont restées}} dans le noir",
+            "none": "Rien retrouvé dans le noir"
+          }
+        },
+        "pailles": {
+          "name": "Pailles emmêlées",
+          "title": "Suis ta paille",
+          "sub": "Suis des yeux la paille de ton pion, puis touche le bon verre",
+          "words": {
+            "perfect": "Trois fois le bon verre en {time}",
+            "none": "Pas un verre choisi",
+            "right": "{n, plural, =0 {Jamais le bon verre} one {Un bon verre sur {total}} other {# bons verres sur {total}}}"
+          }
+        },
+        "bulles": {
+          "name": "Papier bulle",
+          "title": "Éclate tout !",
+          "sub": "Fais éclater toutes les bulles, à un ou plusieurs doigts",
+          "words": {
+            "flat": "Tout éclaté en {time}",
+            "left": "{n, plural, one {Une bulle oubliée} other {# bulles oubliées}}",
+            "none": "Pas une bulle éclatée"
+          }
+        },
+        "tartes": {
+          "name": "Tarte à la crème",
+          "title": "Esquive !",
+          "sub": "À gauche ou à droite : ne reste jamais sous une tarte",
+          "scene": {
+            "splat": "Splatch !"
+          },
+          "words": {
+            "perfect": "Pas une tache de crème",
+            "none": "De la crème partout",
+            "dodged": "{n, plural, one {Une volée évitée} other {# volées évitées}} sur {total}"
+          }
+        },
+        "houla": {
+          "name": "Houla-hoop",
+          "title": "Fais-le tourner !",
+          "sub": "Dessine des ronds sans t’arrêter, sinon le cerceau tombe",
+          "scene": {
+            "dropped": "Il tombe !"
+          },
+          "words": {
+            "perfect": "{n} tours sans une chute",
+            "none": "Pas un tour de cerceau",
+            "laps": "{n, plural, one {Un tour} other {# tours}} sur {total}{more, plural, =0 {} one {, une chute} other {, # chutes}}"
+          }
+        },
+        "danse": {
+          "name": "Pas de danse",
+          "title": "Danse !",
+          "sub": "Glisse le doigt vers la dalle qui s’allume",
+          "words": {
+            "danced": "Tous les pas en {time}{more, plural, =0 {} one {, un faux pas} other {, # faux pas}}",
+            "steps": "{n, plural, one {Un pas juste} other {# pas justes}} sur {total}{more, plural, =0 {} one {, un faux pas} other {, # faux pas}}",
+            "none": "Pas un pas de danse"
+          }
+        },
+        "traverse": {
+          "name": "Traverse la salle",
+          "title": "Traverse !",
+          "sub": "Touche pour avancer d’un pas, entre les serveurs",
+          "verb": "Avance",
+          "scene": {
+            "sorry": "Pardon !"
+          },
+          "words": {
+            "across": "Au bar en {time}{more, plural, =0 {} one {, un plateau renversé} other {, # plateaux renversés}}",
+            "stuck": "Le bar était trop loin{more, plural, =0 {} one {, un plateau renversé} other {, # plateaux renversés}}",
+            "none": "Pas un pas dans la salle"
+          }
         }
       },
       "verdict": {
@@ -7687,7 +8083,7 @@
         ]
       },
       "about": {
-        "p1": "La Rafale enchaîne huit mini-jeux éclair, tirés parmi vingt et un : dégainer au bon mot, faire le tour d’un verre sans trembler, retrouver ton pion dans la foule, servir pile au trait, gonfler un ballon sans l’éclater… Une carte annonce la consigne, puis tout se joue en quelques secondes, du bout du doigt.",
+        "p1": "La Rafale enchaîne huit mini-jeux éclair, tirés parmi cinquante et un : dégainer au bon mot, faire le tour d’un verre sans trembler, retrouver ton pion dans la foule, servir pile au trait, gonfler un ballon sans l’éclater… Une carte annonce la consigne, puis tout se joue en quelques secondes, du bout du doigt.",
         "p2": "En ligne, toute la table joue la même manche au même moment, chacun sur son téléphone, de 2 à 12 joueurs. La Patate Chaude passe vraiment d’un écran à l’autre, et personne ne sait quand elle explose. À la fin de chaque manche, les pions courent jusqu’à leurs points, de 0 à 100 ; au bout des huit, le plus gros total gagne.",
         "p3": "En mode apéro, le dernier de la manche boit une gorgée ; en mode sans alcool, seuls les points comptent. Les bots complètent une petite table, chacun avec ses réflexes. Seul, la série du jeudi propose huit manches dans le même ordre pour tout le monde, et un classement chaque semaine."
       }

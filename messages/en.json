@@ -7268,7 +7268,7 @@
       "page": {
         "rulesTitle": "How it works",
         "rules": {
-          "series": "Eight rounds out of twenty-one mini-games, in the same order for everyone. A new series arrives every Thursday.",
+          "series": "Eight rounds out of fifty-one mini-games, in the same order for everyone. A new series arrives every Thursday.",
           "bots": "Some mini-games are played against three bots: Draw, Hot Potato, Surprise Balloon and PMU Race. In Draw and in the race, every bot faster than you costs you 10 points.",
           "points": "Each round is worth 0 to 100 points: 800 at most.",
           "best": "Try as often as you like: your best score of the week is ranked.",
@@ -7620,6 +7620,402 @@
             "above": "{n}% above the line",
             "below": "{n}% below the line"
           }
+        },
+        "taupes": {
+          "name": "Whack-a-Mole",
+          "title": "Whack-a-mole",
+          "sub": "Tap every mole that pops up, never a friend",
+          "scene": {
+            "ouch": "Ouch!"
+          },
+          "words": {
+            "hit": "{n, plural, =0 {Not one mole} one {# mole out of {total}} other {# moles out of {total}}}{more, plural, =0 {} one {, one flattened friend} other {, # flattened friends}}"
+          }
+        },
+        "verres": {
+          "name": "Singing Glasses",
+          "title": "The same tune",
+          "sub": "Watch the glasses ring, then tap them in the same order",
+          "scene": {
+            "listen": "Watch…",
+            "answer": "Your turn!"
+          },
+          "words": {
+            "none": "Not one note",
+            "missing": "{n, plural, one {One note missing} other {# notes missing}}",
+            "same": "The same tune in {time}",
+            "wrong": "Note {n} was off"
+          }
+        },
+        "poupees": {
+          "name": "Nesting Dolls",
+          "title": "Small to big",
+          "sub": "Tap your pawns from the smallest to the biggest",
+          "scene": {
+            "tooBig": "Too big!"
+          },
+          "words": {
+            "none": "Not one doll put away",
+            "left": "{n, plural, one {One still out} other {# still out}}",
+            "nested": "All nested in {time}{more, plural, =0 {} one {, one mistake} other {, # mistakes}}"
+          }
+        },
+        "cible": {
+          "name": "Living Target",
+          "title": "Living target",
+          "sub": "Tap to throw a sucker dart. Never at yourself, never onto another dart",
+          "verb": "Throw",
+          "scene": {
+            "ouch": "Ouch!"
+          },
+          "words": {
+            "none": "Not one dart",
+            "perfect": "All around you, never on you",
+            "stuck": "{n, plural, =0 {Not one dart stuck} one {# dart out of {total}} other {# darts out of {total}}}{more, plural, =0 {} one {, one on you} other {, # on you}}"
+          }
+        },
+        "torchon": {
+          "name": "Quick Wipe",
+          "title": "Scrub!",
+          "sub": "Rub every stain until the bar shines",
+          "words": {
+            "none": "Not one wipe",
+            "left": "{n, plural, one {One stain left} other {# stains left}}",
+            "clean": "Bar spotless in {time}"
+          }
+        },
+        "couloir": {
+          "name": "On Tiptoe",
+          "title": "On tiptoe",
+          "sub": "Slide your pawn to the bed without knocking anything over",
+          "scene": {
+            "hush": "Shh!"
+          },
+          "words": {
+            "none": "Never left the door",
+            "lost": "Lost in the living room{more, plural, =0 {} one {, one thing on the floor} other {, # things on the floor}}",
+            "home": "In bed in {time}{more, plural, =0 {} one {, one thing on the floor} other {, # things on the floor}}"
+          }
+        },
+        "fusee": {
+          "name": "Fizz Rocket",
+          "title": "Lift-off!",
+          "sub": "Hold to rise, let go to sink. Fly between the lamps and the bottles",
+          "verb": "Rise",
+          "scene": {
+            "ouch": "Ouch!"
+          },
+          "words": {
+            "none": "One bump after another",
+            "perfect": "Not one bottle knocked",
+            "passed": "{n, plural, one {One gap} other {# gaps}} out of {total}"
+          }
+        },
+        "pont": {
+          "name": "Straw Bridge",
+          "title": "Build a bridge",
+          "sub": "Hold to grow the straw, let go when it reaches the next barrel",
+          "verb": "Grow",
+          "scene": {
+            "splash": "Splash!"
+          },
+          "words": {
+            "idle": "Not one straw",
+            "none": "In the water every time",
+            "perfect": "Across with dry feet",
+            "held": "{n, plural, one {One bridge} other {# bridges}} out of {total}"
+          }
+        },
+        "karaoke": {
+          "name": "Karaoke",
+          "title": "On the beat",
+          "sub": "Tap as each note reaches the ring",
+          "verb": "Sing",
+          "scene": {
+            "tune1": "Frère Jacques",
+            "tune2": "Au clair de la lune",
+            "tune3": "Twinkle, Twinkle, Little Star",
+            "tune4": "Ode to Joy",
+            "tune5": "Happy Birthday"
+          },
+          "words": {
+            "none": "Not a sound",
+            "perfect": "Not one wrong note",
+            "sung": "{n, plural, =0 {Not one right note} one {# right note out of {total}} other {# right notes out of {total}}}{more, plural, =0 {} one {, one squawk} other {, # squawks}}"
+          }
+        },
+        "videur": {
+          "name": "The Bouncer",
+          "title": "Hats only",
+          "sub": "Hat: tap right, they’re in. Bare head: tap left, they’re out",
+          "scene": {
+            "hey": "Hey!"
+          },
+          "words": {
+            "none": "Nobody moved",
+            "waiting": "{n, plural, one {One still in the queue} other {# still in the queue}}",
+            "sorted": "Queue sorted in {time}{more, plural, =0 {} one {, one mistake} other {, # mistakes}}"
+          }
+        },
+        "chenille": {
+          "name": "Conga Line",
+          "title": "Start a conga",
+          "sub": "Pick up your friends one by one without cutting your own line",
+          "scene": {
+            "cut": "Cut!"
+          },
+          "words": {
+            "whole": "The whole gang in {time}{more, plural, =0 {} one {, line cut once} other {, line cut # times}}",
+            "joined": "{n, plural, one {One friend} other {# friends}} out of {total} in line{more, plural, =0 {} one {, cut once} other {, cut # times}}",
+            "none": "Nobody in the line"
+          }
+        },
+        "lave": {
+          "name": "The Floor Is Lava",
+          "title": "It’s lava!",
+          "sub": "Jump onto a grey tile before the red ones sink",
+          "scene": {
+            "hot": "Hot, hot!"
+          },
+          "words": {
+            "perfect": "Not a single burn",
+            "none": "Burnt by every wave",
+            "safe": "{n, plural, one {One wave dodged} other {# waves dodged}} out of {total}"
+          }
+        },
+        "mur": {
+          "name": "Through the Wall",
+          "title": "Fit the gap",
+          "sub": "Tap to turn and match the hole before the wall gets to you",
+          "verb": "Turn",
+          "scene": {
+            "ouch": "Ouch!"
+          },
+          "words": {
+            "perfect": "Through every wall",
+            "none": "A bump at every wall",
+            "passed": "{n, plural, one {One wall cleared} other {# walls cleared}} out of {total}"
+          }
+        },
+        "sabre": {
+          "name": "Fruit Salad",
+          "title": "Slice!",
+          "sub": "Slice the fruit with a swipe, never your own pawn",
+          "scene": {
+            "ouch": "Ouch!"
+          },
+          "words": {
+            "sliced": "{n, plural, =0 {Not one fruit sliced} one {# fruit sliced out of {total}} other {# fruits sliced out of {total}}}{more, plural, =0 {} one {, one hit on yourself} other {, # hits on yourself}}"
+          }
+        },
+        "crepe": {
+          "name": "Pancake Flip",
+          "title": "Golden!",
+          "sub": "Flip each pancake when it turns golden, not pale, not burnt",
+          "verb": "Flip",
+          "scene": {
+            "pale": "Too pale",
+            "burnt": "Burnt!"
+          },
+          "words": {
+            "perfect": "Four perfectly golden pancakes",
+            "golden": "{n, plural, one {One golden pancake} other {# golden pancakes}} out of {total}",
+            "coal": "Four lumps of coal",
+            "none": "Not one golden pancake"
+          }
+        },
+        "chaises": {
+          "name": "Musical Chairs",
+          "title": "Sit down!",
+          "sub": "When the music stops, tap a free chair",
+          "scene": {
+            "sit": "Sit!",
+            "early": "Too soon!",
+            "taken": "Taken!"
+          },
+          "words": {
+            "perfect": "A chair every round{more, plural, =0 {} one {, one false start} other {, # false starts}}",
+            "none": "Left standing every round",
+            "sat": "{n, plural, one {One chair} other {# chairs}} out of {total}{more, plural, =0 {} one {, one false start} other {, # false starts}}"
+          }
+        },
+        "ane": {
+          "name": "Pin the Tail",
+          "title": "Give him his tail back",
+          "sub": "Take a good look at the cross, then pin the tail on blindfolded",
+          "scene": {
+            "pin": "Your turn!",
+            "spot": "Spot on!",
+            "near": "Close!",
+            "astray": "Missed!"
+          },
+          "words": {
+            "perfect": "Three tails right on the spot",
+            "none": "Not one tail pinned",
+            "pinned": "{n, plural, one {One tail in place} other {# tails in place}} out of {total}",
+            "astray": "Three tails nowhere near"
+          }
+        },
+        "jackpot": {
+          "name": "Jackpot",
+          "title": "Line yourself up",
+          "sub": "Tap to stop each reel on your pawn",
+          "verb": "Stop",
+          "scene": {
+            "near": "So close!"
+          },
+          "words": {
+            "jackpot": "Jackpot!",
+            "idle": "Not one reel stopped",
+            "none": "Not one pawn on the line",
+            "lined": "{n, plural, one {One pawn on the line} other {# pawns on the line}}, you needed {total}"
+          }
+        },
+        "artifice": {
+          "name": "Fireworks",
+          "title": "At the very top!",
+          "sub": "Tap each rocket at the top of its flight",
+          "words": {
+            "perfect": "Nine rockets, nine beauties",
+            "none": "Not one rocket hit",
+            "bloomed": "{n, plural, =0 {Not one rocket at its peak} one {One rocket out of {total} at its peak} other {# rockets out of {total} at their peak}}"
+          }
+        },
+        "salto": {
+          "name": "Somersault",
+          "title": "Somersault!",
+          "sub": "Hold to spin, let go to land on your feet",
+          "verb": "Spin",
+          "scene": {
+            "great": "Nailed it!",
+            "short": "Not enough spin",
+            "over": "Too much spin"
+          },
+          "words": {
+            "perfect": "Five somersaults, five clean landings",
+            "idle": "Not one somersault tried",
+            "none": "Never once on your feet",
+            "landed": "{n, plural, one {One clean landing} other {# clean landings}} out of {total}"
+          }
+        },
+        "slalom": {
+          "name": "Slalom",
+          "title": "Slalom!",
+          "sub": "Tap to switch sides and pass between the flags",
+          "verb": "Turn",
+          "words": {
+            "perfect": "All eight gates cleared",
+            "none": "Not one gate cleared",
+            "passed": "{n, plural, one {One gate cleared} other {# gates cleared}} out of {total}"
+          }
+        },
+        "rasbord": {
+          "name": "To the Brim",
+          "title": "Easy does it!",
+          "sub": "Slide each glass to the other table without spilling it",
+          "scene": {
+            "left": "{n}%"
+          },
+          "words": {
+            "perfect": "Four glasses, not a drop spilled",
+            "none": "Not one glass served",
+            "served": "{n, plural, one {One glass served} other {# glasses served}} out of {total}, {more}% full"
+          }
+        },
+        "limbo": {
+          "name": "Limbo",
+          "title": "Limbo!",
+          "sub": "Hold to lean back under each bar, then get up fast",
+          "verb": "Lean",
+          "scene": {
+            "ouch": "Ouch!",
+            "fell": "Flat on your back!"
+          },
+          "words": {
+            "perfect": "All six bars cleared",
+            "none": "A bump at every bar",
+            "under": "{n, plural, one {One bar cleared} other {# bars cleared}} out of {total}{more, plural, =0 {} one {, one fall} other {, # falls}}"
+          }
+        },
+        "cles": {
+          "name": "My Keys!",
+          "title": "Where are my keys?",
+          "sub": "Sweep the dark with your torch and find your three things",
+          "words": {
+            "found": "Everything found in {time}",
+            "left": "{n, plural, one {One thing left} other {# things left}} in the dark",
+            "none": "Nothing found in the dark"
+          }
+        },
+        "pailles": {
+          "name": "Tangled Straws",
+          "title": "Follow your straw",
+          "sub": "Follow your pawn’s straw with your eyes, then tap the right glass",
+          "words": {
+            "perfect": "The right glass three times in {time}",
+            "none": "Not one glass picked",
+            "right": "{n, plural, =0 {Never the right glass} one {One right glass out of {total}} other {# right glasses out of {total}}}"
+          }
+        },
+        "bulles": {
+          "name": "Bubble Wrap",
+          "title": "Pop them all!",
+          "sub": "Pop every bubble, with one finger or several",
+          "words": {
+            "flat": "All popped in {time}",
+            "left": "{n, plural, one {One bubble missed} other {# bubbles missed}}",
+            "none": "Not one bubble popped"
+          }
+        },
+        "tartes": {
+          "name": "Custard Pies",
+          "title": "Dodge!",
+          "sub": "Left or right: never stay under a pie",
+          "scene": {
+            "splat": "Splat!"
+          },
+          "words": {
+            "perfect": "Not a spot of cream",
+            "none": "Cream everywhere",
+            "dodged": "{n, plural, one {One volley dodged} other {# volleys dodged}} out of {total}"
+          }
+        },
+        "houla": {
+          "name": "Hula Hoop",
+          "title": "Keep it spinning!",
+          "sub": "Draw circles without stopping, or the hoop falls",
+          "scene": {
+            "dropped": "Down it goes!"
+          },
+          "words": {
+            "perfect": "{n} spins without a drop",
+            "none": "Not one spin",
+            "laps": "{n, plural, one {One spin} other {# spins}} out of {total}{more, plural, =0 {} one {, one drop} other {, # drops}}"
+          }
+        },
+        "danse": {
+          "name": "Dance Steps",
+          "title": "Dance!",
+          "sub": "Swipe towards the tile that lights up",
+          "words": {
+            "danced": "Every step in {time}{more, plural, =0 {} one {, one misstep} other {, # missteps}}",
+            "steps": "{n, plural, one {One right step} other {# right steps}} out of {total}{more, plural, =0 {} one {, one misstep} other {, # missteps}}",
+            "none": "Not one dance step"
+          }
+        },
+        "traverse": {
+          "name": "Cross the Room",
+          "title": "Get across!",
+          "sub": "Tap to take a step, between the waiters",
+          "verb": "Step",
+          "scene": {
+            "sorry": "Sorry!"
+          },
+          "words": {
+            "across": "At the bar in {time}{more, plural, =0 {} one {, one tray knocked over} other {, # trays knocked over}}",
+            "stuck": "The bar was too far away{more, plural, =0 {} one {, one tray knocked over} other {, # trays knocked over}}",
+            "none": "Not one step into the room"
+          }
         }
       },
       "verdict": {
@@ -7687,7 +8083,7 @@
         ]
       },
       "about": {
-        "p1": "Rapid Fire strings together eight lightning mini-games, picked from twenty-one: draw on the right word, trace a ring around a glass, find your pawn in the crowd, pour right up to the line, pump a balloon without popping it… A card gives the instruction, then everything is settled in a few seconds, at your fingertip.",
+        "p1": "Rapid Fire strings together eight lightning mini-games, picked from fifty-one: draw on the right word, trace a ring around a glass, find your pawn in the crowd, pour right up to the line, pump a balloon without popping it… A card gives the instruction, then everything is settled in a few seconds, at your fingertip.",
         "p2": "Online, the whole table plays the same round at the same moment, each on their own phone, from 2 to 12 players. The Hot Potato really jumps from one screen to the next, and nobody knows when it will blow. At the end of every round, the pawns run up to their points, from 0 to 100; after eight rounds, the highest total wins.",
         "p3": "In drinking mode, last in the round takes a sip; in alcohol-free mode, only the points count. Bots round out a small table, each with their own reflexes. On your own, the Thursday series offers eight rounds in the same order for everyone, with a leaderboard every week."
       }

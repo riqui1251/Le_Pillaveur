@@ -269,6 +269,16 @@ describe('téléphone', () => {
     expect(results(state, 'u1').html).not.toMatch(/gorgée|boi/)
   })
 
+  it('un but à deux chiffres s’écrit court, pour que ses croix tiennent dans la case', () => {
+    const state = roundOf('taupes')
+    const { plan } = toRafaleClientView(state, 'u1')
+    if (plan?.id !== 'taupes') throw new Error('manche inattendue')
+    const hits = plan.pops.map(([, , who]) => (who > 0 ? 300 : null))
+    const shown = silent(act(state, 'u1', { type: 'measure', index: 0, measure: { id: 'taupes', hits } }))
+    expect(results(shown, 'u1').html).toMatch(/>0\/13\s✗✗✗</)
+    expect(tv(shown).html).toMatch(/>0\/13\s✗✗✗</)
+  })
+
   it('toute la table à zéro : tout le monde boit, au téléphone comme à la télé', () => {
     const state = IDS.reduce(
       (now, id) => act(now, id, { type: 'measure', index: 0, measure: { id: 'coups', taps: 0, ms: null } }),
@@ -295,10 +305,12 @@ describe('téléphone', () => {
 describe('TV', () => {
   it('lisible à trois mètres : ni petit texte, ni taille en px, ni opacité morte', () => {
     for (const [name, build] of Object.entries(SCENES)) {
-      const { html } = tv(build())
-      expect(html, name).not.toMatch(/\btext-(?:xs|sm|base|lg)\b/)
-      expect(html, name).not.toMatch(/\[\d+px\]/)
-      expect(html, name).not.toMatch(/\bopacity-(?:15|35|45|55|65|85)\b|\/(?:8|12|15|35)\b/)
+      // Les classes seulement : « 10/15 » écrit à l'écran n'est pas une opacité.
+      const classes = tv(build()).html.match(/class="[^"]*"/g)?.join(' ') ?? ''
+      expect(classes, name).toContain('font-poster')
+      expect(classes, name).not.toMatch(/\btext-(?:xs|sm|base|lg)\b/)
+      expect(classes, name).not.toMatch(/\[\d+px\]/)
+      expect(classes, name).not.toMatch(/\bopacity-(?:15|35|45|55|65|85)\b|\/(?:8|12|15|35)\b/)
     }
   })
 

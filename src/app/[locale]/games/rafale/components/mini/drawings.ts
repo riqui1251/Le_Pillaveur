@@ -4,16 +4,13 @@ import { createRng } from '@/lib/petit-buveur/rng'
 import type { ClubFilling } from '@/lib/rafale/mini/club'
 import type { HurdleKind } from '@/lib/rafale/mini/saute'
 import { between } from '@/lib/rafale/mini/kit'
-import { CREAM, GOLD, INK, PAPER, RED, at, flat, halo, inked, line } from './svg'
+import { CREAM, GOLD, INK, PAPER, RED, at, circle, flat, group, halo, inked, line, place, ring } from './svg'
 
 const SKIN = '#f5c69a'
 const SKIN_SHADE = '#d8966a'
 const APPLE_RED = '#c8323c'
 const APPLE_SHADE = '#841a2a'
 const BRASS = '#c98f1a'
-
-const circle = (r: number, color: string, extra = '') => `<circle r="${r}" fill="${color}" ${extra}/>`
-const ring = (width: number) => `stroke="${INK}" stroke-width="${width}"`
 
 /* ── La main gantée. (0, 0) : le bout de l'index, la main dessous. ── */
 const HAND =
@@ -396,3 +393,19 @@ export function bubble(text: string, width: number, { color = PAPER, aside = fal
 }
 export const tick = circle(13, '#2f9e5b', ring(2.8)) + line('M-6 0-1.5 5 6.5-5', '#fff', 4)
 export const cross = circle(13, RED, ring(2.8)) + line('M-5-5 5 5M5-5-5 5', '#fff', 4)
+
+const PIP_STEP = 35
+/** Une pastille par essai, à remplir d'une coche ou d'une croix. (x, y) : le milieu de la rangée. */
+export function pips(parent: Element, count: number, x: number, y: number): (i: number, good: boolean) => void {
+  const wide = count * PIP_STEP + 13
+  const row = group(parent, `<rect x="${-wide / 2}" y="-20" width="${wide}" height="40" rx="20" fill="${PAPER}" ${ring(3)}/>`)
+  place(row, x, y)
+  const dots = Array.from({ length: count }, (_, i) => {
+    const dot = group(row, circle(12, '#efe3c8', ring(2.6)))
+    place(dot, (i - (count - 1) / 2) * PIP_STEP, 0)
+    return dot
+  })
+  return (i, good) => {
+    dots[i].innerHTML = good ? tick : cross
+  }
+}

@@ -1,6 +1,6 @@
 import type { PawnLook } from '@/lib/pawns/look'
 import { loadPawnArt, pawnArtKey, pawnDataUri, pawnEyes, pawnSvg } from '@/lib/pawns/render'
-import { INK, group, line, pick, place, show } from './svg'
+import { CREAM, INK, group, line, pick, place, show } from './svg'
 
 const VIEW_WIDTH = 100
 const VIEW_HEIGHT = 142
@@ -28,6 +28,55 @@ async function print(look: PawnLook): Promise<{ url: string; made: boolean }> {
   return { url: pawnDataUri(look, { reducedMotion: true }), made: false }
 }
 
+/** Le trou qu'il laisserait dans un mur : sa silhouette sombre au bord crème, et ses yeux pour savoir où est le haut. */
+async function cutOut(look: PawnLook, printed: Promise<string>): Promise<{ url: string; made: boolean }> {
+  const url = await printed
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    const { width, height } = image
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const pen = canvas.getContext('2d')
+    const tinted = (color: string) => {
+      const shade = document.createElement('canvas')
+      shade.width = width
+      shade.height = height
+      const brush = shade.getContext('2d')
+      if (brush) {
+        brush.drawImage(image, 0, 0)
+        brush.globalCompositeOperation = 'source-in'
+        brush.fillStyle = color
+        brush.fillRect(0, 0, width, height)
+      }
+      return shade
+    }
+    const [rim, hole] = [tinted(CREAM), tinted('#26120a')]
+    const thick = width * 0.022
+    for (let i = 0; i < 16; i += 1) pen?.drawImage(rim, thick * Math.cos((i * Math.PI) / 8), thick * Math.sin((i * Math.PI) / 8))
+    pen?.drawImage(hole, 0, 0)
+    const eyes = pawnEyes(look)
+    if (pen && eyes) {
+      const k = height / VIEW_HEIGHT
+      pen.translate(eyes.x * k, (eyes.y + VIEW_HEIGHT - 130) * k)
+      pen.rotate((eyes.tilt * Math.PI) / 180)
+      pen.fillStyle = CREAM
+      for (const side of [-1, 1]) {
+        pen.beginPath()
+        pen.ellipse((side * eyes.gap * k) / 2, 0, eyes.gap * k * 0.24, eyes.gap * k * 0.36, 0, 0, 2 * Math.PI)
+        pen.fill()
+      }
+    }
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve))
+    if (blob) return { url: URL.createObjectURL(blob), made: true }
+  } catch {
+    // canevas refusé : le pion lui-même montre la pose à prendre
+  }
+  return { url, made: false }
+}
+
 /**
  * Les pions d'une scène, passés en image une fois pour toutes : un SVG se redessinerait à chaque pas,
  * et une foule de trente pions figerait un petit téléphone.
@@ -38,10 +87,19 @@ export class PawnPrints {
   private closed = false
 
   of(look: PawnLook): Promise<string> {
-    const key = [look.style, look.shape, look.finish, look.hat, look.acc, look.base].join('|')
+    return this.keep(look, 'pion', () => print(look))
+  }
+
+  /** Le trou à sa forme, du même cadre que le pion. */
+  holeOf(look: PawnLook): Promise<string> {
+    return this.keep(look, 'trou', () => cutOut(look, this.of(look)))
+  }
+
+  private keep(look: PawnLook, what: string, make: () => Promise<{ url: string; made: boolean }>): Promise<string> {
+    const key = [what, look.style, look.shape, look.finish, look.hat, look.acc, look.base].join('|')
     const known = this.prints.get(key)
     if (known) return known
-    const printed = print(look).then(({ url, made }) => {
+    const printed = make().then(({ url, made }) => {
       if (made && this.closed) URL.revokeObjectURL(url)
       else if (made) this.made.push(url)
       return url
@@ -139,5 +197,16 @@ export class StagePawn {
       this.lids.setAttribute('transform', `translate(${(eyes.x - 50) * k} ${(eyes.y - 126) * k}) rotate(${eyes.tilt})`)
     }
     if (this.lids) show(this.lids, asleep)
+  }
+}
+
+export class StageHole {
+  readonly node: SVGGElement
+
+  constructor(parent: Element, prints: PawnPrints, look: PawnLook, height: number) {
+    const k = height / VIEW_HEIGHT
+    this.node = group(parent, `<image x="${-50 * k}" y="${-138 * k}" width="${VIEW_WIDTH * k}" height="${VIEW_HEIGHT * k}"/>`)
+    const image = pick(this.node, 'image')
+    void prints.holeOf(look).then((url) => image.setAttribute('href', url))
   }
 }

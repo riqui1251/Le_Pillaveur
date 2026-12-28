@@ -1,13 +1,13 @@
 import type { PawnLook } from '@/lib/pawns/look'
 import type { MiniMeasure, MiniMeasureOf, MiniPlanOf, RafaleMiniId } from '@/lib/rafale/mini'
 import { MINI_LEAD_IN_MS, clamp } from '@/lib/rafale/mini/kit'
-import { playGameSound, playSeatNote, startPourSound, type GameSound, type PourSound } from '@/lib/sound/game-sounds'
+import { playGameSound, playSeatNote, playSungNote, startPourSound, type GameSound, type PourSound } from '@/lib/sound/game-sounds'
 import { burst, puff, type Point } from '../fx'
 import { vibrate } from '../use-arena-body'
 import { eventTime } from '../use-arena-input'
 import { SceneClock } from './clock'
 import type { MiniDemo } from './gesture-demo'
-import { PawnPrints, StagePawn, type StagePawnOptions } from './stage-pawn'
+import { PawnPrints, StageHole, StagePawn, type StagePawnOptions } from './stage-pawn'
 import { PAPER, easeOut, group, linear, pick, place, plain } from './svg'
 
 export type MiniPlayed<K extends RafaleMiniId> = {
@@ -30,7 +30,7 @@ export type MiniScene<K extends RafaleMiniId> = {
 
 /** Un point de la scène ; `right` : dans la moitié droite de l'écran. */
 export type MiniTouch = { x: number; y: number; right: boolean }
-export type MiniKey = ' ' | 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown' | '1' | '2' | '3'
+export type MiniKey = ' ' | 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown' | '1' | '2' | '3' | '4'
 export type MiniEars = {
   down?: (touch: MiniTouch, t: number) => void
   move?: (touch: MiniTouch, t: number) => void
@@ -52,9 +52,18 @@ const KEYS: Readonly<Record<string, MiniKey>> = {
   Digit1: '1',
   Digit2: '2',
   Digit3: '3',
+  Digit4: '4',
   Numpad1: '1',
   Numpad2: '2',
   Numpad3: '3',
+  Numpad4: '4',
+}
+/** Où mène chaque flèche. */
+export const ARROW_STEPS: Partial<Record<MiniKey, readonly [dx: number, dy: number]>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
 }
 
 export type MiniArenaSetup = {
@@ -362,6 +371,11 @@ export class MiniArena {
     return this.pawn(this.look, { ...options, mine: true }, parent)
   }
 
+  /** Le trou qu'il laisserait dans un mur, du même cadre qu'un pion de cette hauteur. (0, 0) : le milieu de son socle. */
+  hole(height: number, parent: Element) {
+    return new StageHole(parent, this.prints, this.look, height)
+  }
+
   /** Un texte de la scène, prêt à entrer dans un SVG. */
   text(key: string, values?: Record<string, number>) {
     return plain(this.setup.text(key, values))
@@ -400,8 +414,19 @@ export class MiniArena {
     if (!this.setup.atTable) playGameSound(name)
   }
 
-  note() {
-    playSeatNote(0)
+  /** Une des quatre notes des places d'une table, de la plus grave à la plus aiguë. */
+  note(seat = 0) {
+    playSeatNote(seat)
+  }
+
+  /** `tone` : en demi-tons au-dessus du premier do. */
+  sing(tone: number) {
+    playSungNote(tone)
+  }
+
+  /** Une note de la musique de la scène, pas du doigt : muette quand toute une table joue en même temps. */
+  hum(tone: number) {
+    if (!this.setup.atTable) playSungNote(tone)
   }
 
   buzz(pattern: number | number[]) {

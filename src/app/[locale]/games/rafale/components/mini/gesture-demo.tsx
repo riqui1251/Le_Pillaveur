@@ -1,7 +1,7 @@
 import { hand } from './drawings'
 import { CREAM, GOLD, INK, PAPER, RED, at } from './svg'
 
-export type MiniDemo = 'tap' | 'hold' | 'rhythm' | 'circle' | 'sweep' | 'pull' | 'choose' | 'sides'
+export type MiniDemo = 'tap' | 'hold' | 'rhythm' | 'circle' | 'sweep' | 'pull' | 'choose' | 'sides' | 'order' | 'rub' | 'path' | 'gather' | 'slash' | 'swipe'
 
 const MINE = 'var(--c)'
 const each = (xs: readonly number[], draw: (x: number, i: number) => string) => xs.map(draw).join('')
@@ -30,6 +30,12 @@ const GROUNDS: Readonly<Record<MiniDemo, string>> = {
   pull: `<path class="rfm-demo-band" d="M36 24L66 54L96 24" fill="none" stroke="${RED}" stroke-width="6.5" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>${each([36, 96], (x) => `<circle cx="${x}" cy="24" r="6" fill="${GOLD}" stroke="${INK}" stroke-width="2.6"/>`)}`,
   choose: each([28, 66, 104], (x, i) => `<circle cx="${x}" cy="46" r="13" fill="${i === 1 ? MINE : '#1a100b'}" stroke="${INK}" stroke-width="2.8"/>`),
   sides: each([34, 98], (x, i) => at(x, 55, plaque(52, [-11, 11], arrow(i ? -1 : 1)))),
+  order: each([22, 58, 104], (x, i) => `<circle class="rfm-demo-size" cx="${x}" cy="${56 - i * 6}" r="${8 + i * 6}" fill="${MINE}" stroke="${INK}" stroke-width="2.8"/>`),
+  rub: `<path class="rfm-demo-stain" d="M36 50C34 34 52 26 66 32C82 24 100 36 96 50C100 66 80 72 66 66C52 74 34 66 36 50Z" fill="${RED}" stroke="${INK}" stroke-width="2.8"/>`,
+  path: `${each([20, 92], (x) => `<circle cx="${x}" cy="54" r="8" fill="${RED}" stroke="${INK}" stroke-width="2.6"/>`)}${each([42, 114], (x) => `<circle cx="${x}" cy="28" r="8" fill="${RED}" stroke="${INK}" stroke-width="2.6"/>`)}<path class="rfm-demo-lap" pathLength="100" d="M56 78C56 58 78 56 78 40S72 18 72 8" fill="none" stroke="${MINE}" stroke-width="7" stroke-linecap="round"/>`,
+  gather: `<path class="rfm-demo-lap" pathLength="100" d="M22 74C12 46 24 22 46 22S64 58 84 58 110 44 110 18" fill="none" stroke="${MINE}" stroke-width="7" stroke-linecap="round"/>${each([0, 1, 2], (i) => `<circle cx="${[46, 78, 110][i]}" cy="${[22, 57, 20][i]}" r="9" fill="${[GOLD, '#4fa04c', '#e8788a'][i]}" stroke="${INK}" stroke-width="2.8"/>`)}`,
+  slash: `<g transform="rotate(-33 66 44)">${each([1, -1], (way) => `<g class="rfm-demo-half"><path transform="translate(66 44) scale(1 ${way})" d="M-24-1.5A24 24 0 0 1 24-1.5Z" fill="#f7932a" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/></g>`)}<path class="rfm-demo-cut" pathLength="100" d="M12 44H120" stroke="${MINE}" stroke-width="7" stroke-linecap="round"/></g>`,
+  swipe: `${[[34, 62], [82, 62], [82, 22]].map(([x, y], i) => at(x, y, `<rect x="-14" y="-14" width="28" height="28" rx="6" fill="#1a100b" stroke="${INK}" stroke-width="2.8"/>${i ? `<rect class="rfm-demo-tile" data-turn="${i}" x="-14" y="-14" width="28" height="28" rx="6" fill="${GOLD}" stroke="${INK}" stroke-width="2.8"/>` : ''}`)).join('')}<path class="rfm-demo-swipe" pathLength="100" d="M34 62H82V22" fill="none" stroke="${MINE}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`,
 }
 
 /** Le geste du mini-jeu, montré par une main sur la carte de consigne. */

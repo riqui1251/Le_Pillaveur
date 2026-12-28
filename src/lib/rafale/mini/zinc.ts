@@ -1,9 +1,5 @@
 import type { SeededRng } from '@/lib/petit-buveur/rng'
-import { MINI_LEAD_IN_MS, between, clamp, gauss, gentle, isInt, type MiniGame } from './kit'
-
-/** Un appui : quand le doigt se pose, quand il se lève (null : il y est encore). */
-export type ZincHold = readonly [from: number, to: number]
-type LiveHold = readonly [from: number, to: number | null]
+import { MINI_LEAD_IN_MS, between, clamp, gauss, gentle, isHolds, type Hold, type LiveHold, type MiniGame } from './kit'
 
 /** 1, 2, 3, zinc ! : avancer tant que le barman a le dos tourné. */
 export type ZincPlan = {
@@ -15,9 +11,9 @@ export type ZincPlan = {
   /** Fausse alerte : il lève le nez, puis retourne à son verre. */
   feints: readonly { alertMs: number; toMs: number }[]
   /** Les appuis des trois pions d'à côté. */
-  friends: readonly (readonly ZincHold[])[]
+  friends: readonly (readonly Hold[])[]
 }
-export type ZincMeasure = { id: 'zinc'; holds: readonly ZincHold[] }
+export type ZincMeasure = { id: 'zinc'; holds: readonly Hold[] }
 
 /** Le doigt se lève un rien après qu'il s'est retourné : ça ne compte pas. */
 const LOOK_GRACE_MS = 130
@@ -78,8 +74,8 @@ export function zincBest(plan: ZincPlan): number {
   return t + left
 }
 
-function walk(plan: ZincPlan, rng: SeededRng, skill: number): ZincHold[] {
-  const holds: ZincHold[] = []
+function walk(plan: ZincPlan, rng: SeededRng, skill: number): Hold[] {
+  const holds: Hold[] = []
   let from = Math.round(between(rng, 180, 520 - 200 * skill))
   const alerts = [...plan.looks, ...plan.feints].sort((a, b) => a.alertMs - b.alertMs)
   for (const alert of alerts) {
@@ -90,7 +86,7 @@ function walk(plan: ZincPlan, rng: SeededRng, skill: number): ZincHold[] {
     from = Math.max(to + 60, Math.round(alert.toMs + between(rng, 160, 520 - 260 * skill)))
   }
   holds.push([from, plan.durationMs])
-  return holds.map(([a, b]): ZincHold => [a, Math.min(b, plan.durationMs)]).filter(([a, b]) => a < b)
+  return holds.map(([a, b]): Hold => [a, Math.min(b, plan.durationMs)]).filter(([a, b]) => a < b)
 }
 
 function draw(rng: SeededRng, speed: number): ZincPlan {
@@ -140,18 +136,7 @@ export const zinc: MiniGame<ZincPlan, ZincMeasure> = {
     if (run.pos === 0) return { t: run.seen > 0 ? 'seen' : 'none' }
     return { t: 'percent', n: Math.min(99, Math.round(100 * run.pos)) }
   },
-  parse: (plan, { holds }) =>
-    Array.isArray(holds) &&
-    holds.length <= MAX_HOLDS &&
-    holds.every(
-      (hold, i) =>
-        Array.isArray(hold) &&
-        hold.length === 2 &&
-        isInt(hold[0], i === 0 ? 0 : holds[i - 1][1], plan.durationMs) &&
-        isInt(hold[1], hold[0] + 1, plan.durationMs)
-    )
-      ? { id: 'zinc', holds: holds.map(([from, to]) => [from, to] as const) }
-      : null,
+  parse: (plan, { holds }) => (isHolds(holds, MAX_HOLDS, plan.durationMs) ? { id: 'zinc', holds } : null),
   idle: () => ({ id: 'zinc', holds: [] }),
   playMs: (plan) => MINI_LEAD_IN_MS + plan.durationMs,
   minMs: (plan, measure) => MINI_LEAD_IN_MS + (zincRun(plan, measure.holds).arrivedAt ?? plan.durationMs),

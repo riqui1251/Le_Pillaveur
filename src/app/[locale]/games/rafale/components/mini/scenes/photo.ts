@@ -37,7 +37,7 @@ export const photo: MiniScene<'photo'> = {
       `<g class="shot"><g class="curtain"></g><rect x="52" y="330" width="256" height="78" rx="4" fill="#b06c36" stroke="${INK}" stroke-width="3"/><path d="M55 342H305" stroke="#d99a5b" stroke-width="5"/><path d="M137 348V405M222 348V405" stroke="#7d4526" stroke-width="3"/><g class="sitters"></g><g class="snores"></g></g>` +
       `<g class="finder" fill="none" stroke="${CREAM}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 168V138H44M316 138H346V168M346 434V464H316M44 464H14V434"/></g>`
     const sitters = pick(scene, '.sitters')
-    const looks = extrasFor(arena.look, PHOTO_SITTERS - 1)
+    const looks = extrasFor([arena.look], PHOTO_SITTERS - 1)
     const pawns = SEATS.map(([x, y, height], i) =>
       i === MINE ? arena.mine({ x, y, height }, sitters) : arena.pawn(looks[i], { x, y, height }, sitters)
     )
