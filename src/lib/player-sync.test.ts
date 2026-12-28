@@ -14,6 +14,9 @@ import {
   schedulePlayersPush,
   syncLocalWithCloud,
 } from './player-sync'
+import { getSelectedPlayerIds, setSelectedPlayerIds } from './selectedPlayers'
+import { createSoiree, startRound } from './soiree/state'
+import { readSoiree, writeSoiree } from './soiree/storage'
 
 /**
  * La resynchro au retour sur la page (focus, visibilitychange, pageshow) ne
@@ -281,5 +284,30 @@ describe('schedulePlayersPush', () => {
     const cloud = fakeCloud([])
     await flushPlayersPush()
     expect(cloud.requests).toEqual([])
+  })
+})
+
+describe('syncLocalWithCloud — même prénom, autre id dans le compte', () => {
+  it('la table et la soirée en cours suivent l’id du nuage', async () => {
+    savePlayers([makePlayer('ici-lea', 'Léa', 1), makePlayer('ici-tom', 'Tom', 2)])
+    setSelectedPlayerIds(['ici-lea', 'ici-tom'])
+    writeSoiree(
+      startRound(
+        createSoiree({
+          id: 's', now: 1, bandeId: null, bandeName: '', players: [{ id: 'ici-lea', name: 'Léa' }, { id: 'ici-tom', name: 'Tom' }],
+          vibe: 'monte', soft: false, length: 'carte', program: ['pile-poil'],
+        }),
+        2
+      )
+    )
+    fakeCloud([makePlayer('nuage-lea', 'Léa', 1)])
+
+    await syncLocalWithCloud()
+
+    expect(getSelectedPlayerIds()).toEqual(['nuage-lea', 'ici-tom'])
+    const soiree = readSoiree()!
+    expect(soiree.playerIds).toEqual(['nuage-lea', 'ici-tom'])
+    expect(soiree.rounds[0].playerIds).toEqual(['nuage-lea', 'ici-tom'])
+    expect(soiree.playerNames).toEqual({ 'nuage-lea': 'Léa', 'ici-tom': 'Tom' })
   })
 })

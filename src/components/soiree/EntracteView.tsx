@@ -9,7 +9,7 @@ import { BistroCard } from '@/components/ui/BistroCard'
 import { Button } from '@/components/ui/button'
 import { useLocalizedGames } from '@/lib/games-i18n'
 import { soireeCounting } from '@/lib/soiree/catalog'
-import { soireeMetric, soireeStandings, upcomingProgram, upcomingRoom, type Soiree } from '@/lib/soiree/state'
+import { seatedIds, soireeMetric, soireeStandings, upcomingProgram, upcomingRoom, type Soiree } from '@/lib/soiree/state'
 import { GameBadge, GameFacts, SoireeCta, SoireePlayerRow, StepHeader, useSoireePlayers, useSoireeUnits } from './soiree-ui'
 import { ProgrammeEditor } from './ProgrammeEditor'
 import { SoireeVote } from './SoireeVote'
@@ -165,7 +165,7 @@ export function EntracteView({
             <ProgrammeEditor
               program={upcomingProgram(soiree)}
               onChange={onEditUpcoming}
-              playerCount={soiree.playerIds.length}
+              playerCount={seatedIds(soiree).length}
               firstNumber={soiree.current + 1}
               maxRounds={upcomingRoom(soiree)}
             />

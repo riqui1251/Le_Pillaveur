@@ -23,6 +23,7 @@ import {
   playingRoundOf,
   recordRoundStats,
   replaceUpcoming,
+  seatedIds,
   setRoundTally,
   setRoundVote,
   setSoireeVote,
@@ -31,6 +32,7 @@ import {
   startRound,
   upcomingProgram,
   upcomingRoom,
+  withTable,
   withinRoundCap,
   withoutHiddenGames,
   withoutRetiredGames,
@@ -642,5 +644,54 @@ describe('stats de l’appareil', () => {
     ])
     expect(stats).toMatchObject({ count: 3, drinkingCount: 2, totalDrinks: 16, averageDrinks: 8, favoriteGameId: 'hi-lo' })
     expect(stats.record?.id).toBe('a')
+  })
+})
+
+describe('table changée pendant une manche', () => {
+  const lea = { id: 'a', name: 'Léa' }
+  const tom = { id: 'b', name: 'Tom' }
+  const max = { id: 'c', name: 'Max' }
+  const started = (players: { id: string; name: string }[]) =>
+    startRound(
+      createSoiree({ id: 's', now: 1, bandeId: null, bandeName: '', players, vibe: 'monte', soft: false, length: 'carte', program: ['pile-poil', 'purple'] }),
+      2
+    )
+
+  it('l’arrivant compte dans la manche en cours et dans la suivante', () => {
+    const joined = withTable(started([lea, tom]), [lea, tom, max])
+    expect(joined.rounds[0].playerIds).toEqual(['a', 'b', 'c'])
+    expect(joined.playerNames.c).toBe('Max')
+    const scored = recordRoundStats(joined, 'pile-poil', 'c', { gamesPlayed: 1, totalDrinks: 4 })
+    expect(scored).not.toBeNull()
+    const next = startRound(closeRound(scored!, 3), 4)
+    expect(next.rounds[1].playerIds).toEqual(['a', 'b', 'c'])
+    expect(soireeStandings(next)[0]).toMatchObject({ playerId: 'c', drinks: 4 })
+  })
+
+  it('le partant qui n’a rien marqué quitte la bande, la manche ne l’attend plus', () => {
+    let s = withTable(started([lea, tom, max]), [lea, tom])
+    expect(s.playerIds).toEqual(['a', 'b'])
+    for (const id of ['a', 'b']) s = recordRoundStats(s, 'pile-poil', id, { gamesPlayed: 1 })!
+    expect(isRoundComplete(s.rounds[0])).toBe(true)
+  })
+
+  it('le partant garde ses gorgées sur l’ardoise, ne joue plus, et peut revenir', () => {
+    const first = recordRoundStats(started([lea, tom, max]), 'pile-poil', 'c', { gamesPlayed: 1, totalDrinks: 5 })!
+    const second = startRound(closeRound(first, 3), 4)
+    const left = withTable(second, [lea, tom])
+    expect(seatedIds(left)).toEqual(['a', 'b'])
+    expect(left.rounds[1].playerIds).toEqual(['a', 'b'])
+    expect(soireeStandings(left)[0]).toMatchObject({ playerId: 'c', drinks: 5 })
+    expect(isSoiree(JSON.parse(JSON.stringify(left)))).toBe(true)
+    expect(revancheOf(left, 9).playerIds).toEqual(['a', 'b'])
+    expect(seatedIds(withTable(left, [lea, tom, max]))).toEqual(['a', 'b', 'c'])
+  })
+
+  it('même table, moins de deux joueurs ou entracte : rien ne change', () => {
+    const s = started([lea, tom])
+    expect(withTable(s, [tom, lea])).toBe(s)
+    expect(withTable(s, [lea])).toBe(s)
+    const pause = closeRound(s, 3)
+    expect(withTable(pause, [lea, tom, max])).toBe(pause)
   })
 })

@@ -29,6 +29,8 @@ export type Soiree = {
   bandeId: string | null
   bandeName: string
   playerIds: string[]
+  /** Partis en cours de route : ils gardent leur ligne sur l'ardoise, mais ne jouent plus les manches suivantes. */
+  awayIds?: string[]
   /** Prénoms au lancement : l'addition reste lisible si un joueur est renommé ou supprimé. */
   playerNames: Record<string, string>
   vibe: SoireeVibe
@@ -87,6 +89,12 @@ export function createSoiree(input: {
   }
 }
 
+/** Ceux qui jouent la prochaine manche : la bande, moins les partis. */
+export function seatedIds(soiree: Pick<Soiree, 'playerIds' | 'awayIds'>): string[] {
+  const away = soiree.awayIds ?? []
+  return soiree.playerIds.filter((id) => !away.includes(id))
+}
+
 function tallyOf(round: SoireeRound, playerId: string): SoireeTally {
   return round.results[playerId] ?? EMPTY_TALLY
 }
@@ -134,7 +142,7 @@ export function startRound(soiree: Soiree, now: number): Soiree {
   const started: SoireeRound = {
     ...round,
     status: 'playing',
-    playerIds: soiree.playerIds.slice(),
+    playerIds: seatedIds(soiree),
     results: {},
     edited: false,
     startedAt: now,
@@ -165,6 +173,42 @@ export function recordRoundStats(
   }
   const next: SoireeRound = { ...round, results: { ...round.results, [playerId]: tally } }
   return { ...soiree, rounds: replaceAt(soiree, soiree.current, next) }
+}
+
+const hasTally = (tally: SoireeTally | undefined): boolean =>
+  tally !== undefined && (tally.played > 0 || tally.drinks > 0 || tally.wins > 0)
+
+/**
+ * La table changée sur la page du jeu (« Modifier ») pendant une manche : la
+ * bande suit. Les arrivants entrent dans la manche en cours et les suivantes ;
+ * les partants gardent ce qu'ils ont déjà marqué. Sous deux joueurs, ou sans
+ * changement, la soirée est rendue telle quelle.
+ */
+export function withTable(soiree: Soiree, table: readonly { id: string; name: string }[]): Soiree {
+  const round = soiree.rounds[soiree.current]
+  if (soiree.phase !== 'playing' || round?.status !== 'playing' || table.length < 2) return soiree
+  const here = new Set(table.map((p) => p.id))
+  const seated = seatedIds(soiree)
+  if (seated.length === here.size && seated.every((id) => here.has(id))) return soiree
+
+  const keptInRound = round.playerIds.filter((id) => here.has(id) || hasTally(round.results[id]))
+  const results = { ...round.results }
+  // Parti après avoir marqué : sa manche est finie, elle n'attend plus de lui une fin de partie.
+  for (const id of keptInRound) if (!here.has(id)) results[id] = { ...tallyOf(round, id), played: Math.max(1, tallyOf(round, id).played) }
+  const nextRound: SoireeRound = {
+    ...round,
+    results,
+    playerIds: [...keptInRound, ...table.map((p) => p.id).filter((id) => !keptInRound.includes(id))],
+  }
+  const rounds = replaceAt(soiree, soiree.current, nextRound)
+  const kept = soiree.playerIds.filter((id) => here.has(id) || rounds.some((r) => hasTally(r.results[id])))
+  return {
+    ...soiree,
+    rounds,
+    playerIds: [...kept, ...table.map((p) => p.id).filter((id) => !kept.includes(id))],
+    awayIds: kept.filter((id) => !here.has(id)),
+    playerNames: { ...soiree.playerNames, ...Object.fromEntries(table.map((p) => [p.id, p.name])) },
+  }
 }
 
 /** La manche qui se joue en ce moment sur ce jeu, ou null (pas de soirée, entracte, autre jeu). */

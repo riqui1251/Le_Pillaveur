@@ -7,7 +7,7 @@ import { PawnCoaster } from '@/components/pawns/PawnCoaster'
 import { Button } from '@/components/ui/button'
 import { useLocalizedGame } from '@/lib/games-i18n'
 import { playGameSound } from '@/lib/sound/game-sounds'
-import type { Soiree } from '@/lib/soiree/state'
+import { seatedIds, type Soiree } from '@/lib/soiree/state'
 import { GameFacts, SoireeCta, SoireeHeading, useSoireePlayers } from './soiree-ui'
 import { TutorialSteps, useHasTutorial } from './TutorialSteps'
 
@@ -58,7 +58,7 @@ export function RoundIntro({
       <section className="space-y-3" aria-label={t('players')}>
         <SoireeHeading>{t('players')}</SoireeHeading>
         <ul className="grid grid-cols-4 gap-x-2 gap-y-1 sm:grid-cols-6">
-          {soiree.playerIds.map((id, i) => {
+          {seatedIds(soiree).map((id, i) => {
             const player = playerOf(id)
             return (
               <li key={id} className="soiree-deal min-w-0" style={{ animationDelay: `${450 + i * 60}ms` }}>

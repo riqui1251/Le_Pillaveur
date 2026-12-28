@@ -19,6 +19,7 @@ import { buildProgram, SOIREE_LENGTH_ROUNDS } from '@/lib/soiree/program'
 import {
   createSoiree,
   replaceUpcoming,
+  seatedIds,
   setRoundTally,
   setRoundVote,
   setSoireeVote,
@@ -27,6 +28,7 @@ import {
   type Soiree,
 } from '@/lib/soiree/state'
 import { closeCurrentRound, finishWithHistory, keepBande, launchCurrentRound, revancheOf, unreportedPlayers } from '@/lib/soiree/actions'
+import { setSelectedPlayerIds } from '@/lib/selectedPlayers'
 import { newSoireeId, readSoiree } from '@/lib/soiree/storage'
 import { scrollPageTop, SoireeCta, SoireeShell, StepHeader } from './soiree-ui'
 import { useSoiree } from './useSoiree'
@@ -209,11 +211,11 @@ export function SoireeApp() {
         <ProgrammeEditor
           program={program}
           onChange={(next) => save(replaceUpcoming(soiree, next))}
-          playerCount={soiree.playerIds.length}
+          playerCount={seatedIds(soiree).length}
           onReroll={
             soiree.length === 'carte'
               ? undefined
-              : () => save(replaceUpcoming(soiree, buildProgram({ rounds: SOIREE_LENGTH_ROUNDS[soiree.length as keyof typeof SOIREE_LENGTH_ROUNDS], vibe: soiree.vibe, playerCount: soiree.playerIds.length, hiddenIds, heatOf, vibesOf, soireeIds })))
+              : () => save(replaceUpcoming(soiree, buildProgram({ rounds: SOIREE_LENGTH_ROUNDS[soiree.length as keyof typeof SOIREE_LENGTH_ROUNDS], vibe: soiree.vibe, playerCount: seatedIds(soiree).length, hiddenIds, heatOf, vibesOf, soireeIds })))
           }
         />
         <SoireeCta>
@@ -235,7 +237,12 @@ export function SoireeApp() {
       <SoireeShell accent={round?.gameId}>
         <RoundView
           soiree={soiree}
-          onGoToGame={() => path && router.push(path)}
+          onGoToGame={() => {
+            if (!path) return
+            // Un autre jeu a pu changer la table entre-temps : la manche reprend avec la sienne.
+            setSelectedPlayerIds(seatedIds(soiree))
+            router.push(path)
+          }}
           onClose={() => closeRound(soiree)}
           onRestart={() => void launch(soiree)}
           onSkip={() => save(skipRound(soiree))}
@@ -284,6 +291,7 @@ export function SoireeApp() {
         <BandeStep
           initialCount={clampCount(params.get('joueurs'))}
           initialBandeId={params.get('bande')}
+          previous={choice}
           onDone={(c) => {
             setChoice(c)
             setStep('ambiance')

@@ -12,6 +12,7 @@ import { Link } from '@/i18n/navigation'
 import { isGameListed } from '@/lib/game-catalog'
 import { GAMES } from '@/lib/games'
 import { readBandes, readHistory, type SoireeBande } from '@/lib/soiree/storage'
+import { seatedIds } from '@/lib/soiree/state'
 import type { SoireeHistoryEntry } from '@/lib/soiree/summary'
 import { getSafeStorage } from '@/lib/storage'
 import { HandOfCards } from './HandOfCards'
@@ -78,7 +79,7 @@ function SoireeBanners() {
       <Link href="/soiree" className={bannerClass}>
         <Banner
           title={t('resume.title', { round: Math.min(soiree.current + 1, soiree.rounds.length), total: soiree.rounds.length })}
-          text={soiree.playerIds.map((id) => soiree.playerNames[id]).join(', ')}
+          text={seatedIds(soiree).map((id) => soiree.playerNames[id]).join(', ')}
         />
       </Link>
     )

@@ -56,6 +56,7 @@ const isStringArray = (value: unknown): value is string[] =>
 export function isSoiree(value: unknown): value is Soiree {
   if (!isRecord(value) || value.version !== SOIREE_STATE_VERSION) return false
   if (typeof value.id !== 'string' || !isStringArray(value.playerIds) || !isRecord(value.playerNames)) return false
+  if (value.awayIds !== undefined && !isStringArray(value.awayIds)) return false
   if (!isSoireeVibe(value.vibe) || typeof value.soft !== 'boolean') return false
   if (!(isSoireeLength(value.length) || value.length === 'carte')) return false
   if (typeof value.current !== 'number' || !Array.isArray(value.rounds)) return false

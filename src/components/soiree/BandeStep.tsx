@@ -38,7 +38,7 @@ export type BandeChoice = { players: { id: string; name: string }[]; bande: Soir
  * joueur enregistré, des cases de prénoms (autant que demandé à l'accueil)
  * servent à créer la bande.
  */
-export function BandeStep({ initialCount, initialBandeId, onDone }: { initialCount: number; initialBandeId: string | null; onDone: (choice: BandeChoice) => void }) {
+export function BandeStep({ initialCount, initialBandeId, previous, onDone }: { initialCount: number; initialBandeId: string | null; previous: BandeChoice | null; onDone: (choice: BandeChoice) => void }) {
   const t = useTranslations('soiree.bande')
   const { players, loading, addPlayers } = usePlayers()
   const { looks } = useLocalTablePawns(players)
@@ -50,19 +50,39 @@ export function BandeStep({ initialCount, initialBandeId, onDone }: { initialCou
   const [error, setError] = useState<string | null>(null)
   const prefilled = useRef(false)
 
-  // Une fois les joueurs lus : la bande demandée, sinon la dernière sélection de l'appareil.
+  // Une fois les joueurs lus : la bande déjà choisie (retour depuis l'ambiance), celle demandée, sinon la dernière sélection de l'appareil.
   useEffect(() => {
     if (loading || prefilled.current) return
     prefilled.current = true
     const known = readBandes()
     setBandes(known)
     const existing = new Set(players.map((p) => p.id))
-    const bande = initialBandeId ? known.find((b) => b.id === initialBandeId) : undefined
-    const ids = (bande ? bande.playerIds : getSelectedPlayerIds()).filter((id) => existing.has(id)).slice(0, MAX_PLAYERS)
+    const bande = previous ? previous.bande : known.find((b) => b.id === initialBandeId)
+    const ids = (previous ? previous.players.map((p) => p.id) : bande ? bande.playerIds : getSelectedPlayerIds()).filter((id) => existing.has(id)).slice(0, MAX_PLAYERS)
     setSelected(ids)
     if (bande && ids.length > 0) setBandeId(bande.id)
     if (players.length === 0) setRows(Array.from({ length: initialCount }, newRow))
-  }, [loading, players, initialBandeId, initialCount])
+  }, [loading, players, initialBandeId, initialCount, previous])
+
+  // La synchro du compte peut changer la liste sous nos yeux : un joueur
+  // supprimé se décoche, un joueur qui a pris l'id du nuage reste coché.
+  const before = useRef(players)
+  useEffect(() => {
+    const old = before.current
+    before.current = players
+    if (!prefilled.current || old === players) return
+    setSelected((all) => {
+      const next = all.flatMap((id) => {
+        if (players.some((p) => p.id === id)) return [id]
+        const name = old.find((p) => p.id === id)?.name.toLocaleLowerCase()
+        const same = players.find((p) => p.name.toLocaleLowerCase() === name)
+        return same ? [same.id] : []
+      })
+      return next.length === all.length && next.every((id, i) => id === all[i]) ? all : Array.from(new Set(next))
+    })
+    // Joueurs arrivés du compte après les cases vides : on les touche au lieu de les retaper.
+    if (old.length === 0 && players.length > 0) setRows((all) => all.filter((r) => r.name.trim()))
+  }, [players])
 
   const fail = (message: string) => setError(message)
   const nameTaken = (name: string) => players.find((p) => p.name.toLocaleLowerCase() === name.toLocaleLowerCase())
@@ -75,7 +95,7 @@ export function BandeStep({ initialCount, initialBandeId, onDone }: { initialCou
 
   const loadBande = (bande: SoireeBande) => {
     const existing = new Set(players.map((p) => p.id))
-    const ids = bande.playerIds.filter((id) => existing.has(id))
+    const ids = bande.playerIds.filter((id) => existing.has(id)).slice(0, MAX_PLAYERS)
     if (ids.length === 0) return
     setSelected(ids)
     setBandeId(bande.id)

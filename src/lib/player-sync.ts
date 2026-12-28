@@ -6,6 +6,7 @@ import {
   savePlayers,
   dedupePlayersById,
 } from '@/lib/players'
+import { changedPlayerIds, followPlayerIds } from '@/lib/player-ids'
 import { getSafeStorage } from '@/lib/storage'
 
 function playerKey(player: Player): string {
@@ -284,6 +285,7 @@ export async function syncLocalWithCloud(userId?: string): Promise<Player[]> {
   const merged = mergePlayerLists(local, withoutPlayersChangedMeanwhile(cloud, before, local))
 
   savePlayers(merged)
+  followPlayerIds(changedPlayerIds(local, merged))
 
   const cloudJson = JSON.stringify(cloud)
   const mergedJson = JSON.stringify(merged)

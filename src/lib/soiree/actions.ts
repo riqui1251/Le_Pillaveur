@@ -3,7 +3,7 @@ import { setSelectedPlayerIds } from '@/lib/selectedPlayers'
 import { SOIREE_GAME_IDS, type SoireeHeat } from './catalog'
 import { buildProgram, SOIREE_LENGTH_ROUNDS } from './program'
 import type { SoireeVibe } from './vibes'
-import { closeRound, createSoiree, finishSoiree, startRound, type Soiree } from './state'
+import { closeRound, createSoiree, finishSoiree, seatedIds, startRound, type Soiree } from './state'
 import { soireeSummary, toHistoryEntry, type SoireeHistoryEntry } from './summary'
 import { newSoireeId, pushHistory, readBandes, readHistory, saveBande } from './storage'
 
@@ -96,13 +96,13 @@ export function revancheOf(
   const program =
     soiree.length === 'carte'
       ? kept
-      : buildProgram({ rounds, vibe: soiree.vibe, playerCount: soiree.playerIds.length, hiddenIds, heatOf, vibesOf, soireeIds })
+      : buildProgram({ rounds, vibe: soiree.vibe, playerCount: seatedIds(soiree).length, hiddenIds, heatOf, vibesOf, soireeIds })
   return createSoiree({
     id: newSoireeId(now),
     now,
     bandeId: soiree.bandeId,
     bandeName: soiree.bandeName,
-    players: soiree.playerIds.map((id) => ({ id, name: soiree.playerNames[id] ?? '?' })),
+    players: seatedIds(soiree).map((id) => ({ id, name: soiree.playerNames[id] ?? '?' })),
     vibe: soiree.vibe,
     soft: soiree.soft,
     length: soiree.length,
