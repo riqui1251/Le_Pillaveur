@@ -23,7 +23,15 @@ vi.mock('@/lib/prisma', () => ({
 }))
 vi.mock('@/lib/online-president', () => ({ launchPresidentRoom: launchPresidentMock }))
 
-import { processRematchVote, REMATCH_PRESENCE_MS, resetRoomToWaitingLobby } from '@/lib/online-room-launch'
+const bus = vi.hoisted(() => ({ publishRoomChanged: vi.fn() }))
+vi.mock('@/lib/online/room-bus', () => bus)
+
+import {
+  processRematchVote,
+  REMATCH_PRESENCE_MS,
+  resetRoomToWaitingLobby,
+  settleRematch,
+} from '@/lib/online-room-launch'
 
 const MEMBERS = ['u1', 'u2', 'u3']
 
@@ -477,5 +485,64 @@ describe('resetRoomToWaitingLobby', () => {
     })
     const { data } = memberMock.updateMany.mock.calls[0][0] as { data: { lastSeenAt: Date } }
     expect(data.lastSeenAt.getTime()).toBeGreaterThanOrEqual(before)
+  })
+})
+
+// Le dernier indécis s'en va alors que tous les autres ont voté : plus aucun
+// vote ne viendra, c'est le départ (ou le sondage) qui doit relancer.
+describe('settleRematch', () => {
+  const seat = (userIds: string[], absent: string[] = []) =>
+    roomMock.findUnique.mockImplementation(async () => {
+      const input = roomInput(db, absent)
+      return { ...input, status: 'playing', members: input.members.filter((m) => userIds.includes(m.userId)) }
+    })
+
+  it('relance quand le seul joueur qui n’avait pas voté a quitté la table', async () => {
+    db = { gameStateJson: finished(['u1', 'u2']), stateVersion: 6 }
+    seat(['u1', 'u2'])
+
+    expect(await settleRematch('room-1')).toBe(true)
+
+    expect(launchPresidentMock).toHaveBeenCalledTimes(1)
+    expect(launchedMemberIds()).toEqual(['u1', 'u2'])
+    expect(bus.publishRoomChanged).toHaveBeenCalledWith('room-1', { type: 'changed' })
+  })
+
+  it('relance quand il a fermé son onglet sans quitter, et le retire', async () => {
+    db = { gameStateJson: finished(['u1', 'u2']), stateVersion: 6 }
+    seat(MEMBERS, ['u3'])
+
+    expect(await settleRematch('room-1')).toBe(true)
+
+    expect(launchedMemberIds()).toEqual(['u1', 'u2'])
+    expect(memberMock.deleteMany).toHaveBeenCalledWith({
+      where: { roomId: 'room-1', userId: { in: ['u3'] } },
+    })
+  })
+
+  it('attend toujours un joueur présent qui n’a pas voté', async () => {
+    db = { gameStateJson: finished(['u1', 'u2']), stateVersion: 6 }
+    seat(MEMBERS)
+
+    expect(await settleRematch('room-1')).toBe(false)
+    expect(launchPresidentMock).not.toHaveBeenCalled()
+  })
+
+  it('ne relance pas d’office un joueur resté seul', async () => {
+    db = { gameStateJson: finished(['u1']), stateVersion: 6 }
+    seat(['u1'])
+
+    expect(await settleRematch('room-1')).toBe(false)
+    expect(launchPresidentMock).not.toHaveBeenCalled()
+  })
+
+  it('ne touche pas à une partie en cours, ni à une relance déjà réclamée', async () => {
+    db = { gameStateJson: playing(), stateVersion: 1 }
+    seat(['u1', 'u2'])
+    expect(await settleRematch('room-1')).toBe(false)
+
+    db = { gameStateJson: finished(['u1', 'u2']), stateVersion: -1 }
+    expect(await settleRematch('room-1')).toBe(false)
+    expect(launchPresidentMock).not.toHaveBeenCalled()
   })
 })

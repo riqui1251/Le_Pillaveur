@@ -25,6 +25,7 @@ vi.mock('@/lib/online-room', async (importOriginal) => ({
 vi.mock('@/lib/online-room-launch', () => ({
   launchOnlineRoom: launchMock,
   resetRoomToWaitingLobby: resetMock,
+  settleRematch: vi.fn(async () => false),
 }))
 vi.mock('@/lib/online/room-bus', () => bus)
 vi.mock('@/lib/online/room-ticker', () => ({ armRoomTicker: vi.fn() }))

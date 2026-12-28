@@ -12,6 +12,7 @@ import { useLocalizedGames } from '@/lib/games-i18n'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/Notice'
 import { EndActionDock } from '@/components/game/EndActionDock'
+import { VoiceDockButton } from '@/components/voice/VoiceDockButton'
 import { cn } from '@/lib/utils'
 import { shareLink } from '@/lib/native-share'
 import { isMultiHumanTable } from '@/lib/rematch-night'
@@ -377,6 +378,9 @@ export function OnlineEndScreen({
       )}
     >
       {confetti && <EndConfetti />}
+      {/* Monté, il range la bulle vocale flottante : elle recouvrait le dock,
+          ou l'obligeait à se décaler vers la gauche. */}
+      <VoiceDockButton className="self-end" />
       {header}
       {ranking}
       {xp}

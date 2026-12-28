@@ -31,6 +31,7 @@ import { recordGameSessionStart } from '@/lib/online/game-sessions'
 import { armRoomTicker, cancelRoomTicker } from '@/lib/online/room-ticker'
 import { recordDeparture } from '@/lib/online/departures'
 import { launchRosterRefusal } from '@/lib/online/launch-roster'
+import { publishRoomChanged } from '@/lib/online/room-bus'
 
 export type RoomWithMembers = {
   id: string
@@ -469,4 +470,53 @@ export async function processRematchVote(roomId: string, room: RematchRoom, user
   }
 
   throw new Error('rematch_conflict')
+}
+
+/** Au moins un vote « Rejouer » dans l'état : filtre sans parser, lu à chaque sondage. */
+export function hasRematchVotes(gameStateJson: string | null | undefined): boolean {
+  return /"rematchVotes":\s*\["/.test(gameStateJson ?? '')
+}
+
+/**
+ * Relance la table si tous les joueurs encore PRÉSENTS ont déjà voté. Le
+ * quorum n'était jugé qu'au moment d'un vote : quand le dernier indécis s'en
+ * allait (« Quitter », autre table, onglet fermé), plus personne ne votait et
+ * les autres restaient bloqués sur « En attente 2/2 », bouton inerte.
+ *
+ * À appeler après un départ, et au sondage d'une table qui a des votes (seul
+ * moyen de voir un onglet fermé). Resté seul, un joueur n'est pas relancé
+ * d'office contre des bots : son bouton « Rejouer » est de nouveau actif.
+ *
+ * Rend `true` si la table a changé d'état : l'événement est alors déjà publié.
+ */
+export async function settleRematch(roomId: string): Promise<boolean> {
+  const room = await prisma.onlineRoom.findUnique({
+    where: { id: roomId },
+    include: {
+      members: {
+        include: { user: { select: { displayName: true } } },
+        orderBy: { joinedAt: 'asc' },
+      },
+    },
+  })
+  if (!room || room.status !== 'playing' || room.stateVersion <= 0) return false
+  if (!room.gameId || !hasRematchVotes(room.gameStateJson)) return false
+  const state = parseOnlineGameState(room.gameId, room.gameStateJson)
+  if (!state || !isOnlineGameFinished(room.gameId, state)) return false
+
+  const presentSince = Date.now() - REMATCH_PRESENCE_MS
+  const present = room.members.filter((m) => m.lastSeenAt.getTime() >= presentSince)
+  const votes = new Set(state.rematchVotes ?? [])
+  if (present.length < 2 || !present.every((m) => votes.has(m.userId))) return false
+
+  try {
+    // Un vote déjà compté : le quorum est atteint, la relance part par le même
+    // chemin (et la même réclamation atomique) qu'un dernier vote.
+    await processRematchVote(roomId, room, present[0].userId)
+  } catch (error) {
+    console.error('settleRematch failed:', error instanceof Error ? error.name : typeof error)
+    return false
+  }
+  publishRoomChanged(roomId, { type: 'changed' })
+  return true
 }

@@ -7,7 +7,7 @@ import { PageTitle } from '@/components/layout/PageTitle'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Link } from '@/i18n/navigation'
 import { reportClientError } from '@/lib/client-error-report'
-import { isStaleBundleError } from '@/lib/stale-bundle'
+import { reloadOnStaleBundle } from '@/lib/stale-bundle'
 
 export default function Error({
   error,
@@ -30,25 +30,11 @@ export default function Error({
 
   // Version périmée après un redéploiement (fichier JS/CSS disparu, ou module
   // ancien resté en mémoire, voir isStaleBundleError). Un rechargement suffit
-  // — on le fait automatiquement, avec une garde sessionStorage pour ne
-  // jamais boucler si l'erreur persiste. Un morceau qui n'a fait que rater
-  // son téléchargement n'arrive ici qu'après deux nouvelles tentatives
+  // — on le fait automatiquement. Un morceau qui n'a fait que rater son
+  // téléchargement n'arrive ici qu'après deux nouvelles tentatives
   // (src/lib/chunk-load-retry.ts).
   useEffect(() => {
-    if (!isStaleBundleError(error)) return
-    // Sans réseau (jeux locaux servis par le service worker) : recharger ne
-    // ramènera pas le fichier manquant — on laisse l'écran, avec sa sortie
-    // vers les jeux, plutôt qu'un rechargement qui clignote pour rien.
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return
-    try {
-      const KEY = 'lp-chunk-reload-at'
-      const last = Number(window.sessionStorage.getItem(KEY) ?? 0)
-      if (Date.now() - last < 30_000) return // déjà tenté : on laisse l'écran s'afficher
-      window.sessionStorage.setItem(KEY, String(Date.now()))
-    } catch {
-      return
-    }
-    window.location.reload()
+    reloadOnStaleBundle(error)
   }, [error])
 
   return (
