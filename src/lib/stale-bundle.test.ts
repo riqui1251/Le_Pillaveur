@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { isStaleBundleError } from './stale-bundle'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { isStaleBundleError, reloadOnStaleBundle } from './stale-bundle'
 
 describe('isStaleBundleError', () => {
   it('fichier de l’ancienne version disparu du serveur', () => {
@@ -23,5 +23,36 @@ describe('isStaleBundleError', () => {
     expect(isStaleBundleError({ name: 'Error', message: 'Rendered more hooks than during the previous render.' })).toBe(false)
     expect(isStaleBundleError(null)).toBe(false)
     expect(isStaleBundleError({})).toBe(false)
+  })
+})
+
+describe('reloadOnStaleBundle', () => {
+  const chunkError = { name: 'ChunkLoadError', message: 'Loading chunk 5429 failed.' }
+  const browser = (onLine = true) => {
+    const store = new Map<string, string>()
+    const reload = vi.fn()
+    vi.stubGlobal('window', {
+      location: { reload },
+      sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) },
+    })
+    vi.stubGlobal('navigator', { onLine })
+    return reload
+  }
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('recharge une fois, jamais en boucle', () => {
+    const reload = browser()
+    expect(reloadOnStaleBundle(chunkError)).toBe(true)
+    expect(reloadOnStaleBundle(chunkError)).toBe(false)
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('ne recharge ni hors ligne, ni pour un vrai bogue', () => {
+    const offline = browser(false)
+    expect(reloadOnStaleBundle(chunkError)).toBe(false)
+    expect(offline).not.toHaveBeenCalled()
+    const online = browser()
+    expect(reloadOnStaleBundle({ name: 'TypeError', message: 'x is undefined' })).toBe(false)
+    expect(online).not.toHaveBeenCalled()
   })
 })

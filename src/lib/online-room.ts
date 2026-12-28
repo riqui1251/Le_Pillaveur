@@ -905,8 +905,11 @@ export async function leaveOtherRooms(userId: string, exceptRoomId?: string): Pr
     }
     // Import dynamique, même raison ; publie lui-même l'événement s'il clôt.
     const settled =
-      room.status === 'briefing' &&
-      (await import('@/lib/online/briefing-launch').then((m) => m.settleBriefing(room.id)))
+      room.status === 'briefing'
+        ? await import('@/lib/online/briefing-launch').then((m) => m.settleBriefing(room.id))
+        : room.status === 'playing' &&
+          stateVersion === null &&
+          (await import('@/lib/online-room-launch').then((m) => m.settleRematch(room.id)))
     if (settled) continue
     publishRoomChanged(
       room.id,

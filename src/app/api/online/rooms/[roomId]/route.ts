@@ -9,6 +9,7 @@ import { getGameAdapter } from '@/lib/online/game-adapters'
 import { onlineErrorBody } from '@/lib/online-errors'
 import { takeDeparture } from '@/lib/online/departures'
 import { armRoomTicker } from '@/lib/online/room-ticker'
+import { hasRematchVotes, settleRematch } from '@/lib/online-room-launch'
 import { withApiRoute } from '@/lib/api-route'
 
 type Params = { params: Promise<{ roomId: string }> }
@@ -99,7 +100,12 @@ export const GET = withApiRoute('online/rooms/[roomId] GET', async (_request: Re
   // présence n'écrit en base qu'au plus toutes les 30 s
   // (PRESENCE_WRITE_INTERVAL_MS), le reste du temps l'UPDATE ne touche rien.
   await touchMemberPresence(roomId, user.id)
-  const dto = await buildRoomDto(roomId, user.id)
+  let dto = await buildRoomDto(roomId, user.id)
+  // Écran de fin : le dernier joueur attendu a pu fermer son onglet sans rien
+  // dire. Seul un sondage peut constater son absence et relancer sans lui.
+  if (dto?.status === 'playing' && hasRematchVotes(dto.gameStateJson) && (await settleRematch(roomId))) {
+    dto = await buildRoomDto(roomId, user.id)
+  }
   if (!dto) {
     return NextResponse.json(onlineErrorBody('room_not_found'), { status: 404 })
   }
@@ -163,7 +169,11 @@ export const DELETE = withApiRoute('online/rooms/[roomId] DELETE', async (_reque
   }
 
   // Tuto en cours : s'il ne manquait plus que lui, son départ démarre la partie.
-  const settled = room.status === 'briefing' && (await settleBriefing(roomId))
+  // Écran de fin : s'il ne manquait plus que son vote, « Rejouer » part sans lui.
+  const settled =
+    room.status === 'briefing'
+      ? await settleBriefing(roomId)
+      : room.status === 'playing' && stateVersion === null && (await settleRematch(roomId))
 
   // Le guichet montre l'effectif, l'hôte et le statut de la table : tout ce
   // qui vient de bouger. Après la DERNIÈRE écriture, pour ne rien rater.
@@ -171,7 +181,7 @@ export const DELETE = withApiRoute('online/rooms/[roomId] DELETE', async (_reque
 
   // Un SEUL événement temps réel : `changed` (avec la version) quand la partie
   // a bougé — c'est ce que les clients en jeu attendent —, `lobby` sinon. Le
-  // tuto clos par ce départ a déjà publié le sien.
+  // tuto clos ou la revanche lancée par ce départ a déjà publié le sien.
   if (!settled) {
     publishRoomChanged(
       roomId,

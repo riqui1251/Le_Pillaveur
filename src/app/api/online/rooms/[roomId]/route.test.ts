@@ -29,8 +29,14 @@ vi.mock('@/lib/online/room-bus', () => bus)
 vi.mock('@/lib/online/lobbies-cache', () => ({ invalidateLobbiesCache: vi.fn() }))
 vi.mock('@/lib/online/game-adapters', () => ({ getGameAdapter: adapterMock }))
 vi.mock('@/lib/online/room-ticker', () => ({ armRoomTicker: tickerMock }))
+const settleRematchMock = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/online-room-launch', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/online-room-launch')>()),
+  settleRematch: settleRematchMock,
+}))
 
 import { DELETE, GET } from './route'
+import { buildRoomDto } from '@/lib/online-room'
 import { recordDeparture } from '@/lib/online/departures'
 import { buildPetitBuveurEngineState } from '@/lib/petit-buveur/server-adapter'
 import type { GameAdapter } from '@/lib/online/game-adapters'
@@ -74,6 +80,31 @@ describe('GET /rooms/[roomId] — raison du 403', () => {
 
     expect(res.status).toBe(403)
     expect(await res.json()).toEqual({ error: 'forbidden', message: expect.any(String) })
+  })
+})
+
+describe('GET /rooms/[roomId] — revanche en attente d’un absent', () => {
+  const dto = (votes: string[]) =>
+    ({ id: 'room-1', status: 'playing', gameStateJson: JSON.stringify({ rematchVotes: votes }) }) as never
+
+  it('relance au sondage et rend la nouvelle partie', async () => {
+    memberMock.findUnique.mockResolvedValue({ userId: 'alice' })
+    vi.mocked(buildRoomDto).mockResolvedValueOnce(dto(['alice', 'bob'])).mockResolvedValueOnce(dto([]))
+    settleRematchMock.mockResolvedValue(true)
+
+    const body = await (await get('alice')).json()
+
+    expect(settleRematchMock).toHaveBeenCalledWith('room-1')
+    expect(body.room.gameStateJson).toBe('{"rematchVotes":[]}')
+  })
+
+  it('sans vote, le sondage ne vérifie rien', async () => {
+    memberMock.findUnique.mockResolvedValue({ userId: 'alice' })
+    vi.mocked(buildRoomDto).mockResolvedValue(dto([]))
+
+    await get('alice')
+
+    expect(settleRematchMock).not.toHaveBeenCalled()
   })
 })
 
@@ -218,5 +249,17 @@ describe('DELETE /rooms/[roomId] — Petit Buveur', () => {
     expect(roomMock.updateMany).not.toHaveBeenCalled()
     expect(roomMock.delete).not.toHaveBeenCalled()
     expect(bus.publishRoomChanged).toHaveBeenCalledWith('room-1', { type: 'lobby' })
+  })
+
+  it('partie TERMINÉE : le départ du dernier indécis lance la revanche, un seul événement', async () => {
+    const base = buildPetitBuveurEngineState(members, 'normal', 7)
+    const finished = { ...base, phase: 'finished', winner: 'A', rematchVotes: ['A', 'B'] } as EngineState
+    roomMock.findUnique.mockResolvedValue(pbRoom(finished))
+    settleRematchMock.mockResolvedValue(true)
+
+    await leave('C')
+
+    expect(settleRematchMock).toHaveBeenCalledWith('room-1')
+    expect(bus.publishRoomChanged).not.toHaveBeenCalled()
   })
 })

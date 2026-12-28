@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { useGameBottomBarInset } from './GameFixedActionBar'
 
 /**
  * Actions imposées par la page autour du jeu, à la place des siennes : le
@@ -63,8 +64,9 @@ export type EndActionDockProps = {
   /** 'fixed' (défaut) : bas de l'écran ; 'sticky' : bas d'une carte de modale qui défile. */
   mode?: EndActionDockMode
   /**
-   * Réserve à droite la place de la pastille du vocal (`game-bottom-bar`),
-   * qui flotte au-dessus des barres du bas sur téléphone. Mode `fixed`
+   * Réserve à droite la place de la pastille du vocal, seulement quand elle
+   * flotte vraiment à l'écran (useGameBottomBarInset) : réservée d'office,
+   * elle décalait tout le menu vers la gauche sur téléphone. Mode `fixed`
    * seulement ; les jeux locaux, sans vocal, passent `false`.
    */
   voiceGutter?: boolean
@@ -84,6 +86,7 @@ export function EndActionDock({
   const [reserved, setReserved] = useState(0)
   const fixed = mode === 'fixed'
   const override = useContext(EndActionsOverride)
+  const voiceInset = useGameBottomBarInset()
 
   // Hauteur réelle du dock (zone sûre, libellés sur deux lignes, bandeau
   // d'avis, ligne d'erreur) : une réserve calculée en rem se trompait dès
@@ -151,7 +154,7 @@ export function EndActionDock({
           // les modales, au-dessus des confettis et du contenu qui défile.
           'fixed inset-x-0 bottom-0 z-30 pl-4 pt-3',
           voiceGutter
-            ? 'game-bottom-bar min-[720px]:pr-4'
+            ? voiceInset
             : 'pr-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]',
           SURFACE,
           className
