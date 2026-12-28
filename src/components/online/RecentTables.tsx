@@ -7,7 +7,7 @@ import { useRouter } from '@/i18n/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { useLocalizedGames, type LocalizedGameMeta } from '@/lib/games-i18n'
-import { isGameListed } from '@/lib/game-catalog'
+import { isGameInCatalog } from '@/lib/game-catalog'
 import { useGameCatalog } from '@/hooks/useGameCatalog'
 import { GameBadge } from '@/components/game/GameBadge'
 import { Button } from '@/components/ui/button'
@@ -101,7 +101,7 @@ export function RecentTables() {
   const gameById = new Map(games.map((g) => [g.id, g]))
   /** Revanche possible : jeu encore ouvert en ligne (ni retiré ni caché par l'équipe) et proposé en Soft si besoin. */
   const replayable = (game: LocalizedGameMeta | undefined): game is LocalizedGameMeta =>
-    Boolean(game && game.onlineReady && isGameListed(game, hiddenIds) && (!soft || game.softModeReady))
+    Boolean(game && game.onlineReady && isGameInCatalog(game, hiddenIds) && (!soft || game.softModeReady))
 
   const busy = roomLoading || busyKey !== null
   // Créer une table fait quitter l'actuelle (leaveOtherRooms, côté serveur) —

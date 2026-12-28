@@ -16,6 +16,7 @@ import {
   gameVibes,
   isGameCategoryId,
   isGameDrinkLevel,
+  isGameInCatalog,
   isGameListed,
   isPlayableIn,
   normalizeCategoryNames,
@@ -39,7 +40,7 @@ const otherLevel = (id: string): 1 | 2 | 3 => (codeLevel(id) === 3 ? 1 : ((codeL
 const codeDrink = (id: string) => GAMES.find((g) => g.id === id)!.drinkLevel
 const otherDrink = (id: string): 1 | 2 | 3 => (codeDrink(id) === 3 ? 1 : ((codeDrink(id) + 1) as 2 | 3))
 const localOnly = GAMES.find((g) => !g.hidden && !g.onlineReady)!
-const onlineAndLocal = GAMES.filter((g) => !g.hidden && g.onlineReady && !g.onlineOnly)
+const onlineAndLocal = GAMES.filter((g) => !g.ownMode && !g.hidden && g.onlineReady && !g.onlineOnly)
 const onlineOnly = GAMES.find((g) => !g.hidden && g.onlineOnly)
 
 describe('STAFF_TOGGLEABLE_GAME_IDS', () => {
@@ -89,6 +90,23 @@ describe('totalPlays', () => {
     expect(totalPlays({ x: { online: 3, local: 4 } }, 'x')).toBe(7)
     expect(totalPlays({ x: { online: -3, local: 4 } }, 'x')).toBe(4)
     expect(totalPlays({}, 'x')).toBe(0)
+  })
+})
+
+describe('isGameInCatalog', () => {
+  const rafale = GAMES.find((g) => g.id === 'rafale')!
+
+  it('La Rafale reste ouverte, sans figurer dans aucune liste', () => {
+    expect(isGameListed(rafale, [])).toBe(true)
+    expect(isGameInCatalog(rafale, [])).toBe(false)
+    expect(rankPopularGames({ rafale: { online: 99, local: 99 } }, [], 'online')).toEqual([])
+  })
+
+  it('les autres jeux suivent isGameListed', () => {
+    for (const game of GAMES.filter((g) => !g.ownMode)) {
+      expect(isGameInCatalog(game, [])).toBe(isGameListed(game, []))
+      expect(isGameInCatalog(game, [game.id])).toBe(false)
+    }
   })
 })
 

@@ -146,7 +146,7 @@ describe('collections sur le vrai registre', () => {
     // seul » doivent promettre la même liste, dans chaque langue.
     for (const locale of ['fr', 'en', 'es', 'it']) {
       const expected = GAMES.filter(
-        (g) => !g.hidden && g.botsFillable && g.onlineReady && hasContentIn(g, locale)
+        (g) => !g.hidden && !g.ownMode && g.botsFillable && g.onlineReady && hasContentIn(g, locale)
       ).map((g) => g.id)
       expect(ids(gamesInCollection('seul-avec-des-bots', GAMES, locale)), locale).toEqual(expected)
     }

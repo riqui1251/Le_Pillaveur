@@ -42,7 +42,7 @@ export default async function OfflinePage({
   setRequestLocale(locale)
   const t = await getTranslations({ locale, namespace: 'offline' })
   const tCatalog = await getTranslations({ locale, namespace: 'games.catalog' })
-  const games = offlinePlayableGames()
+  const games = offlinePlayableGames().filter((game) => !game.ownMode)
 
   return (
     <main className="mx-auto min-h-[70vh] w-full max-w-lg px-4 pb-16 pt-8 text-ink sm:pt-14">

@@ -1,5 +1,5 @@
 import { GAMES, hasContentIn, type GameMeta } from '@/lib/games'
-import { isGameListed } from '@/lib/game-catalog'
+import { isGameInCatalog } from '@/lib/game-catalog'
 
 /**
  * Collections de jeux — les pages /jeux/<collection> (« jeux à boire »,
@@ -82,5 +82,5 @@ export function gamesInCollection(
   hiddenIds: readonly string[] = []
 ): GameMeta[] {
   const matches = CRITERIA[slug]
-  return games.filter((game) => isGameListed(game, hiddenIds) && matches(game, locale))
+  return games.filter((game) => isGameInCatalog(game, hiddenIds) && matches(game, locale))
 }

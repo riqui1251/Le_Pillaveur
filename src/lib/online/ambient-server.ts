@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { errorTrace } from '@/lib/error-trace'
 import { GAMES } from '@/lib/games'
-import { isGameListed } from '@/lib/game-catalog'
+import { isGameInCatalog } from '@/lib/game-catalog'
 import { getStaffHiddenGameIds } from '@/lib/game-catalog-server'
 import type { LiveGameItem } from '@/lib/online-room'
 import type { RecentLaunchItem } from '@/lib/online/game-sessions'
@@ -101,7 +101,7 @@ export function forgetAmbientSetting(): void {
 
 /** Les jeux qu'une table simulée peut afficher : ceux qu'un joueur peut vraiment ouvrir en ligne. */
 export function ambientGamePool(hiddenIds: readonly string[]): AmbientGame[] {
-  return GAMES.filter((game) => game.onlineReady && isGameListed(game, hiddenIds)).map((game) => ({
+  return GAMES.filter((game) => game.onlineReady && isGameInCatalog(game, hiddenIds)).map((game) => ({
     id: game.id,
     minPlayers: game.minPlayers ?? 2,
     maxPlayers: game.maxPlayers ?? 8,

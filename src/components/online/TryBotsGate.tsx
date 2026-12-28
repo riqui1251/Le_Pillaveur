@@ -11,7 +11,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { requestAgeVerification } from '@/components/legal/AgeGate'
 import { GAMES, hasContentIn, soloAlternativeFor, soloBotsCount } from '@/lib/games'
 import { useLocalizedGames } from '@/lib/games-i18n'
-import { isGameListed } from '@/lib/game-catalog'
+import { isGameInCatalog, isGameListed } from '@/lib/game-catalog'
 import { useGameCatalog } from '@/hooks/useGameCatalog'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import { resolveOnlineErrorCode } from '@/lib/online-errors'
@@ -91,7 +91,7 @@ export function TryBotsGate({ gameId }: { gameId: string }) {
     ? soloAlternativeFor(gameId, {
         locale,
         soft: ambiance === 'soft',
-        games: GAMES.filter((g) => isGameListed(g, hiddenIds)),
+        games: GAMES.filter((g) => isGameInCatalog(g, hiddenIds)),
       })
     : null
   const alternativeTitle = alternative

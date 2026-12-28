@@ -389,7 +389,7 @@ describe('getGameCatalogState', () => {
   })
 
   it('classe POPULAR_RANKED_LIMIT jeux par mode : de la réserve pour les jeux mis à la une', async () => {
-    const online = GAMES.filter((g) => !g.hidden && g.onlineReady).map((g) => g.id)
+    const online = GAMES.filter((g) => !g.hidden && !g.ownMode && g.onlineReady).map((g) => g.id)
     expect(online.length).toBeGreaterThan(POPULAR_LIMIT)
     prismaMock.siteSetting.findUnique.mockResolvedValue(null)
     prismaMock.onlineGameSession.groupBy.mockResolvedValue(

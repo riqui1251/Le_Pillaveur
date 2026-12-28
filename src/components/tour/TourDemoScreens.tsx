@@ -35,7 +35,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Notice } from '@/components/ui/Notice'
 import { PlayingCard } from '@/components/ui/PlayingCard'
 import { VOICE_CONTROL } from '@/components/voice/VoiceDockButton'
-import { isGameListed } from '@/lib/game-catalog'
+import { isGameInCatalog } from '@/lib/game-catalog'
 import { useAuth } from '@/hooks/useAuth'
 import { useGameCatalog } from '@/hooks/useGameCatalog'
 import { useLocalizedGames } from '@/lib/games-i18n'
@@ -136,7 +136,7 @@ function HubView() {
   const widest = Math.max(...MOODS.map((mood) => letteringWidth(t(`moods.names.${mood.id}`), -0.025)))
   const mood = MOODS.find((m) => m.id === gamePoster(DEMO_GAME).mood) ?? MOODS[0]
   // Même visibilité que le vrai hub : un jeu caché par l'équipe n'apparaît pas non plus dans la démonstration.
-  const listed = games.filter((g) => gamePoster(g.id).mood === mood.id && isGameListed(g, hiddenIds))
+  const listed = games.filter((g) => gamePoster(g.id).mood === mood.id && isGameInCatalog(g, hiddenIds))
   // Le jeu de démonstration en tête, sous le mot de l'envie. Si l'équipe le
   // cache, l'étape « choisir un jeu » vise le premier de la liste (les écrans
   // suivants montrent toujours `DEMO_GAME`, dont les textes du tuto parlent).

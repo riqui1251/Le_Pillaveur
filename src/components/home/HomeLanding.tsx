@@ -9,15 +9,15 @@ import { useSoiree } from '@/components/soiree/useSoiree'
 import { useGameCatalog } from '@/hooks/useGameCatalog'
 import { useAuth } from '@/hooks/useAuth'
 import { Link } from '@/i18n/navigation'
-import { isGameListed } from '@/lib/game-catalog'
+import { isGameInCatalog, isGameListed } from '@/lib/game-catalog'
 import { GAMES } from '@/lib/games'
 import { readBandes, readHistory, type SoireeBande } from '@/lib/soiree/storage'
 import { seatedIds } from '@/lib/soiree/state'
 import type { SoireeHistoryEntry } from '@/lib/soiree/summary'
 import { getSafeStorage } from '@/lib/storage'
-import { HandOfCards } from './HandOfCards'
-import { DrawDetail, LibreDetail, SoireeDetail } from './HomeDetails'
-import { HOME_PICK_KEY, SOIREE_PLAYERS, initialHomePick, parseHomePick, type HomePick } from './home-choice'
+import { HandOfCards, ModeNames } from './HandOfCards'
+import { LibreDetail, RafaleDetail, SoireeDetail } from './HomeDetails'
+import { DEFAULT_HOME_PICK, HOME_PICK_KEY, HOME_PICK_PARAM, SOIREE_PLAYERS, initialHomePick, parseHomePick, type HomePick } from './home-choice'
 import '@/styles/home.css'
 
 type LastBande = { bande: SoireeBande; night: number; last: SoireeHistoryEntry | null }
@@ -30,11 +30,9 @@ function readStoredPick(): HomePick | null {
   }
 }
 
-function storePick(pick: HomePick | null) {
+function storePick(pick: HomePick) {
   try {
-    const storage = getSafeStorage()
-    if (pick) storage?.setItem(HOME_PICK_KEY, pick)
-    else storage?.removeItem(HOME_PICK_KEY)
+    getSafeStorage()?.setItem(HOME_PICK_KEY, pick)
   } catch {
     // Stockage refusé (navigation privée) : le choix vaut pour cette visite.
   }
@@ -114,15 +112,17 @@ function Unfolding({ children }: { children: ReactNode }) {
   )
 }
 
-/** L'accueil : une main tend deux cartes, Mode Soirée ou Jeu libre ; le carton du bas suit celle qu'on tire. */
+/** L'accueil : une main montre une carte, Mode Soirée, La Rafale ou Jeu libre, les autres derrière ; le carton du bas suit celle de devant. */
 export function HomeLanding() {
   const t = useTranslations('soiree.home')
   const tNav = useTranslations('nav')
   const { user, loading } = useAuth()
   const { hiddenIds } = useGameCatalog()
-  const gameCount = useMemo(() => GAMES.filter((game) => isGameListed(game, hiddenIds)).length, [hiddenIds])
+  const gameCount = useMemo(() => GAMES.filter((game) => isGameInCatalog(game, hiddenIds)).length, [hiddenIds])
+  const rafale = useMemo(() => GAMES.some((game) => game.id === 'rafale' && isGameListed(game, hiddenIds)), [hiddenIds])
 
-  const [pick, setPick] = useState<HomePick | null>(null)
+  const [picked, setPick] = useState<HomePick>(DEFAULT_HOME_PICK)
+  const pick = picked === 'rafale' && !rafale ? 'soiree' : picked
   const [count, setCount] = useState<number>(SOIREE_PLAYERS.initial)
   const [choiceReady, setChoiceReady] = useState(false)
   const [announce, setAnnounce] = useState('')
@@ -134,13 +134,14 @@ export function HomeLanding() {
   // reste celui du serveur, sans écart d'hydratation.
   useEffect(() => {
     if (loading || choiceReady) return
-    setPick(initialHomePick({ playMode, stored: readStoredPick() }))
+    const asked = parseHomePick(new URLSearchParams(window.location.search).get(HOME_PICK_PARAM))
+    setPick(asked ?? initialHomePick({ playMode, stored: readStoredPick() }))
     setChoiceReady(true)
   }, [loading, choiceReady, playMode])
 
   // Écran trop bas pour que le carton y tienne sous les cartes : on descend jusqu'à lui.
   useEffect(() => {
-    if (!revealOnPick || !pick) return
+    if (!revealOnPick) return
     setRevealOnPick(false)
     const el = sheet.current
     if (!el || getComputedStyle(el).position !== 'relative' || el.getBoundingClientRect().top <= window.innerHeight - 260) return
@@ -148,12 +149,14 @@ export function HomeLanding() {
     el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'end' })
   }, [revealOnPick, pick])
 
-  const choose = (id: HomePick) => {
-    const next = pick === id ? null : id
+  const choose = (next: HomePick) => {
+    if (next === pick) return
+    // Un geste passe avant le choix gardé, que la session n'a peut-être pas encore laissé lire.
+    setChoiceReady(true)
     setPick(next)
     storePick(next)
-    setAnnounce(t(next === 'soiree' ? 'modes.picked.soiree' : next === 'libre' ? 'modes.picked.libre' : 'modes.picked.none'))
-    setRevealOnPick(next !== null)
+    setAnnounce(t(`modes.picked.${next}`))
+    setRevealOnPick(true)
   }
 
   return (
@@ -163,20 +166,21 @@ export function HomeLanding() {
         <h1 className="home-title">{tNav('brand')}</h1>
       </div>
 
-      <HandOfCards pick={pick} onPick={choose} gameCount={gameCount} />
+      <HandOfCards pick={pick} onPick={choose} gameCount={gameCount} rafale={rafale} />
       <p className="sr-only" aria-live="polite">
         {announce}
       </p>
 
       <div ref={sheet} className="home-sheet">
+        <ModeNames pick={pick} onPick={choose} rafale={rafale} />
         <AmbianceModeToggle hint="app" />
         <Unfolding>
           {pick === 'soiree' ? (
             <SoireeDetail count={count} onCount={setCount} />
-          ) : pick === 'libre' ? (
-            <LibreDetail gameCount={gameCount} />
+          ) : pick === 'rafale' ? (
+            <RafaleDetail />
           ) : (
-            <DrawDetail />
+            <LibreDetail gameCount={gameCount} />
           )}
         </Unfolding>
       </div>

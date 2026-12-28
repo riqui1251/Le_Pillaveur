@@ -19,7 +19,7 @@ import { useCopyFeedback } from '@/hooks/useCopyFeedback'
 import { DifficultyBadge } from '@/components/game/DifficultyBadge'
 import { GameBadge } from '@/components/game/GameBadge'
 import { DrinkLevelBadge } from '@/components/game/DrinkLevelBadge'
-import { isGameListed } from '@/lib/game-catalog'
+import { isGameInCatalog } from '@/lib/game-catalog'
 import { GAMES, hasContentIn, type GameMeta } from '@/lib/games'
 import { useLocalizedGames } from '@/lib/games-i18n'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
@@ -126,7 +126,7 @@ function GameSwitchSheet({
       GAMES.filter(
         (g) =>
           g.onlineReady &&
-          isGameListed(g, g.id === currentGameId ? [] : hiddenIds) &&
+          (g.id === currentGameId || isGameInCatalog(g, hiddenIds)) &&
           (ambiance !== 'soft' || g.softModeReady || g.id === currentGameId)
       ),
     [hiddenIds, ambiance, currentGameId]

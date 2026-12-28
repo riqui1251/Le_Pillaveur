@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
 import { useLocalizedGames, type LocalizedGameMeta } from '@/lib/games-i18n'
 import { readRecentLocalGames } from '@/lib/recent-local-games'
-import { isGameListed } from '@/lib/game-catalog'
+import { isGameInCatalog } from '@/lib/game-catalog'
 import { gameTableHref } from '@/lib/moods/view'
 import { useGameCatalog } from '@/hooks/useGameCatalog'
 
@@ -36,7 +36,7 @@ export function RecentLocalGamesRow() {
 
   const entries = recentIds
     .map((id) => games.find((g) => g.id === id))
-    .filter((g): g is LocalizedGameMeta => Boolean(g) && isGameListed(g as LocalizedGameMeta, hiddenIds))
+    .filter((g): g is LocalizedGameMeta => Boolean(g) && isGameInCatalog(g as LocalizedGameMeta, hiddenIds))
 
   if (entries.length === 0) return null
 

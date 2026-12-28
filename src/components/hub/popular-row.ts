@@ -1,5 +1,5 @@
 import { hasContentIn, type GameMeta } from '@/lib/games'
-import { FEATURED_LIMIT, POPULAR_LIMIT, isGameListed, isPlayableIn, type GameCatalogMode } from '@/lib/game-catalog'
+import { FEATURED_LIMIT, POPULAR_LIMIT, isGameInCatalog, isPlayableIn, type GameCatalogMode } from '@/lib/game-catalog'
 
 /**
  * Rangée « Les plus joués en ce moment » du hub (module pur, testé).
@@ -37,7 +37,7 @@ export function buildPopularRow<G extends GameMeta>({
 }): { games: G[]; ranked: boolean } {
   const eligible = candidates.filter(
     (game) =>
-      isGameListed(game, hiddenIds) && isPlayableIn(game, mode) && hasContentIn(game, locale) && !excludeIds.includes(game.id)
+      isGameInCatalog(game, hiddenIds) && isPlayableIn(game, mode) && hasContentIn(game, locale) && !excludeIds.includes(game.id)
   )
   const byId = new Map(eligible.map((game) => [game.id, game]))
   const pick = (ids: readonly string[]): G[] => {
@@ -83,7 +83,7 @@ export function buildFeaturedRow<G extends GameMeta>({
 }): G[] {
   const byId = new Map(
     candidates
-      .filter((game) => isGameListed(game, hiddenIds) && isPlayableIn(game, mode) && hasContentIn(game, locale))
+      .filter((game) => isGameInCatalog(game, hiddenIds) && isPlayableIn(game, mode) && hasContentIn(game, locale))
       .map((game) => [game.id, game])
   )
   const picked: G[] = []
@@ -121,7 +121,7 @@ export function orderLandingGames<G extends GameMeta>({
   fallback: Record<GameCatalogMode, readonly string[]>
   featuredIds?: readonly string[]
 }): { games: G[]; highlightedIds: Set<string>; teamFeaturedIds: Set<string>; ranked: boolean } {
-  const listed = games.filter((game) => isGameListed(game, hiddenIds))
+  const listed = games.filter((game) => isGameInCatalog(game, hiddenIds))
   const byId = new Map(listed.map((game) => [game.id, game]))
   const merge = (source: Record<GameCatalogMode, readonly string[]>, skip: ReadonlySet<string>, limit: number) => [
     ...new Set(

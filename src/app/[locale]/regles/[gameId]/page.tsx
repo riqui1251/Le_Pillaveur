@@ -10,6 +10,7 @@ import {
   loadRulesDoc,
   rulesPlayerBounds,
 } from '@/lib/rules/rules-content'
+import { homePickHref } from '@/components/home/home-choice'
 import { GAMES } from '@/lib/games'
 import { DifficultyBadge } from '@/components/game/DifficultyBadge'
 import { DrinkLevelBadge } from '@/components/game/DrinkLevelBadge'
@@ -203,7 +204,9 @@ export default async function RulesPage({
             <span>{t('showcaseFacts')}</span>
           </div>
           <div className="mb-10 mt-5">
-            {playable && game.onlineReady ? (
+            {playable && game.ownMode ? (
+              <PlayLink href={homePickHref('rafale')} label={t('playNow')} />
+            ) : playable && game.onlineReady ? (
               <TryBotsGate gameId={game.id} />
             ) : playable ? (
               <PlayLink href={game.path} label={t('playNow')} />
@@ -220,7 +223,7 @@ export default async function RulesPage({
 
       {game && playable && (
         <div className="mt-8">
-          <PlayLink href={game.path} label={t('playNow')} />
+          <PlayLink href={game.ownMode ? homePickHref('rafale') : game.path} label={t('playNow')} />
         </div>
       )}
 

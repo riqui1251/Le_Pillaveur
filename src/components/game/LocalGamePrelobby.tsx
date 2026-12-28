@@ -70,7 +70,7 @@ export function LocalGamePrelobby({
     // Pas de `py`/`sm:py-*` : un `sm:py-8` l'emportait dès 640 px sur le
     // padding de la barre fixe, qui recouvrait alors la fin de la page.
     <div className={cn('mx-auto w-full max-w-lg', hasSettings && 'lg:max-w-5xl', gameActionBarPadding(tall ? 'tall' : 'default'))}>
-      <BackLink href="/jeux">{tCommon('backToGames')}</BackLink>
+      <BackLink href={alone ? '/' : '/jeux'}>{tCommon(alone ? 'home' : 'backToGames')}</BackLink>
 
       <div className={cn('mt-1 space-y-7', hasSettings && 'lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:space-y-0')}>
         <div className="space-y-6">

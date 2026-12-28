@@ -518,7 +518,7 @@
     "seul-avec-des-bots": {
       "title": "Play solo: games with bots",
       "description": "Nobody around? Open a table and the bots fill the seats: Werewolf, quiz, Président, Purple… Free, online, alone or as a pair.",
-      "intro": "Nobody free, or just the wish to practise before the next party: on these games the table host can fill the empty seats with bots from the lobby, and the game starts even below the minimum player count — on your own, then. Each bot has its own name and personality, and they hold their seat: they answer at The Big Pillaveur Quiz, the buzzer quiz, play their cards at Président, vote and accuse at Werewolf, bet at Purple and 1220, roll the dice at The Little Drinker. Those are the games you can truly play alone. At The Impostor, bots give real clues drawn from their word and vote against whoever's clue doesn't fit: a table of five works solo, even if the bluffing is at its best among friends. At Who's the Spy?, Crobard, The Big Bluff, Sans Filtre, Dilemmes or Liar's Dice, bots fill a table without bringing it to life: a bot doesn't draw, makes up no bluffs, tells no stories and leads no investigation, and at Liar's Dice it does bid, but with no face to read, the bluffing falls flat. Those games want real players. If someone drops out mid-game, a bot steps in so the table keeps going. It is the same list as the “Play solo with bots” shortcut on the home page. Everything happens online, on your phone, and once you have the hang of a game, sharing the table code is all it takes for your friends to take the seats in turn. Rapid Fire plays both ways: at a table with the bots, or with no table at all, eight lightning mini-games and the same series for everyone each week."
+      "intro": "Nobody free, or just the wish to practise before the next party: on these games the table host can fill the empty seats with bots from the lobby, and the game starts even below the minimum player count — on your own, then. Each bot has its own name and personality, and they hold their seat: they answer at The Big Pillaveur Quiz, the buzzer quiz, play their cards at Président, vote and accuse at Werewolf, bet at Purple and 1220, roll the dice at The Little Drinker. Those are the games you can truly play alone. At The Impostor, bots give real clues drawn from their word and vote against whoever's clue doesn't fit: a table of five works solo, even if the bluffing is at its best among friends. At Who's the Spy?, Crobard, The Big Bluff, Sans Filtre, Dilemmes or Liar's Dice, bots fill a table without bringing it to life: a bot doesn't draw, makes up no bluffs, tells no stories and leads no investigation, and at Liar's Dice it does bid, but with no face to read, the bluffing falls flat. Those games want real players. If someone drops out mid-game, a bot steps in so the table keeps going. It is the same list as the “Play solo with bots” shortcut on the home page. Everything happens online, on your phone, and once you have the hang of a game, sharing the table code is all it takes for your friends to take the seats in turn."
     },
     "en-grand-groupe": {
       "title": "Party games for big groups",
@@ -10208,7 +10208,6 @@
     },
     "home": {
       "eyebrow": "Party Mode",
-      "draw": "Draw a card from the hand",
       "free": "Free, no install. Drink responsibly.",
       "title": "How many of you?",
       "countLabel": "Number of players",
@@ -10228,15 +10227,25 @@
       },
       "modes": {
         "label": "Choose a game mode",
+        "rafale": {
+          "title": "Rapid Fire",
+          "subtitle": "8 lightning mini-games"
+        },
         "libre": {
           "title": "Free play",
           "subtitle": "{count, plural, one {# game to pick from} other {# games to pick from}}"
         },
         "picked": {
           "soiree": "Party Mode selected. Set the number of players below.",
-          "libre": "Free play selected. The button to see the games is below.",
-          "none": "No mode selected."
+          "rafale": "Rapid Fire selected. The buttons to play solo or together are below.",
+          "libre": "Free play selected. The button to see the games is below."
         }
+      },
+      "rafale": {
+        "title": "Eight mini-games, a few seconds each",
+        "lead": "Solo, a new series every Thursday and a leaderboard. Together, everyone plays on their own phone.",
+        "solo": "Solo",
+        "table": "Together"
       },
       "libre": {
         "title": "Just one game, your pick",

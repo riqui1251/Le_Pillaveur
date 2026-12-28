@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
+import { homePickHref } from '@/components/home/home-choice'
 import { Button } from '@/components/ui/button'
 import { RankingHeading } from '@/components/ranking/RankingRow'
 import { RafaleLeaderboard } from './RafaleLeaderboard'
@@ -15,7 +16,7 @@ export function RafaleRanking() {
       <RafaleLeaderboard />
       <div className="flex justify-center pt-2">
         <Button variant="primary" size="game" asChild>
-          <Link href="/games/rafale?solo=1">{t('play')}</Link>
+          <Link href={homePickHref('rafale')}>{t('play')}</Link>
         </Button>
       </div>
     </section>

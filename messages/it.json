@@ -518,7 +518,7 @@
     "seul-avec-des-bots": {
       "title": "Giocare da solo: i giochi con i bot",
       "description": "Nessuno libero? Apri un tavolo e i bot completano: Lupo Mannaro, quiz, Président, Purple… Gratis, online, da soli o in due.",
-      "intro": "Nessuno disponibile, o la voglia di allenarsi prima della prossima festa: in questi giochi chi apre il tavolo può riempire i posti vuoti con i bot dalla lobby, e la partita parte anche sotto il minimo di giocatori — da soli, quindi. I bot hanno ciascuno il proprio nome e la propria personalità, e tengono il loro posto: rispondono al Gran Pillaveur, il quiz coi pulsanti, giocano le loro carte a Président, votano e accusano a Lupo Mannaro, scommettono a Purple e a 1220, tirano il dado al Piccolo Bevitore. Sono i giochi che si giocano davvero da soli. All'Impostore i bot danno veri indizi tratti dalla propria parola e votano contro chi ha dato l'indizio che non torna: un tavolo da cinque regge pure da soli, anche se il bluff dà il meglio tra amici. A Chi è la Spia?, a Crobard, al Grande Bluff, a Sans Filtre, a Dilemmes o al Bugiardo i bot completano un tavolo senza animarlo: un bot non disegna, non inventa bluff, non racconta nulla e non conduce le indagini, e al Bugiardo rilancia, ma senza un volto da leggere il bluff non regge. Quei giochi vogliono giocatori veri. Se qualcuno molla a metà partita, un bot lo sostituisce perché il tavolo vada avanti. È la stessa lista della scorciatoia «Gioca da solo con i bot» della vetrina. Tutto avviene online, sul tuo telefono, e una volta presa la mano con un gioco, basta condividere il codice del tavolo perché gli amici prendano i posti a loro volta. La Raffica si gioca in entrambi i modi: a un tavolo con i bot, o senza tavolo, otto minigiochi lampo e la stessa serie per tutti ogni settimana."
+      "intro": "Nessuno disponibile, o la voglia di allenarsi prima della prossima festa: in questi giochi chi apre il tavolo può riempire i posti vuoti con i bot dalla lobby, e la partita parte anche sotto il minimo di giocatori — da soli, quindi. I bot hanno ciascuno il proprio nome e la propria personalità, e tengono il loro posto: rispondono al Gran Pillaveur, il quiz coi pulsanti, giocano le loro carte a Président, votano e accusano a Lupo Mannaro, scommettono a Purple e a 1220, tirano il dado al Piccolo Bevitore. Sono i giochi che si giocano davvero da soli. All'Impostore i bot danno veri indizi tratti dalla propria parola e votano contro chi ha dato l'indizio che non torna: un tavolo da cinque regge pure da soli, anche se il bluff dà il meglio tra amici. A Chi è la Spia?, a Crobard, al Grande Bluff, a Sans Filtre, a Dilemmes o al Bugiardo i bot completano un tavolo senza animarlo: un bot non disegna, non inventa bluff, non racconta nulla e non conduce le indagini, e al Bugiardo rilancia, ma senza un volto da leggere il bluff non regge. Quei giochi vogliono giocatori veri. Se qualcuno molla a metà partita, un bot lo sostituisce perché il tavolo vada avanti. È la stessa lista della scorciatoia «Gioca da solo con i bot» della vetrina. Tutto avviene online, sul tuo telefono, e una volta presa la mano con un gioco, basta condividere il codice del tavolo perché gli amici prendano i posti a loro volta."
     },
     "en-grand-groupe": {
       "title": "Giochi da festa per gruppi numerosi",
@@ -10208,7 +10208,6 @@
     },
     "home": {
       "eyebrow": "Modalità Serata",
-      "draw": "Pesca una carta dalla mano",
       "free": "Gratis, senza installazione. Bevi responsabilmente.",
       "title": "Quanti siete?",
       "countLabel": "Numero di giocatori",
@@ -10228,15 +10227,25 @@
       },
       "modes": {
         "label": "Scegli una modalità di gioco",
+        "rafale": {
+          "title": "La Raffica",
+          "subtitle": "8 minigiochi lampo"
+        },
         "libre": {
           "title": "Gioco libero",
           "subtitle": "{count, plural, one {# gioco a scelta} other {# giochi a scelta}}"
         },
         "picked": {
           "soiree": "Modalità Serata scelta. Regolate il numero di giocatori qui sotto.",
-          "libre": "Gioco libero scelto. Il pulsante per vedere i giochi è più sotto.",
-          "none": "Nessuna modalità scelta."
+          "rafale": "La Raffica scelta. I pulsanti per giocare da soli o in gruppo sono più sotto.",
+          "libre": "Gioco libero scelto. Il pulsante per vedere i giochi è più sotto."
         }
+      },
+      "rafale": {
+        "title": "Otto minigiochi di pochi secondi",
+        "lead": "Da soli, una nuova serie ogni giovedì e una classifica. In gruppo, ognuno gioca sul suo telefono.",
+        "solo": "Da soli",
+        "table": "In gruppo"
       },
       "libre": {
         "title": "Un solo gioco, quello che volete",

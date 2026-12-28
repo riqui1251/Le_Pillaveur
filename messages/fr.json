@@ -518,7 +518,7 @@
     "seul-avec-des-bots": {
       "title": "Jouer seul : les jeux avec des bots",
       "description": "Personne de libre ? Ouvre une table, les bots complètent : Loup-Garou, quiz, Président, Purple… Gratuit, en ligne, seul ou à deux.",
-      "intro": "Personne de disponible, ou l'envie de s'entraîner avant la prochaine tablée : sur ces jeux, l'hôte de la table peut « compléter avec des bots » depuis le lobby, et la partie se lance même sous le minimum de joueurs — tout seul, donc. Les bots ont chacun leur nom et leur personnalité, et ils tiennent leur siège : ils répondent au Grand Pillaveur, le quiz à buzzers, jouent leurs cartes au Président, votent et accusent au Loup-Garou, parient à Purple et au 1220, lancent le dé au Petit Buveur. Ce sont les jeux qui se jouent vraiment seul. À L'Imposteur, les bots donnent de vrais indices tirés de leur mot et votent contre celui dont l'indice ne colle pas : une table de cinq se joue seul, même si le bluff y prend tout son sel entre amis. À Qui est l'Espion ?, au Crobard, au Grand Bluff, à Sans Filtre, à Dilemmes ou au Menteur, les bots complètent une table sans la faire vivre : un bot n'y dessine pas, n'y invente aucun bluff, n'y raconte rien et n'y mène pas l'enquête ; aux dés du Menteur, il enchérit, mais sans visage à lire, le bluff tombe à plat. Ces jeux-là veulent de vrais joueurs. Si quelqu'un décroche en cours de partie, un bot le remplace pour que la table continue. C'est la même liste que le raccourci « Jouer seul avec les bots » de la vitrine. Tout se passe en ligne, sur votre téléphone, et une fois un jeu pris en main, il suffit de partager le code de la table pour que vos amis prennent les sièges à leur tour. La Rafale, elle, se joue des deux façons : à une table avec les bots, ou sans table, huit mini-jeux éclair et la même série pour tout le monde chaque semaine."
+      "intro": "Personne de disponible, ou l'envie de s'entraîner avant la prochaine tablée : sur ces jeux, l'hôte de la table peut « compléter avec des bots » depuis le lobby, et la partie se lance même sous le minimum de joueurs — tout seul, donc. Les bots ont chacun leur nom et leur personnalité, et ils tiennent leur siège : ils répondent au Grand Pillaveur, le quiz à buzzers, jouent leurs cartes au Président, votent et accusent au Loup-Garou, parient à Purple et au 1220, lancent le dé au Petit Buveur. Ce sont les jeux qui se jouent vraiment seul. À L'Imposteur, les bots donnent de vrais indices tirés de leur mot et votent contre celui dont l'indice ne colle pas : une table de cinq se joue seul, même si le bluff y prend tout son sel entre amis. À Qui est l'Espion ?, au Crobard, au Grand Bluff, à Sans Filtre, à Dilemmes ou au Menteur, les bots complètent une table sans la faire vivre : un bot n'y dessine pas, n'y invente aucun bluff, n'y raconte rien et n'y mène pas l'enquête ; aux dés du Menteur, il enchérit, mais sans visage à lire, le bluff tombe à plat. Ces jeux-là veulent de vrais joueurs. Si quelqu'un décroche en cours de partie, un bot le remplace pour que la table continue. C'est la même liste que le raccourci « Jouer seul avec les bots » de la vitrine. Tout se passe en ligne, sur votre téléphone, et une fois un jeu pris en main, il suffit de partager le code de la table pour que vos amis prennent les sièges à leur tour."
     },
     "en-grand-groupe": {
       "title": "Jeux de soirée en grand groupe",
@@ -10208,7 +10208,6 @@
     },
     "home": {
       "eyebrow": "Mode Soirée",
-      "draw": "Tirez une carte de la main",
       "free": "Gratuit, sans installation. L’abus d’alcool est dangereux pour la santé.",
       "title": "Vous êtes combien ?",
       "countLabel": "Nombre de joueurs",
@@ -10228,15 +10227,25 @@
       },
       "modes": {
         "label": "Choisir un mode de jeu",
+        "rafale": {
+          "title": "La Rafale",
+          "subtitle": "8 mini-jeux éclair"
+        },
         "libre": {
           "title": "Jeu libre",
           "subtitle": "{count, plural, one {# jeu au choix} other {# jeux au choix}}"
         },
         "picked": {
           "soiree": "Mode Soirée choisi. Réglez le nombre de joueurs plus bas.",
-          "libre": "Jeu libre choisi. Le bouton pour voir les jeux est plus bas.",
-          "none": "Aucun mode choisi."
+          "rafale": "La Rafale choisie. Jouer en solo ou à plusieurs, les boutons sont plus bas.",
+          "libre": "Jeu libre choisi. Le bouton pour voir les jeux est plus bas."
         }
+      },
+      "rafale": {
+        "title": "Huit mini-jeux, quelques secondes chacun",
+        "lead": "En solo, une nouvelle série chaque jeudi et un classement. À plusieurs, chacun joue sur son téléphone.",
+        "solo": "En solo",
+        "table": "À plusieurs"
       },
       "libre": {
         "title": "Un seul jeu, celui que vous voulez",

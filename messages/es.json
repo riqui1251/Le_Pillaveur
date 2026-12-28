@@ -518,7 +518,7 @@
     "seul-avec-des-bots": {
       "title": "Jugar solo: los juegos con bots",
       "description": "¿No hay nadie libre? Abre una mesa y los bots la completan: Hombre Lobo, quiz, Président, Purple… Gratis, en línea, solo o a dos.",
-      "intro": "Nadie disponible, o ganas de entrenar antes de la próxima fiesta: en estos juegos, el anfitrión de la mesa puede completar los asientos vacíos con bots desde la sala, y la partida arranca incluso por debajo del mínimo de jugadores — en solitario, pues. Los bots tienen cada uno su nombre y su personalidad, y cumplen en su asiento: responden en El Gran Pillaveur, el quiz con pulsadores, juegan sus cartas en Président, votan y acusan en Hombre Lobo, apuestan en Purple y 1220, tiran el dado en El Pequeño Bebedor. Esos son los juegos que de verdad se juegan en solitario. En El Impostor, los bots dan pistas de verdad sacadas de su palabra y votan contra quien dio la pista que no encaja: una mesa de cinco se juega en solitario, aunque el farol brilla de verdad entre amigos. En ¿Quién es el Espía?, Crobard, El Gran Farol, Sans Filtre, Dilemmes o El Mentiroso, los bots completan una mesa sin darle vida: un bot no dibuja, no inventa faroles, no cuenta nada ni dirige la investigación, y en El Mentiroso puja, pero sin una cara que leer, el farol pierde toda la gracia. Esos juegos piden jugadores de verdad. Si alguien se desconecta a mitad de partida, un bot lo sustituye para que la mesa siga. Es la misma lista que el atajo «Jugar solo con bots» de la portada. Todo ocurre en línea, en tu móvil, y en cuanto le cojas el truco a un juego, basta con compartir el código de la mesa para que tus amigos ocupen los asientos. La Ráfaga se juega de las dos maneras: en una mesa con los bots, o sin mesa, ocho minijuegos relámpago y la misma serie para todos cada semana."
+      "intro": "Nadie disponible, o ganas de entrenar antes de la próxima fiesta: en estos juegos, el anfitrión de la mesa puede completar los asientos vacíos con bots desde la sala, y la partida arranca incluso por debajo del mínimo de jugadores — en solitario, pues. Los bots tienen cada uno su nombre y su personalidad, y cumplen en su asiento: responden en El Gran Pillaveur, el quiz con pulsadores, juegan sus cartas en Président, votan y acusan en Hombre Lobo, apuestan en Purple y 1220, tiran el dado en El Pequeño Bebedor. Esos son los juegos que de verdad se juegan en solitario. En El Impostor, los bots dan pistas de verdad sacadas de su palabra y votan contra quien dio la pista que no encaja: una mesa de cinco se juega en solitario, aunque el farol brilla de verdad entre amigos. En ¿Quién es el Espía?, Crobard, El Gran Farol, Sans Filtre, Dilemmes o El Mentiroso, los bots completan una mesa sin darle vida: un bot no dibuja, no inventa faroles, no cuenta nada ni dirige la investigación, y en El Mentiroso puja, pero sin una cara que leer, el farol pierde toda la gracia. Esos juegos piden jugadores de verdad. Si alguien se desconecta a mitad de partida, un bot lo sustituye para que la mesa siga. Es la misma lista que el atajo «Jugar solo con bots» de la portada. Todo ocurre en línea, en tu móvil, y en cuanto le cojas el truco a un juego, basta con compartir el código de la mesa para que tus amigos ocupen los asientos."
     },
     "en-grand-groupe": {
       "title": "Juegos de fiesta para grupos grandes",
@@ -10208,7 +10208,6 @@
     },
     "home": {
       "eyebrow": "Modo Fiesta",
-      "draw": "Saca una carta de la mano",
       "free": "Gratis, sin instalar. Bebe con moderación.",
       "title": "¿Cuántos sois?",
       "countLabel": "Número de jugadores",
@@ -10228,15 +10227,25 @@
       },
       "modes": {
         "label": "Elegir un modo de juego",
+        "rafale": {
+          "title": "La Ráfaga",
+          "subtitle": "8 minijuegos relámpago"
+        },
         "libre": {
           "title": "Juego libre",
           "subtitle": "{count, plural, one {# juego a elegir} other {# juegos a elegir}}"
         },
         "picked": {
           "soiree": "Modo Fiesta elegido. Ajustad el número de jugadores más abajo.",
-          "libre": "Juego libre elegido. El botón para ver los juegos está más abajo.",
-          "none": "Ningún modo elegido."
+          "rafale": "La Ráfaga elegida. Los botones para jugar en solitario o en grupo están más abajo.",
+          "libre": "Juego libre elegido. El botón para ver los juegos está más abajo."
         }
+      },
+      "rafale": {
+        "title": "Ocho minijuegos de unos segundos",
+        "lead": "En solitario, una serie nueva cada jueves y una clasificación. En grupo, cada uno juega en su móvil.",
+        "solo": "En solitario",
+        "table": "En grupo"
       },
       "libre": {
         "title": "Un solo juego, el que queráis",

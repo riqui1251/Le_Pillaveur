@@ -10,7 +10,7 @@ import { Check } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { useLocalizedGames } from '@/lib/games-i18n'
-import { isGameListed } from '@/lib/game-catalog'
+import { isGameInCatalog } from '@/lib/game-catalog'
 import { useGameCatalog } from '@/hooks/useGameCatalog'
 import { Button } from '@/components/ui/button'
 
@@ -87,7 +87,7 @@ export function RecentGamesRow() {
     .map((h) => ({ entry: h, game: games.find((g) => g.id === h.gameId) }))
     .filter(
       (x): x is { entry: HistoryEntry; game: NonNullable<typeof x.game> } =>
-        Boolean(x.game) && isGameListed(x.game as NonNullable<typeof x.game>, hiddenIds)
+        Boolean(x.game) && isGameInCatalog(x.game as NonNullable<typeof x.game>, hiddenIds)
     )
 
   if (entries.length === 0) return null

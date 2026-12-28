@@ -1,24 +1,16 @@
 "use client"
 
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { Minus, Plus } from 'lucide-react'
 import { PlayerPawn } from '@/components/pawns/PlayerPawn'
+import { useAuth } from '@/hooks/useAuth'
+import { useOnlineEntry } from '@/hooks/useOnlineEntry'
 import { Link, useRouter } from '@/i18n/navigation'
+import { gameTableHref } from '@/lib/moods/view'
 import { lineupPawns } from '@/lib/pawns/look'
 import { cn } from '@/lib/utils'
 import { SOIREE_PLAYERS } from './home-choice'
-
-/** Rien de tiré : l'invitation, et la mention de santé. */
-export function DrawDetail() {
-  const t = useTranslations('soiree.home')
-  return (
-    <div className="home-draw">
-      <p>{t('draw')}</p>
-      <p>{t('free')}</p>
-    </div>
-  )
-}
 
 /** Mode Soirée : combien on est, et on y va. */
 export function SoireeDetail({ count, onCount }: { count: number; onCount: (count: number) => void }) {
@@ -61,6 +53,44 @@ export function SoireeDetail({ count, onCount }: { count: number; onCount: (coun
       <button type="button" className="home-cta" onClick={() => router.push(`/soiree?joueurs=${count}`)}>
         {t('start')}
       </button>
+    </section>
+  )
+}
+
+/** La Rafale : la série de la semaine tout seul, ou une table où chacun a son téléphone. */
+export function RafaleDetail() {
+  const t = useTranslations('soiree.home.rafale')
+  const router = useRouter()
+  const { user } = useAuth()
+  const online = useOnlineEntry(useCallback(() => router.push('/games/rafale'), [router]))
+  return (
+    <section aria-labelledby="home-detail-title" className="home-detail home-libre">
+      <h2 id="home-detail-title">{t('title')}</h2>
+      <p>{t('lead')}</p>
+      <div className="home-ctas">
+        <Link href="/games/rafale?solo=1" className="home-cta">
+          {t('solo')}
+        </Link>
+        {user ? (
+          <button
+            type="button"
+            className="home-cta home-cta-blue"
+            disabled={online.busy}
+            onClick={() => online.ask({ kind: 'open', gameId: 'rafale', bots: 0 })}
+          >
+            {t('table')}
+          </button>
+        ) : (
+          <Link href={gameTableHref('rafale', 'chacun')} className="home-cta home-cta-blue">
+            {t('table')}
+          </Link>
+        )}
+      </div>
+      {online.refusal && (
+        <p role="alert" className="mt-2 text-center text-[15px] font-bold text-pop">
+          {online.refusal}
+        </p>
+      )}
     </section>
   )
 }

@@ -140,14 +140,14 @@ describe('réglage', () => {
 })
 
 describe('ambientGamePool', () => {
-  const playable = GAMES.filter((game) => game.onlineReady && !game.hidden)
+  const playable = GAMES.filter((game) => game.onlineReady && !game.hidden && !game.ownMode)
 
   it('les jeux qu’on peut ouvrir en ligne, et eux seuls', () => {
     const pool = ambientGamePool([])
 
     expect(pool.map((game) => game.id)).toEqual(playable.map((game) => game.id))
     expect(pool.length).toBeGreaterThan(5)
-    for (const game of GAMES.filter((g) => !g.onlineReady || g.hidden)) {
+    for (const game of GAMES.filter((g) => !g.onlineReady || g.hidden || g.ownMode)) {
       expect(pool.map((g) => g.id)).not.toContain(game.id)
     }
   })

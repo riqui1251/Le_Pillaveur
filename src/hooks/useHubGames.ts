@@ -9,7 +9,7 @@ import { useFeaturedGameIds, useGameCatalog } from '@/hooks/useGameCatalog'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { useSeatedPlayers } from '@/hooks/useSeatedPlayers'
 import { useTableHere } from '@/hooks/useTableHere'
-import { isGameListed } from '@/lib/game-catalog'
+import { isGameInCatalog, isGameListed } from '@/lib/game-catalog'
 import { hasContentIn, type GameMeta } from '@/lib/games'
 import { useLocalizedGames, type LocalizedGameMeta } from '@/lib/games-i18n'
 import { groupByMood, interleave, orderMoodGames } from '@/lib/moods'
@@ -63,6 +63,8 @@ export function useHubGames(solo: boolean) {
   // Retiré du code OU caché par l'équipe depuis la Supervision.
   const listed = all.filter((game) => isGameListed(game, hiddenIds))
   const games = listed.filter((game) => {
+    // Un mode à part garde son affiche (`listed`), que sa carte de l'accueil ouvre, sans être proposé ici.
+    if (!isGameInCatalog(game, hiddenIds)) return false
     if (soloBots) return Boolean(game.botsFillable) && waysOf(game).length > 0
     // Le tuto lance une première partie sur cet appareil-ci.
     return !tour || !game.onlineOnly

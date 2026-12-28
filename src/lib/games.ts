@@ -114,6 +114,13 @@ export type GameMeta = {
    */
   soloRanked?: boolean;
   /**
+   * Mode de jeu à part entière (La Rafale) : il se lance depuis sa carte de
+   * l'accueil et nulle part ailleurs. Aucune liste de jeux, aucun tirage, aucune
+   * suggestion ne le propose (isGameInCatalog) ; ses pages, ses invitations et
+   * les parties en cours marchent comme celles des autres.
+   */
+  ownMode?: boolean;
+  /**
    * Jeu local qui se joue sans prénoms (Le Doigt du Destin : les doigts posés
    * sur l'écran sont les joueurs) : on y entre sans demander qui joue.
    */
@@ -179,6 +186,7 @@ export const GAMES: GameMeta[] = [
     softModeReady: true,
     localMinPlayers: 1,
     soloRanked: true,
+    ownMode: true,
   },
   {
     id: 'monsieur-3',

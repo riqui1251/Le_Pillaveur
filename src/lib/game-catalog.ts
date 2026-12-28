@@ -357,6 +357,11 @@ export function isGameListed(game: Pick<GameMeta, 'id' | 'hidden'>, hiddenIds: r
   return !game.hidden && !hiddenIds.includes(game.id)
 }
 
+/** Le jeu figure-t-il dans les listes de jeux ? Un mode à part entière (`ownMode`) n'a que sa carte de l'accueil. */
+export function isGameInCatalog(game: Pick<GameMeta, 'id' | 'hidden' | 'ownMode'>, hiddenIds: readonly string[]): boolean {
+  return !game.ownMode && isGameListed(game, hiddenIds)
+}
+
 /** Jouable dans ce mode : en ligne = a un écran en ligne ; local = pas réservé au multi-écrans. */
 export function isPlayableIn(game: Pick<GameMeta, 'onlineReady' | 'onlineOnly'>, mode: GameCatalogMode): boolean {
   return mode === 'online' ? Boolean(game.onlineReady) : !game.onlineOnly
@@ -385,7 +390,7 @@ export function rankPopularGames(
   mode: GameCatalogMode,
   limit: number = POPULAR_LIMIT
 ): string[] {
-  const eligible = GAMES.filter((game) => isGameListed(game, hiddenIds) && isPlayableIn(game, mode))
+  const eligible = GAMES.filter((game) => isGameInCatalog(game, hiddenIds) && isPlayableIn(game, mode))
   return eligible
     .map((game, order) => ({ id: game.id, plays: totalPlays(counts, game.id), order }))
     .filter((row) => row.plays > 0)
@@ -400,7 +405,7 @@ export function rankPopularGames(
  * Présentés comme « incontournables », jamais comme « populaires ».
  */
 export function featuredGameIds(hiddenIds: readonly string[], mode: GameCatalogMode): string[] {
-  return GAMES.filter((game) => game.featured && isGameListed(game, hiddenIds) && isPlayableIn(game, mode)).map(
+  return GAMES.filter((game) => game.featured && isGameInCatalog(game, hiddenIds) && isPlayableIn(game, mode)).map(
     (game) => game.id
   )
 }
