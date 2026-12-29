@@ -36,6 +36,7 @@ import {
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { usePagePresence } from '@/hooks/usePagePresence'
+import { sided } from '@/lib/corner/end-stage'
 import { chatCursorQuery, mergeMessages } from '@/lib/chat-delta'
 import { GameOnlineLobby } from './GameOnlineLobby'
 import { OnlineEndScreen } from './OnlineEndScreen'
@@ -697,6 +698,7 @@ export function LoupGarouOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={sided(view.players, (p) => p.role !== null && lgTeamOf(p.role) === view.winnerTeam)}
         header={
           <EndHeading title={villageWon ? t('victory.village') : t('victory.loups')} className="soiree-pop">
             {!isSoft && <p>{villageWon ? t('victory.villageDrinks') : t('victory.loupsDrinks')}</p>}

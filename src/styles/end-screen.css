@@ -1,0 +1,153 @@
+/*
+ * L'écran de fin d'une partie en ligne (src/components/online/OnlineEndScreen.tsx) : le titre, l'estrade, puis le
+ * reste. Fenêtre plus large que haute (ordinateur, téléphone couché) : l'estrade passe à gauche et les actions
+ * tiennent sur une rangée ; empilées, elles la cachaient.
+ */
+.end-spread,
+.end-spread-rest {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.end-spread-title {
+  width: 100%;
+}
+
+.end-actions button {
+  text-wrap: balance;
+}
+
+/* Dans une carte (Toucher-Coulé), chaque bloc porte déjà sa marge. */
+.end-sheet .end-spread,
+.end-sheet .end-spread-rest {
+  align-items: stretch;
+  gap: 0;
+}
+
+.end-sheet .end-spread-stage {
+  margin-bottom: 1.25rem;
+}
+
+@media (min-width: 640px) and (orientation: landscape) {
+  .end-spread {
+    display: grid;
+    max-width: 62rem;
+    grid-template: 'stage title' auto 'stage rest' 1fr / minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .end-sheet .end-spread {
+    align-items: start;
+    column-gap: 1.5rem;
+  }
+
+  .end-spread-title {
+    grid-area: title;
+  }
+
+  .end-spread-rest {
+    grid-area: rest;
+  }
+
+  .end-spread > .end-spread-stage {
+    grid-area: stage;
+    position: sticky;
+    top: 1rem;
+  }
+
+  .end-spread-dock > div {
+    max-width: 62rem;
+  }
+
+  .end-spread-dock .end-actions {
+    flex-flow: row wrap;
+  }
+
+  .end-spread-dock .end-actions > * {
+    width: auto;
+    flex: 1 1 0;
+  }
+
+  .end-spread-dock .end-actions > :nth-last-child(2),
+  .end-spread-dock .end-actions > .end-actions-first {
+    flex-grow: 2;
+  }
+
+  .end-spread-dock .end-actions > [role='alert'] {
+    flex-basis: 100%;
+  }
+
+  .end-spread-dock .end-actions button {
+    height: 3.5rem;
+  }
+}
+
+/* Téléphone couché : l'estrade et le titre remontent à hauteur du micro, qui est seul sur sa ligne, à droite. */
+@media (min-width: 640px) and (max-height: 500px) {
+  .end-spread-title h2 {
+    font-size: 3.5rem;
+  }
+
+  .end-spread > .end-spread-stage {
+    top: 0.5rem;
+  }
+
+  .end-spread-mic + .end-spread > .end-spread-stage {
+    margin-top: -5.25rem;
+  }
+
+  .end-spread-mic + .end-spread > .end-spread-title {
+    margin-top: -3.25rem;
+  }
+
+  .end-spread-mic + .end-spread h2 {
+    padding-inline: 3.25rem;
+  }
+
+  .end-spread-dock .end-actions button {
+    height: 3rem;
+  }
+}
+
+/*
+ * Téléphone debout dont le navigateur mange la hauteur : le titre monte à côté du micro et les actions tiennent sur
+ * deux rangées ; sur trois, elles cachaient les marches, et parfois les pions.
+ */
+@media (max-width: 639px) and (max-height: 760px) {
+  .end-spread-mic + .end-spread {
+    margin-top: -3.25rem;
+  }
+
+  .end-spread-mic + .end-spread h2 {
+    padding-inline: 3.25rem;
+  }
+
+  .end-spread > .end-spread-stage {
+    max-height: 42vh;
+  }
+
+  .end-spread-dock .end-actions {
+    flex-flow: row wrap;
+  }
+
+  .end-spread-dock .end-actions > * {
+    width: auto;
+    flex: 1 1 0;
+  }
+
+  .end-spread-dock .end-actions > :nth-last-child(2) {
+    flex-grow: 2;
+  }
+
+  .end-spread-dock .end-actions > .end-actions-first,
+  .end-spread-dock .end-actions > [role='alert'] {
+    flex-basis: 100%;
+  }
+
+  .end-spread-dock .end-actions button:not(.end-actions-first) {
+    font-size: clamp(17px, 5vw, 20px);
+  }
+}

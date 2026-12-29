@@ -15,6 +15,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { Notice } from '@/components/ui/Notice'
 import { EndHeading } from '@/components/game/EndScores'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
+import { together } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import type { Choices1220 } from '@/lib/game-1220'
 import { GAME_1220_SETUP_MS } from '@/lib/1220/engine'
@@ -226,6 +227,7 @@ export function Game1220Online() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={together(view.players)}
         header={
           <EndHeading title={t('online.finishedTitle')}>
             <p>{t('online.totalRolls', { count: view.history.length })}</p>

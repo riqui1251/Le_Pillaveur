@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { usePawnImage } from '@/hooks/usePawnImage'
 import { seatSpots } from '@/lib/moods/seats'
 import type { TableWay } from '@/lib/moods/ways'
+import type { PawnFace } from '@/lib/pawns/expressions'
 import type { PawnLook } from '@/lib/pawns/look'
 import { cn } from '@/lib/utils'
 import { OwnPhone, SharedPhone } from './phones'
@@ -15,9 +16,10 @@ export type TablePawn = { id: string; name: string; look: PawnLook }
 /** Au-delà, les noms ne tiennent plus sous les pions sans se marcher dessus : ils rapetissent. */
 const CROWD = 8
 
-export function PawnFigure({ look }: { look: PawnLook }) {
+/** `face` : la tête de son caractère ; sans elle, celle de son dessin. */
+export function PawnFigure({ look, face }: { look: PawnLook; face?: PawnFace }) {
   // eslint-disable-next-line @next/next/no-img-element -- SVG composé sur l'appareil (data URI)
-  return <img src={usePawnImage(look)} alt="" draggable={false} className="table-pawn" />
+  return <img src={usePawnImage(look, { face })} alt="" draggable={false} className="table-pawn" />
 }
 
 /** Une place à prendre. */
@@ -74,6 +76,7 @@ export function TableScene({
             <li
               key={pawn?.id ?? `vide-${index}`}
               data-empty={!pawn || undefined}
+              data-seat={pawn?.id}
               style={{ left: `${spot.left}%`, top: `${spot.foot}%`, width: `${spot.width}%`, zIndex: spot.depth }}
             >
               {way === 'chacun' && <OwnPhone className="table-own" />}

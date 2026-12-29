@@ -20,6 +20,7 @@ import { BistroCard } from '@/components/ui/BistroCard'
 import { Input, pageField } from '@/components/ui/input'
 import { EndHeading, EndScores } from '@/components/game/EndScores'
 import { RankingRow } from '@/components/ranking/RankingRow'
+import { scored } from '@/lib/corner/end-stage'
 import { abortAfter, ONLINE_REQUEST_TIMEOUT_MS } from '@/lib/abort-after'
 import { cn } from '@/lib/utils'
 import { playGameSound } from '@/lib/sound/game-sounds'
@@ -289,6 +290,7 @@ export function CrobardOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={scored(view.players, (p) => p.score)}
         header={<EndHeading title={t('victory.title', { name: nameOf(view.winnerId) })} className="soiree-pop" />}
         ranking={
           <EndScores title={t('victory.finalScore')}>

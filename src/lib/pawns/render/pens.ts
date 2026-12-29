@@ -69,7 +69,7 @@ const enamelDraw = (m: Metal) => (d: PawnDrawing, id: string, body?: BodyPaint) 
 
 /* ---------- Bois peint : trait brun, trois tons par couleur ---------- */
 
-const BROWN = '#46190c'
+export const BROWN = '#46190c'
 const WOOD: Readonly<Record<string, string>> = {
   c: '#fde4b3', co: '#e8c18b', cl: '#fef3dc',
   g: '#f1a726', gl: '#fecb58', go: '#d98a0e', gd: '#ad6806',
@@ -91,6 +91,11 @@ function drawWood(d: PawnDrawing, _id: string, body?: BodyPaint): string {
     return edge + path(p, color)
   }
   return `<g fill-rule="evenodd">${path(d.s, BROWN)}${d.a.map(zone).join('')}${(d.x ?? []).map(zone).join('')}</g>`
+}
+
+/** La couleur claire d'un visage : celle de la surface qui le porte. */
+export function skinOf(style: PawnStyle, role: string): string {
+  return (style === 'dessin' ? CARTOON : style === 'email' ? ENAMEL : WOOD)[role] ?? role
 }
 
 export function penOf(style: PawnStyle, neon?: string): Pen {

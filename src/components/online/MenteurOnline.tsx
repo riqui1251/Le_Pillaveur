@@ -18,6 +18,7 @@ import { RankingRow } from '@/components/ranking/RankingRow'
 import { CoasterDisc } from '@/components/pawns/PawnCoaster'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/Notice'
+import { ranked } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import { isLegalRaise, menteurHumanSeated, type MenteurBid, type MenteurClientView } from '@/lib/menteur/engine'
 import { menteurBotTickDelayMs } from '@/lib/menteur/bot-tick'
@@ -315,6 +316,7 @@ export function MenteurOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={ranked(view.players, (p) => ranking.indexOf(p) + 1)}
         header={
           <motion.div
             initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}

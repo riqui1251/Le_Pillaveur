@@ -27,6 +27,7 @@ import { RankingRow } from '@/components/ranking/RankingRow'
 import { CoasterDisc } from '@/components/pawns/PawnCoaster'
 import { Notice } from '@/components/ui/Notice'
 import { Button } from '@/components/ui/button'
+import { scored } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import {
   pbcIsValid,
@@ -301,6 +302,7 @@ export function PetitBacOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={scored(view.players, (p) => p.total)}
         header={
           <motion.div
             initial={reduceMotion ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}

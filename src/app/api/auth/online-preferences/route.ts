@@ -59,6 +59,8 @@ export const PATCH = withApiRoute('auth/online-preferences PATCH', async (reques
     specialEffect: !sent('specialEffect') || !effectAllowed ? (previous.specialEffect ?? null) : sanitized.specialEffect,
     iconFrame: !sent('iconFrame') || !frameAllowed ? (previous.iconFrame ?? null) : sanitized.iconFrame,
     ...(pawn ? { pawn } : {}),
+    // Le caractère ne se règle que dans le coin.
+    ...(previous.voice ? { voice: previous.voice } : {}),
   }
 
   await prisma.user.update({

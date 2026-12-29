@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/Notice'
 import { EndHeading } from '@/components/game/EndScores'
 import { typeset } from '@/i18n/typography'
+import { together } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import { DIL_VOTE_MS, type DilClientView } from '@/lib/dilemmes/engine'
 import { dilMinorityChoice, dilWhoTally } from '@/lib/dilemmes/reveal'
@@ -241,6 +242,7 @@ export function DilemmesOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={together(view.players)}
         header={
           <EndHeading title={t('finished.title')} className="soiree-pop">
             <p>{t('finished.subtitle')}</p>

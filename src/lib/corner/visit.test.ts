@@ -8,7 +8,7 @@ const pawn = { ...defaultPawnLook('Lina'), shape: 'chope' as const, finish: 'ros
 
 describe('ce que porte un compte', () => {
   it('sans rien de choisi, le pion que les tables tirent de son nom', () => {
-    const look = accountLook({ displayName: 'Lina' })
+    const look = accountLook({ id: 'lina', displayName: 'Lina' })
     expect(look.pawn).toEqual(defaultPawnLook('Lina'))
     expect(look.icon).toBe(DEFAULT_ONLINE_ICON)
     expect(look.specialEffect).toBeNull()
@@ -16,7 +16,20 @@ describe('ce que porte un compte', () => {
   })
 
   it('le pion choisi passe devant', () => {
-    expect(accountLook({ displayName: 'Lina', onlinePreferences: { pawn } }).pawn).toEqual(pawn)
+    expect(accountLook({ id: 'lina', displayName: 'Lina', onlinePreferences: { pawn } }).pawn).toEqual(pawn)
+  })
+})
+
+describe('le caractère de qui n’en a jamais choisi', () => {
+  it('est le même partout, et ne change pas avec son nom', () => {
+    const mine = accountLook({ id: 'lina', displayName: 'Lina' }).voice
+    expect(accountLook({ id: 'lina', displayName: 'Lina la terreur' }).voice).toEqual(mine)
+    expect(memberVisit({ userId: 'lina', displayName: 'Lina', level: 1, preferences: {} }).look.voice).toEqual(mine)
+  })
+
+  it('le choisi passe devant', () => {
+    const voice = { temper: 'raleur', faces: { gagne: 'coeur' } }
+    expect(accountLook({ id: 'lina', displayName: 'Lina', onlinePreferences: { voice } }).voice).toEqual(voice)
   })
 })
 

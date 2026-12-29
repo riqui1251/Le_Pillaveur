@@ -30,6 +30,7 @@ import { RejoinBanner } from '@/components/online/RejoinBanner'
 import { LiveDot } from '@/components/online/OpenLobbiesList'
 import { lobbyPosterStyle } from '@/components/online/LobbyTable'
 import { LobbyTeams } from '@/components/online/LobbyTeams'
+import { BarReactions } from '@/components/online/TableReactions'
 import { WaitingTable } from '@/components/online/WaitingTable'
 import { cn } from '@/lib/utils'
 import { isCapacitorApp } from '@/lib/native-app'
@@ -961,6 +962,39 @@ export function GameOnlineLobby({ gameId, game: gameProp }: GameOnlineLobbyProps
   // les tient — un toucher sans effet ne s'explique pas tout seul.
   const hostOnlyLegend = isHost ? null : (
     <p className="pb-3 text-pretty text-[15px] font-medium leading-snug">{tOnline('settings.hostOnly', { name: hostName })}</p>
+  )
+
+  const mainAction = isHost ? (
+    canLaunchSoloWithBots || launchStatus.launchable ? (
+      <button
+        type="button"
+        className="lobby-go"
+        disabled={soloLaunching || hostLaunching || loading}
+        onClick={() => void (canLaunchSoloWithBots ? launchSoloWithBots() : launchAsHost())}
+      >
+        {tWho('go', { count: totalSeatCount })}
+      </button>
+    ) : launchStatus.missingPlayers > 0 ? (
+      <button type="button" data-short className="lobby-go" onClick={() => void shareTableLink()}>
+        {tWho('more', { count: launchStatus.missingPlayers })}
+      </button>
+    ) : (
+      <p role="status" data-short data-long className="lobby-go">
+        {hostBlockedLabel}
+      </p>
+    )
+  ) : selfMember?.isReady ? (
+    <div className="lobby-ready">
+      <Check aria-hidden strokeWidth={4} />
+      <p role="status">{tOnline('launch.guestReady', { name: hostName, ...readyCounts })}</p>
+      <button type="button" className="lobby-bar-link" onClick={() => void setReady(false)}>
+        {tOnline('launch.notYet')}
+      </button>
+    </div>
+  ) : (
+    <button type="button" className="lobby-go" onClick={() => void setReady(true)}>
+      {tOnline('readyButton.off')}
+    </button>
   )
 
   // Dans le lobby en attente
@@ -1966,38 +2000,7 @@ export function GameOnlineLobby({ gameId, game: gameProp }: GameOnlineLobbyProps
               {error}
             </p>
           )}
-          {isHost ? (
-            canLaunchSoloWithBots || launchStatus.launchable ? (
-              <button
-                type="button"
-                className="lobby-go"
-                disabled={soloLaunching || hostLaunching || loading}
-                onClick={() => void (canLaunchSoloWithBots ? launchSoloWithBots() : launchAsHost())}
-              >
-                {tWho('go', { count: totalSeatCount })}
-              </button>
-            ) : launchStatus.missingPlayers > 0 ? (
-              <button type="button" data-short className="lobby-go" onClick={() => void shareTableLink()}>
-                {tWho('more', { count: launchStatus.missingPlayers })}
-              </button>
-            ) : (
-              <p role="status" data-short data-long className="lobby-go">
-                {hostBlockedLabel}
-              </p>
-            )
-          ) : selfMember?.isReady ? (
-            <div className="lobby-ready">
-              <Check aria-hidden strokeWidth={4} />
-              <p role="status">{tOnline('launch.guestReady', { name: hostName, ...readyCounts })}</p>
-              <button type="button" className="lobby-bar-link" onClick={() => void setReady(false)}>
-                {tOnline('launch.notYet')}
-              </button>
-            </div>
-          ) : (
-            <button type="button" className="lobby-go" onClick={() => void setReady(true)}>
-              {tOnline('readyButton.off')}
-            </button>
-          )}
+          {totalSeatCount > 1 ? <BarReactions roomId={room.id}>{mainAction}</BarReactions> : mainAction}
           {/* « Lancer sans les retardataires » : désactivé (rappel en clair, un titre ne se lit pas au doigt)
               tant que ceux qui restent ne font pas le minimum du jeu. */}
           {showForceLaunch && (

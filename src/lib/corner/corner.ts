@@ -10,18 +10,20 @@ import {
   isCornerPerson,
   isLevelOpen,
   sameCornerLook,
+  voiceOf,
   type CornerLook,
   type LevelContext,
 } from './characters'
+import { TEMPERS, sameVoice, sanitizeVoice, temperLevel, type Line, type Temper, type Voice } from './temperaments'
 import { DEFAULT_WALL, findWall, type WallId } from './walls'
 
 /**
  * Le coin d'un joueur : qui se tient au comptoir, qui attend sur l'étagère, ce
  * qui est accroché au mur.
  *
- * Ce que le joueur PORTE (pion, icône, effet, bord) n'est pas ici : ça reste
- * dans ses préférences en ligne, lues par tout le site. Le coin ne garde que ce
- * que les tables n'ont pas à lire.
+ * Ce que le joueur PORTE (pion, icône, effet, bord, caractère) n'est pas ici :
+ * ça reste dans ses préférences en ligne, lues par tout le site. Le coin ne
+ * garde que ce que les tables n'ont pas à lire.
  *
  * Module partagé client/serveur : le navigateur change l'état avec ces
  * fonctions, le serveur le relit et le rabote avec les mêmes règles.
@@ -81,6 +83,7 @@ export function sanitizeCornerLook(input: unknown): CornerLook | null {
     icon: known.icon ?? DEFAULT_ONLINE_ICON,
     specialEffect: known.specialEffect ?? null,
     iconFrame: known.iconFrame ?? null,
+    ...(known.voice ? { voice: known.voice } : {}),
   }
 }
 
@@ -124,9 +127,29 @@ export function parseCorner(json: string | null | undefined): CornerState {
   }
 }
 
-/** Ramène une tenue à ce que le compte a débloqué, pièce par pièce, d'après `fallback`. */
-export function gateCornerLook(look: CornerLook, ctx: UnlockContext, fallback?: CornerLook | null): CornerLook {
+/** Peut-on choisir ce caractère ? `who` arrive avec le sien, quel que soit le niveau. */
+export function isTemperOpen(ctx: LevelContext, temper: Temper, who: string): boolean {
+  return isLevelOpen(ctx, temperLevel(temper)) || findCharacter(who)?.look.voice.temper === temper
+}
+
+/** Toutes les répliques se prêtent, sauf les hurlements. */
+export function isLineOpen(ctx: LevelContext, line: Line, who: string): boolean {
+  return line !== 'hurleur' || isTemperOpen(ctx, line, who)
+}
+
+/** Ramène un caractère à ce que `who` peut avoir : trop haut, il reprend le sien ; une réplique fermée redevient celle du caractère. */
+export function gateVoice(voice: Voice, ctx: LevelContext, who: string, spare?: Voice): Voice {
+  const open = (temper: Temper | undefined): temper is Temper => temper !== undefined && isTemperOpen(ctx, temper, who)
+  const temper = [voice.temper, spare?.temper, findCharacter(who)?.look.voice.temper].find(open) ?? TEMPERS[0]
+  const lines = Object.fromEntries(Object.entries(voice.lines ?? {}).filter(([, line]) => isLineOpen(ctx, line, who)))
+  return sanitizeVoice({ ...voice, temper, lines }) ?? { temper }
+}
+
+/** Ramène la tenue de `who` à ce que le compte a débloqué, pièce par pièce, d'après `fallback`. */
+export function gateCornerLook(look: CornerLook, ctx: UnlockContext, who: string, fallback?: CornerLook | null): CornerLook {
   const spare = fallback ?? null
+  // Un onglet ouvert avant les caractères n'en envoie pas : on garde celui d'avant.
+  const voice = look.voice ? gateVoice(look.voice, ctx, who, spare?.voice) : spare?.voice
   const icon = (id: string) => id === DEFAULT_ONLINE_ICON || isCosmeticUnlocked(ctx, 'icon', id)
   const effect = (id: string | null) => id === null || isCosmeticUnlocked(ctx, 'effect', id)
   const frame = (id: string | null) => id === null || isCosmeticUnlocked(ctx, 'frame', id)
@@ -135,6 +158,7 @@ export function gateCornerLook(look: CornerLook, ctx: UnlockContext, fallback?: 
     icon: icon(look.icon) ? look.icon : spare && icon(spare.icon) ? spare.icon : DEFAULT_ONLINE_ICON,
     specialEffect: effect(look.specialEffect) ? look.specialEffect : spare && effect(spare.specialEffect) ? spare.specialEffect : null,
     iconFrame: frame(look.iconFrame) ? look.iconFrame : spare && frame(spare.iconFrame) ? spare.iconFrame : null,
+    ...(voice ? { voice } : {}),
   }
 }
 
@@ -153,7 +177,7 @@ export function gateCorner(
   const looks: Record<string, CornerLook> = {}
   for (const [id, look] of Object.entries(corner.looks)) {
     if (id === who || !isCharacterOpen(ctx, id)) continue
-    looks[id] = gateCornerLook(look, ctx, findCharacter(id)?.look)
+    looks[id] = gateCornerLook(look, ctx, id, findCharacter(id)?.look)
   }
   const wallOpen = (id: WallId) => isLevelOpen(ctx, findWall(id)?.level ?? 1)
   return {
@@ -223,7 +247,7 @@ export function takePlace(
   const look = lookOf(corner, id, current)
   delete looks[id]
   const original = findCharacter(corner.who)?.look
-  if (!original || !sameCornerLook(current, original)) looks[corner.who] = current
+  if (!original || !sameCornerLook(current, original) || !sameVoice(voiceOf(current, '', corner.who), original.voice)) looks[corner.who] = current
   return { corner: { ...corner, who: id, looks, shelf: unique(shelf) }, look }
 }
 
@@ -248,7 +272,7 @@ export function toggleFrame(corner: CornerState, earned: readonly AchievementTyp
 
 /** Pion gratuit à la place d'un choix absent : le coin montre toujours quelqu'un. */
 export function cornerLookOf(
-  preferences: { pawn?: unknown; icon?: string | null; specialEffect?: string | null; iconFrame?: string | null },
+  preferences: { pawn?: unknown; icon?: string | null; specialEffect?: string | null; iconFrame?: string | null; voice?: unknown },
   fallbackPawn: CornerLook['pawn'] = { ...DEFAULT_PAWN_LOOK }
 ): CornerLook {
   const known = sanitizeCornerLook({ ...preferences, pawn: preferences.pawn ?? fallbackPawn })

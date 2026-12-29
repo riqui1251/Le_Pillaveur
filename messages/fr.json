@@ -11130,6 +11130,7 @@
     "change": "Changer",
     "tabs": {
       "gens": "Personnages",
+      "car": "Caractère",
       "tenue": "Tenue",
       "decor": "Décor"
     },
@@ -11141,11 +11142,158 @@
       "icone": "Icône"
     },
     "hint": "Touche quelqu’un, vous changez de place.",
+    "hintTemper": "Il décide de ce que tu dis à la table.",
+    "nature": {
+      "self": "Te revoilà.",
+      "shy": "Le Timide, et ça se voit.",
+      "born": "{name}, {temper} de nature.",
+      "changed": "{name}, {temper} depuis toi."
+    },
+    "yourWay": "À ta façon",
+    "face": "Ta tête",
+    "lineBefore": "Réplique d’avant",
+    "lineAfter": "Réplique d’après",
+    "moments": {
+      "arrive": "J’arrive",
+      "gagne": "Je gagne",
+      "boit": "Je bois",
+      "boitSoft": "J’ai un gage",
+      "perd": "Je perds"
+    },
+    "tempers": {
+      "genereux": "Généreux",
+      "frimeur": "Frimeur",
+      "raleur": "Râleur",
+      "timide": "Timide",
+      "charmeur": "Charmeur",
+      "sage": "Philosophe",
+      "dormeur": "Dormeur",
+      "hurleur": "Hurleur"
+    },
+    "lines": {
+      "arrive": {
+        "genereux": "C’est ma tournée !",
+        "frimeur": "Le champion est là.",
+        "raleur": "Qui a pris ma place ?",
+        "timide": "Euh… salut.",
+        "charmeur": "Je vous ai manqué ?",
+        "sage": "Tout est dans le verre.",
+        "sageSoft": "Tout est dans la tête.",
+        "dormeur": "Réveillez-moi à mon tour.",
+        "hurleur": "Aouuuh !",
+        "plus1": "Poussez-vous, j’arrive !",
+        "plus2": "On joue à quoi ?"
+      },
+      "gagne": {
+        "genereux": "Victoire pour tous !",
+        "frimeur": "Trop facile.",
+        "raleur": "Ah ! Quand même.",
+        "timide": "Qui ça, moi ?",
+        "charmeur": "Une bise aux perdants !",
+        "sage": "Le hasard fait bien les choses.",
+        "dormeur": "Hein ? J’ai gagné ?",
+        "hurleur": "Aouuuuuuuh !",
+        "plus1": "Et de un !",
+        "plus2": "Merci, merci."
+      },
+      "boit": {
+        "genereux": "À la vôtre !",
+        "frimeur": "Même pas mal.",
+        "raleur": "C’était pas à moi !",
+        "timide": "Sans faire de bruit…",
+        "charmeur": "À tes beaux yeux.",
+        "sage": "Je bois, donc je suis.",
+        "sageSoft": "Je joue, donc je suis.",
+        "dormeur": "Encore cinq minutes…",
+        "hurleur": "Grrr… santé !",
+        "plus1": "Je l’avais vu venir.",
+        "plus2": "Ça compte pour moi ?"
+      },
+      "perd": {
+        "genereux": "Bien joué, la table !",
+        "frimeur": "Je vous ai laissés gagner.",
+        "raleur": "Ce jeu est truqué !",
+        "timide": "Pardon, pardon.",
+        "charmeur": "J’en perds la tête.",
+        "sage": "L’important, c’est de trinquer.",
+        "sageSoft": "L’important, c’est de participer.",
+        "dormeur": "Zzz…",
+        "hurleur": "Kaï, kaï, kaï…",
+        "plus1": "On recommence ?",
+        "plus2": "La revanche, tout de suite."
+      }
+    },
+    "answers": {
+      "genereux": {
+        "usual": "Santé !",
+        "teased": "Je te sers ?"
+      },
+      "frimeur": {
+        "usual": "Pas mal.",
+        "teased": "Amateur."
+      },
+      "raleur": {
+        "usual": "Moins fort !",
+        "teased": "Bien fait."
+      },
+      "timide": {
+        "usual": "Bravo…",
+        "teased": "Oh non…"
+      },
+      "charmeur": {
+        "usual": "Quel style !",
+        "teased": "Viens là."
+      },
+      "sage": {
+        "usual": "Hum hum.",
+        "teased": "Ça passera."
+      },
+      "dormeur": {
+        "usual": "Zzz…",
+        "teased": "Zzz… hein ?"
+      },
+      "hurleur": {
+        "usual": "Aouuuh !",
+        "teased": "Kaï, kaï…"
+      }
+    },
+    "welcomes": {
+      "genereux": "Entre, je te sers !",
+      "frimeur": "Admire un peu la déco.",
+      "raleur": "Essuie tes pieds.",
+      "timide": "Oh… entre, entre.",
+      "charmeur": "Enfin toi !",
+      "sage": "Assieds-toi, on a le temps.",
+      "dormeur": "Entre, mais sans bruit…",
+      "hurleur": "Aouuuh ! Entre !"
+    },
+    "echoes": {
+      "genereux": "Alors, deux tournées !",
+      "frimeur": "Je l’ai dit en premier.",
+      "raleur": "Hé, c’est ma phrase !",
+      "timide": "Ah… pareil.",
+      "charmeur": "On dit pareil, j’adore.",
+      "sage": "J’allais le dire.",
+      "dormeur": "Hein ? Déjà dit ?",
+      "hurleur": "Aouuuh aussi !"
+    },
+    "react": "Réagir",
+    "reactions": {
+      "sante": "Santé !",
+      "facile": "Trop facile",
+      "triche": "T’as triché !",
+      "rire": "Mort de rire",
+      "quoi": "Quoi ?!",
+      "revanche": "Revanche !",
+      "aime": "Je vous aime",
+      "dodo": "Au dodo"
+    },
+    "said": "{name} : {text}",
+    "stage": "L’estrade : touche quelqu’un pour l’entendre",
     "level": "Niveau {level}",
     "locked": "{name}, niveau {level}",
     "trying": "Essai : {name}, niveau {level}, encore {xp, number} XP.",
     "later": "{name} passera au niveau {level}, encore {xp, number} XP.",
-    "nextLevel": "Encore {xp, number} XP avant le niveau {level}.",
     "retouched": "{name}, à ta façon.",
     "restore": "Remettre d’origine",
     "howTo": "{title} : {how}.",
@@ -11212,10 +11360,10 @@
     "random": "Au hasard",
     "plates": {
       "character": "Personnage",
+      "temper": "Caractère",
       "account": "Compte",
       "settings": "Réglages",
-      "save": "À sauvegarder",
-      "level": "Niveau"
+      "save": "À sauvegarder"
     },
     "room": {
       "wall": "Ton mur. Le changer",
@@ -11229,10 +11377,13 @@
       "sign": "Ton enseigne. Changer ton nom et sa couleur",
       "icon": "Ton icône. La changer",
       "character": "Ton personnage : {name}. En changer",
+      "temper": "Ton caractère : {name}. Le régler",
       "randomGens": "Un personnage au hasard",
+      "randomCar": "Un caractère au hasard",
       "randomTenue": "Une tenue au hasard",
       "randomDecor": "Un mur au hasard",
-      "win": "Toi. Rejouer ta victoire"
+      "speak": "Toi. Dire autre chose",
+      "face": "Toi. Changer de tête"
     },
     "slate": {
       "toNext": "encore {xp, number} XP",
@@ -11256,8 +11407,6 @@
     },
     "notes": {
       "deco": "Jolie déco !",
-      "revanche": "Revanche ?",
-      "sante": "À la tienne !",
       "verre": "Tu me dois un verre"
     },
     "visit": {
@@ -11269,10 +11418,14 @@
       "scoreTie": "{evenings}, {count, plural, one {# victoire} other {# victoires}} partout.",
       "scoreMine": "{evenings}, {high, plural, one {# victoire} other {# victoires}} à {low} pour toi.",
       "scoreTheirs": "{evenings}, {high, plural, one {# victoire} other {# victoires}} à {low} pour {name}.",
-      "leave": "Laisse un mot, ou trinquez.",
-      "left": "{name} trouvera ton mot sur son comptoir.",
+      "leave": "Si {name} n’est pas là, ton mot reste au comptoir.",
+      "left": "{name} le retrouvera aussi sur son comptoir.",
+      "leaveAway": "Ton mot restera sur son comptoir.",
+      "leftAway": "{name} le trouvera sur son comptoir.",
       "notSent": "Ton mot n’est pas parti. Réessaie.",
-      "noteLabel": "Laisser un mot",
+      "listen": "{name}. Écouter",
+      "temper": "Son caractère : {name}. Écouter",
+      "theirWay": "À sa façon",
       "toast": "Trinquer",
       "cheers": "TCHIN !",
       "same": "{thing}, tu l’as aussi.",
@@ -11288,9 +11441,10 @@
     },
     "arrival": {
       "since": "à l’instant",
-      "moves": "{name} s’installe sur ton étagère.",
-      "movesAndFrame": "{name} s’installe sur ton étagère, et un cadre de plus au mur : {title}.",
-      "taken": "{name}, c’est toi maintenant. Ton ancien pion garde ta place sur l’étagère.",
+      "moves": "{name} s’installe sur ton étagère, avec son caractère : {temper}.",
+      "movesAndFrame": "{name}, caractère {temper}, s’installe sur ton étagère. Au mur, un cadre de plus : {title}.",
+      "taken": "{name}, {temper} : c’est toi maintenant. Ton ancien pion garde ta place sur l’étagère.",
+      "listen": "{name}, caractère {temper}. Écouter",
       "take": "C’est moi",
       "isYou": "C’est toi",
       "open": "Voir mon coin"

@@ -1,6 +1,6 @@
 import { getCurrentUser } from '@/lib/auth-server'
 import { prisma } from '@/lib/prisma'
-import { subscribeRoom, subscribeRtc } from '@/lib/online/room-bus'
+import { subscribeReactions, subscribeRoom, subscribeRtc } from '@/lib/online/room-bus'
 import { watchSeat } from '@/lib/online/reconnect-pause'
 import { sseEvent, sseResponse } from '@/lib/online/sse'
 import { acquireStream, STREAM_RETRY_AFTER_SEC } from '@/lib/online/stream-registry'
@@ -52,6 +52,7 @@ export async function GET(request: Request, { params }: Params) {
     onClose(subscribeRoom(roomId, (event) => write(sseEvent(event.type, event))))
     // Signalisation vocale : uniquement les messages ADRESSÉS à ce membre.
     onClose(subscribeRtc(roomId, user.id, (signal) => write(sseEvent('rtc', signal))))
+    onClose(subscribeReactions(roomId, (reaction) => write(sseEvent('reaction', reaction))))
     const heartbeat = setInterval(() => write(sseEvent('ping')), STREAM_HEARTBEAT_MS)
     onClose(() => clearInterval(heartbeat))
   })

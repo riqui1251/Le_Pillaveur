@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { BistroCard } from '@/components/ui/BistroCard'
 import { Notice } from '@/components/ui/Notice'
 import { EndHeading } from '@/components/game/EndScores'
+import { sided } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import {
   espionAskBlock,
@@ -248,6 +249,7 @@ export function EspionOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={sided(view.players, (p) => p.role === view.winnerTeam)}
         header={
           <EndHeading title={crewWon ? t('victory.crewWin') : t('victory.spyWin')} className="soiree-pop">
             <p>{scoreLine}</p>

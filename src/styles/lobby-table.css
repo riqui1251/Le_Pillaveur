@@ -89,10 +89,50 @@
 }
 
 .lobby-table-scene {
+  /* Les bulles se posent dans son repère. */
+  position: relative;
+  /* Sous le store, avec la place d'une bulle. */
+  scroll-margin-top: 62px;
   width: min(calc(100cqw - 18px), 44vh, 460px);
   min-width: 250px;
   margin-top: -4px;
   justify-self: center;
+}
+
+.lobby-table-scene[data-crowd] {
+  width: 100%;
+  /* Les téléphones de la dernière rangée dépassent sous leur place. */
+  margin: 14px 0 20px;
+}
+
+/* Celui qui parle : il saute, puis fait ses gestes. Plus large que sa place, il ne la prend pas aux voisins. */
+.lobby-speaker {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 90%;
+  pointer-events: none;
+  animation: lobby-hop 0.55s ease-in-out;
+}
+
+@keyframes lobby-hop {
+  15% {
+    transform: scale(1.05, 0.93);
+  }
+  45% {
+    transform: translateY(-15%);
+  }
+  72% {
+    transform: scale(1.04, 0.95);
+  }
+  86% {
+    transform: translateY(-4%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-speaker {
+    animation: none;
+  }
 }
 
 /* Le nom se coche quand le joueur est prêt. */
@@ -132,8 +172,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px 4px;
-  /* Les téléphones de la dernière rangée dépassent sous leur place. */
-  margin: 14px 0 20px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -167,6 +206,16 @@
 .lobby-crowd .table-name {
   max-width: 84px;
   font-size: 13px;
+}
+
+/* La table et ce qui la suit ; un bloc à part seulement quand il y a la largeur. */
+.lobby-table-side {
+  display: contents;
+}
+
+/* Réagir : sous la table quand il y a la largeur, sinon depuis la barre du bas. */
+.lobby-table-react {
+  display: none;
 }
 
 /* Sous la table, une seule chose à la fois : qui l'on attend, un conseil, ou la fiche du joueur touché. */
@@ -363,12 +412,12 @@
 @container lobby-table (min-width: 860px) {
   .lobby-table-in {
     grid-template:
-      'tools scene' auto
-      'head scene' auto
-      'ticket scene' auto
-      'access scene' auto
-      'bot scene' auto
-      '. note' auto / min(400px, 40%) minmax(0, 1fr);
+      'tools side' auto
+      'head side' auto
+      'ticket side' auto
+      'access side' auto
+      'bot side' auto
+      '. side' 1fr / min(400px, 40%) minmax(0, 1fr);
     column-gap: 48px;
     max-width: 1180px;
     padding: 0 32px 20px 46px;
@@ -401,19 +450,57 @@
     font-size: 19px;
   }
 
+  /* La table, ce qu'on y lance et ce qu'on attend tiennent au-dessus de la barre du bas ; en haut, de la place pour les bulles. */
+  .lobby-table-side {
+    display: grid;
+    grid-area: side;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-self: start;
+    padding-top: 36px;
+  }
+
   .lobby-table-scene,
-  .lobby-crowd {
-    grid-area: scene;
-    align-self: end;
-    justify-self: center;
-    width: min(100%, 72vh);
+  .lobby-table-scene[data-crowd] {
+    width: min(100%, max(320px, 142vh - 567px));
     margin: 0;
   }
 
-  .lobby-crowd {
-    align-self: center;
+  .lobby-table-scene[data-crowd] {
     max-width: 560px;
+    /* Les téléphones de la dernière rangée dépassent sous leur place. */
+    margin-bottom: 26px;
+  }
+
+  .lobby-crowd {
     row-gap: 22px;
+  }
+
+  .lobby-table-react {
+    display: block;
+    width: 100%;
+    margin-top: 14px;
+  }
+
+  .lobby-table-react > div {
+    display: grid;
+    grid-template-columns: repeat(4, 88px);
+    justify-content: center;
+    gap: 4px 0;
+  }
+
+  .lobby-table-react button {
+    width: auto;
+    height: auto;
+    padding-bottom: 4px;
+  }
+
+  .lobby-table-react button > span:last-child {
+    font-size: 13px;
+    line-height: 16px;
+    text-align: center;
+    text-wrap: balance;
+    white-space: normal;
   }
 
   .lobby-crowd > li {
@@ -423,12 +510,6 @@
   .lobby-crowd .table-name {
     max-width: 122px;
     font-size: 15px;
-  }
-
-  .lobby-table-note,
-  .lobby-seat-card {
-    grid-area: note;
-    justify-self: center;
   }
 
   .lobby-ticket {
@@ -470,10 +551,57 @@
   }
 }
 
+/* Les huit réactions de front dès qu'une tête y tient. */
+@container lobby-table (min-width: 985px) {
+  .lobby-table-react > div {
+    grid-template-columns: repeat(8, minmax(0, 88px));
+  }
+}
+
 /* La barre du bas : la couleur de l'affiche, et le grand bouton du moment. */
 .lobby-bar-in {
   max-width: 532px;
   margin: 0 auto;
+}
+
+.lobby-bar-main {
+  display: flex;
+  gap: 10px;
+}
+
+.lobby-bar-main > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.lobby-react {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 70px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  touch-action: manipulation;
+}
+
+.lobby-react[aria-expanded='true'] {
+  box-shadow: inset 0 0 0 3px currentColor;
+}
+
+.lobby-react:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* D'un bord à l'autre de l'écran : la rangée défile sous le doigt. */
+.lobby-bar-reactions {
+  width: 100vw;
+  margin: -2px 0 8px calc(50% - 50vw);
 }
 
 .lobby-bar {
@@ -619,6 +747,7 @@
         'head scene' 1fr
         'note note' auto
         'ticket ticket' auto
+        'access access' auto
         'bot bot' auto / minmax(0, 1fr) minmax(0, 1fr);
       column-gap: 16px;
       max-width: 720px;
@@ -653,16 +782,29 @@
     }
 
     .lobby-table-scene,
-    .lobby-crowd {
+    .lobby-table-scene[data-crowd] {
       grid-area: scene;
       align-self: center;
       width: 100%;
       max-width: 330px;
-      margin: 0;
+      /* Les bulles sortent au-dessus des têtes, sous le store. */
+      margin: 14px 0 0;
+    }
+
+    .lobby-table-scene[data-crowd] {
+      margin-top: 38px;
     }
 
     .lobby-crowd {
-      padding: 14px 0 20px;
+      padding: 0 0 20px;
+    }
+
+    .lobby-table-side {
+      display: contents;
+    }
+
+    .lobby-table-react {
+      display: none;
     }
 
     .lobby-crowd > li {
@@ -685,6 +827,10 @@
       margin-top: 0;
     }
 
+    .lobby-table-access {
+      grid-area: access;
+    }
+
     .lobby-table-bot {
       grid-area: bot;
       justify-content: center;
@@ -698,5 +844,50 @@
 
   .lobby-go {
     font-size: 32px;
+  }
+
+  /* Pas la hauteur pour une rangée de plus : les têtes prennent la place du bouton, et la table reste visible. */
+  .lobby-bar-react[data-open] {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    width: min(100vw - 28px, 680px);
+    margin-left: calc(50% - min(50vw - 14px, 340px));
+  }
+
+  .lobby-bar-react[data-open] .lobby-bar-main {
+    min-height: 62px;
+  }
+
+  .lobby-bar-react[data-open] .lobby-bar-main > div {
+    display: none;
+  }
+
+  .lobby-bar-reactions {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .lobby-bar-reactions button {
+    width: 68px;
+    height: 64px;
+  }
+
+  .lobby-bar-reactions button > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* La rangée est déjà sous la table : pas besoin d'un bouton pour l'ouvrir. */
+@media (min-width: 900px) and (min-height: 481px) {
+  .lobby-react,
+  .lobby-bar-reactions {
+    display: none;
   }
 }

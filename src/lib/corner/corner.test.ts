@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { xpForLevel, type UnlockContext } from '@/lib/online/cosmetics'
 import type { AchievementType } from '@/lib/online/achievements'
-import { SELF, findCharacter, type CornerLook } from './characters'
+import { SELF, findCharacter, withVoice, type CornerLook } from './characters'
 import {
   DEFAULT_CORNER,
   cornerLookOf,
   framesOf,
   gateCorner,
   gateCornerLook,
+  gateVoice,
+  isLineOpen,
   isRetouched,
+  isTemperOpen,
   lookOf,
   newcomersOf,
   parseCorner,
@@ -205,14 +208,65 @@ describe('ce que le serveur laisse passer', () => {
   it('une pièce refusée revient à celle d’avant, si elle est toujours permise', () => {
     const asked: CornerLook = { ...MINE, pawn: { ...MINE.pawn, hat: 'couronne' }, specialEffect: 'toast', iconFrame: 'crown' }
     const before: CornerLook = { ...MINE, pawn: { ...MINE.pawn, hat: 'pointu' }, specialEffect: 'red' }
-    expect(gateCornerLook(asked, at(1), before)).toEqual({ ...MINE, pawn: { ...MINE.pawn, hat: 'pointu' }, specialEffect: 'red' })
+    expect(gateCornerLook(asked, at(1), SELF, before)).toEqual({ ...MINE, pawn: { ...MINE.pawn, hat: 'pointu' }, specialEffect: 'red' })
   })
 
   it('un cadre offert et le grade ouvrent ce que le niveau ferme', () => {
     const asked: CornerLook = { ...MINE, iconFrame: 'vip-ambre' }
-    expect(gateCornerLook(asked, at(1)).iconFrame).toBeNull()
-    expect(gateCornerLook(asked, at(1, { grantedKeys: new Set(['frame:vip-ambre']) })).iconFrame).toBe('vip-ambre')
+    expect(gateCornerLook(asked, at(1), SELF).iconFrame).toBeNull()
+    expect(gateCornerLook(asked, at(1, { grantedKeys: new Set(['frame:vip-ambre']) }), SELF).iconFrame).toBe('vip-ambre')
     expect(gateCorner(corner({ who: 'roi', wall: 'feuilles' }), at(1, { role: 'fondateur' }), none)).toMatchObject({ who: 'roi', wall: 'feuilles' })
+  })
+})
+
+describe('le caractère', () => {
+  it('se choisit à son niveau, mais chaque personnage arrive avec le sien', () => {
+    expect(isTemperOpen(at(1), 'raleur', SELF)).toBe(true)
+    expect(isTemperOpen(at(5), 'dormeur', SELF)).toBe(false)
+    expect(isTemperOpen(at(1), 'dormeur', 'croupier')).toBe(true)
+    expect(isTemperOpen(at(6), 'dormeur', SELF)).toBe(true)
+    expect(isTemperOpen(at(1, { role: 'fondateur' }), 'hurleur', SELF)).toBe(true)
+  })
+
+  it('les hurlements ne se prêtent pas ; les autres répliques, si', () => {
+    expect(isLineOpen(at(1), 'sage', SELF)).toBe(true)
+    expect(isLineOpen(at(8), 'hurleur', SELF)).toBe(false)
+    expect(isLineOpen(at(9), 'hurleur', SELF)).toBe(true)
+  })
+
+  it('trop haut, il revient à celui d’avant, puis à celui du personnage', () => {
+    expect(gateVoice({ temper: 'hurleur' }, at(4), SELF, { temper: 'charmeur' })).toEqual({ temper: 'charmeur' })
+    expect(gateVoice({ temper: 'hurleur' }, at(4), 'croupier')).toEqual({ temper: 'dormeur' })
+    expect(gateVoice({ temper: 'hurleur' }, at(4), SELF, { temper: 'sage' })).toEqual({ temper: 'genereux' })
+  })
+
+  it('une réplique fermée s’efface, le reste des retouches demeure', () => {
+    const asked = { temper: 'raleur', lines: { arrive: 'hurleur', perd: 'plus1' }, faces: { gagne: 'coeur' } } as const
+    expect(gateVoice(asked, at(3), SELF)).toEqual({ temper: 'raleur', lines: { perd: 'plus1' }, faces: { gagne: 'coeur' } })
+    expect(gateVoice(asked, at(9), SELF)).toEqual(asked)
+  })
+
+  it('une tenue envoyée sans lui garde celui d’avant', () => {
+    expect(gateCornerLook(MINE, at(1), SELF, { ...MINE, voice: { temper: 'frimeur' } }).voice).toEqual({ temper: 'frimeur' })
+    expect(gateCornerLook(MINE, at(1), SELF)).not.toHaveProperty('voice')
+  })
+
+  it('changé, il attend avec son personnage ; naturel, il ne s’enregistre pas', () => {
+    const asLoup = takePlace(corner(), MINE, 'loup', at(9))
+    expect(asLoup.look.voice).toEqual({ temper: 'hurleur' })
+    const natural = takePlace(asLoup.corner, asLoup.look, 'barman', at(9))
+    expect(natural.corner.looks.loup).toBeUndefined()
+    const sulky: CornerLook = { ...asLoup.look, voice: { temper: 'raleur', lines: { gagne: 'plus2' } } }
+    const away = takePlace(asLoup.corner, sulky, 'barman', at(9))
+    expect(away.corner.looks.loup).toEqual(sulky)
+    expect(parseCorner(JSON.stringify(away.corner)).looks.loup).toEqual(sulky)
+  })
+
+  it('d’un personnage porté avant les caractères, c’est le sien', () => {
+    const { voice: _voice, ...plain } = loup
+    expect(withVoice(plain, 'moi').voice).toEqual({ temper: 'hurleur' })
+    expect(withVoice({ ...plain, icon: 'chope' }, 'moi', 'loup').voice).toEqual({ temper: 'hurleur' })
+    expect(withVoice(MINE, 'moi').voice).toEqual(withVoice(MINE, 'moi', SELF).voice)
   })
 })
 

@@ -32,7 +32,7 @@ export const GET = withApiRoute('online/corner GET', async (request: Request) =>
 })
 
 /**
- * Enregistre ce que le joueur porte (`look`) et comment son coin est rangé
+ * Enregistre ce que le joueur porte (`look`, son caractère compris) et comment son coin est rangé
  * (`corner`). Tout est raboté à ce que le compte a débloqué : une pièce fermée
  * retombe sur celle d'avant, sans refuser le reste.
  */
@@ -43,7 +43,7 @@ export const PATCH = withApiRoute('online/corner PATCH', async (request: Request
   const rate = checkRateLimit(userRateLimitKey('corner-save', user.id), SAVE_LIMIT, SAVE_WINDOW_MS)
   if (!rate.ok) return apiError('rate_limited', 429, { retryAfterSec: rate.retryAfterSec })
 
-  // Dix-neuf tenues retouchées tiennent dans 6 Ko : le plafond des routes auth (8 Ko) est trop juste.
+  // Dix-neuf tenues et caractères retouchés tiennent dans 10 Ko : le plafond des routes auth (8 Ko) est trop juste.
   const parsed = await readApiJson<{ look?: unknown; corner?: unknown }>(request, 16 * 1024)
   if (!parsed.ok) return parsed.response
   const body = parsed.body
@@ -54,7 +54,7 @@ export const PATCH = withApiRoute('online/corner PATCH', async (request: Request
   const [stored, grantedKeys, earned] = await Promise.all([
     prisma.user.findUnique({
       where: { id: user.id },
-      select: { displayName: true, onlinePreferencesJson: true, cornerJson: true },
+      select: { id: true, displayName: true, onlinePreferencesJson: true, cornerJson: true },
     }),
     loadGrantedKeys(user.id),
     listEarned(user.id),
@@ -62,8 +62,9 @@ export const PATCH = withApiRoute('online/corner PATCH', async (request: Request
   if (!stored) return apiError('not_found', 404)
 
   const ctx: UnlockContext = { xp: user.onlineXp, role: user.role, grantedKeys }
-  const look = gateCornerLook(askedLook, ctx, wornLook(stored))
-  const corner = gateCorner(sanitizeCorner(body.corner), ctx, new Set(earned), parseCorner(stored.cornerJson))
+  const before = parseCorner(stored.cornerJson)
+  const corner = gateCorner(sanitizeCorner(body.corner), ctx, new Set(earned), before)
+  const look = gateCornerLook(askedLook, ctx, corner.who, wornLook(stored, before.who))
 
   await prisma.user.update({
     where: { id: user.id },

@@ -2,6 +2,7 @@
 
 import { usePawnImage } from '@/hooks/usePawnImage'
 import { cn } from '@/lib/utils'
+import type { PawnFace } from '@/lib/pawns/expressions'
 import type { PawnLook } from '@/lib/pawns/look'
 
 /** Proportions du dessin (viewBox 100 × 142) : la largeur se déduit de la hauteur. */
@@ -21,6 +22,7 @@ export function PlayerPawn({
   active = false,
   initial,
   counter,
+  face,
   label,
   className,
   imgClassName,
@@ -36,12 +38,14 @@ export function PlayerPawn({
   initial?: string
   /** Victoires gravées sur le socle « certifié ». */
   counter?: number
+  /** La tête qu'il fait ; sans elle, celle de son dessin. */
+  face?: PawnFace
   /** Nom accessible ; sans lui, le pion est décoratif. */
   label?: string
   className?: string
   imgClassName?: string
 }) {
-  const src = usePawnImage(look, counter)
+  const src = usePawnImage(look, { counter, face })
   const width = Math.round(height * PAWN_RATIO)
   const ring = height >= 48 ? 2 : 1.5
   return (

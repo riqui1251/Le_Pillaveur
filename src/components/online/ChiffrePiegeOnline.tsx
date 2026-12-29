@@ -25,6 +25,7 @@ import { OnlineEndScreen } from '@/components/online/OnlineEndScreen'
 import { XpGainBanner } from '@/components/online/XpGainBanner'
 import { GameTutorialModal, TutorialReopenButton, useGameTutorial } from '@/components/online/GameTutorialModal'
 import { OnlinePlayerName, RankCrest, useMemberCosmetics } from '@/components/online/OnlinePlayerTag'
+import { listed } from '@/lib/corner/end-stage'
 import { botAvatarFromName } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import { isSoundMuted, playGameSound } from '@/lib/sound/game-sounds'
@@ -295,6 +296,7 @@ export function ChiffrePiegeOnline() {
           rematchVotes={view.rematchVotes ?? []}
           onRematch={voteRematch}
           onLeave={leaveRoom}
+          stage={listed(view.players, ranking)}
           header={
             <EndHeading title={winnerLine} className="soiree-pop" />
           }

@@ -76,17 +76,28 @@ export type FittedTitle = {
 /**
  * Coupe un titre d'affiche en lignes (trois au plus) : la coupe qui laisse le
  * plus grand corps, sachant que `cap(lignes)` est le corps permis par la
- * hauteur et `width` la largeur à remplir, dans la même unité.
+ * hauteur et `width` la largeur à remplir, dans la même unité. `capitals` à
+ * faux : le texte s'affiche tel qu'il est écrit, minuscules comprises.
+ * `breath` : ce qu'on préfère une coupe après un signe, comme on respire en
+ * parlant (« Ah ! / Quand même. ») ; 1, seule la taille compte.
  */
 export function fitTitle(
   title: string,
-  { width, cap, tracking = 0 }: { width: number; cap: (lines: number) => number; tracking?: number }
+  {
+    width,
+    cap,
+    tracking = 0,
+    capitals = true,
+    breath = 1,
+  }: { width: number; cap: (lines: number) => number; tracking?: number; capitals?: boolean; breath?: number }
 ): FittedTitle {
   const pieces = piecesOf(title)
+  const measure = (line: string) => (capitals ? letteringWidth(line, tracking) : textWidth(line))
   let best: { lines: string[]; em: number; size: number } | null = null
   const consider = (lines: string[]) => {
-    const em = Math.max(...lines.map((line) => letteringWidth(line, tracking)))
-    const size = Math.min(cap(lines.length), width / em)
+    const em = Math.max(...lines.map(measure))
+    const breathes = lines.slice(0, -1).some((line) => /[.,;:!?…]$/.test(line))
+    const size = Math.min(cap(lines.length), width / em) * (breathes ? breath : 1)
     // À corps égal, la coupe la mieux partagée : « À Vue / de Nez », pas « À / Vue de Nez ».
     if (!best || size > best.size + 0.01 || (size > best.size - 0.01 && em < best.em)) best = { lines, em, size }
   }
@@ -96,6 +107,6 @@ export function fitTitle(
     for (let to = from + 1; to <= pieces.length; to++) split(to, left - 1, [...lines, joined(pieces.slice(from, to))])
   }
   split(0, 3, [])
-  const { lines, em } = best ?? { lines: [title], em: letteringWidth(title, tracking) }
+  const { lines, em } = best ?? { lines: [title], em: measure(title) }
   return { lines, em, roofed: lines.slice(1).some(hasRoof) }
 }

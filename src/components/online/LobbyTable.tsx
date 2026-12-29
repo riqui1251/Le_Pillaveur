@@ -3,11 +3,17 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check } from 'lucide-react'
+import { quietFace } from '@/components/corner/PawnFace'
+import { PosedPawn } from '@/components/corner/PosedPawn'
+import { SpeechBubble } from '@/components/corner/SpeechBubble'
 import { Mascot } from '@/components/hub/moods/Mascot'
 import { PawnFigure, TableScene, type TablePawn } from '@/components/table-scene/TableScene'
 import { OwnPhone } from '@/components/table-scene/phones'
 import { gamePoster, posterBackground } from '@/lib/moods'
 import { letteringWidth } from '@/lib/moods/lettering'
+import type { Voice } from '@/lib/corner/temperaments'
+import type { SeatTalk } from './useTableTalk'
+import '@/styles/corner.css'
 import '@/styles/lobby-table.css'
 
 /**
@@ -25,6 +31,8 @@ export type LobbySeat = TablePawn & {
   ready: boolean
   /** Rang dans le classement du jeu, pour les cinq premiers. */
   rank?: number
+  /** Son caractère : la tête qu'il fait. */
+  voice?: Voice
 }
 
 /** Le fond et les couleurs de l'affiche du jeu, pour ce qui la prolonge (panneau, barre de lancement). */
@@ -78,35 +86,51 @@ export function LobbyPoster({
 export function LobbySeats({
   seats,
   missing,
+  talk,
   renderSeat,
   renderEmpty,
 }: {
   seats: readonly LobbySeat[]
   missing: number
+  /** Ce qui se dit autour de la table (useTableTalk). */
+  talk?: SeatTalk
   renderSeat: (seat: LobbySeat, figure: ReactNode) => ReactNode
   renderEmpty?: (figure: ReactNode) => ReactNode
 }) {
-  const figureOf = (seat: LobbySeat) => (
-    <>
-      <PawnFigure look={seat.look} />
-      <SeatName seat={seat} />
-    </>
-  )
+  const figureOf = (seat: LobbySeat) => {
+    const saying = talk?.sayings.find((line) => line.id === seat.id)
+    return (
+      <>
+        {saying ? (
+          <span key={saying.key} className="lobby-speaker">
+            <PosedPawn look={seat.look} act={saying.act} />
+          </span>
+        ) : (
+          <PawnFigure look={seat.look} face={seat.voice && quietFace({ pawn: seat.look, voice: seat.voice })} />
+        )}
+        <SeatName seat={seat} />
+      </>
+    )
+  }
+  const bubbles = talk?.sayings.map((line) => <SpeechBubble key={line.key} box={line.box} />)
   if (seats.length + missing > SCENE_MAX_SEATS) {
     return (
-      <ul className="lobby-crowd">
-        {seats.map((seat) => (
-          <li key={seat.id}>
-            <OwnPhone className="table-own" />
-            {renderSeat(seat, figureOf(seat))}
-          </li>
-        ))}
-      </ul>
+      <div ref={talk?.sceneRef} data-crowd className="lobby-table-scene">
+        <ul className="lobby-crowd">
+          {seats.map((seat) => (
+            <li key={seat.id} data-seat={seat.id}>
+              <OwnPhone className="table-own" />
+              {renderSeat(seat, figureOf(seat))}
+            </li>
+          ))}
+        </ul>
+        {bubbles}
+      </div>
     )
   }
   const seatOf = new Map(seats.map((seat) => [seat.id, seat]))
   return (
-    <div className="lobby-table-scene">
+    <div ref={talk?.sceneRef} className="lobby-table-scene">
       <TableScene
         way="chacun"
         pawns={seats}
@@ -118,6 +142,7 @@ export function LobbySeats({
         }}
         renderEmpty={renderEmpty}
       />
+      {bubbles}
     </div>
   )
 }

@@ -24,6 +24,7 @@ import { EndHeading, EndScores } from '@/components/game/EndScores'
 import { RankingRow } from '@/components/ranking/RankingRow'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/Notice'
+import { listed } from '@/lib/corner/end-stage'
 import { botAvatarFromName, botTickDelayMs } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import { playGameSound } from '@/lib/sound/game-sounds'
@@ -247,6 +248,7 @@ export function VueDeNezOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={listed(view.players, view.ranking)}
         header={
           <EndHeading title={title} className="soiree-pop">
             <p>{t('end.subtitle', { count: view.questionCount })}</p>

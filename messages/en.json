@@ -11130,6 +11130,7 @@
     "change": "Change",
     "tabs": {
       "gens": "Characters",
+      "car": "Attitude",
       "tenue": "Outfit",
       "decor": "Decor"
     },
@@ -11141,11 +11142,158 @@
       "icone": "Icon"
     },
     "hint": "Tap someone and you swap places.",
+    "hintTemper": "It decides what you say at the table.",
+    "nature": {
+      "self": "There you are again.",
+      "shy": "The Shy One, and it shows.",
+      "born": "{name}, {temper} by nature.",
+      "changed": "{name}, {temper} thanks to you."
+    },
+    "yourWay": "Your way",
+    "face": "Your face",
+    "lineBefore": "Previous line",
+    "lineAfter": "Next line",
+    "moments": {
+      "arrive": "I arrive",
+      "gagne": "I win",
+      "boit": "I drink",
+      "boitSoft": "I get a dare",
+      "perd": "I lose"
+    },
+    "tempers": {
+      "genereux": "Generous",
+      "frimeur": "Smug",
+      "raleur": "Grumpy",
+      "timide": "Shy",
+      "charmeur": "Flirty",
+      "sage": "Wise",
+      "dormeur": "Sleepy",
+      "hurleur": "Wild"
+    },
+    "lines": {
+      "arrive": {
+        "genereux": "This round’s on me!",
+        "frimeur": "The champ is here.",
+        "raleur": "Who took my seat?",
+        "timide": "Um… hi.",
+        "charmeur": "Did you miss me?",
+        "sage": "The truth is in the glass.",
+        "sageSoft": "It’s all in the mind.",
+        "dormeur": "Wake me when it’s my turn.",
+        "hurleur": "Awoooo!",
+        "plus1": "Move over, I’m here!",
+        "plus2": "What are we playing?"
+      },
+      "gagne": {
+        "genereux": "We all win!",
+        "frimeur": "Too easy.",
+        "raleur": "About time.",
+        "timide": "Who, me?",
+        "charmeur": "Kisses to the losers!",
+        "sage": "Luck knows what it’s doing.",
+        "dormeur": "Huh? I won?",
+        "hurleur": "Awoooooooo!",
+        "plus1": "That’s one!",
+        "plus2": "Thank you, thank you."
+      },
+      "boit": {
+        "genereux": "Cheers, everyone!",
+        "frimeur": "Didn’t feel a thing.",
+        "raleur": "It wasn’t my turn!",
+        "timide": "Quietly, quietly…",
+        "charmeur": "To your lovely eyes.",
+        "sage": "I drink, therefore I am.",
+        "sageSoft": "I play, therefore I am.",
+        "dormeur": "Five more minutes…",
+        "hurleur": "Grrr… cheers!",
+        "plus1": "Saw that coming.",
+        "plus2": "Does that count for me?"
+      },
+      "perd": {
+        "genereux": "Well played, everyone!",
+        "frimeur": "I let you win.",
+        "raleur": "This game is rigged!",
+        "timide": "Sorry, sorry.",
+        "charmeur": "I’ve lost my head.",
+        "sage": "It’s the toasting that counts.",
+        "sageSoft": "It’s taking part that counts.",
+        "dormeur": "Zzz…",
+        "hurleur": "Yip, yip, yip…",
+        "plus1": "Go again?",
+        "plus2": "Rematch, right now."
+      }
+    },
+    "answers": {
+      "genereux": {
+        "usual": "Cheers!",
+        "teased": "Refill?"
+      },
+      "frimeur": {
+        "usual": "Not bad.",
+        "teased": "Amateur."
+      },
+      "raleur": {
+        "usual": "Keep it down!",
+        "teased": "Told you so."
+      },
+      "timide": {
+        "usual": "Well done…",
+        "teased": "Oh no…"
+      },
+      "charmeur": {
+        "usual": "What style!",
+        "teased": "Come here."
+      },
+      "sage": {
+        "usual": "Hmm, hmm.",
+        "teased": "It’ll pass."
+      },
+      "dormeur": {
+        "usual": "Zzz…",
+        "teased": "Zzz… huh?"
+      },
+      "hurleur": {
+        "usual": "Awoooo!",
+        "teased": "Yip, yip…"
+      }
+    },
+    "welcomes": {
+      "genereux": "Come in, I’m pouring!",
+      "frimeur": "Go on, admire the decor.",
+      "raleur": "Wipe your feet.",
+      "timide": "Oh… come in, come in.",
+      "charmeur": "You, at last!",
+      "sage": "Sit down, we have time.",
+      "dormeur": "Come in, but quietly…",
+      "hurleur": "Awoooo! Come in!"
+    },
+    "echoes": {
+      "genereux": "Two rounds, then!",
+      "frimeur": "I said it first.",
+      "raleur": "Hey, that’s my line!",
+      "timide": "Oh… same.",
+      "charmeur": "Same words, I love it.",
+      "sage": "I was about to say that.",
+      "dormeur": "Huh? Already said?",
+      "hurleur": "Awoooo too!"
+    },
+    "react": "React",
+    "reactions": {
+      "sante": "Cheers!",
+      "facile": "Too easy",
+      "triche": "You cheated!",
+      "rire": "I’m dying",
+      "quoi": "What?!",
+      "revanche": "Rematch!",
+      "aime": "Love you all",
+      "dodo": "Bedtime"
+    },
+    "said": "{name}: {text}",
+    "stage": "The podium: tap someone to hear them",
     "level": "Level {level}",
     "locked": "{name}, level {level}",
     "trying": "Trying on: {name}, level {level}, {xp, number} XP to go.",
     "later": "{name} will drop by at level {level}, {xp, number} XP to go.",
-    "nextLevel": "{xp, number} XP to go before level {level}.",
     "retouched": "{name}, your way.",
     "restore": "Restore the original",
     "howTo": "{title}: {how}.",
@@ -11212,10 +11360,10 @@
     "random": "Surprise me",
     "plates": {
       "character": "Character",
+      "temper": "Attitude",
       "account": "Account",
       "settings": "Settings",
-      "save": "Not saved",
-      "level": "Level"
+      "save": "Not saved"
     },
     "room": {
       "wall": "Your wall. Change it",
@@ -11229,10 +11377,13 @@
       "sign": "Your sign. Change your name and its color",
       "icon": "Your icon. Change it",
       "character": "Your character: {name}. Change it",
+      "temper": "Your attitude: {name}. Change it",
       "randomGens": "A random character",
+      "randomCar": "A random attitude",
       "randomTenue": "A random outfit",
       "randomDecor": "A random wall",
-      "win": "You. Replay your victory"
+      "speak": "You. Say something else",
+      "face": "You. Change your face"
     },
     "slate": {
       "toNext": "{xp, number} XP to go",
@@ -11256,8 +11407,6 @@
     },
     "notes": {
       "deco": "Nice decor!",
-      "revanche": "Rematch?",
-      "sante": "Cheers!",
       "verre": "You owe me a drink"
     },
     "visit": {
@@ -11269,10 +11418,14 @@
       "scoreTie": "{evenings}, {count, plural, one {# win} other {# wins}} each.",
       "scoreMine": "{evenings}, {high, plural, one {# win} other {# wins}} to {low} for you.",
       "scoreTheirs": "{evenings}, {high, plural, one {# win} other {# wins}} to {low} for {name}.",
-      "leave": "Leave a note, or clink glasses.",
-      "left": "{name} will find your note on the counter.",
+      "leave": "If {name} isn’t around, your note stays on the counter.",
+      "left": "{name} will find it on the counter too.",
+      "leaveAway": "Your note will stay on their counter.",
+      "leftAway": "{name} will find it on the counter.",
       "notSent": "Your note wasn’t sent. Try again.",
-      "noteLabel": "Leave a note",
+      "listen": "{name}. Listen",
+      "temper": "Their attitude: {name}. Listen",
+      "theirWay": "Their way",
       "toast": "Cheers",
       "cheers": "CHEERS!",
       "same": "{thing}, you have it too.",
@@ -11288,9 +11441,10 @@
     },
     "arrival": {
       "since": "just now",
-      "moves": "{name} is moving onto your shelf.",
-      "movesAndFrame": "{name} is moving onto your shelf, and there’s one more frame on the wall: {title}.",
-      "taken": "{name}, that’s you now. Your old pawn is keeping your spot on the shelf.",
+      "moves": "{name} is moving onto your shelf, attitude included: {temper}.",
+      "movesAndFrame": "{name}, {temper} by nature, is moving onto your shelf. One more frame on the wall: {title}.",
+      "taken": "{name}, {temper}: that’s you now. Your old pawn is keeping your spot on the shelf.",
+      "listen": "{name}, {temper}. Listen",
       "take": "That’s me",
       "isYou": "That’s you",
       "open": "See my corner"

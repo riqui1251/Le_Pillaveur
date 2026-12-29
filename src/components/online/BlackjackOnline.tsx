@@ -16,6 +16,7 @@ import { Notice } from '@/components/ui/Notice'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/Spinner'
 import { cn } from '@/lib/utils'
+import { sided } from '@/lib/corner/end-stage'
 import { parseBlackjackState, type BlackjackSyncedState } from '@/lib/online-game-state'
 import { canDouble, canSplit } from '@/lib/blackjack/engine'
 import { botTickDelayMs } from '@/lib/online/bot-personas'
@@ -41,7 +42,6 @@ import {
   useTallPhone,
 } from '@/app/[locale]/games/blackjack/components/landscape'
 import { BjTally, bjWinnerIds } from '@/app/[locale]/games/blackjack/components/blackjack-tally'
-import { PawnFxLayer, WinPawn } from '@/components/game/PawnFxLayer'
 import { VoiceDockButton } from '@/components/voice/VoiceDockButton'
 
 /** Black Jack en ligne : chacun contre le croupier, manches enchaînées. Aucune
@@ -153,38 +153,35 @@ export function BlackjackOnline() {
   if (view.phase === 'finished') {
     const winners = bjWinnerIds(view.players.map((p) => ({ id: p.id, tally: view.totals[p.id] })))
     return (
-      <PawnFxLayer>
-        <OnlineEndScreen
-          rematchVotes={view.rematchVotes ?? []}
-          onRematch={voteRematch}
-          onLeave={leaveRoom}
-          header={
-            <EndHeading title={t('finishedTitle')}>
-              <p>{t('roundsPlayed', { count: view.round })}</p>
-            </EndHeading>
-          }
-          ranking={
-            <div className="w-full max-w-md">
-              <BjTally
-                rows={view.players.map((p) => ({
-                  id: p.id,
-                  name: <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="truncate" />,
-                  avatar: (
-                    <span className="flex items-center gap-1">
-                      <RankCrest role={cosmetics.get(p.id)?.role} size="sm" />
-                      <WinPawn win={winners.includes(p.id) ? tablePawnOf(tablePawns, p.id, p.name).look.win : null} soft={units.soft}>
-                        {pawnOf(p, 36)}
-                      </WinPawn>
-                    </span>
-                  ),
-                  tally: view.totals[p.id],
-                }))}
-              />
-            </div>
-          }
-          xp={<XpGainBanner won={false} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
-        />
-      </PawnFxLayer>
+      <OnlineEndScreen
+        rematchVotes={view.rematchVotes ?? []}
+        onRematch={voteRematch}
+        onLeave={leaveRoom}
+        stage={sided(view.players, (p) => winners.includes(p.id), 'boit')}
+        header={
+          <EndHeading title={t('finishedTitle')}>
+            <p>{t('roundsPlayed', { count: view.round })}</p>
+          </EndHeading>
+        }
+        ranking={
+          <div className="w-full max-w-md">
+            <BjTally
+              rows={view.players.map((p) => ({
+                id: p.id,
+                name: <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} className="truncate" />,
+                avatar: (
+                  <span className="flex items-center gap-1">
+                    <RankCrest role={cosmetics.get(p.id)?.role} size="sm" />
+                    {pawnOf(p, 36)}
+                  </span>
+                ),
+                tally: view.totals[p.id],
+              }))}
+            />
+          </div>
+        }
+        xp={<XpGainBanner won={false} playerIds={view.players.map((p) => p.id)} className="w-full max-w-sm" />}
+      />
     )
   }
 

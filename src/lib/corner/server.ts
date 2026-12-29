@@ -8,7 +8,7 @@ import { parseOnlinePreferences } from '@/lib/online-preferences'
 import { isBlockedBetween, listBlockedCounterpartIds } from '@/lib/moderation/blocks'
 import { accountPawn } from '@/lib/pawns/players'
 import { defaultPawnLook } from '@/lib/pawns/look'
-import type { CornerLook } from './characters'
+import { withVoice, type CornerLook } from './characters'
 import { cornerLookOf, framesOf, isRetouched, lookOf, parseCorner, shelfOf } from './corner'
 import { NOTES_PER_CORNER, NOTE_TTL_MS, isNoteCode, type NoteCode } from './notes'
 import { togetherOf, type CornerNoteView, type CornerRecord, type OwnCornerView, type VisitCornerView } from './view'
@@ -40,10 +40,10 @@ type OwnerRow = {
 /** Assez pour des années de parties entre deux joueurs, sans lire une table sans fin. */
 const SHARED_ROWS_MAX = 3000
 
-/** Ce que porte un compte ; sans pion choisi, celui que les tables lui tirent de son nom. */
-export function wornLook(account: { displayName: string; onlinePreferencesJson: string | null }): CornerLook {
+/** Ce que porte un compte ; sans pion choisi, celui que les tables lui tirent de son nom. `who` : le personnage à son comptoir. */
+export function wornLook(account: { id: string; displayName: string; onlinePreferencesJson: string | null }, who?: string): CornerLook {
   const preferences = parseOnlinePreferences(account.onlinePreferencesJson)
-  return cornerLookOf(preferences, accountPawn(preferences) ?? defaultPawnLook(account.displayName))
+  return withVoice(cornerLookOf(preferences, accountPawn(preferences) ?? defaultPawnLook(account.displayName)), account.id, who)
 }
 
 export async function listEarned(userId: string): Promise<AchievementType[]> {
@@ -94,6 +94,8 @@ export async function readOwnCorner(userId: string): Promise<OwnCornerView | nul
     listNotes(userId),
     loadGrantedKeys(userId),
   ])
+  const corner = parseCorner(owner.cornerJson)
+  const looks = Object.fromEntries(Object.entries(corner.looks).map(([id, look]) => [id, withVoice(look, userId, id)]))
   return {
     mine: true,
     userId,
@@ -101,8 +103,8 @@ export async function readOwnCorner(userId: string): Promise<OwnCornerView | nul
     role: owner.role,
     xp: owner.onlineXp,
     grantedKeys: [...grantedKeys],
-    look: wornLook(owner),
-    corner: parseCorner(owner.cornerJson),
+    look: wornLook(owner, corner.who),
+    corner: { ...corner, looks },
     earned,
     record,
     notes,
@@ -161,8 +163,8 @@ export async function readCornerFor(visitorId: string, ownerId: string): Promise
     }),
   ])
 
-  const look = wornLook(owner)
   const corner = parseCorner(owner.cornerJson)
+  const look = wornLook(owner, corner.who)
   const ctx = { xp: owner.onlineXp, role: owner.role }
   const fresh = left && left.createdAt.getTime() >= Date.now() - NOTE_TTL_MS && isNoteCode(left.code)
   return {
@@ -176,7 +178,7 @@ export async function readCornerFor(visitorId: string, ownerId: string): Promise
     retouched: isRetouched(corner, corner.who, look),
     wall: corner.wall,
     lampOff: corner.lampOff,
-    shelf: shelfOf(corner, ctx).map((id) => ({ id, look: lookOf(corner, id, look) })),
+    shelf: shelfOf(corner, ctx).map((id) => ({ id, look: withVoice(lookOf(corner, id, look), owner.id, id) })),
     frames: framesOf(corner, earned),
     record,
     together: togetherOf(shared, visitorId, ownerId),

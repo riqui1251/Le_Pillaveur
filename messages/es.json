@@ -11130,6 +11130,7 @@
     "change": "Cambiar",
     "tabs": {
       "gens": "Personajes",
+      "car": "Carácter",
       "tenue": "Look",
       "decor": "Decoración"
     },
@@ -11141,11 +11142,158 @@
       "icone": "Icono"
     },
     "hint": "Toca a alguien y cambiáis de sitio.",
+    "hintTemper": "Decide lo que dices en la mesa.",
+    "nature": {
+      "self": "Aquí estás otra vez.",
+      "shy": "El Tímido, y se le nota.",
+      "born": "{name}, {temper} de nacimiento.",
+      "changed": "{name}, {temper} gracias a ti."
+    },
+    "yourWay": "A tu manera",
+    "face": "Tu cara",
+    "lineBefore": "Frase anterior",
+    "lineAfter": "Frase siguiente",
+    "moments": {
+      "arrive": "Llego",
+      "gagne": "Gano",
+      "boit": "Bebo",
+      "boitSoft": "Me cae un reto",
+      "perd": "Pierdo"
+    },
+    "tempers": {
+      "genereux": "Generoso",
+      "frimeur": "Fanfarrón",
+      "raleur": "Gruñón",
+      "timide": "Tímido",
+      "charmeur": "Seductor",
+      "sage": "Filósofo",
+      "dormeur": "Dormilón",
+      "hurleur": "Aullador"
+    },
+    "lines": {
+      "arrive": {
+        "genereux": "¡Invito yo!",
+        "frimeur": "Ha llegado el campeón.",
+        "raleur": "¿Quién está en mi sitio?",
+        "timide": "Eh… hola.",
+        "charmeur": "¿Me echabais de menos?",
+        "sage": "La verdad está en el vaso.",
+        "sageSoft": "Todo está en la cabeza.",
+        "dormeur": "Despertadme si me toca.",
+        "hurleur": "¡Auuuu!",
+        "plus1": "¡Paso, que llego!",
+        "plus2": "¿A qué jugamos?"
+      },
+      "gagne": {
+        "genereux": "¡Ganamos todos!",
+        "frimeur": "Demasiado fácil.",
+        "raleur": "¡Ya era hora!",
+        "timide": "¿Quién, yo?",
+        "charmeur": "¡Un beso a los perdedores!",
+        "sage": "El azar sabe lo que hace.",
+        "dormeur": "¿Eh? ¿He ganado?",
+        "hurleur": "¡Auuuuuuuu!",
+        "plus1": "¡Y va una!",
+        "plus2": "Gracias, gracias."
+      },
+      "boit": {
+        "genereux": "¡A vuestra salud!",
+        "frimeur": "Ni me he enterado.",
+        "raleur": "¡No me tocaba a mí!",
+        "timide": "Sin hacer ruido…",
+        "charmeur": "Por tus ojazos.",
+        "sage": "Bebo, luego existo.",
+        "sageSoft": "Juego, luego existo.",
+        "dormeur": "Cinco minutitos más…",
+        "hurleur": "Grrr… ¡salud!",
+        "plus1": "Se veía venir.",
+        "plus2": "¿Esa cuenta para mí?"
+      },
+      "perd": {
+        "genereux": "¡Bien jugado, mesa!",
+        "frimeur": "Os he dejado ganar.",
+        "raleur": "¡Este juego está amañado!",
+        "timide": "Perdón, perdón.",
+        "charmeur": "He perdido la cabeza.",
+        "sage": "Lo importante es brindar.",
+        "sageSoft": "Lo importante es participar.",
+        "dormeur": "Zzz…",
+        "hurleur": "Caín, caín, caín…",
+        "plus1": "¿Otra vez?",
+        "plus2": "La revancha, ahora mismo."
+      }
+    },
+    "answers": {
+      "genereux": {
+        "usual": "¡Salud!",
+        "teased": "¿Te sirvo?"
+      },
+      "frimeur": {
+        "usual": "No está mal.",
+        "teased": "Principiante."
+      },
+      "raleur": {
+        "usual": "¡Más bajo!",
+        "teased": "Te lo mereces."
+      },
+      "timide": {
+        "usual": "Bravo…",
+        "teased": "Oh, no…"
+      },
+      "charmeur": {
+        "usual": "¡Qué estilo!",
+        "teased": "Ven aquí."
+      },
+      "sage": {
+        "usual": "Hum, hum.",
+        "teased": "Ya pasará."
+      },
+      "dormeur": {
+        "usual": "Zzz…",
+        "teased": "Zzz… ¿eh?"
+      },
+      "hurleur": {
+        "usual": "¡Auuuu!",
+        "teased": "Caín, caín…"
+      }
+    },
+    "welcomes": {
+      "genereux": "¡Pasa, que te sirvo!",
+      "frimeur": "Admira la decoración.",
+      "raleur": "Límpiate los pies.",
+      "timide": "Ay… pasa, pasa.",
+      "charmeur": "¡Por fin tú!",
+      "sage": "Siéntate, hay tiempo.",
+      "dormeur": "Pasa, pero sin ruido…",
+      "hurleur": "¡Auuuu! ¡Pasa!"
+    },
+    "echoes": {
+      "genereux": "¡Pues dos rondas!",
+      "frimeur": "Yo lo he dicho antes.",
+      "raleur": "¡Eh, esa frase es mía!",
+      "timide": "Ah… lo mismo.",
+      "charmeur": "¡Qué conexión!",
+      "sage": "Iba a decirlo yo.",
+      "dormeur": "¿Eh? ¿Ya está dicho?",
+      "hurleur": "¡Auuuu también!"
+    },
+    "react": "Reacción",
+    "reactions": {
+      "sante": "¡Salud!",
+      "facile": "Muy fácil",
+      "triche": "¡Trampa!",
+      "rire": "Me parto",
+      "quoi": "¿¡Qué!?",
+      "revanche": "¡Revancha!",
+      "aime": "Os quiero",
+      "dodo": "A dormir"
+    },
+    "said": "{name}: {text}",
+    "stage": "El podio: toca a alguien para oírle",
     "level": "Nivel {level}",
     "locked": "{name}, nivel {level}",
     "trying": "Prueba: {name}, nivel {level}, faltan {xp, number} XP.",
     "later": "{name} se pasará en el nivel {level}, faltan {xp, number} XP.",
-    "nextLevel": "Faltan {xp, number} XP para el nivel {level}.",
     "retouched": "{name}, a tu manera.",
     "restore": "Volver al original",
     "howTo": "{title}: {how}.",
@@ -11212,10 +11360,10 @@
     "random": "Al azar",
     "plates": {
       "character": "Personaje",
+      "temper": "Carácter",
       "account": "Cuenta",
       "settings": "Ajustes",
-      "save": "Sin guardar",
-      "level": "Nivel"
+      "save": "Sin guardar"
     },
     "room": {
       "wall": "Tu pared. Cambiarla",
@@ -11229,10 +11377,13 @@
       "sign": "Tu letrero. Cambiar tu nombre y su color",
       "icon": "Tu icono. Cambiarlo",
       "character": "Tu personaje: {name}. Cambiarlo",
+      "temper": "Tu carácter: {name}. Cambiarlo",
       "randomGens": "Un personaje al azar",
+      "randomCar": "Un carácter al azar",
       "randomTenue": "Un look al azar",
       "randomDecor": "Una pared al azar",
-      "win": "Tú. Repetir tu victoria"
+      "speak": "Tú. Decir otra cosa",
+      "face": "Tú. Cambiar de cara"
     },
     "slate": {
       "toNext": "faltan {xp, number} XP",
@@ -11256,8 +11407,6 @@
     },
     "notes": {
       "deco": "¡Qué bonito!",
-      "revanche": "¿Revancha?",
-      "sante": "¡Salud!",
       "verre": "Me debes una copa"
     },
     "visit": {
@@ -11269,10 +11418,14 @@
       "scoreTie": "{evenings}, {count, plural, one {# victoria} other {# victorias}} por cabeza.",
       "scoreMine": "{evenings}, {high, plural, one {# victoria} other {# victorias}} a {low} para ti.",
       "scoreTheirs": "{evenings}, {high, plural, one {# victoria} other {# victorias}} a {low} para {name}.",
-      "leave": "Deja una nota, o brindad.",
-      "left": "{name} encontrará tu nota en la barra.",
+      "leave": "Si {name} no está, tu nota se queda en la barra.",
+      "left": "{name} la encontrará también en su barra.",
+      "leaveAway": "Tu nota se quedará en su barra.",
+      "leftAway": "{name} la encontrará en su barra.",
       "notSent": "Tu nota no se ha enviado. Inténtalo de nuevo.",
-      "noteLabel": "Dejar una nota",
+      "listen": "{name}. Escuchar",
+      "temper": "Su carácter: {name}. Escuchar",
+      "theirWay": "A su manera",
       "toast": "Brindar",
       "cheers": "¡CHIN CHIN!",
       "same": "{thing}: también es tuyo.",
@@ -11288,9 +11441,10 @@
     },
     "arrival": {
       "since": "ahora mismo",
-      "moves": "{name} se instala en tu estante.",
-      "movesAndFrame": "{name} se instala en tu estante, y un cuadro más en la pared: {title}.",
-      "taken": "{name}: ahora eres tú. Tu antigua ficha te guarda el sitio en el estante.",
+      "moves": "{name} se instala en tu estante, con su carácter: {temper}.",
+      "movesAndFrame": "{name}, de carácter {temper}, se instala en tu estante. En la pared, un cuadro más: {title}.",
+      "taken": "{name}, {temper}: ahora eres tú. Tu antigua ficha te guarda el sitio en el estante.",
+      "listen": "{name}, carácter {temper}. Escuchar",
       "take": "Soy yo",
       "isYou": "Eres tú",
       "open": "Ver mi rincón"

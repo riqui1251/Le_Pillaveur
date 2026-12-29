@@ -18,6 +18,7 @@ import { Notice } from '@/components/ui/Notice'
 import { EndHeading, EndScores } from '@/components/game/EndScores'
 import { RankingRow } from '@/components/ranking/RankingRow'
 import { typeset } from '@/i18n/typography'
+import { scored } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import { SF_JUDGE_MS, SF_SUBMIT_MS, type SFClientView } from '@/lib/sans-filtre/engine'
 import { botAvatarFromName, botTickDelayMs } from '@/lib/online/bot-personas'
@@ -206,6 +207,7 @@ export function SansFiltreOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={scored(view.players, (p) => p.crowns)}
         header={
           <EndHeading
             title={view.winnerId ? t('victory.winnerIs', { name: nameOf(view.winnerId) }) : t('victory.tie')}

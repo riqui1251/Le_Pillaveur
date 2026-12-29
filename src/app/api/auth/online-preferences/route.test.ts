@@ -23,7 +23,7 @@ import { PATCH } from './route'
 
 const LOOK = { style: 'bois', shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'noeud', base: 'bois', trail: 'none', win: 'saut' }
 
-type Prefs = { color: string; icon?: string; specialEffect?: string | null; iconFrame?: string | null; pawn?: typeof LOOK }
+type Prefs = { color: string; icon?: string; specialEffect?: string | null; iconFrame?: string | null; pawn?: typeof LOOK; voice?: { temper: string } }
 
 const session = (over: { onlineXp?: number; role?: string; onlinePreferences?: Partial<Prefs> } = {}) => ({
   id: 'compte-1',
@@ -67,6 +67,12 @@ describe('PATCH /api/auth/online-preferences', () => {
     currentUserMock.mockResolvedValue(session({ onlineXp: 3000 }))
     expect((await send({ pawn: LOOK })).status).toBe(200)
     expect(saved()).toMatchObject({ icon: 'chope', specialEffect: 'red', iconFrame: null, pawn: LOOK })
+  })
+
+  it('le caractère, qui ne se règle que dans le coin, reste', async () => {
+    currentUserMock.mockResolvedValue(session({ onlinePreferences: { voice: { temper: 'sage' } } }))
+    await send({ pawn: LOOK, voice: { temper: 'raleur' } })
+    expect(saved().voice).toEqual({ temper: 'sage' })
   })
 
   it('le profil sans pion garde le pion enregistré', async () => {

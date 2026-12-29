@@ -1,9 +1,11 @@
+import { REACTIONS } from './reactions'
+
 /**
- * Les petits mots laissés sur le comptoir d'un autre joueur. Quatre phrases
- * toutes prêtes, enregistrées par leur code et traduites chez celui qui lit
- * (`corner.notes.<code>`) : aucun texte libre, donc rien à modérer.
+ * Les petits mots laissés sur le comptoir d'un autre joueur : les réactions de
+ * la table, enregistrées par leur code et traduites chez celui qui lit. Aucun
+ * texte libre, donc rien à modérer.
  */
-export const NOTE_CODES = ['deco', 'revanche', 'sante', 'verre'] as const
+export const NOTE_CODES = [...REACTIONS, 'deco', 'verre'] as const
 
 export type NoteCode = (typeof NOTE_CODES)[number]
 

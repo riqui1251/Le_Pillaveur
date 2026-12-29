@@ -21,6 +21,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { EndHeading, EndScores } from '@/components/game/EndScores'
 import { RankingRow } from '@/components/ranking/RankingRow'
 import { PlayingCard } from '@/components/ui/PlayingCard'
+import { sided } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import {
   isEmptyClueText,
@@ -313,6 +314,7 @@ export function ImposteurOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={sided(view.players, (p) => p.team === view.winnerTeam)}
         header={
           <EndHeading title={civilWon ? t('victory.civilWin') : t('victory.imposteurWin')} className="soiree-pop">
             {!isSoft && humanLosers && <p>{civilWon ? t('victory.civilDrinks') : t('victory.imposteurDrinks')}</p>}

@@ -11130,6 +11130,7 @@
     "change": "Cambia",
     "tabs": {
       "gens": "Personaggi",
+      "car": "Carattere",
       "tenue": "Look",
       "decor": "Arredo"
     },
@@ -11141,11 +11142,158 @@
       "icone": "Icona"
     },
     "hint": "Tocca qualcuno e vi scambiate di posto.",
+    "hintTemper": "Decide cosa dici al tavolo.",
+    "nature": {
+      "self": "Eccoti di nuovo.",
+      "shy": "Il Timido, e si vede.",
+      "born": "{name}, {temper} di natura.",
+      "changed": "{name}, {temper} grazie a te."
+    },
+    "yourWay": "A modo tuo",
+    "face": "La faccia",
+    "lineBefore": "Battuta precedente",
+    "lineAfter": "Battuta successiva",
+    "moments": {
+      "arrive": "Arrivo",
+      "gagne": "Vinco",
+      "boit": "Bevo",
+      "boitSoft": "Faccio penitenza",
+      "perd": "Perdo"
+    },
+    "tempers": {
+      "genereux": "Generoso",
+      "frimeur": "Sbruffone",
+      "raleur": "Brontolone",
+      "timide": "Timido",
+      "charmeur": "Seduttore",
+      "sage": "Filosofo",
+      "dormeur": "Dormiglione",
+      "hurleur": "Ululatore"
+    },
+    "lines": {
+      "arrive": {
+        "genereux": "Offro io!",
+        "frimeur": "È arrivato il campione.",
+        "raleur": "Chi mi ha preso il posto?",
+        "timide": "Ehm… ciao.",
+        "charmeur": "Vi mancavo?",
+        "sage": "La verità è nel bicchiere.",
+        "sageSoft": "È tutto nella testa.",
+        "dormeur": "Svegliatemi al mio turno.",
+        "hurleur": "Auuuuh!",
+        "plus1": "Largo, arrivo io!",
+        "plus2": "A cosa si gioca?"
+      },
+      "gagne": {
+        "genereux": "Vinciamo tutti!",
+        "frimeur": "Troppo facile.",
+        "raleur": "Era ora!",
+        "timide": "Chi, io?",
+        "charmeur": "Un bacio a chi ha perso!",
+        "sage": "Il caso sa quel che fa.",
+        "dormeur": "Eh? Ho vinto?",
+        "hurleur": "Auuuuuuuuh!",
+        "plus1": "E uno!",
+        "plus2": "Grazie, grazie."
+      },
+      "boit": {
+        "genereux": "Alla vostra!",
+        "frimeur": "Neanche un graffio.",
+        "raleur": "Non toccava a me!",
+        "timide": "Senza far rumore…",
+        "charmeur": "Ai tuoi begli occhi.",
+        "sage": "Bevo, dunque sono.",
+        "sageSoft": "Gioco, dunque sono.",
+        "dormeur": "Altri cinque minuti…",
+        "hurleur": "Grrr… salute!",
+        "plus1": "Me l’aspettavo.",
+        "plus2": "Questa vale per me?"
+      },
+      "perd": {
+        "genereux": "Bella partita, tavolo!",
+        "frimeur": "Vi ho fatto vincere.",
+        "raleur": "Questo gioco è truccato!",
+        "timide": "Scusate, scusate.",
+        "charmeur": "Ci perdo la testa.",
+        "sage": "L’importante è brindare.",
+        "sageSoft": "L’importante è partecipare.",
+        "dormeur": "Zzz…",
+        "hurleur": "Caì, caì, caì…",
+        "plus1": "Ricominciamo?",
+        "plus2": "La rivincita, subito."
+      }
+    },
+    "answers": {
+      "genereux": {
+        "usual": "Salute!",
+        "teased": "Un goccio?"
+      },
+      "frimeur": {
+        "usual": "Niente male.",
+        "teased": "Dilettante."
+      },
+      "raleur": {
+        "usual": "Più piano!",
+        "teased": "Ben ti sta."
+      },
+      "timide": {
+        "usual": "Complimenti…",
+        "teased": "Oh, no…"
+      },
+      "charmeur": {
+        "usual": "Che stile!",
+        "teased": "Vieni qui."
+      },
+      "sage": {
+        "usual": "Mh, mh.",
+        "teased": "Passerà."
+      },
+      "dormeur": {
+        "usual": "Zzz…",
+        "teased": "Zzz… eh?"
+      },
+      "hurleur": {
+        "usual": "Auuuuh!",
+        "teased": "Caì, caì…"
+      }
+    },
+    "welcomes": {
+      "genereux": "Entra, offro io!",
+      "frimeur": "Ammira l’arredo.",
+      "raleur": "Pulisciti le scarpe.",
+      "timide": "Oh… entra, entra.",
+      "charmeur": "Finalmente tu!",
+      "sage": "Siediti, abbiamo tempo.",
+      "dormeur": "Entra, ma piano…",
+      "hurleur": "Auuuuh! Entra!"
+    },
+    "echoes": {
+      "genereux": "Allora, due giri!",
+      "frimeur": "L’ho detto prima io.",
+      "raleur": "Ehi, è la mia battuta!",
+      "timide": "Ah… idem.",
+      "charmeur": "Che intesa, adoro.",
+      "sage": "Stavo per dirlo io.",
+      "dormeur": "Eh? Già detto?",
+      "hurleur": "Auuuuh anch’io!"
+    },
+    "react": "Reagisci",
+    "reactions": {
+      "sante": "Salute!",
+      "facile": "Facilissimo",
+      "triche": "Hai barato!",
+      "rire": "Che ridere",
+      "quoi": "Cosa?!",
+      "revanche": "Rivincita!",
+      "aime": "Vi adoro",
+      "dodo": "A nanna"
+    },
+    "said": "{name}: {text}",
+    "stage": "Il podio: tocca qualcuno per sentirlo",
     "level": "Livello {level}",
     "locked": "{name}, livello {level}",
     "trying": "Prova: {name}, livello {level}, mancano {xp, number} XP.",
     "later": "{name} passerà al livello {level}, mancano {xp, number} XP.",
-    "nextLevel": "Mancano {xp, number} XP al livello {level}.",
     "retouched": "{name}, a modo tuo.",
     "restore": "Torna all’originale",
     "howTo": "{title}: {how}.",
@@ -11212,10 +11360,10 @@
     "random": "A caso",
     "plates": {
       "character": "Personaggio",
+      "temper": "Carattere",
       "account": "Account",
       "settings": "Impostazioni",
-      "save": "Da salvare",
-      "level": "Livello"
+      "save": "Da salvare"
     },
     "room": {
       "wall": "La tua parete. Cambiala",
@@ -11229,10 +11377,13 @@
       "sign": "La tua insegna. Cambia il nome e il suo colore",
       "icon": "La tua icona. Cambiala",
       "character": "Il tuo personaggio: {name}. Cambialo",
+      "temper": "Il tuo carattere: {name}. Cambialo",
       "randomGens": "Un personaggio a caso",
+      "randomCar": "Un carattere a caso",
       "randomTenue": "Un look a caso",
       "randomDecor": "Una parete a caso",
-      "win": "Tu. Rivedi la tua vittoria"
+      "speak": "Tu. Di’ qualcos’altro",
+      "face": "Tu. Cambia faccia"
     },
     "slate": {
       "toNext": "mancano {xp, number} XP",
@@ -11256,8 +11407,6 @@
     },
     "notes": {
       "deco": "Che bello!",
-      "revanche": "Rivincita?",
-      "sante": "Salute!",
       "verre": "Mi devi un drink"
     },
     "visit": {
@@ -11269,10 +11418,14 @@
       "scoreTie": "{evenings}, {count, plural, one {# vittoria} other {# vittorie}} a testa.",
       "scoreMine": "{evenings}, {high, plural, one {# vittoria} other {# vittorie}} a {low} per te.",
       "scoreTheirs": "{evenings}, {high, plural, one {# vittoria} other {# vittorie}} a {low} per {name}.",
-      "leave": "Lascia un biglietto, o brindate.",
-      "left": "{name} troverà il tuo biglietto sul bancone.",
+      "leave": "Se {name} non c’è, il biglietto resta sul bancone.",
+      "left": "{name} lo troverà anche sul suo bancone.",
+      "leaveAway": "Il tuo biglietto resterà sul suo bancone.",
+      "leftAway": "{name} lo troverà sul suo bancone.",
       "notSent": "Il biglietto non è partito. Riprova.",
-      "noteLabel": "Lascia un biglietto",
+      "listen": "{name}. Ascolta",
+      "temper": "Il suo carattere: {name}. Ascolta",
+      "theirWay": "A modo suo",
       "toast": "Brindisi",
       "cheers": "CIN CIN!",
       "same": "{thing}: ce l’hai anche tu.",
@@ -11288,9 +11441,10 @@
     },
     "arrival": {
       "since": "proprio ora",
-      "moves": "{name} si sistema sulla tua mensola.",
-      "movesAndFrame": "{name} si sistema sulla tua mensola, e c’è un quadro in più alla parete: {title}.",
-      "taken": "{name}: ora sei tu. La tua vecchia pedina ti tiene il posto sulla mensola.",
+      "moves": "{name} si sistema sulla tua mensola, con il suo carattere: {temper}.",
+      "movesAndFrame": "{name}, carattere {temper}, si sistema sulla tua mensola. Alla parete, un quadro in più: {title}.",
+      "taken": "{name}, {temper}: ora sei tu. La tua vecchia pedina ti tiene il posto sulla mensola.",
+      "listen": "{name}, carattere {temper}. Ascolta",
       "take": "Sono io",
       "isYou": "Sei tu",
       "open": "Il mio angolo"

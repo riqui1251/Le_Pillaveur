@@ -1,7 +1,7 @@
 "use client"
 
-import type { CSSProperties, ReactNode } from 'react'
-import { X } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { ChevronLeft, ChevronRight, RotateCw, X } from 'lucide-react'
 import { PlayerIconById } from '@/components/icons/PlayerIcons'
 import { OnlinePlayerIcon } from '@/components/online/OnlinePlayerTag'
 import { PlayerPawn } from '@/components/pawns/PlayerPawn'
@@ -9,10 +9,11 @@ import type { CornerLook } from '@/lib/corner/characters'
 import { ACHIEVEMENT_ICONS } from '@/lib/corner/choices'
 import { preferencesOf } from '@/lib/corner/corner'
 import type { RoomGeometry } from '@/lib/corner/geometry'
-import { wallPalette } from '@/lib/corner/walls'
 import { textWidth } from '@/lib/moods/lettering'
 import type { AchievementType } from '@/lib/online/achievements'
+import type { PawnFace } from '@/lib/pawns/expressions'
 import { cn } from '@/lib/utils'
+import { PawnHead, quietFace } from './PawnFace'
 
 /**
  * Les objets de la pièce, dessinés dans ses unités (voir geometry.ts). Le bois,
@@ -58,10 +59,31 @@ export function LampLight({ geo }: { geo: RoomGeometry }) {
   )
 }
 
-export function Lamp({ geo, lit, label, onTouch }: { geo: RoomGeometry; lit: boolean; label: string; onTouch: () => void }) {
+/** Quand on règle son caractère : la pièce s'éteint, la lampe ne garde que le pion. */
+export function Spotlight({ geo }: { geo: RoomGeometry }) {
+  const reach = geo.counter - geo.light + 4
   return (
-    <button
-      type="button"
+    <svg
+      aria-hidden
+      width={390}
+      height={reach + 12}
+      viewBox={`0 0 390 ${reach + 12}`}
+      className="pointer-events-none absolute animate-[corner-fade_.3s] motion-reduce:animate-none"
+      style={{ left: geo.cx - 195, top: geo.light }}
+    >
+      <path d={`M157 0H233L322 ${reach}H68Z`} fill={GLOW} opacity={0.4} />
+      <ellipse cx={195} cy={reach} rx={127} ry={11} fill={GLOW} opacity={0.55} />
+    </svg>
+  )
+}
+
+/** Sans `onTouch`, elle éclaire seulement. */
+export function Lamp({ geo, lit, label, onTouch }: { geo: RoomGeometry; lit: boolean; label?: string; onTouch?: () => void }) {
+  const Tag = onTouch ? 'button' : 'span'
+  return (
+    <Tag
+      type={onTouch ? 'button' : undefined}
+      aria-hidden={onTouch ? undefined : true}
       aria-label={label}
       onClick={onTouch}
       className={TOUCH}
@@ -75,7 +97,7 @@ export function Lamp({ geo, lit, label, onTouch }: { geo: RoomGeometry; lit: boo
         <path d="M39 36h26l25 30H14z" fill="none" strokeWidth={2.8} />
         <path d="M43 36v-6h18v6z" className="fill-gold" strokeWidth={2.5} />
       </svg>
-    </button>
+    </Tag>
   )
 }
 
@@ -244,13 +266,14 @@ export function ShelfBoard({ geo, top }: { geo: RoomGeometry; top: number }) {
   )
 }
 
-export type ShelfPersonView = { id: string; look: CornerLook; name: string; label: string; fresh: boolean }
+/** `face` : celle qu'il fait en parlant ; sans elle, celle de son caractère. */
+export type ShelfPersonView = { id: string; look: CornerLook; name: string; label: string; fresh: boolean; face?: PawnFace }
 
 export function ShelfPerson({ person, left, top, onTouch }: { person: ShelfPersonView; left: number; top: number; onTouch: () => void }) {
   return (
     <button type="button" aria-label={person.label} onClick={onTouch} className={TOUCH} style={{ left, top, width: 56, height: 100 }}>
       <span key={person.id} className="absolute left-0 top-0 grid h-20 w-14 animate-[corner-settle_.4s_cubic-bezier(.3,1.2,.4,1)] place-items-end justify-items-center motion-reduce:animate-none" style={{ transformOrigin: '50% 100%' }}>
-        <PlayerPawn look={person.look.pawn} height={78} />
+        <PlayerPawn look={person.look.pawn} height={78} face={person.face ?? quietFace(person.look)} />
       </span>
       <span
         className={cn(
@@ -286,8 +309,8 @@ export function Counter({ geo }: { geo: RoomGeometry }) {
   )
 }
 
-/** Sans `onTouch`, la plaque se lit seulement. */
-export type PlateView = { label: string; value: string; tone?: 'on' | 'alert'; aria: string; onTouch?: () => void }
+/** Sans `onTouch`, la plaque se lit seulement. `trial` : ce qu'elle montre est à l'essai, comme les cartes. */
+export type PlateView = { label: string; value: string; tone?: 'on' | 'trial'; aria: string; onTouch?: () => void }
 
 /** Une plaque de laiton sous le comptoir ; d'une ligne quand la pièce est basse. */
 export function Plate({ geo, side, plate }: { geo: RoomGeometry; side: 0 | 1; plate: PlateView }) {
@@ -303,7 +326,7 @@ export function Plate({ geo, side, plate }: { geo: RoomGeometry; side: 0 | 1; pl
       className={cn(
         TOUCH,
         'rounded-[10px] border-[2.5px] border-coal text-center text-coal transition-colors',
-        plate.tone === 'on' ? 'bg-gold' : plate.tone === 'alert' ? 'bg-action text-cream' : 'bg-carton'
+        plate.tone === 'on' ? 'bg-gold' : plate.tone === 'trial' ? 'bg-[#fdc9c4]' : 'bg-carton'
       )}
       style={{ left: x[side], top, width, height }}
     >
@@ -347,7 +370,7 @@ export function Medallion({ look, size, className }: { look: CornerLook; size: n
 }
 
 /** La cloche du comptoir : on la touche, le hasard choisit. */
-export function Bell({ geo, rung, text, label, onTouch }: { geo: RoomGeometry; rung: number; text: string; label: string; onTouch: () => void }) {
+export function Bell({ geo, night, rung, text, label, onTouch }: { geo: RoomGeometry; night: boolean; rung: number; text: string; label: string; onTouch: () => void }) {
   return (
     <button
       type="button"
@@ -366,7 +389,8 @@ export function Bell({ geo, rung, text, label, onTouch }: { geo: RoomGeometry; r
       <span
         className={cn(
           'absolute -inset-x-2 whitespace-nowrap text-center font-bold',
-          geo.compact ? 'top-[59px] text-[13px] leading-[17px] text-coal' : 'top-[75px] text-sm leading-[18px] text-cream'
+          geo.compact ? 'top-[59px] text-[13px] leading-[17px]' : 'top-[75px] text-sm leading-[18px]',
+          geo.compact && !night ? 'text-coal' : 'text-cream'
         )}
       >
         {text}
@@ -375,27 +399,11 @@ export function Bell({ geo, rung, text, label, onTouch }: { geo: RoomGeometry; r
   )
 }
 
-/** Le visage d'un pion, dans un rond de la couleur de son mur. */
-export function PawnHead({ look, size, className, style }: { look: CornerLook; size: number; className?: string; style?: CSSProperties }) {
-  const height = size * 1.75
-  return (
-    <span
-      aria-hidden
-      className={cn('relative block shrink-0 overflow-hidden rounded-full border-[2.5px] border-coal', className)}
-      style={{ width: size, height: size, background: wallPalette(look.specialEffect).base, ...style }}
-    >
-      <span className="absolute left-1/2 -translate-x-1/2" style={{ top: -size * 0.2 }}>
-        <PlayerPawn look={look.pawn} height={height} className="max-w-none" />
-      </span>
-    </span>
-  )
-}
-
 /** Bas de la planche, sous son dessus. */
 const BOARD_FOOT = 25
 
 /** Un petit mot posé sur le comptoir. */
-export function NoteOnCounter({ geo, look, text, more, label, onTouch }: { geo: RoomGeometry; look: CornerLook; text: string; more: number; label: string; onTouch?: () => void }) {
+export function NoteOnCounter({ geo, look, face, text, more, label, onTouch }: { geo: RoomGeometry; look: CornerLook; face?: PawnFace; text: string; more: number; label: string; onTouch?: () => void }) {
   const Tag = onTouch ? 'button' : 'span'
   // Sous une étagère basse, la pastille descend : elle mordrait sur un nom.
   const badge = geo.shelf ? Math.max(-8, geo.shelf.top + BOARD_FOOT - geo.note[1]) : -8
@@ -410,7 +418,7 @@ export function NoteOnCounter({ geo, look, text, more, label, onTouch }: { geo: 
       <svg aria-hidden width={108} height={54} viewBox="0 0 108 54" className="absolute left-0 top-0">
         <path d="M10 6L102 3L105 49L4 52Z" className="fill-carton stroke-coal" strokeWidth={2.5} strokeLinejoin="round" />
       </svg>
-      <PawnHead look={look} size={34} className="absolute left-2.5 top-2.5 border-2" />
+      <PawnHead look={look} size={34} face={face} className="absolute left-2.5 top-2.5 border-2" />
       <span
         className="absolute left-[47px] top-1.5 flex h-[42px] w-[54px] -rotate-2 items-center overflow-hidden text-left font-poster leading-[.95] text-coal"
         style={{ fontSize: Math.min(18, ...text.split(' ').map((word) => fitted(word, 54, 18))) }}
@@ -426,10 +434,42 @@ export function NoteOnCounter({ geo, look, text, more, label, onTouch }: { geo: 
   )
 }
 
+/** « Ta tête », à la place du petit mot : la suivante à chaque toucher. */
+export function FaceButton({ geo, text, onTouch }: { geo: RoomGeometry; text: string; onTouch: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onTouch}
+      className={cn(TOUCH, 'flex h-[50px] w-[106px] items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border-[2.5px] border-coal bg-gold font-poster leading-none text-coal transition-transform active:scale-[0.97]')}
+      style={{ left: geo.note[0] + 2, top: geo.counter - 38, fontSize: fitted(text, 66, 24) }}
+    >
+      <RotateCw className="h-[17px] w-[17px] shrink-0" strokeWidth={3} aria-hidden />
+      {text}
+    </button>
+  )
+}
+
+/** D'une réplique à l'autre, de part et d'autre de la bulle. */
+export function LineArrow({ step, left, top, label, onTouch }: { step: 1 | -1; left: number; top: number; label: string; onTouch: () => void }) {
+  const Icon = step === 1 ? ChevronRight : ChevronLeft
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onTouch}
+      className={cn(TOUCH, 'z-10 grid h-[46px] w-[46px] place-items-center rounded-full border-[2.5px] border-coal bg-carton text-coal transition-transform active:scale-[0.94]')}
+      style={{ left, top }}
+    >
+      <Icon className="h-6 w-6" strokeWidth={3.6} aria-hidden />
+    </button>
+  )
+}
+
 /** Le mot déplié devant le comptoir. */
 export function Letter({
   geo,
   look,
+  face,
   text,
   signed,
   visit,
@@ -438,6 +478,7 @@ export function Letter({
 }: {
   geo: RoomGeometry
   look: CornerLook
+  face?: PawnFace
   text: string
   signed: string
   visit: { label: string; onTouch: () => void }
@@ -452,7 +493,7 @@ export function Letter({
       style={{ left: geo.cx - width / 2, bottom, width }}
     >
       <div className="flex min-h-[80px] items-start gap-3 pr-9">
-        <PawnHead look={look} size={76} />
+        <PawnHead look={look} size={76} face={face} />
         <div className="min-w-0 pt-1">
           <p className="text-balance font-poster text-[28px] leading-none">{text}</p>
           <p className="mt-1.5 text-sm font-semibold leading-tight">{signed}</p>

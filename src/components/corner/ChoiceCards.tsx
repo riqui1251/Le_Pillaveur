@@ -7,13 +7,15 @@ import { PawnPicto } from '@/components/pawns/pawn-pictos'
 import { pawnThumbLook } from '@/components/pawns/pawn-screen'
 import { PlayerPawn } from '@/components/pawns/PlayerPawn'
 import type { CornerLook } from '@/lib/corner/characters'
-import { ACHIEVEMENT_ICONS, isPawnSection, optionsOf, type CornerSection } from '@/lib/corner/choices'
+import { ACHIEVEMENT_ICONS, isMoment, isPawnSection, optionsOf, type CornerSection } from '@/lib/corner/choices'
+import { isReworked, speechOf, type Temper, type Voice } from '@/lib/corner/temperaments'
 import { wallPaint, wallPalette, type WallId } from '@/lib/corner/walls'
 import { ACHIEVEMENT_TYPES, type AchievementType } from '@/lib/online/achievements'
 import type { UnlockContext } from '@/lib/online/cosmetics'
 import type { PawnSlot } from '@/lib/pawns/catalog'
 import type { PawnLook } from '@/lib/pawns/look'
 import { cn } from '@/lib/utils'
+import { PawnFaceImage, quietFace } from './PawnFace'
 import { Medallion } from './room-parts'
 import { useCornerNames } from './useCornerNames'
 
@@ -88,6 +90,7 @@ export function ChoiceCards({
   section,
   ctx,
   look,
+  voice,
   who,
   lookOf,
   wall,
@@ -100,6 +103,7 @@ export function ChoiceCards({
   ctx: UnlockContext
   /** Ce que porte le pion, sans l'essai en cours. */
   look: CornerLook
+  voice: Voice
   who: string
   lookOf: (id: string) => CornerLook
   wall: WallId
@@ -111,7 +115,7 @@ export function ChoiceCards({
 }) {
   const t = useTranslations('corner')
   const names = useCornerNames()
-  const options = useMemo(() => optionsOf(section, ctx), [section, ctx])
+  const options = useMemo(() => optionsOf(section, ctx, who), [section, ctx, who])
 
   return options.map(({ id, lockedAt }) => {
     const locked = lockedAt !== null
@@ -128,6 +132,15 @@ export function ChoiceCards({
     const worn = (value: string | null) => value === id && tryOn?.section !== section
     const key = `${section}-${id}`
 
+    if (isMoment(section)) {
+      const his = id === voice.temper
+      const { face } = speechOf(his ? voice : { temper: id as Temper }, section)
+      return (
+        <Card key={key} {...card} on={his && !tryOn} text={his && isReworked(voice) ? t('yourWay') : card.text} tint={wallPalette(look.specialEffect).base}>
+          <PawnFaceImage look={look.pawn} face={face} className="h-[77px] w-[77px]" />
+        </Card>
+      )
+    }
     if (isPawnSection(section) && id) {
       return (
         <Card key={key} {...card} on={worn(look.pawn[section])}>
@@ -140,7 +153,7 @@ export function ChoiceCards({
         const person = lookOf(id!)
         return (
           <Card key={key} {...card} on={id === who} tint={wallPalette(person.specialEffect).base}>
-            <PlayerPawn look={person.pawn} height={72} className="mt-0.5" />
+            <PlayerPawn look={person.pawn} height={72} face={locked ? undefined : quietFace(person)} className="mt-0.5" />
           </Card>
         )
       }

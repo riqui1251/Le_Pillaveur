@@ -14,10 +14,13 @@ import { Notice } from '@/components/ui/Notice'
 import { EndActionDock } from '@/components/game/EndActionDock'
 import { VoiceDockButton } from '@/components/voice/VoiceDockButton'
 import { cn } from '@/lib/utils'
+import type { Finisher } from '@/lib/corner/end-stage'
 import { shareLink } from '@/lib/native-share'
 import { isMultiHumanTable } from '@/lib/rematch-night'
 import { EndConfetti } from './EndConfetti'
+import { EndStage } from './EndStage'
 import { endShareClipboardText, endShareUrl, mayBringTableBack, rematchCounter } from './end-screen'
+import '@/styles/end-screen.css'
 
 // Avis de première partie : chargé à part et sans rendu serveur — il ne
 // s'affiche qu'une fois dans la vie d'un compte, inutile d'alourdir les
@@ -42,9 +45,10 @@ const RematchNightCard = dynamic(
  * x/total », « Retour au menu ») : toute amélioration de l'enchaînement
  * était à refaire dix-huit fois, et le compteur y comptait les humains de
  * l'état moteur au lieu du quorum réel de la relance. Ici, le jeu ne fournit
- * plus que ce qui lui est propre — le titre (`header`) et son contenu
- * (`ranking` : rôles du Loup-Garou, podium du Quiz, grille des Mots Codés…) —
- * et l'écran rend, dans l'ordre : ce contenu, l'XP, la carte « On remet
+ * plus que ce qui lui est propre — le titre (`header`), qui a gagné (`stage`)
+ * et son contenu (`ranking` : rôles du Loup-Garou, scores du Quiz, grille des
+ * Mots Codés…) — et l'écran rend, dans l'ordre : l'estrade où chacun a son
+ * mot à dire (EndStage), ce contenu, l'XP, la carte « On remet
  * ça ? » (tables de plusieurs humains : amis + rappel du vendredi — elle
  * s'efface quand l'avis est dû), puis le DOCK d'actions (EndActionDock) :
  * le bandeau d'avis de première partie (une seule fois dans la vie d'un
@@ -104,6 +108,8 @@ const REMATCH_VOTED = 'bg-emerald-600 text-[26px] text-cream hover:bg-emerald-60
 export type OnlineEndScreenProps = {
   /** Titre propre au jeu (trophée, vainqueur, sous-titre…), rendu en tête. */
   header: ReactNode
+  /** Qui gagne, à quelle place : `ranked`, `scored`, `listed`, `sided` ou `together` (lib/corner/end-stage.ts). */
+  stage: readonly Finisher[]
   /** Contenu propre au jeu : classement, rôles révélés, grille résolue… */
   ranking?: ReactNode
   /** Bannière d'XP (XpGainBanner), rendue après le contenu du jeu. */
@@ -145,6 +151,7 @@ export type OnlineEndScreenProps = {
 
 export function OnlineEndScreen({
   header,
+  stage,
   ranking,
   xp,
   rematchVotes = [],
@@ -238,7 +245,7 @@ export function OnlineEndScreen({
     })
 
   const actions = (
-    <div className="flex w-full flex-col gap-2">
+    <div className="end-actions flex w-full flex-col gap-2">
       {/* Refus du serveur ou réseau (vote, retour à la table, départ) : le
           hook pose l'erreur traduite, mais aucun écran de fin ne la montrait
           — le bouton revenait sans rien dire. */}
@@ -258,7 +265,7 @@ export function OnlineEndScreen({
           disabled={leaving}
           aria-disabled={counter.waiting || rematchPending || undefined}
           aria-busy={rematchPending || undefined}
-          className={cn('w-full whitespace-normal', counter.waiting && REMATCH_VOTED)}
+          className={cn('end-actions-first w-full whitespace-normal', counter.waiting && REMATCH_VOTED)}
         >
           {rematchPending ? (
             <Loader2 aria-hidden className="mr-2 h-5 w-5 shrink-0 animate-spin" />
@@ -350,16 +357,25 @@ export function OnlineEndScreen({
     />
   ) : null
 
-  if (variant === 'sheet') {
-    return (
-      <div className={cn('flex flex-col', className)}>
-        {header}
+  const spread = (
+    <div className="end-spread">
+      <div className="end-spread-title">{header}</div>
+      <EndStage finishers={stage} className="end-spread-stage" />
+      <div className="end-spread-rest">
         {ranking}
         {xp}
         {rematchNight}
+      </div>
+    </div>
+  )
+
+  if (variant === 'sheet') {
+    return (
+      <div className={cn('end-sheet flex flex-col', className)}>
+        {spread}
         {/* Collé au bas de la carte qui défile : dans une modale, rien ne
             doit repousser « Rejouer » hors de vue. */}
-        <EndActionDock mode="sticky" feedback={feedback}>
+        <EndActionDock mode="sticky" feedback={feedback} className="end-spread-dock">
           {actions}
         </EndActionDock>
       </div>
@@ -380,14 +396,11 @@ export function OnlineEndScreen({
       {confetti && <EndConfetti />}
       {/* Monté, il range la bulle vocale flottante : elle recouvrait le dock,
           ou l'obligeait à se décaler vers la gauche. */}
-      <VoiceDockButton className="self-end" />
-      {header}
-      {ranking}
-      {xp}
-      {rematchNight}
+      <VoiceDockButton className="end-spread-mic self-end" />
+      {spread}
       {/* Le dock réserve lui-même sa hauteur (espaceur mesuré) : rien ne
           passe dessous, zone sûre et bandeau d'avis compris. */}
-      <EndActionDock mode={fixedActions ? 'fixed' : 'sticky'} feedback={feedback}>
+      <EndActionDock mode={fixedActions ? 'fixed' : 'sticky'} feedback={feedback} className="end-spread-dock">
         {actions}
       </EndActionDock>
     </div>

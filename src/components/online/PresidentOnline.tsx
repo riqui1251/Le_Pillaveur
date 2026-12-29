@@ -28,6 +28,7 @@ import { Notice } from '@/components/ui/Notice'
 import { PlayingCard } from '@/components/ui/PlayingCard'
 import { JokerFace } from '@/components/president/JokerFace'
 import { EndHeading, EndScores } from '@/components/game/EndScores'
+import { ranked } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import {
   preCloseNeeded,
@@ -376,6 +377,7 @@ export function PresidentOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={ranked(view.players, (p) => ranking.indexOf(p.id) + 1)}
         header={
           <EndHeading title={t('finished.title')} className="soiree-pop">
             <p>{t('finished.subtitle', { name: nameOf(ranking[0] ?? null), genre: genreOfId(view.players, ranking[0]) })}</p>

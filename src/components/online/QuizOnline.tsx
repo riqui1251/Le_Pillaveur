@@ -13,6 +13,7 @@ import { PhaseCountdownLaunch } from './PhaseCountdownLaunch'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/Spinner'
 import { typeset } from '@/i18n/typography'
+import { scored } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import {
   QUIZ_QUESTION_MS,
@@ -180,6 +181,7 @@ export function QuizOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={scored(view.players, (p) => p.score)}
         header={
           <EndHeading title={t('victoryTitle', { name: ranking[0]?.name ?? '—' })} className="soiree-pop">
             {!isSoft && last && <p>{t('lastDrinks', { name: last.name })}</p>}

@@ -51,7 +51,7 @@ export const FREE_SHAPES = PAWN_CATALOG.shape.filter((p) => p.unlock.t === 'free
 const FREE_FINISHES = PAWN_CATALOG.finish.filter((p) => p.unlock.t === 'free').map((p) => p.id)
 
 /* FNV-1a puis le brassage final de murmur3 : les seeds proches (« Joueur 1 », « Joueur 2 ») doivent donner des pions éloignés. */
-function hashSeed(seed: string): number {
+export function hashSeed(seed: string): number {
   let h = 0x811c9dc5
   for (let i = 0; i < seed.length; i++) {
     h ^= seed.charCodeAt(i)

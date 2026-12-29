@@ -418,6 +418,19 @@ export const PAWN_WIN_ANIM: Readonly<Record<string, PawnAnim>> = {
   },
 }
 
+/** Ce qu'un pion fait en parlant, quand il n'a rien gagné : un petit saut, ou l'air penaud. */
+export const PAWN_MOODS = {
+  saut: PAWN_WIN_ANIM.saut,
+  penaud: {
+    dur: 900,
+    f: (k) => {
+      const down = k < 0.3 ? ease(k / 0.3) : k < 0.7 ? 1 : 1 - ease((k - 0.7) / 0.3)
+      return { sx: 1 + 0.05 * down, sy: 1 - 0.1 * down, rz: -0.07 * down }
+    },
+  },
+} satisfies Record<string, PawnAnim>
+export type PawnMood = keyof typeof PAWN_MOODS
+
 /** Victoires qui affichent une bannière en plus des particules (le texte est à traduire par l'appelant). */
 export const PAWN_WIN_BANNERS: readonly string[] = ['champagne', 'maison']
 
@@ -464,6 +477,28 @@ export function runPawnAnim(
   }
 }
 
+/** Joue `anim` sur une image de pion, sans particules. Rend une fonction d'arrêt qui la remet en place. */
+export function playPawnAnim(img: HTMLElement, anim: PawnAnim, unit: number, reducedMotion: boolean, onEnd?: () => void): () => void {
+  const settle = () => {
+    img.style.transform = ''
+  }
+  const stop = runPawnAnim(
+    anim,
+    (pose) => {
+      img.style.transform = pawnTransform(pose, unit)
+    },
+    () => {
+      settle()
+      onEnd?.()
+    },
+    reducedMotion
+  )
+  return () => {
+    stop()
+    settle()
+  }
+}
+
 /**
  * Victoire complète d'un pion : particules de la pièce `win` sur `fx` aux
  * pieds (x, y), et animation de `img`. Rend une fonction d'arrêt qui remet
@@ -484,21 +519,7 @@ export function playPawnWin(opts: {
   const burst = Object.prototype.hasOwnProperty.call(BURSTS, win) ? BURSTS[win] : null
   const anim = Object.prototype.hasOwnProperty.call(PAWN_WIN_ANIM, win) ? PAWN_WIN_ANIM[win] : PAWN_WIN_ANIM.saut
   burst?.(fx, x, y, unit)
-  const stop = runPawnAnim(
-    anim,
-    (pose) => {
-      img.style.transform = pawnTransform(pose, imgUnit)
-    },
-    () => {
-      img.style.transform = ''
-      onEnd?.()
-    },
-    fx.reducedMotion
-  )
-  return () => {
-    stop()
-    img.style.transform = ''
-  }
+  return playPawnAnim(img, anim, imgUnit, fx.reducedMotion, onEnd)
 }
 
 /** Le pion fait un aller-retour en sautillant ; la traînée suit ses pieds. */

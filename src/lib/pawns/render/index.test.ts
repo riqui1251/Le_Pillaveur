@@ -1,10 +1,12 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { PAWN_CATALOG } from '../catalog'
+import { PAWN_FACES, PAWN_GESTURES } from '../expressions'
 import { DEFAULT_PAWN_LOOK, type PawnLook } from '../look'
 import { pieceArt, shapeArt, type PawnStyle } from './art'
 import { CODED_BASES } from './bases'
+import { faceSpot, outlineOf, withoutFace } from './face-spots'
 import { FINISHES } from './finishes'
-import { loadPawnArt, pawnArtKey, pawnArtState, pawnDataUri, pawnSvg } from './index'
+import { hasOwnFace, loadPawnArt, pawnArtKey, pawnArtState, pawnDataUri, pawnSvg, pawnTop } from './index'
 import { fitScale, placeHat } from './pose'
 
 const ids = (slot: keyof typeof PAWN_CATALOG) => PAWN_CATALOG[slot].map((p) => p.id)
@@ -17,10 +19,10 @@ beforeAll(async () => {
   await Promise.all(STYLES.flatMap((style) => SHAPES.map((shape) => loadPawnArt(pawnArtKey({ ...DEFAULT_PAWN_LOOK, ...DRESSED, style, shape })))))
 })
 
-const expectWellFormed = (svg: string, label: string) => {
+const expectWellFormed = (svg: string, label: string, viewBox = '0 -12 100 142') => {
   expect(svg.startsWith('<svg'), label).toBe(true)
   expect(svg.endsWith('</svg>'), label).toBe(true)
-  expect(svg, label).toContain('viewBox="0 -12 100 142"')
+  expect(svg, label).toContain(`viewBox="${viewBox}"`)
   for (const bad of ['NaN', 'undefined', 'Infinity', '[object']) expect(svg.includes(bad), `${label} contient ${bad}`).toBe(false)
   const open: string[] = []
   for (const [, close, name, self] of svg.matchAll(/<(\/?)([a-zA-Z]+)[^>]*?(\/?)>/g)) {
@@ -116,6 +118,77 @@ describe('pawnSvg', () => {
   })
 })
 
+describe('têtes et gestes', () => {
+  const bare = (style: PawnStyle, shape: string): PawnLook => ({ ...DEFAULT_PAWN_LOOK, style, shape })
+
+  it('chaque forme a la place d’un visage et des épaules, dans les trois styles', () => {
+    for (const style of STYLES) {
+      for (const id of SHAPES) {
+        const spot = faceSpot(style, id)!
+        const [left, top, right, bottom] = shapeArt(style, id)!.b
+        const [x, y] = spot.at
+        const [shoulder, from, to] = spot.arms
+        expect(x > left && x < right && y > top && y < bottom, `${style} ${id} : yeux sur le corps`).toBe(true)
+        expect(from < to && from > left - 2 && to < right + 2 && shoulder > top && shoulder < bottom, `${style} ${id} : épaules`).toBe(true)
+      }
+    }
+    expect(faceSpot('bois', 'toString')).toBeNull()
+  })
+
+  it.each(STYLES)('%s : chaque forme avec chaque tête et chaque geste, SVG bien formé', (style) => {
+    for (const shape of SHAPES) {
+      const drawn = PAWN_FACES.map((face, i) => {
+        const gesture = PAWN_GESTURES[i % PAWN_GESTURES.length]
+        expectWellFormed(pawnSvg({ ...bare(style, shape), ...DRESSED }, { face, gesture, frame: 'pose' }), `${style} ${shape} ${face} ${gesture}`, '-40 -46 180 176')
+        return pawnSvg(bare(style, shape), { face })
+      })
+      expect(new Set([pawnSvg(bare(style, shape)), ...drawn]).size, `${style} ${shape}`).toBe(PAWN_FACES.length + 1)
+    }
+  })
+
+  it('au dessin animé, l’ancien visage s’en va vraiment', () => {
+    for (const id of SHAPES) {
+      const shape = shapeArt('dessin', id)!
+      const spot = faceSpot('dessin', id)!
+      const parts = shape.t!.split(/(?=M)/)
+      expect(spot.ink!.every((i) => i < parts.length), id).toBe(true)
+      expect(outlineOf(shape, spot.skin!), id).toMatch(/^M/)
+      const blank = withoutFace(shape, spot)
+      expect(blank.t!.split(/(?=M)/)).toHaveLength(parts.length - spot.ink!.length)
+      expect(blank.a).toHaveLength(shape.a.length + 1)
+      expect(shapeArt('dessin', id), `${id} : le dessin d’origine reste intact`).toBe(shape)
+    }
+  })
+
+  it('en émail et en bois, seuls quatre pions ont un visage quand ils se taisent', () => {
+    for (const style of ['email', 'bois'] as const) expect(SHAPES.filter((id) => hasOwnFace(style, id)).sort(), style).toEqual(style === 'email' ? ['alien', 'joker', 'loup', 'valet'] : ['loup', 'valet'])
+    expect(SHAPES.every((id) => hasOwnFace('dessin', id))).toBe(true)
+  })
+
+  it('le cadre « tete » est un carré autour des yeux', () => {
+    for (const style of STYLES) {
+      for (const id of SHAPES) {
+        const [x, y, width, height] = /viewBox="([^"]+)"/.exec(pawnSvg(bare(style, id), { face: 'clin', frame: 'tete' }))![1].split(' ').map(Number)
+        const [ex, ey] = faceSpot(style, id)!.at
+        expect(width).toBe(height)
+        expect(ex > x && ex < x + width && ey > y && ey < y + height, `${style} ${id}`).toBe(true)
+      }
+    }
+  })
+
+  it('le haut du pion monte avec sa coiffe, sans sortir du cadre', () => {
+    for (const style of STYLES) {
+      for (const id of SHAPES) {
+        const bareTop = pawnTop(bare(style, id))
+        const hatTop = pawnTop({ ...bare(style, id), hat: 'melon' })
+        // La lune du loup dépasse son chapeau.
+        expect(hatTop, `${style} ${id}`).toBeLessThanOrEqual(bareTop)
+        expect(hatTop, `${style} ${id}`).toBeGreaterThan(-12)
+      }
+    }
+  })
+})
+
 describe('chargement des dessins', () => {
   afterEach(() => {
     vi.doUnmock('./art/dessin/coiffes.json')
@@ -204,6 +277,11 @@ describe('pawnDataUri', () => {
     expect(pawnDataUri({ ...look, style: 'bois' })).not.toBe(pawnDataUri(look))
     expect(pawnDataUri(look, { counter: 3 })).not.toBe(pawnDataUri(look, { counter: 4 }))
     expect(pawnDataUri(look, { reducedMotion: true })).not.toBe(pawnDataUri(look))
+  })
+
+  it('la tête, le geste et le cadre aussi', () => {
+    const uris = [{}, { face: 'rire' }, { face: 'fier' }, { face: 'rire', gesture: 'hourra' }, { face: 'rire', gesture: 'hourra', frame: 'pose' }, { face: 'rire', frame: 'tete' }] as const
+    expect(new Set(uris.map((opts) => pawnDataUri(DEFAULT_PAWN_LOOK, opts))).size).toBe(uris.length)
   })
 
   it('cache borné : un look évincé est recalculé à l’identique', () => {

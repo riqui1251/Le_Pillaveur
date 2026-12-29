@@ -1,6 +1,6 @@
 import { accountPawn } from '@/lib/pawns/players'
 import { defaultPawnLook, type PawnLook } from '@/lib/pawns/look'
-import type { CornerLook } from './characters'
+import { withVoice, type CornerLook } from './characters'
 import { cornerLookOf } from './corner'
 
 /** Celui chez qui on passe : ce qu'on sait déjà de lui, montré tout de suite, avant la réponse du serveur. */
@@ -16,9 +16,9 @@ export type CornerVisit = {
 type Preferences = Parameters<typeof cornerLookOf>[0]
 
 /** Ce que porte le compte connecté ; sans pion choisi, celui que les tables lui tirent de son nom. */
-export function accountLook(account: { displayName: string; onlinePreferences?: Preferences }): CornerLook {
+export function accountLook(account: { id: string; displayName: string; onlinePreferences?: Preferences }): CornerLook {
   const preferences = account.onlinePreferences ?? {}
-  return cornerLookOf(preferences, accountPawn(preferences) ?? defaultPawnLook(account.displayName))
+  return withVoice(cornerLookOf(preferences, accountPawn(preferences) ?? defaultPawnLook(account.displayName)), account.id)
 }
 
 /** Le coin d'un joueur assis à la table. `seen` : son pion tel que la table le montre. */
@@ -31,7 +31,7 @@ export function memberVisit(
   return {
     userId: member.userId,
     name: member.displayName,
-    look: cornerLookOf(member.preferences, chosen ?? drawn),
+    look: withVoice(cornerLookOf(member.preferences, chosen ?? drawn), member.userId),
     level: member.level,
     drawnPawn: drawn,
   }

@@ -20,6 +20,7 @@ import { Input, pageField } from '@/components/ui/input'
 import { Notice } from '@/components/ui/Notice'
 import { PlayingCard } from '@/components/ui/PlayingCard'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
+import { listed } from '@/lib/corner/end-stage'
 import { botAvatarFromName } from '@/lib/online/bot-personas'
 import { isSoundMuted, playGameSound } from '@/lib/sound/game-sounds'
 import { cn } from '@/lib/utils'
@@ -271,6 +272,7 @@ export function PatateChaudeOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={listed(view.players, rows)}
         header={
           <motion.div
             initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}

@@ -56,17 +56,22 @@ const PERSON = 78
 const SHELF_GAP = 77
 const SHELF_GAP_TIGHT = 66
 /** En dessous, l'ardoise ne se lit plus : l'étagère s'en va plutôt. */
-const SMALLEST = 0.82
+const SMALLEST = 0.8
 const PAWN_RATIO = 1.42
 /** Bas de l'ampoule, mesuré depuis le haut de la lampe. */
 const BULB = 78
+
+/** Ce que demandent les réglages posés sous la pièce : ton coin, sans puis avec « C'est bon », et une visite. */
+export const PANEL = { own: 212, ownDone: 276, visit: 258 } as const
+/** La pièce la plus basse qui se range encore ; en dessous, elle passe sous les réglages. */
+const SHORTEST = 290
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 const round = (value: number) => Math.round(value * 10) / 10
 
 export function roomGeometry(width: number, height: number): RoomGeometry {
   const w = Math.max(300, width)
-  const h = Math.max(300, height)
+  const h = Math.max(SHORTEST, height)
   const band = Math.min(w, 640)
   const left = (w - band) / 2
   const right = left + band
@@ -84,7 +89,7 @@ export function roomGeometry(width: number, height: number): RoomGeometry {
   const between = (gap: number) => (counter - gap - PERSON - AWNING_FOOT) / SLATE.h
   const roomy = between(SHELF_GAP) >= 1
   const hasShelf = roomy || between(SHELF_GAP_TIGHT) >= SMALLEST
-  const scale = roomy || !hasShelf ? 1 : Math.min(1, between(SHELF_GAP_TIGHT))
+  const scale = roomy ? 1 : hasShelf ? Math.min(1, between(SHELF_GAP_TIGHT)) : clamp((counter - AWNING_FOOT - 6) / SLATE.h, SMALLEST, 1)
   const shelfGap = (roomy ? SHELF_GAP : SHELF_GAP_TIGHT) + extra * 0.35
   const people = counter - shelfGap - PERSON
   const drop = extra * 0.35
@@ -145,6 +150,8 @@ export function roomGeometry(width: number, height: number): RoomGeometry {
 export type CornerLayout = {
   /** Réglages sous la pièce, ou à sa droite. */
   side: boolean
+  /** Assez de place pour montrer d'un coup toutes les rubriques d'un onglet. */
+  roomy: boolean
   /** Place des réglages, en pixels : hauteur sous la pièce, largeur à côté. */
   panel: number
   /** La pièce à l'écran, en pixels. */
@@ -153,16 +160,28 @@ export type CornerLayout = {
   zoom: number
 }
 
+/** La plus petite pièce bien rangée, en unités : au-delà, on agrandit. */
+const NARROWEST = 375
+const LOWEST = { below: 580, beside: 517 }
+/** Une fenêtre haute et large : la pièce s'agrandit jusque-là, le reste va aux réglages. */
+const TALL = { width: 700, zoom: 1.3, panel: 340, share: 0.38 }
+
 /** Partage l'écran entre la pièce et ses réglages. `panelHeight` : ce que demandent les réglages posés dessous. */
 export function cornerLayout(width: number, height: number, panelHeight: number): CornerLayout {
-  const side = width >= 900 || (width >= 600 && width > height * 1.1)
+  const zoomed = (room: { width: number; height: number }, lowest: number) =>
+    Math.max(1, round2(Math.min(room.width / NARROWEST, room.height / lowest)))
+
+  const side = width > height * 1.1 ? width >= 600 : width >= 900 && width >= height
   if (side) {
     const panel = Math.round(clamp(width * 0.42, 300, 421))
     const room = { width: width - panel, height }
-    return { side, panel, room, zoom: Math.max(1, round2(height / 517)) }
+    return { side, roomy: true, panel, room, zoom: zoomed(room, LOWEST.beside) }
   }
-  const room = { width, height: Math.max(300, height - panelHeight) }
-  return { side, panel: panelHeight, room, zoom: Math.max(1, round2(Math.min(width / 375, room.height / 580))) }
+  const spare = Math.round(Math.min(height * TALL.share, height - TALL.zoom * LOWEST.below))
+  const roomy = width >= TALL.width && spare >= Math.max(TALL.panel, panelHeight)
+  const panel = roomy ? spare : panelHeight
+  const room = { width, height: Math.max(SHORTEST, height - panel) }
+  return { side, roomy, panel, room, zoom: zoomed(room, LOWEST.below) }
 }
 
 const round2 = (value: number) => Math.floor(value * 1000) / 1000

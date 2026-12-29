@@ -5,12 +5,16 @@ import { DoorOpen, Hourglass, Lock, LogOut, Mic } from 'lucide-react'
 import { useAccountSheets } from '@/components/account/AccountSheets'
 import { PlusIcon } from '@/components/hub/moods/icons'
 import { LobbyPoster, LobbySeats, LobbyTicket, type LobbySeat } from '@/components/online/LobbyTable'
+import { TableReactions } from '@/components/online/TableReactions'
+import { useTableTalk } from '@/components/online/useTableTalk'
 import { JoinQR } from '@/components/tv/JoinQR'
 import { VoiceDockButton } from '@/components/voice/VoiceDockButton'
 import { answerVoicePrompt, useVoiceDockStatus } from '@/components/voice/voice-dock-store'
 import { useCopyFeedback, type CopyFeedback } from '@/hooks/useCopyFeedback'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { useWaitingTablePawns } from '@/hooks/useTablePawns'
+import { drawnTemper } from '@/lib/corner/temperaments'
+import { voiceOf } from '@/lib/corner/characters'
 import { memberVisit } from '@/lib/corner/visit'
 import { soloBotsCount, type GameMeta } from '@/lib/games'
 import { copyText } from '@/lib/native-share'
@@ -76,6 +80,7 @@ export function WaitingTable({
 }) {
   const t = useTranslations('onlineLobby')
   const tWho = useTranslations('hub.table.who')
+  const tCorner = useTranslations('corner')
   const { updateSettings } = useOnlineRoom()
   const { asking } = useVoiceDockStatus()
   const { openCorner } = useAccountSheets()
@@ -83,22 +88,30 @@ export function WaitingTable({
 
   const looks = useWaitingTablePawns(room.id, room.members, bots)
   const memberOf = new Map(room.members.map((m) => [m.userId, m]))
-  const seats: LobbySeat[] = [
-    ...room.members.map((m) => ({
-      id: m.userId,
-      name: m.isSelf ? t('seat.you') : m.displayName,
-      look: looks.get(m.userId) ?? defaultPawnLook(m.displayName),
-      // L'hôte compte prêt : c'est lui qui lance.
-      ready: m.isReady || m.isHost,
-      rank: ranks.get(m.userId),
-    })),
+  const seats = [
+    ...room.members.map((m) => {
+      const look = looks.get(m.userId) ?? defaultPawnLook(m.displayName)
+      return {
+        id: m.userId,
+        name: m.isSelf ? t('seat.you') : m.displayName,
+        look,
+        voice: voiceOf(memberVisit(m, look).look, m.userId),
+        // L'hôte compte prêt : c'est lui qui lance.
+        ready: m.isReady || m.isHost,
+        rank: ranks.get(m.userId),
+      }
+    }),
     ...bots.map((bot) => ({
       id: `bot-${bot}`,
       name: t('seat.bot'),
       look: looks.get(`bot-${bot}`) ?? defaultPawnLook(`bot-${bot}`),
+      voice: { temper: drawnTemper(`${room.id} bot-${bot}`) },
       ready: true,
     })),
-  ]
+  ] satisfies LobbySeat[]
+  // On s'entend arriver avant les autres.
+  const self = room.members.findIndex((m) => m.isSelf)
+  const { talk, announced } = useTableTalk(room.id, self > 0 ? [seats[self], ...seats.filter((_, i) => i !== self)] : seats, missing)
 
   const openToAll = room.visibility === 'public'
   const freeSeats = Math.max(0, (game.maxPlayers ?? 12) - seats.length)
@@ -146,60 +159,68 @@ export function WaitingTable({
         </>
       }
     >
-      <LobbySeats
-        seats={seats}
-        missing={missing}
-        renderSeat={(seat, figure) => {
-          const member = memberOf.get(seat.id)
-          if (!member) {
-            return isHost ? (
+      <div className="lobby-table-side">
+        <LobbySeats
+          seats={seats}
+          missing={missing}
+          talk={talk}
+          renderSeat={(seat, figure) => {
+            const member = memberOf.get(seat.id)
+            if (!member) {
+              return isHost ? (
+                <button
+                  type="button"
+                  data-pawn
+                  aria-label={t('table.removeBot')}
+                  onClick={() => onRemoveBot(Number(seat.id.slice('bot-'.length)))}
+                >
+                  {figure}
+                </button>
+              ) : (
+                <span data-pawn className="lobby-seat">{figure}</span>
+              )
+            }
+            return (
               <button
                 type="button"
                 data-pawn
-                aria-label={t('table.removeBot')}
-                onClick={() => onRemoveBot(Number(seat.id.slice('bot-'.length)))}
+                aria-haspopup="dialog"
+                onClick={() => openCorner({ from: 'table', visit: member.isSelf ? undefined : memberVisit(member, seat.look) })}
               >
                 {figure}
+                <span className="sr-only">
+                  {t(seat.ready ? 'seat.ready' : 'seat.notReady')}. {t(member.isSelf ? 'seat.customize' : 'seat.visit')}
+                </span>
               </button>
-            ) : (
-              <span data-pawn className="lobby-seat">{figure}</span>
             )
-          }
-          return (
-            <button
-              type="button"
-              data-pawn
-              aria-haspopup="dialog"
-              onClick={() => openCorner({ from: 'table', visit: member.isSelf ? undefined : memberVisit(member, seat.look) })}
-            >
+          }}
+          renderEmpty={(figure) => (
+            <button type="button" aria-label={t('table.emptySeat')} onClick={onShare}>
               {figure}
-              <span className="sr-only">
-                {t(seat.ready ? 'seat.ready' : 'seat.notReady')}. {t(member.isSelf ? 'seat.customize' : 'seat.visit')}
-              </span>
             </button>
-          )
-        }}
-        renderEmpty={(figure) => (
-          <button type="button" aria-label={t('table.emptySeat')} onClick={onShare}>
-            {figure}
-          </button>
-        )}
-      />
-
-      {asking ? (
-        <MicQuestion />
-      ) : (
-        <div className="lobby-table-note">
-          {waitingFor ? (
-            <>
-              <Hourglass aria-hidden />
-              <p>{waitingFor}</p>
-            </>
-          ) : (
-            <p>{t(room.members.length > 1 ? 'seat.visitHint' : 'seat.customizeHint')}</p>
           )}
-        </div>
-      )}
+        />
+
+        <p role="status" className="sr-only">
+          {announced && tCorner('said', announced)}
+        </p>
+        {seats.length > 1 && <TableReactions roomId={room.id} />}
+
+        {asking ? (
+          <MicQuestion />
+        ) : (
+          <div className="lobby-table-note">
+            {waitingFor ? (
+              <>
+                <Hourglass aria-hidden />
+                <p>{waitingFor}</p>
+              </>
+            ) : (
+              <p>{t(room.members.length > 1 ? 'seat.visitHint' : 'seat.customizeHint')}</p>
+            )}
+          </div>
+        )}
+      </div>
 
       <LobbyTicket
         code={room.code}

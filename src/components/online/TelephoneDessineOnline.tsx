@@ -17,6 +17,7 @@ import { Notice } from '@/components/ui/Notice'
 import { Input, pageField } from '@/components/ui/input'
 import { EndHeading } from '@/components/game/EndScores'
 import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
+import { together } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import {
   TELEPHONE_BOT_REVEAL_CHAIN_MS,
@@ -212,6 +213,7 @@ export function TelephoneDessineOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={together(view.players)}
         header={
           <EndHeading title={t('victory.title')} className="soiree-pop">
             <p>{t('victory.subtitle')}</p>

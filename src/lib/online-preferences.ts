@@ -1,4 +1,5 @@
 import type { PlayerPreferences } from '@/lib/players'
+import { sanitizeVoice, type Voice } from '@/lib/corner/temperaments'
 import { DEFAULT_ONLINE_ICON, ONLINE_EFFECT_IDS, ONLINE_FRAME_IDS, ONLINE_ICON_IDS } from '@/lib/online/cosmetics'
 import { sanitizePawnLook } from '@/lib/pawns/look'
 
@@ -15,7 +16,10 @@ import { sanitizePawnLook } from '@/lib/pawns/look'
 export type OnlinePreferences = Pick<
   PlayerPreferences,
   'color' | 'icon' | 'specialEffect' | 'iconFrame' | 'pawn'
->
+> & {
+  /** Le caractère du pion ; absent = tiré du compte (voiceOf, src/lib/corner/characters.ts). */
+  voice?: Voice
+}
 
 export const DEFAULT_ONLINE_PREFERENCES: OnlinePreferences = {
   color: 'bg-gold',
@@ -47,11 +51,13 @@ export function sanitizeOnlinePreferences(input: Partial<OnlinePreferences>): On
     ? (input.iconFrame ?? null)
     : null
   const pawn = input.pawn == null ? null : sanitizePawnLook(input.pawn)
+  const voice = sanitizeVoice(input.voice)
   return {
     color: DEFAULT_ONLINE_PREFERENCES.color,
     icon,
     specialEffect,
     iconFrame,
     ...(pawn ? { pawn } : {}),
+    ...(voice ? { voice } : {}),
   }
 }

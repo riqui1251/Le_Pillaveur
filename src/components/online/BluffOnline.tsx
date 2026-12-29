@@ -20,6 +20,7 @@ import { pageField } from '@/components/ui/input'
 import { EndHeading, EndScores } from '@/components/game/EndScores'
 import { RankingRow } from '@/components/ranking/RankingRow'
 import { typeset } from '@/i18n/typography'
+import { scored } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import {
   BLUFF_FAKE_MAX_LEN,
@@ -231,6 +232,7 @@ export function BluffOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={scored(view.players, (p) => p.score)}
         header={
           <EndHeading
             title={view.winnerId ? t('victory.winnerIs', { name: nameOf(view.winnerId) }) : t('victory.tie')}

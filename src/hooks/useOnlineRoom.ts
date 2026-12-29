@@ -16,6 +16,7 @@ import { useAuth } from '@/components/providers/AuthProvider'
 import { usePagePresence } from '@/hooks/usePagePresence'
 import { useSeatBeats } from '@/hooks/useSeatBeats'
 import { isAtTable, seatToken } from '@/hooks/table-presence'
+import { hearReaction } from '@/hooks/table-reactions'
 import { usePathname } from '@/i18n/navigation'
 import type { TablePauseView } from '@/lib/online/pause-registry'
 import {
@@ -1081,6 +1082,10 @@ export function useOnlineRoomState() {
         if (pollEnabledRef.current) void refreshRoom(roomId)
       }, FINISHED_RECHECK_MS)
     }
+    const onReaction = (e: Event) => {
+      markAlive()
+      hearReaction(roomId, (e as MessageEvent).data, userIdRef.current)
+    }
     /** Ouvre le flux et y attache les handlers (première fois, et à chaque `reopen`). */
     function open() {
       const stream = new EventSource(`/api/online/rooms/${roomId}/stream`)
@@ -1089,6 +1094,7 @@ export function useOnlineRoomState() {
       stream.addEventListener('changed', onChanged)
       stream.addEventListener('lobby', onLobby)
       stream.addEventListener('finished', onFinished)
+      stream.addEventListener('reaction', onReaction)
       stream.addEventListener('error', onError)
       es = stream
     }

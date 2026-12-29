@@ -4,14 +4,14 @@ import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Pencil } from 'lucide-react'
 import { AwningFringe } from '@/components/layout/AwningFringe'
-import { usePawnImage } from '@/hooks/usePawnImage'
 import type { CornerLook } from '@/lib/corner/characters'
 import type { CornerLayout, RoomGeometry } from '@/lib/corner/geometry'
+import type { Act } from '@/lib/corner/temperaments'
 import { wallPaint, type WallId } from '@/lib/corner/walls'
 import { textWidth } from '@/lib/moods/lettering'
 import type { AchievementType } from '@/lib/online/achievements'
-import type { PawnLook } from '@/lib/pawns/look'
 import { cn } from '@/lib/utils'
+import { PAWN_FEET, PAWN_RATIO, PosedPawn } from './PosedPawn'
 import {
   Counter,
   Crest,
@@ -23,27 +23,28 @@ import {
   ShelfBoard,
   ShelfPerson,
   Slate,
+  Spotlight,
   TOUCH,
   type PlateView,
   type ShelfPersonView,
   type SlatePage,
 } from './room-parts'
 
-/** Le socle d'un pion, dans la hauteur de son image. */
-const FEET = 138 / 142
-const PAWN_RATIO = 1.42
-
 /** L'image d'un pion de cette largeur, debout sur `feet`. */
 export function standing(x: number, feet: number, width: number): CSSProperties {
   const height = width * PAWN_RATIO
-  return { left: x - width / 2, top: feet - height * FEET, width, height }
+  return { left: x - width / 2, top: feet - ((PAWN_FEET + 12) * width) / 100, width, height }
 }
 
 export type RoomView = {
   name: string
   look: CornerLook
+  /** La tête qu'il fait, et ses mains. */
+  act?: Partial<Act>
   wall: WallId
   lampOff: boolean
+  /** Il règle son caractère : le noir se fait autour de lui. */
+  spot?: boolean
   slate: { pages: readonly SlatePage[]; index: number; label: string }
   nails: readonly { achievement: AchievementType | null; label: string }[]
   shelf: readonly ShelfPersonView[]
@@ -76,7 +77,9 @@ export function CornerRoom({
   touch,
   writing,
   close,
+  aside,
   visitor,
+  visitorAct,
   pawnRef,
   visitorRef,
   children,
@@ -89,8 +92,11 @@ export function CornerRoom({
   writing?: SignWriting
   /** Bouton de sortie posé sur le store (téléphone : sur ordinateur, il est dans le panneau). */
   close?: ReactNode
+  /** À l'autre bout du store : le compte. */
+  aside?: ReactNode
   /** Celui qui passe, accoudé à côté de l'hôte. */
   visitor?: CornerLook | null
+  visitorAct?: Partial<Act>
   pawnRef?: React.Ref<HTMLImageElement>
   visitorRef?: React.Ref<HTMLImageElement>
   /** Posé sur le comptoir, derrière le pion : le mot, la cloche. */
@@ -98,7 +104,7 @@ export function CornerRoom({
   /** Devant tout : la bulle, la lettre, « TCHIN ! ». */
   overlay?: ReactNode
 }) {
-  const lit = !view.lampOff
+  const lit = !view.lampOff && !view.spot
   const host = visitor ? standing(geo.pair.host, geo.pawn.feet, geo.pair.width) : standing(geo.cx, geo.pawn.feet, geo.pawn.width)
   return (
     <div
@@ -109,7 +115,7 @@ export function CornerRoom({
       <button type="button" aria-label={view.labels.wall} onClick={touch.wall} className={cn(TOUCH, 'inset-x-0 top-[82px] focus-visible:-outline-offset-4')} style={{ height: geo.counter - 82 }} />
       <span aria-hidden className="pointer-events-none absolute inset-x-0 top-[60px] h-[34px] bg-coal/20" />
       {lit && <LampLight geo={geo} />}
-      <Lamp geo={geo} lit={lit} label={view.labels.lamp} onTouch={touch.lamp} />
+      {!view.spot && <Lamp geo={geo} lit={lit} label={view.labels.lamp} onTouch={touch.lamp} />}
       <Slate
         geo={geo}
         page={view.slate.pages[view.slate.index % view.slate.pages.length]}
@@ -135,14 +141,21 @@ export function CornerRoom({
         <span
           aria-hidden
           className="pointer-events-none absolute inset-x-0 bottom-0 top-[60px] animate-[corner-fade_.3s] motion-reduce:animate-none"
-          style={{ background: 'rgba(20, 14, 34, .58)' }}
+          style={{ background: view.spot ? 'rgba(20, 14, 34, .66)' : 'rgba(20, 14, 34, .58)' }}
         />
+      )}
+      {view.spot && (
+        <>
+          <Spotlight geo={geo} />
+          <Lamp geo={geo} lit />
+        </>
       )}
       <Garland geo={geo} lit={!lit} />
 
       <div aria-hidden className="absolute inset-x-0 top-0 h-[62px] bg-action" />
       <AwningFringe compact className="absolute inset-x-0 top-[60px]" />
-      <Sign view={view} writing={writing} onTouch={touch.sign} />
+      <Sign geo={geo} view={view} writing={writing} onTouch={touch.sign} />
+      {aside && <div className="absolute left-1.5 top-2 z-10">{aside}</div>}
       {close && <div className="absolute right-1.5 top-2 z-10">{close}</div>}
 
       {children}
@@ -152,13 +165,13 @@ export function CornerRoom({
 
       {visitor && (
         <span aria-hidden className="pointer-events-none absolute" style={standing(geo.pair.self, geo.pawn.feet, geo.pair.width)}>
-          <span className="block h-full w-full animate-[corner-arrive_.45s_cubic-bezier(.2,1.1,.35,1)] motion-reduce:animate-none">
-            <PawnImage look={visitor.pawn} imgRef={visitorRef} />
+          <span className="relative block h-full w-full animate-[corner-arrive_.45s_cubic-bezier(.2,1.1,.35,1)] motion-reduce:animate-none">
+            <PosedPawn look={visitor.pawn} act={visitorAct} imgRef={visitorRef} />
           </span>
         </span>
       )}
       <span aria-hidden className="pointer-events-none absolute transition-[left] duration-300 motion-reduce:transition-none" style={host}>
-        <PawnImage look={view.look.pawn} imgRef={pawnRef} />
+        <PosedPawn look={view.look.pawn} act={view.act} imgRef={pawnRef} />
       </span>
       <button
         type="button"
@@ -172,29 +185,24 @@ export function CornerRoom({
   )
 }
 
-function PawnImage({ look, imgRef }: { look: PawnLook; imgRef?: React.Ref<HTMLImageElement> }) {
-  const src = usePawnImage(look)
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- SVG généré sur l'appareil (data URI)
-    <img ref={imgRef} src={src} alt="" draggable={false} className="block h-full w-full max-w-none" style={{ transformOrigin: '50% 88%' }} />
-  )
-}
-
+/** Les lettres de l'enseigne ; un petit écran n'en laisse pas autant entre les deux boutons du store. */
 const SIGN_ROOM = 214
+const SIGN_AROUND = 150
 
 /** Largeur d'un texte en capitales, comme l'enseigne l'écrit. */
 const capitals = (text: string) => textWidth(text.toUpperCase())
 
 /** L'enseigne au-dessus de la porte : « Chez Lina », ou « Lina » seule quand le nom prend toute la place. */
-function Sign({ view, writing, onTouch }: { view: RoomView; writing?: SignWriting; onTouch: () => void }) {
+function Sign({ geo, view, writing, onTouch }: { geo: RoomGeometry; view: RoomView; writing?: SignWriting; onTouch: () => void }) {
   const t = useTranslations('corner')
   const input = useRef<HTMLInputElement>(null)
   const name = writing ? writing.value : view.name
   const shown = name.trim() || t('signName')
   const full = t.markup('sign', { name: shown, n: (chunks) => chunks })
-  const size = Math.min(42, SIGN_ROOM / capitals(full))
+  const room = Math.min(SIGN_ROOM, geo.w - SIGN_AROUND)
+  const size = Math.min(42, room / capitals(full))
   const alone = size < 21
-  const fontSize = alone ? Math.max(16, Math.min(28, SIGN_ROOM / capitals(shown))) : size
+  const fontSize = alone ? Math.max(16, Math.min(28, room / capitals(shown))) : size
   const effect = view.look.specialEffect
 
   const written = (

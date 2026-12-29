@@ -18,6 +18,7 @@ import { RankingRow } from '@/components/ranking/RankingRow'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/Notice'
 import { PlayingCard, PlayingCardBack } from '@/components/ui/PlayingCard'
+import { sided } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import {
   TABOU_BOT_DESCRIBER_ROUND_MS,
@@ -291,6 +292,7 @@ export function TabouOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={sided(view.players, (p) => p.team === view.winnerTeam)}
         header={
           <motion.div
             initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}

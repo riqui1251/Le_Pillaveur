@@ -83,9 +83,9 @@ export function placeAccessory(id: string, piece: (id: string) => PawnPieceArt |
   return [{ art, k, tilt: 0, x, y: y + q[0] * k }]
 }
 
-/** Échelle qui fait tenir le pion coiffé dans son cadre, sans jamais l'agrandir. */
-export function fitScale(box: readonly number[], placed: readonly PlacedPiece[]): number {
-  const [left, top, right, bottom] = box
+/** Jusqu'où va le pion coiffé : de chaque côté de son axe, et vers le haut. */
+export function pawnExtent(box: readonly number[], placed: readonly PlacedPiece[]): { reach: number; peak: number } {
+  const [left, top, right] = box
   let reach = Math.max(50 - left, right - 50)
   let peak = top
   for (const { art, x, y, k, tilt } of placed) {
@@ -94,5 +94,12 @@ export function fitScale(box: readonly number[], placed: readonly PlacedPiece[])
     reach = Math.max(reach, Math.abs(center.x - 50) + (k * PIECE_WIDTH) / 2)
     peak = Math.min(peak, center.y - half)
   }
+  return { reach, peak }
+}
+
+/** Échelle qui fait tenir le pion coiffé dans son cadre, sans jamais l'agrandir. */
+export function fitScale(box: readonly number[], placed: readonly PlacedPiece[]): number {
+  const { reach, peak } = pawnExtent(box, placed)
+  const bottom = box[3]
   return Math.min(1, 47.2 / reach, (bottom + 8.6) / (bottom - peak))
 }

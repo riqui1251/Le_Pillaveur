@@ -70,6 +70,15 @@ describe('parseOnlinePreferences', () => {
   })
 })
 
+describe('caractère dans les préférences en ligne', () => {
+  it('connu → conservé, inconnu ou absent → aucune clé', () => {
+    const voice = { temper: 'sage' as const, lines: { boit: 'plus1' as const } }
+    expect(sanitizeOnlinePreferences({ voice }).voice).toEqual(voice)
+    expect(sanitizeOnlinePreferences({ voice: { temper: 'inconnu' } as never })).not.toHaveProperty('voice')
+    expect(sanitizeOnlinePreferences({})).not.toHaveProperty('voice')
+  })
+})
+
 describe('pion dans les préférences en ligne', () => {
   const look = { style: 'email', shape: 'cavalier', finish: 'rouge', hat: 'none', acc: 'noeud', base: 'jeton', trail: 'confettis', win: 'toupie' }
 

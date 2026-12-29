@@ -1,15 +1,31 @@
+import type { PawnFace, PawnGesture } from '../expressions'
 import { DEFAULT_PAWN_LOOK, sanitizePawnLook, type PawnLook } from '../look'
 import { pawnArtKey, pawnArtState, pieceArt, shapeArt, type PawnArtState, type PawnPieceArt, type PawnShapeArt, type PawnStyle } from './art'
 import { pawnBase } from './bases'
+import { faceSpot, outlineOf, withoutFace, type FaceSpot } from './face-spots'
+import { GOLD_EDGE, GOLD_WIRE, drawFace } from './faces'
 import { bodyPaint, type BodyPaint } from './finishes'
-import { CREAM, penOf, type Pen } from './pens'
-import { coversEyes, fitScale, placeAccessory, placeHat, type PlacedPiece } from './pose'
+import { drawGesture } from './gestures'
+import { BROWN, CREAM, penOf, skinOf, type Pen } from './pens'
+import { coversEyes, fitScale, pawnExtent, placeAccessory, placeHat, type PlacedPiece } from './pose'
 
+export { hasOwnFace } from './face-spots'
 export { loadPawnArt, pawnArtKey, pawnArtState, subscribePawnArt, type PawnArtState } from './art'
+
+/**
+ * Le cadre de l'image : le pion seul (100 × 142), le pion et ses bras levés
+ * (180 × 176, socle au même endroit), ou sa tête dans un carré.
+ */
+export type PawnFrame = 'pion' | 'pose' | 'tete'
 
 export type PawnSvgOptions = {
   /** Victoires gravées sur le socle « certifié ». */
   counter?: number
+  /** La tête qu'il fait ; sans elle, celle de son dessin. */
+  face?: PawnFace | null
+  /** Ce qu'il fait de ses mains ; ne se voit en entier que dans le cadre `pose`. */
+  gesture?: PawnGesture | null
+  frame?: PawnFrame
   /** Fige la finition holographique. */
   reducedMotion?: boolean
   /** Dessins à considérer comme chargés ; par défaut, ceux qui le sont. */
@@ -45,6 +61,42 @@ function dressed(look: PawnLook, shape: PawnShapeArt): { placed: PlacedPiece[]; 
   return { placed, k: fitScale(shape.b, placed) }
 }
 
+const ellipse = ([x, y, rx, ry]: readonly number[], grow: number, fill: string) =>
+  `<ellipse cx="${x}" cy="${y}" rx="${+(rx + grow).toFixed(2)}" ry="${+(ry + grow).toFixed(2)}" fill="${fill}"/>`
+
+/** Le médaillon crème où paraît le visage d'une forme qui n'en a pas. */
+function facePlate(plate: readonly number[], style: PawnStyle, skin: string, edge: string): string {
+  if (style === 'email') return ellipse(plate, 2.6, edge) + ellipse(plate, 2, GOLD_WIRE) + ellipse(plate, 0.4, edge) + ellipse(plate, 0, skin)
+  return ellipse(plate, 1.4, edge) + ellipse(plate, 0, skin)
+}
+
+/** Le visage qui parle, posé sur le corps et sous les lunettes. */
+function faceLayer(face: PawnFace, look: PawnLook, shape: PawnShapeArt, spot: FaceSpot, body: BodyPaint): string {
+  const style = look.style as PawnStyle
+  const skin = skinOf(style, spot.skin ? shape.a[spot.skin[0]][0] : 'c')
+  const units = (d: string, fills: readonly string[]) => `<g transform="scale(.05)">${fills.map((fill) => `<path d="${d}" fill="${fill}"/>`).join('')}</g>`
+
+  let under = spot.bare ? units(outlineOf(shape, spot.bare), body.fills) : ''
+  if (spot.plate) under += facePlate(spot.plate, style, skin, style === 'bois' ? BROWN : body.neon ? '#4d0a52' : GOLD_EDGE)
+  else if (spot.patch) under += `<path d="${spot.patch}" fill="${skin}"/>`
+  else if (spot.skin && !spot.ink) under += units(outlineOf(shape, spot.skin), [skin])
+
+  const [x, y, tilt, scale, mouth] = spot.at
+  const { eyes, mouth: lips } = drawFace(face, mouth, style, spot.muzzle)
+  return `${under}<g transform="translate(${x} ${y})${tilt ? ` rotate(${tilt})` : ''} scale(${scale})">${eyes}${spot.eyesOnly ? '' : lips}</g>`
+}
+
+const POSE_BOX = '-40 -46 180 176'
+
+/** Le carré autour de la tête ; les yeux un peu au-dessus du milieu. */
+function headBox(spot: FaceSpot | null, k: number): string {
+  const [x, y, , scale] = spot?.at ?? [50, 50, 0, 1]
+  const side = Math.max(50, Math.min(72, scale * 60)) * 1.22 * k
+  const cx = 50 + (x - 50) * k
+  const cy = BASE_Y + (y - BASE_Y) * k
+  return [cx - side / 2, cy - side * 0.46, side, side].map((n) => +n.toFixed(1)).join(' ')
+}
+
 /**
  * SVG complet du pion (viewBox "0 -12 100 142") : socle, corps, accessoire,
  * coiffe. Tant que le dessin n'est pas chargé (voir loadPawnArt), seul le
@@ -74,6 +126,8 @@ export function pawnSvg(input: PawnLook, opts: PawnSvgOptions = {}): string {
     drawn.set(p.art, id)
     return `<g transform="${placement(p)}"><g id="d${id}">${pen.draw(p.art, String(id))}</g></g>`
   }
+  const spot = shape && faceSpot(style, look.shape)
+  const gesture = spot && opts.gesture ? drawGesture(opts.gesture, style, spot.arms) : null
   const fit = k < 0.999 ? ` transform="translate(${+(50 - 50 * k).toFixed(2)} ${+(BASE_Y - BASE_Y * k).toFixed(2)}) scale(${+k.toFixed(4)})"` : ''
 
   const glow = body.neon
@@ -86,11 +140,14 @@ export function pawnSvg(input: PawnLook, opts: PawnSvgOptions = {}): string {
       '</g>'
     : ''
 
-  let svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -12 100 142"><defs>${body.defs}${pen.defs}${glow}</defs>`
+  const viewBox = opts.frame === 'pose' ? POSE_BOX : opts.frame === 'tete' ? headBox(spot, k) : '0 -12 100 142'
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${viewBox}"><defs>${body.defs}${pen.defs}${glow}</defs>`
+  if (gesture?.halo) svg += `<g${fit}>${gesture.halo}</g>`
   svg += borders + (cushionAt ? piece(cushionAt) : base?.svg ?? '')
   if (shape) {
-    svg += `<g${fit}>${placed.filter((p) => p.behind).map(piece).join('')}<g transform="scale(.05)">${pen.draw(shape, '0', body)}</g>`
-    svg += placed.filter((p) => !p.behind).map(piece).join('') + '</g>'
+    svg += `<g${fit}>${gesture?.arms ?? ''}${placed.filter((p) => p.behind).map(piece).join('')}<g transform="scale(.05)">${pen.draw(spot && opts.face ? withoutFace(shape, spot) : shape, '0', body)}</g>`
+    if (spot && opts.face) svg += faceLayer(opts.face, look, shape, spot, body)
+    svg += placed.filter((p) => !p.behind).map(piece).join('') + (gesture?.hands ?? '') + '</g>'
   } else if (state === 'failed') {
     svg += fallbackBody(pen, body)
   }
@@ -119,6 +176,27 @@ export function pawnEyes(input: PawnLook): PawnEyes | null {
   return { x: 50 + (x - 50) * k, y: BASE_Y + (y - BASE_Y) * k, gap: gap * k, tilt, lid: look.shape === 'alien' ? '#accc3c' : FACES[style] }
 }
 
+/** Le haut du pion coiffé, dans le repère de son image (0 à 130, le haut du cadre à -12). */
+export function pawnTop(input: PawnLook): number {
+  const look = sanitizePawnLook(input) ?? DEFAULT_PAWN_LOOK
+  const shape = shapeArt(look.style as PawnStyle, look.shape)
+  if (!shape) return 14
+  const { placed, k } = dressed(look, shape)
+  return BASE_Y + (pawnExtent(shape.b, placed).peak - BASE_Y) * k
+}
+
+/** Le bas de son visage, dans le même repère : une bulle posée plus haut le cacherait. */
+export function pawnChin(input: PawnLook): number {
+  const look = sanitizePawnLook(input) ?? DEFAULT_PAWN_LOOK
+  const style = look.style as PawnStyle
+  const spot = faceSpot(style, look.shape)
+  const shape = shapeArt(style, look.shape)
+  if (!spot || !shape) return 80
+  const [, eyes, , scale, mouth] = spot.at
+  const low = spot.plate ? spot.plate[1] + spot.plate[3] : eyes + mouth + 9 * scale
+  return BASE_Y + (low - BASE_Y) * dressed(look, shape).k
+}
+
 const URI_CACHE_MAX = 200
 const uriCache = new Map<string, string>()
 
@@ -129,7 +207,7 @@ const uriCache = new Map<string, string>()
  */
 export function pawnDataUri(look: PawnLook, opts: PawnSvgOptions = {}): string {
   const state = opts.state ?? pawnArtState(pawnArtKey(look))
-  const key = [state, look.style, look.shape, look.finish, look.hat, look.acc, look.base, opts.counter ?? 0, opts.reducedMotion ? 1 : 0].join('|')
+  const key = [state, look.style, look.shape, look.finish, look.hat, look.acc, look.base, opts.counter ?? 0, opts.reducedMotion ? 1 : 0, opts.face ?? '', opts.gesture ?? '', opts.frame ?? ''].join('|')
   const hit = uriCache.get(key)
   if (hit !== undefined) return hit
   const uri = 'data:image/svg+xml;charset=utf-8,' + pawnSvg(look, { ...opts, state }).replace(/[%#<>"]/g, encodeURIComponent)

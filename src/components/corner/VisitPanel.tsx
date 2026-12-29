@@ -5,15 +5,14 @@ import { useTranslations } from 'next-intl'
 import { UserMinus, UserPlus, Users } from 'lucide-react'
 import type { useFriends } from '@/hooks/useFriends'
 import type { CornerLook } from '@/lib/corner/characters'
-import { NOTE_CODES, TOAST_NOTE, type NoteCode } from '@/lib/corner/notes'
+import type { NoteCode } from '@/lib/corner/notes'
+import type { Reaction } from '@/lib/corner/reactions'
 import type { Together } from '@/lib/corner/view'
 import { cn } from '@/lib/utils'
 import { CloseCorner } from './CornerFrame'
-import { PaperButton, PawnHead } from './room-parts'
-
-/** Hauteur du tiroir d'une visite, et de la ligne de l'hôte en plus. */
-export const VISIT_HEIGHT = 226
-export const HOST_LINE = 44
+import { PawnHead } from './PawnFace'
+import { ReactionRow } from './ReactionRow'
+import { PaperButton } from './room-parts'
 
 /** « Retirer » reste armé trois secondes ; un double toucher ne suffit pas à confirmer. */
 const ARMED_MS = 3000
@@ -23,29 +22,42 @@ const ring = 'focus-visible:outline focus-visible:outline-[3px] focus-visible:ou
 
 export type TableCorner = { userId: string; name: string; look: CornerLook; here: boolean; label: string; onTouch: () => void }
 
-/** Ce qui se fait chez quelqu'un : lui laisser un mot, trinquer, l'ajouter en ami. */
+/** Ce qui se fait chez quelqu'un : réagir, trinquer, l'ajouter en ami. */
 export function VisitPanel({
-  side,
+  roomy,
+  cross,
   userId,
   name,
+  look,
   together,
   atTable,
+  hears,
   left,
-  onNote,
+  aside,
+  onReact,
   onToast,
   social,
   onKick,
   corners,
   onClose,
 }: {
-  side: boolean
+  /** Assez de place pour tout montrer, les coins de la table compris. */
+  roomy: boolean
+  /** À côté de la pièce, la croix est ici. */
+  cross: boolean
   userId: string
   name: string
+  /** Soi : c'est son pion qui réagit. */
+  look: CornerLook
   /** null : pas encore reçu. */
   together: Together | null
   atTable: boolean
+  /** Il est à la même table d'attente : il voit les réactions tout de suite. */
+  hears: boolean
   left: NoteCode | null
-  onNote: (code: NoteCode) => void
+  /** Prend la place de la phrase, le temps qu'on écoute quelqu'un. */
+  aside: string | null
+  onReact: (reaction: Reaction) => void
   onToast: () => void
   social: ReturnType<typeof useFriends>
   /** L'hôte d'une table qui attend, face à un de ses joueurs. */
@@ -55,44 +67,26 @@ export function VisitPanel({
 }) {
   const t = useTranslations('corner')
   const score = together && scoreText(t, together, name, atTable)
+  const phrase = aside ?? t(hears ? (left ? 'visit.left' : 'visit.leave') : left ? 'visit.leftAway' : 'visit.leaveAway', { name })
 
-  const notes = (
-    <div role="group" aria-label={t('visit.noteLabel')} className={cn('flex gap-1.5', side ? 'flex-wrap' : 'corner-row shrink-0 overflow-x-auto px-3 py-1')}>
-      {NOTE_CODES.filter((code) => code !== TOAST_NOTE).map((code) => (
-        <button
-          key={code}
-          type="button"
-          aria-pressed={left === code}
-          onClick={() => onNote(code)}
-          className={cn(
-            'h-11 flex-auto whitespace-nowrap rounded-[14px] border-[2.5px] border-coal px-2.5 font-poster leading-none text-coal transition-colors',
-            ring,
-            side ? 'text-[22px]' : 'text-[19px]',
-            left === code ? 'bg-gold' : 'bg-cream'
-          )}
-        >
-          {t(`notes.${code}`)}
-        </button>
-      ))}
-    </div>
-  )
-
-  if (!side) {
+  if (!roomy) {
     return (
       <div className="flex h-full flex-col">
-        <h2 className="truncate px-4 pt-2.5 font-poster text-[32px] leading-[34px]">{t('visit.title', { name })}</h2>
-        <p className="min-h-[44px] px-4 text-[15px] font-semibold leading-[22px]">
-          <span className="block truncate">{score}</span>
-          <span className="block truncate">{left ? t('visit.left', { name }) : t('visit.leave')}</span>
-        </p>
-        {notes}
-        <div className="flex shrink-0 gap-2 px-3 pt-1.5">
+        <div className="flex items-center gap-2 pl-4 pr-2.5 pt-2.5">
+          <h2 className="min-w-0 flex-1 truncate font-poster text-[32px] leading-[34px]">{t('visit.title', { name })}</h2>
+          {onKick && <Kick name={name} onKick={onKick} />}
+        </div>
+        <p className="min-h-[22px] truncate px-4 text-[15px] font-semibold leading-[22px]">{score}</p>
+        <ReactionRow look={look} chosen={left} onReact={onReact} className="mt-1.5" />
+        <div className="flex shrink-0 gap-2 px-3 pt-1">
           <PaperButton onClick={onToast} className="h-[56px] flex-[1.35] rounded-[17px] bg-gold px-2 text-[31px]">
             {t('visit.toast')}
           </PaperButton>
           <Friendship userId={userId} social={social} className="h-[56px] min-w-0 flex-1 rounded-[17px] px-2 text-[19px]" />
         </div>
-        {onKick && <KickLine name={name} onKick={onKick} />}
+        <p role="status" className="truncate px-4 pt-2 text-center text-sm font-semibold leading-[18px]">
+          {phrase}
+        </p>
       </div>
     )
   }
@@ -101,18 +95,20 @@ export function VisitPanel({
     <div className="flex h-full flex-col overflow-y-auto overscroll-contain px-[26px] pb-6 pt-3.5" style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--coal) transparent' }}>
       <div className="flex items-start gap-2.5">
         <h2 className="min-w-0 flex-1 text-balance break-words pt-1 font-poster text-[clamp(34px,3.4vw,44px)] leading-[0.95]">{t('visit.title', { name })}</h2>
-        <CloseCorner onTouch={onClose} />
+        {cross && <CloseCorner onTouch={onClose} />}
       </div>
-      <p className="mt-3 min-h-[46px] text-[17px] font-semibold leading-[23px]">
-        <span className="block">{score}</span>
-        <span className="block">{left ? t('visit.left', { name }) : t('visit.leave')}</span>
+      <p className="mt-2 min-h-[23px] text-[17px] font-semibold leading-[23px]">{score}</p>
+      <ReactionRow look={look} chosen={left} onReact={onReact} wrap className="-mx-2 mt-4 shrink-0" />
+      <p role="status" className="mt-2 text-pretty text-[15px] font-semibold leading-5">
+        {phrase}
       </p>
-      <div className="mt-4">{notes}</div>
-      <PaperButton onClick={onToast} className="mt-4 h-[68px] rounded-[18px] bg-gold text-[38px]">
-        {t('visit.toast')}
-      </PaperButton>
-      <Friendship userId={userId} social={social} className="mt-3 h-[56px] rounded-[18px] text-[25px]" />
-      {onKick && <KickLine name={name} onKick={onKick} />}
+      <div className={cn('mt-4 grid shrink-0 gap-3', !cross && 'grid-cols-2')}>
+        <PaperButton onClick={onToast} className="h-[68px] rounded-[18px] bg-gold text-[38px]">
+          {t('visit.toast')}
+        </PaperButton>
+        <Friendship userId={userId} social={social} className={cn('rounded-[18px] text-[25px]', cross ? 'h-[56px]' : 'h-[68px]')} />
+      </div>
+      {onKick && <Kick name={name} onKick={onKick} spelled />}
       {corners.length > 1 && (
         <>
           <h3 className="mb-3 mt-7 font-poster text-[30px] leading-none">{t('visit.corners')}</h3>
@@ -173,8 +169,8 @@ function Friendship({ userId, social, className }: { userId: string; social: Ret
   )
 }
 
-/** Le retrait d'un joueur s'arme au premier toucher et n'agit qu'au second. */
-function KickLine({ name, onKick }: { name: string; onKick: () => void }): ReactNode {
+/** Le retrait d'un joueur s'arme au premier toucher et n'agit qu'au second. `spelled` : la place d'écrire ce qu'il fait. */
+function Kick({ name, onKick, spelled = false }: { name: string; onKick: () => void; spelled?: boolean }): ReactNode {
   const t = useTranslations('onlineLobby.seat')
   const [armed, setArmed] = useState(false)
   const armedAt = useRef(0)
@@ -196,10 +192,15 @@ function KickLine({ name, onKick }: { name: string; onKick: () => void }): React
         setArmed(false)
         onKick()
       }}
-      className={cn('mx-auto mt-1 flex h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-[15px] font-bold', ring, armed && 'bg-coal text-cream')}
+      className={cn(
+        'flex h-11 shrink-0 items-center justify-center gap-2 text-[15px] font-bold',
+        ring,
+        spelled ? 'mx-auto mt-1 rounded-xl px-4' : 'my-[-5px] min-w-[44px] rounded-full px-3',
+        armed ? 'bg-coal text-cream' : !spelled && 'bg-cream'
+      )}
     >
       <UserMinus className="h-[18px] w-[18px]" strokeWidth={2.6} aria-hidden />
-      {armed ? t('kickConfirm') : t('kick', { name })}
+      {armed ? t('kickConfirm') : spelled && t('kick', { name })}
     </button>
   )
 }

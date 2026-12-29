@@ -10,6 +10,8 @@ import {
 } from '@/lib/online/cosmetics'
 import { PAWN_CATALOG, PAWN_SLOTS, isPawnPieceUnlocked, type PawnSlot } from '@/lib/pawns/catalog'
 import { CHARACTERS, SELF, isCharacterOpen, isLevelOpen, type CornerLook } from './characters'
+import { isTemperOpen } from './corner'
+import { MOMENTS, TEMPERS, isTemper, temperLevel, type Moment, type Temper } from './temperaments'
 import { WALLS, type WallId } from './walls'
 
 /**
@@ -18,16 +20,18 @@ import { WALLS, type WallId } from './walls'
  * (Carré VIP, grades) ne se montre qu'à ceux qui l'ont.
  */
 
-export const CORNER_TABS = ['gens', 'tenue', 'decor'] as const
+export const CORNER_TABS = ['gens', 'car', 'tenue', 'decor'] as const
 export type CornerTab = (typeof CORNER_TABS)[number]
 
 export const DECOR_SECTIONS = ['mur', 'succes', 'enseigne', 'bord', 'icone'] as const
 export type DecorSection = (typeof DECOR_SECTIONS)[number]
 
-export type CornerSection = 'gens' | PawnSlot | DecorSection
+/** Un moment est une rubrique de l'onglet Caractère : ce que le pion dit et fait à ce moment-là. */
+export type CornerSection = 'gens' | Moment | PawnSlot | DecorSection
 
 export const SECTIONS: Readonly<Record<CornerTab, readonly CornerSection[]>> = {
   gens: ['gens'],
+  car: MOMENTS,
   tenue: PAWN_SLOTS,
   decor: DECOR_SECTIONS,
 }
@@ -38,6 +42,10 @@ export function tabOf(section: CornerSection): CornerTab {
 
 export function isPawnSection(section: CornerSection): section is PawnSlot {
   return (PAWN_SLOTS as readonly string[]).includes(section)
+}
+
+export function isMoment(section: CornerSection): section is Moment {
+  return (MOMENTS as readonly string[]).includes(section)
 }
 
 /** `id` null : « aucun ». `lockedAt` : le niveau qui l'ouvre, null quand c'est à soi. */
@@ -54,12 +62,14 @@ function cosmetics(ctx: UnlockContext, kind: CosmeticKind): Option[] {
 /**
  * Ce qui est à soi d'abord (une pièce offerte, Pionnier ou Carré VIP, ne se
  * cherche pas derrière les niveaux à venir), puis le reste, du plus proche au plus lointain.
+ * `who` : celui qui est au comptoir, à qui son propre caractère est toujours ouvert.
  */
-export function optionsOf(section: CornerSection, ctx: UnlockContext): Option[] {
-  return catalogue(section, ctx).sort((a, b) => (a.lockedAt ?? 0) - (b.lockedAt ?? 0))
+export function optionsOf(section: CornerSection, ctx: UnlockContext, who: string = SELF): Option[] {
+  return catalogue(section, ctx, who).sort((a, b) => (a.lockedAt ?? 0) - (b.lockedAt ?? 0))
 }
 
-function catalogue(section: CornerSection, ctx: UnlockContext): Option[] {
+function catalogue(section: CornerSection, ctx: UnlockContext, who: string): Option[] {
+  if (isMoment(section)) return TEMPERS.map((id) => ({ id, lockedAt: isTemperOpen(ctx, id, who) ? null : temperLevel(id) }))
   switch (section) {
     case 'gens':
       return [mine(SELF), ...CHARACTERS.map((c) => ({ id: c.id, lockedAt: isCharacterOpen(ctx, c.id) ? null : c.level }))]
@@ -91,8 +101,9 @@ export function wornIn(section: CornerSection, look: CornerLook): string | null 
   return section === 'icone' ? look.icon : null
 }
 
-/** La tenue avec cette chose en plus (essai compris : le serveur, lui, refuse ce qui est fermé). */
+/** La tenue avec cette chose en plus (essai compris : le serveur, lui, refuse ce qui est fermé). Un caractère choisi repart sans retouche. */
 export function wearing(look: CornerLook, section: CornerSection, id: string | null): CornerLook {
+  if (isMoment(section)) return isTemper(id) ? { ...look, voice: { temper: id } } : look
   if (isPawnSection(section)) return id === null ? look : { ...look, pawn: { ...look.pawn, [section]: id } }
   if (section === 'enseigne') return { ...look, specialEffect: id }
   if (section === 'bord') return { ...look, iconFrame: id }
@@ -103,14 +114,19 @@ export function xpToLevel(xp: number, level: number): number {
   return Math.max(0, xpForLevel(level) - Math.max(0, xp))
 }
 
-const openIds = (section: CornerSection, ctx: UnlockContext) =>
-  optionsOf(section, ctx).filter((option) => option.lockedAt === null).map((option) => option.id)
+const openIds = (section: CornerSection, ctx: UnlockContext, who?: string) =>
+  optionsOf(section, ctx, who).filter((option) => option.lockedAt === null).map((option) => option.id)
 
 const draw = <T>(list: readonly T[], random: () => number): T => list[Math.min(list.length - 1, Math.floor(random() * list.length))]
 
 /** Un autre personnage au hasard, parmi ceux que le niveau a ouverts. */
 export function drawCharacter(who: string, ctx: UnlockContext, random: () => number = Math.random): string {
   return draw(openIds('gens', ctx).filter((id): id is string => id !== null && id !== SELF && id !== who), random)
+}
+
+/** Un autre caractère au hasard, parmi ceux que `who` peut avoir. */
+export function drawTemper(temper: Temper, ctx: UnlockContext, who: string, random: () => number = Math.random): Temper {
+  return draw(openIds('arrive', ctx, who).filter((id): id is Temper => isTemper(id) && id !== temper), random)
 }
 
 /** De quoi l'habiller au hasard : ce qui se voit d'abord, sa silhouette ne bouge pas. */

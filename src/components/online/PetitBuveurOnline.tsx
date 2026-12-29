@@ -18,6 +18,7 @@ import { useConfirmAction } from '@/components/game/ConfirmActionDialog'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/Notice'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ranked } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import { botTickDelayMs } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
@@ -55,7 +56,7 @@ import { CaseHeading } from '@/components/petit-buveur/CaseHeading'
 import { CaseToken } from '@/components/petit-buveur/CaseToken'
 import { PbPawn, pbPawnColumns, pbPawnSize } from '@/components/petit-buveur/PbPawn'
 import { useOnlineTablePawns } from '@/hooks/useTablePawns'
-import { PawnFxLayer, PawnTrails, WinPawn } from '@/components/game/PawnFxLayer'
+import { PawnFxLayer, PawnTrails } from '@/components/game/PawnFxLayer'
 import { tablePawnOf } from '@/lib/table-pawns'
 import { PbEffectIcon, type PbEffectKind } from '@/components/petit-buveur/effects'
 import { PbDialogClose, allowEscapeClose } from '@/components/petit-buveur/PbDialogClose'
@@ -1123,6 +1124,7 @@ export function PetitBuveurOnline() {
               rematchVotes={(view as { rematchVotes?: string[] }).rematchVotes ?? []}
               onRematch={voteRematch}
               onLeave={leaveRoom}
+              stage={ranked(view.players, (p) => finalRanking.indexOf(p) + 1)}
               header={
                 <EndHeading
                   title={
@@ -1140,11 +1142,7 @@ export function PetitBuveurOnline() {
                     <RankingRow
                       key={p.id}
                       position={index + 1}
-                      figure={
-                        <WinPawn win={p.id === winner?.id ? tablePawnOf(tablePawns, p.id, p.name).look.win : null} soft={ambiance === 'soft'}>
-                          {pawnOf(p.id, 32)}
-                        </WinPawn>
-                      }
+                      figure={pawnOf(p.id, 32)}
                       name={playerName(p.id)}
                       mark={p.id === user.id ? t('you') : undefined}
                       value={tPB('wheel.sips', { count: p.drinks })}

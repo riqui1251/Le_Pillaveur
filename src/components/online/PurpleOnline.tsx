@@ -16,6 +16,7 @@ import { Notice } from '@/components/ui/Notice'
 import { Spinner } from '@/components/ui/Spinner'
 import { EndHeading, EndScores } from '@/components/game/EndScores'
 import { RankingRow } from '@/components/ranking/RankingRow'
+import { together } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import { parsePurpleState, type PurpleSyncedState } from '@/lib/online-game-state'
 import { botAvatarFromName, botTickDelayMs } from '@/lib/online/bot-personas'
@@ -194,6 +195,7 @@ export function PurpleOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={together(view.players)}
         header={
           <EndHeading title={t('online.finishedTitle')} className="soiree-pop">
             <p>{t('online.totalCards', { count: view.totalCardsDrawn })}</p>

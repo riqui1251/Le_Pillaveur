@@ -5,8 +5,12 @@ import { useLocale, useTranslations } from 'next-intl'
 import { playerIconLabel } from '@/components/icons/PlayerIcons'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 import { SELF } from '@/lib/corner/characters'
-import { isPawnSection, type CornerSection } from '@/lib/corner/choices'
+import { isMoment, isPawnSection, type CornerSection } from '@/lib/corner/choices'
+import { isReaction } from '@/lib/corner/reactions'
+import type { NoteCode } from '@/lib/corner/notes'
+import { MOMENTS, type Voice } from '@/lib/corner/temperaments'
 import { ICON_SERIES } from '@/lib/online/cosmetics'
+import { useSpeech } from './useSpeech'
 
 const SERIES_OF = new Map(ICON_SERIES.flatMap((series) => series.icons.map((icon) => [icon, series.id] as const)))
 
@@ -20,8 +24,16 @@ export function useCornerNames() {
   const tSeries = useTranslations('onlineCollection.seriesNames')
   const tAchievements = useTranslations('achievements.items')
   const soft = useAmbianceMode().mode === 'soft'
+  const speech = useSpeech()
 
-  const section = useCallback((id: CornerSection): string => (isPawnSection(id) ? tPawns(`slots.${id}.label`) : id === 'gens' ? t('tabs.gens') : t(`sections.${id}`)), [t, tPawns])
+  const section = useCallback(
+    (id: CornerSection): string => {
+      if (isPawnSection(id)) return tPawns(`slots.${id}.label`)
+      if (isMoment(id)) return speech.moment(id)
+      return id === 'gens' ? t('tabs.gens') : t(`sections.${id}`)
+    },
+    [speech, t, tPawns]
+  )
 
   const option = useCallback(
     (inSection: CornerSection, id: string | null): string => {
@@ -29,6 +41,7 @@ export function useCornerNames() {
         const piece = `pieces.${inSection}.${id}`
         return tPawns(soft && tPawns.has(`${piece}.nameSoft`) ? `${piece}.nameSoft` : `${piece}.name`)
       }
+      if (isMoment(inSection)) return t(`tempers.${id}`)
       switch (inSection) {
         case 'gens':
           return t(`people.${id ?? SELF}`)
@@ -54,8 +67,12 @@ export function useCornerNames() {
       option,
       /** « Le Loup », pour une phrase ; `option` rend « Loup », pour une étiquette. */
       person: (id: string) => t(`peopleThe.${id}`),
+      /** Ce que dit ce caractère à ce moment-là. */
+      line: speech.line,
+      lines: (voice: Voice) => MOMENTS.map((moment) => ({ moment, name: speech.moment(moment), text: speech.line(voice, moment) })),
+      note: (code: NoteCode) => (isReaction(code) ? speech.reaction(code) : t(`notes.${code}`)),
       howTo: (id: string) => t('howTo', { title: tAchievements(`${id}.title`), how: tAchievements(`${id}.description`) }),
     }),
-    [option, section, t, tAchievements]
+    [option, section, speech, t, tAchievements]
   )
 }

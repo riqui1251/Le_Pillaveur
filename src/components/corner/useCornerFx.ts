@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
-import { PAWN_WIN_BANNERS, PawnFx, playPawnTrail, playPawnWin, showPawnBanner, type PawnPose } from '@/components/pawns/pawn-fx'
+import { PAWN_MOODS, PAWN_WIN_BANNERS, PawnFx, playPawnAnim, playPawnTrail, playPawnWin, showPawnBanner, type PawnMood, type PawnPose } from '@/components/pawns/pawn-fx'
 import { useAmbianceMode } from '@/components/providers/AmbianceAttribute'
 
 const UNITS_PER_IMAGE = 1.82
@@ -64,12 +64,14 @@ export function useCornerFx(zoom: number) {
     stops.current.push(playPawnWin({ fx, img, win, ...at.feet(), unit: at.unit, imgUnit: at.imgUnit }))
   }, [measure])
 
-  const playWin = useCallback((win: string) => {
-    if (!pawnRef.current || !stageRef.current) return
+  /** `img` : un autre pion que le sien ; sa victoire se joue alors sans bannière. */
+  const playWin = useCallback((win: string, img?: HTMLImageElement) => {
+    const pawn = img ?? pawnRef.current
+    if (!pawn || !stageRef.current) return
     halt()
     fxRef.current?.clear()
-    run(pawnRef.current, win)
-    if (PAWN_WIN_BANNERS.includes(win)) {
+    run(pawn, win)
+    if (!img && PAWN_WIN_BANNERS.includes(win)) {
       showPawnBanner(stageRef.current, win === 'champagne' && soft ? t('banner.champagneSoft') : t(`banner.${win}`), reduced)
     }
   }, [halt, reduced, run, soft, t])
@@ -84,13 +86,26 @@ export function useCornerFx(zoom: number) {
     stops.current.push(playPawnTrail({ fx, img, trail, unit: at.unit, imgUnit: at.imgUnit, feet: at.feet }))
   }, [halt, measure])
 
-  /** Les deux pions sautent ensemble. */
-  const playCheers = useCallback(() => {
+  const mood = useCallback((img: HTMLImageElement | null, which: PawnMood) => {
+    const at = img && measure(img)
+    if (img && at) stops.current.push(playPawnAnim(img, PAWN_MOODS[which], at.imgUnit, reduced))
+  }, [measure, reduced])
+
+  /** Il parle : un petit saut, ou l'air penaud. */
+  const playMood = useCallback((which: PawnMood, img: HTMLImageElement | null = pawnRef.current) => {
     halt()
     fxRef.current?.clear()
-    if (pawnRef.current) run(pawnRef.current, 'saut')
-    if (visitorRef.current) run(visitorRef.current, 'saut')
-  }, [halt, run])
+    mood(img, which)
+  }, [halt, mood])
 
-  return { stageRef, canvasRef, pawnRef, visitorRef, playWin, playTrail, playCheers }
+  /** Celui qui passe saute, et l'hôte `after` millisecondes plus tard. */
+  const playDuo = useCallback((after: number) => {
+    halt()
+    fxRef.current?.clear()
+    mood(visitorRef.current, 'saut')
+    const answer = setTimeout(() => mood(pawnRef.current, 'saut'), after)
+    stops.current.push(() => clearTimeout(answer))
+  }, [halt, mood])
+
+  return { stageRef, canvasRef, pawnRef, visitorRef, playWin, playTrail, playMood, playDuo }
 }

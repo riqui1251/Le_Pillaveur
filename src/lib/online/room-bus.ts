@@ -1,4 +1,5 @@
 import { EventEmitter } from 'events'
+import type { Reaction } from '@/lib/corner/reactions'
 
 /**
  * Bus de notifications temps réel par salle (mono-instance).
@@ -76,6 +77,28 @@ export function subscribeRtc(
   listener: (signal: RtcSignal) => void
 ): () => void {
   const ch = rtcChannel(roomId, userId)
+  bus.on(ch, listener)
+  return () => {
+    bus.off(ch, listener)
+  }
+}
+
+// ─── Réactions à la table (« Santé ! », « T’as triché ! »…) ──────────────────
+// Dites et entendues sur le moment : rien n'est écrit en base.
+
+export type RoomReaction = { from: string; code: Reaction }
+
+function reactionChannel(roomId: string): string {
+  return `reaction:${roomId}`
+}
+
+/** Un membre réagit : toute la table l'entend. */
+export function publishReaction(roomId: string, reaction: RoomReaction): void {
+  bus.emit(reactionChannel(roomId), reaction)
+}
+
+export function subscribeReactions(roomId: string, listener: (reaction: RoomReaction) => void): () => void {
+  const ch = reactionChannel(roomId)
   bus.on(ch, listener)
   return () => {
     bus.off(ch, listener)

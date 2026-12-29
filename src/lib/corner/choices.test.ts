@@ -10,6 +10,7 @@ import {
   SECTIONS,
   drawCharacter,
   drawOutfit,
+  drawTemper,
   drawWall,
   missingAchievement,
   openingLevel,
@@ -98,9 +99,35 @@ describe('la cloche « Au hasard »', () => {
         expect(id).not.toBe('videur')
         expect(drawWall('rayures', ctx, random)).not.toBe('rayures')
         const outfit = drawOutfit(LOOK, ctx, random)
-        expect(gateCornerLook(outfit, ctx)).toEqual(outfit)
+        expect(gateCornerLook(outfit, ctx, 'soi')).toEqual(outfit)
         expect(outfit.pawn.shape).toBe(LOOK.pawn.shape)
       }
+    }
+  })
+})
+
+describe('l’onglet Caractère', () => {
+  it('ses quatre rubriques sont les quatre moments', () => {
+    expect(SECTIONS.car).toEqual(['arrive', 'gagne', 'boit', 'perd'])
+    for (const moment of SECTIONS.car) expect(tabOf(moment)).toBe('car')
+  })
+
+  it('les fermés disent leur niveau, sauf celui du personnage au comptoir', () => {
+    const locks = (who?: string) => Object.fromEntries(optionsOf('gagne', at(1), who).map((option) => [option.id, option.lockedAt]))
+    expect(locks()).toEqual({ genereux: null, frimeur: null, raleur: null, timide: null, charmeur: 4, sage: 5, dormeur: 6, hurleur: 9 })
+    expect(locks('croupier').dormeur).toBeNull()
+  })
+
+  it('en choisir un efface les retouches de l’ancien', () => {
+    const reworked = { ...LOOK, voice: { temper: 'raleur' as const, lines: { gagne: 'sage' as const } } }
+    expect(wearing(reworked, 'boit', 'frimeur').voice).toEqual({ temper: 'frimeur' })
+    expect(wearing(reworked, 'boit', 'inconnu')).toBe(reworked)
+  })
+
+  it('au hasard : un autre, parmi les siens', () => {
+    for (const roll of [0, 0.3, 0.6, 0.999]) {
+      expect(['frimeur', 'raleur', 'timide']).toContain(drawTemper('genereux', at(1), 'soi', () => roll))
+      expect(['genereux', 'frimeur', 'raleur', 'timide']).toContain(drawTemper('dormeur', at(1), 'croupier', () => roll))
     }
   })
 })

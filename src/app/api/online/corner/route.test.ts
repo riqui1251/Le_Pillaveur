@@ -28,6 +28,8 @@ import { POST } from './notes/route'
 import { DELETE } from './notes/[authorId]/route'
 import { xpForLevel } from '@/lib/online/cosmetics'
 import { DEFAULT_PAWN_LOOK } from '@/lib/pawns/look'
+import { REACTIONS } from '@/lib/corner/reactions'
+import { TEMPERS } from '@/lib/corner/temperaments'
 
 let nth = 0
 /** Un compte neuf à chaque essai : la limite de fréquence compte par compte. */
@@ -45,7 +47,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-const LOOK = { pawn: { ...DEFAULT_PAWN_LOOK, shape: 'boule', finish: 'vert' }, icon: 'chope', specialEffect: 'red', iconFrame: null }
+const LOOK = { pawn: { ...DEFAULT_PAWN_LOOK, shape: 'boule', finish: 'vert' }, icon: 'chope', specialEffect: 'red', iconFrame: null, voice: { temper: 'raleur' } }
 
 const get = (query = '') => GET(new Request(`http://localhost/api/online/corner${query}`))
 const patch = (body: unknown) =>
@@ -182,6 +184,31 @@ describe('PATCH : ranger son coin', () => {
   })
 })
 
+describe('le caractère', () => {
+  const saved = () => JSON.parse(db.user.update.mock.calls[0][0].data.onlinePreferencesJson).voice
+
+  it('jamais choisi : le coin en montre un, et la table reçoit le même', async () => {
+    currentUserMock.mockResolvedValue({ ...me(3), id: 'lina' })
+    const { corner } = await (await get()).json()
+    expect(TEMPERS).toContain(corner.look.voice.temper)
+    await patch({ look: { ...LOOK, voice: undefined }, corner: {} })
+    expect(saved()).toEqual(corner.look.voice)
+  })
+
+  it('celui d’un personnage vient avec lui, quel que soit le niveau', async () => {
+    currentUserMock.mockResolvedValue(me(1))
+    await patch({ look: { ...LOOK, voice: { temper: 'dormeur' } }, corner: { who: 'croupier' } })
+    expect(saved()).toEqual({ temper: 'dormeur' })
+  })
+
+  it('trop haut, il reste celui d’avant ; ses répliques sont des codes, jamais du texte', async () => {
+    currentUserMock.mockResolvedValue(me(1))
+    db.user.findUnique.mockResolvedValue(row({ onlinePreferencesJson: JSON.stringify(LOOK) }))
+    await patch({ look: { ...LOOK, voice: { temper: 'hurleur', lines: { perd: 'du texte libre', gagne: 'sage' } } }, corner: {} })
+    expect(saved()).toEqual({ temper: 'raleur', lines: { gagne: 'sage' } })
+  })
+})
+
 describe('les petits mots', () => {
   it('se laissent chez quelqu’un qu’on peut visiter', async () => {
     currentUserMock.mockResolvedValue({ ...me(), id: 'zoe' })
@@ -192,6 +219,12 @@ describe('les petits mots', () => {
       create: { ownerId: 'lina', authorId: 'zoe', code: 'deco' },
       update: { code: 'deco' },
     })
+  })
+
+  it('les réactions de la table et les anciens mots passent tous', async () => {
+    currentUserMock.mockResolvedValue({ ...me(), id: 'zoe' })
+    db.onlineRoomMember.findFirst.mockResolvedValue({ id: 'm' })
+    for (const code of [...REACTIONS, 'deco', 'verre']) expect((await post({ userId: 'lina', code })).status, code).toBe(200)
   })
 
   it('jamais de texte libre, ni chez un inconnu, ni chez soi', async () => {

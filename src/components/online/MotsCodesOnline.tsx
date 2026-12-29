@@ -18,6 +18,7 @@ import { EndHeading } from '@/components/game/EndScores'
 import { Button } from '@/components/ui/button'
 import { Input, pageField } from '@/components/ui/input'
 import { Notice } from '@/components/ui/Notice'
+import { sided } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import {
   MC_CLUE_MAX_LEN,
@@ -274,6 +275,7 @@ export function MotsCodesOnline() {
         rematchVotes={view.rematchVotes ?? []}
         onRematch={voteRematch}
         onLeave={leaveRoom}
+        stage={sided(view.players, (p) => p.team === view.winnerTeam)}
         header={
           <motion.div
             initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}

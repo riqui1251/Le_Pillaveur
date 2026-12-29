@@ -5,6 +5,7 @@ import { EndHeading, EndScores } from '@/components/game/EndScores'
 import { PlayerPawn } from '@/components/pawns/PlayerPawn'
 import { RankingRow } from '@/components/ranking/RankingRow'
 import { useRafaleText } from '@/app/[locale]/games/rafale/components/use-rafale-text'
+import { listed } from '@/lib/corner/end-stage'
 import type { RafaleClientView } from '@/lib/rafale/online-view'
 import type { RafaleTableSeat } from '@/lib/rafale/table-seats'
 import { OnlineEndScreen } from '../OnlineEndScreen'
@@ -46,6 +47,7 @@ export function RafaleEnd({
       rematchVotes={view.rematchVotes}
       onRematch={onRematch}
       onLeave={onLeave}
+      stage={listed(view.players, view.ranking)}
       header={
         <EndHeading title={title} className="soiree-pop">
           <p>{t('online.end.subtitle', { count: view.total })}</p>

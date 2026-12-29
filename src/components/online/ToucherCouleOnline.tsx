@@ -40,6 +40,7 @@ import { EndHeading, EndScores } from '@/components/game/EndScores'
 import { RankingRow } from '@/components/ranking/RankingRow'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/Notice'
+import { sided } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
 import {
   TC_MODES,
@@ -1324,7 +1325,7 @@ export function ToucherCouleOnline() {
                 initial={reduceMotion ? false : { scale: 0.92, y: 24 }}
                 animate={{ scale: 1, y: 0 }}
                 transition={{ type: 'spring', stiffness: 280, damping: 22, delay: 0.15 }}
-                className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-y-auto rounded-[22px] border-[3px] border-line bg-paper text-ink outline-none"
+                className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-y-auto rounded-[22px] border-[3px] border-line bg-paper text-ink outline-none sm:landscape:max-w-4xl"
               >
                 <OnlineEndScreen
                   variant="sheet"
@@ -1334,6 +1335,7 @@ export function ToucherCouleOnline() {
                   rematchVotes={view.rematchVotes ?? []}
                   onRematch={voteRematch}
                   onLeave={leaveRoom}
+                  stage={sided(view.players, (p) => p.team === winner)}
                   header={
                     <EndHeading
                       title={<span id={victoryTitleId}>{t('victoryTitle', { team: TEAM_LABEL[winner] })}</span>}
