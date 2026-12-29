@@ -194,9 +194,9 @@
     "activePlayers": "{count, plural, one {# player online} other {# players online}}",
     "account": {
       "guest": "Guest",
-      "open": "My account: {name}",
-      "openLevel": "My account: {name}, level {level}",
-      "openGuest": "My account: {name}, guest account"
+      "open": "Your corner: {name}",
+      "openLevel": "Your corner: {name}, level {level}",
+      "openGuest": "Your corner: {name}, guest account"
     }
   },
   "common": {
@@ -541,11 +541,9 @@
     "unlockEffect": "{name} effect",
     "unlockFrame": "{name} frame",
     "unlockFrames": "{count, plural, one {# frame} other {# frames}}",
+    "unlockWall": "{name} wallpaper",
     "equipNow": "Equip now",
-    "profileLoop": "Every level unlocks icons, name effects and frames that the whole table sees. Already yours: {icons, plural, one {# icon} other {# icons}} and {effects, plural, one {# effect} other {# effects}}.",
-    "customizeProfile": "Customize my profile",
-    "lookSaved": "Your new look will show from your next game.",
-    "lookSaveFailed": "Couldn't save your look. Try again.",
+    "profileLoop": "Every level unlocks characters, icons and name effects that the whole table sees. Already yours: {icons, plural, one {# icon} other {# icons}} and {effects, plural, one {# effect} other {# effects}}.",
     "guestRisk": "Guest account: your level {level} and {xp} XP vanish after 90 days of inactivity.",
     "guestRiskAchievements": "Guest account: your level {level}, {xp} XP and {achievements, plural, one {# achievement} other {# achievements}} vanish after 90 days of inactivity.",
     "guestSaveCta": "Save my account",
@@ -558,23 +556,6 @@
     "achievementsCount": "{count, plural, one {# achievement} other {# achievements}}"
   },
   "onlineCollection": {
-    "title": "{name}'s collection",
-    "preview": "Preview",
-    "icons": "Icons",
-    "effects": "Name effects",
-    "frames": "Frames",
-    "roleFrames": "Rank frames",
-    "roleFramesHint": "Reserved to your rank — not earnable by level.",
-    "vipFrames": "VIP frames",
-    "vipFramesHint": "Outside progression: granted by a Founder or earned during a limited-time event — never by level.",
-    "unlockAt": "Lv. {level}",
-    "grantOnly": "By grant only",
-    "rarity": {
-      "commun": "Common",
-      "rare": "Rare",
-      "epique": "Epic",
-      "legendaire": "Legendary"
-    },
     "seriesNames": {
       "apero": "Drinks",
       "trognes": "Faces",
@@ -685,10 +666,10 @@
       "kick": "Remove {name} from the table",
       "kickConfirm": "Remove?",
       "kickConfirmLabel": "Tap again to remove {name}",
-      "customize": "Change your pawn, icon and frame",
-      "customizeHint": "Tap your pawn to change it",
-      "icon": "My icon",
-      "kickAction": "Remove"
+      "customize": "Open your corner",
+      "customizeHint": "Tap your pawn to step into your corner.",
+      "visit": "Drop by their corner",
+      "visitHint": "Tap someone to step into their corner."
     },
     "settings": {
       "title": "Settings",
@@ -1050,12 +1031,6 @@
     "onlineSection": {
       "title": "Online account"
     },
-    "onlineName": {
-      "title": "Online nickname (account)",
-      "hint": "This nickname is used automatically in online games (one player per account). The same nickname rules apply.",
-      "placeholder": "Your online nickname",
-      "saved": "Online nickname saved."
-    },
     "tables": {
       "title": "My latest tables",
       "loading": "Loading your latest tables…",
@@ -1087,7 +1062,7 @@
       "level": "Level {level}",
       "xpToNext": "{current} / {required} XP to next level",
       "totalXp": "{xp} XP",
-      "hint": "Earn XP by playing online (win +50, loss +20) and unlock name effects and frames in \"Customize\"."
+      "hint": "Earn XP by playing online (win +50, loss +20): every level brings something new to your corner."
     },
     "playersList": {
       "title": "Registered players",
@@ -1189,7 +1164,7 @@
     },
     "firstSteps": {
       "title": "First steps",
-      "intro": "Every level unlocks icons, name effects and frames to equip for your next games. Here's where to start.",
+      "intro": "Every level brings something new to your corner: characters, icons, name effects, frames. Here’s where to start.",
       "dismiss": "Hide",
       "dismissLabel": "Hide first steps",
       "progressLabel": "{completed, plural, one {# step} other {# steps}} done out of {total}",
@@ -1246,8 +1221,6 @@
       "cardLevel": "Le Pillaveur · level {level}",
       "cardGuest": "Le Pillaveur · guest account",
       "noEmail": "No e-mail",
-      "profileTitle": "Online profile",
-      "onlineNameLabel": "Online nickname",
       "preferencesTitle": "Preferences",
       "language": "Language",
       "fullAccount": "My tables, friends and players"
@@ -10663,14 +10636,10 @@
     "back": "Back",
     "loading": "Loading the pawn…",
     "subtitle": {
-      "account": "Level {level} account · {unlocked} of {total} pieces",
       "local": "{name}, local player · {unlocked} of {total} pieces"
     },
     "chip": {
-      "local": "Local",
-      "fondateur": "Founder",
-      "vip": "VIP",
-      "level": "Lv. {level}"
+      "local": "Local"
     },
     "stage": {
       "label": "Preview of your pawn: {name}",
@@ -10780,7 +10749,6 @@
       "saving": "Saving…"
     },
     "toast": {
-      "saved": "Pawn saved.",
       "savedLocal": "{name}’s pawn saved.",
       "savedTryOn": "Pawn saved, without the piece you tried.",
       "cancelled": "Back to the last saved pawn.",
@@ -10799,7 +10767,6 @@
       "loginCta": "Sign in"
     },
     "entry": {
-      "account": "My pawn",
       "accountHint": "Your pawn on the boards",
       "player": "Pawn",
       "playerHint": "Their pawn on the boards (Petit Buveur, Black Jack, PMU)"
@@ -11150,6 +11117,187 @@
           "desc": "Golden chip rain and a banner."
         }
       }
+    }
+  },
+  "corner": {
+    "title": "Your corner",
+    "sign": "<n>{name}</n>’s place",
+    "signName": "Your name",
+    "done": "All good",
+    "retry": "Try again",
+    "failedOwn": "Your corner isn’t responding.",
+    "failedVisit": "The door is closed.",
+    "change": "Change",
+    "tabs": {
+      "gens": "Characters",
+      "tenue": "Outfit",
+      "decor": "Decor"
+    },
+    "sections": {
+      "mur": "Wall",
+      "succes": "Achievements",
+      "enseigne": "Sign",
+      "bord": "Border",
+      "icone": "Icon"
+    },
+    "hint": "Tap someone and you swap places.",
+    "level": "Level {level}",
+    "locked": "{name}, level {level}",
+    "trying": "Trying on: {name}, level {level}, {xp, number} XP to go.",
+    "later": "{name} will drop by at level {level}, {xp, number} XP to go.",
+    "nextLevel": "{xp, number} XP to go before level {level}.",
+    "retouched": "{name}, your way.",
+    "restore": "Restore the original",
+    "howTo": "{title}: {how}.",
+    "saveFailed": "Your corner wasn’t saved.",
+    "renamed": "Everyone will see you under this name.",
+    "frameStates": {
+      "hung": "On the wall",
+      "earned": "Earned",
+      "missing": "To earn"
+    },
+    "walls": {
+      "rayures": "Stripes",
+      "pois": "Polka dots",
+      "briques": "Bricks",
+      "losanges": "Diamonds",
+      "carreaux": "Checks",
+      "lambris": "Paneling",
+      "etoiles": "Stars",
+      "feuilles": "Foliage"
+    },
+    "handmade": "Handmade",
+    "people": {
+      "soi": "You",
+      "classique": "Classic",
+      "fetard": "Partygoer",
+      "videur": "Bouncer",
+      "croupier": "Croupier",
+      "matelot": "Sailor",
+      "timide": "Shy One",
+      "barman": "Bartender",
+      "artiste": "Artist",
+      "sommelier": "Sommelier",
+      "prince": "Prince",
+      "canasson": "Old Nag",
+      "loup": "Wolf",
+      "flambeur": "Gambler",
+      "vacancier": "Tourist",
+      "diablotin": "Imp",
+      "ange": "Angel",
+      "alien": "Alien",
+      "roi": "King"
+    },
+    "peopleThe": {
+      "soi": "You",
+      "classique": "The Classic",
+      "fetard": "The Partygoer",
+      "videur": "The Bouncer",
+      "croupier": "The Croupier",
+      "matelot": "The Sailor",
+      "timide": "The Shy One",
+      "barman": "The Bartender",
+      "artiste": "The Artist",
+      "sommelier": "The Sommelier",
+      "prince": "The Prince",
+      "canasson": "The Old Nag",
+      "loup": "The Wolf",
+      "flambeur": "The Gambler",
+      "vacancier": "The Tourist",
+      "diablotin": "The Imp",
+      "ange": "The Angel",
+      "alien": "The Alien",
+      "roi": "The King"
+    },
+    "random": "Surprise me",
+    "plates": {
+      "character": "Character",
+      "account": "Account",
+      "settings": "Settings",
+      "save": "Not saved",
+      "level": "Level"
+    },
+    "room": {
+      "wall": "Your wall. Change it",
+      "lampOff": "Turn off the lamp",
+      "lampOn": "Turn on the lamp",
+      "slate": "Chalkboard: {text}. See more",
+      "frame": "Frame: {title}",
+      "nail": "Free nail",
+      "swap": "{name}. Swap places",
+      "arrived": "{name}, who just arrived. Swap places",
+      "sign": "Your sign. Change your name and its color",
+      "icon": "Your icon. Change it",
+      "character": "Your character: {name}. Change it",
+      "randomGens": "A random character",
+      "randomTenue": "A random outfit",
+      "randomDecor": "A random wall",
+      "win": "You. Replay your victory"
+    },
+    "slate": {
+      "toNext": "{xp, number} XP to go",
+      "wins": "{count, plural, one {# win} other {# wins}}",
+      "games": "out of {count, plural, one {# game} other {# games}}",
+      "streak": "{weeks} weeks in a row",
+      "yours": "Your game",
+      "theirs": "Their game",
+      "empty": "No games yet",
+      "emptyYours": "The first one goes here",
+      "emptyTheirs": "All still to play for"
+    },
+    "note": {
+      "from": "A note from {name}",
+      "today": "{name}, today",
+      "yesterday": "{name}, yesterday",
+      "daysAgo": "{name}, {days} days ago",
+      "visit": "Visit {name}",
+      "tidy": "Put away",
+      "close": "Close the note"
+    },
+    "notes": {
+      "deco": "Nice decor!",
+      "revanche": "Rematch?",
+      "sante": "Cheers!",
+      "verre": "You owe me a drink"
+    },
+    "visit": {
+      "title": "You and {name}",
+      "never": "No games together yet.",
+      "first": "First night together.",
+      "evenings": "{count, plural, one {# night together} other {# nights together}}",
+      "scoreNone": "{evenings}.",
+      "scoreTie": "{evenings}, {count, plural, one {# win} other {# wins}} each.",
+      "scoreMine": "{evenings}, {high, plural, one {# win} other {# wins}} to {low} for you.",
+      "scoreTheirs": "{evenings}, {high, plural, one {# win} other {# wins}} to {low} for {name}.",
+      "leave": "Leave a note, or clink glasses.",
+      "left": "{name} will find your note on the counter.",
+      "notSent": "Your note wasn’t sent. Try again.",
+      "noteLabel": "Leave a note",
+      "toast": "Cheers",
+      "cheers": "CHEERS!",
+      "same": "{thing}, you have it too.",
+      "later": "{thing}, yours at level {level}.",
+      "rare": "{thing}, a rare piece.",
+      "handmade": "Handmade: there aren’t two like it.",
+      "wall": "Wallpaper: {name}",
+      "sign": "Sign: {name}",
+      "icon": "Icon: {name}",
+      "nail": "A free nail, for their next achievement.",
+      "home": "Back to your corner",
+      "corners": "The table’s corners"
+    },
+    "arrival": {
+      "since": "just now",
+      "moves": "{name} is moving onto your shelf.",
+      "movesAndFrame": "{name} is moving onto your shelf, and there’s one more frame on the wall: {title}.",
+      "taken": "{name}, that’s you now. Your old pawn is keeping your spot on the shelf.",
+      "take": "That’s me",
+      "isYou": "That’s you",
+      "open": "See my corner"
+    },
+    "entry": {
+      "hint": "Your pawn, your name, your wall: what the others see at the table.",
+      "open": "Open my corner"
     }
   }
 }

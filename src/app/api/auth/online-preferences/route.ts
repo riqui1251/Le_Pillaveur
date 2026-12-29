@@ -14,6 +14,9 @@ import { apiError, readApiJson, withApiRoute } from '@/lib/api-route'
  * src/lib/online/cosmetics.ts) est ignoré et l'équipement existant conservé
  * (l'icône retombe sur le défaut plutôt que l'équipement précédent, car elle
  * n'a jamais pu être invalide avant équipement — toujours une valeur connue).
+ *
+ * Le site passe désormais par le coin du joueur (/api/online/corner) : celle-ci
+ * reste pour les onglets ouverts avant lui.
  */
 export const PATCH = withApiRoute('auth/online-preferences PATCH', async (request: Request) => {
   const user = await getCurrentUser()

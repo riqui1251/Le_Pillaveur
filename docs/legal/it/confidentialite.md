@@ -1,6 +1,6 @@
 # Informativa sulla privacy
 
-**Ultimo aggiornamento:** 23 dicembre 2026
+**Ultimo aggiornamento:** 29 dicembre 2026
 
 ## 1. Introduzione
 
@@ -38,6 +38,7 @@ Se utilizzi un account, possiamo memorizzare:
 - sorsi bevuti dal tuo account in ogni partita online terminata (gioco, data, numero di sorsi): alimentano la classifica dei sorsi per gioco della pagina Classifica, dove il tuo nickname e il tuo totale sono visibili solo ai giocatori connessi (i visitatori vedono soltanto voci anonime «Giocatore in classifica»); una partita in cui uno degli account del tavolo è in «Senza alcol» non viene registrata; questi dati sono conservati finché l'account esiste e cancellati insieme a esso;
 - il tuo miglior punteggio di ogni settimana nella serie in solitaria del gioco La Raffica (settimana, punti, data del punteggio), se giochi connesso a un account, anche ospite: alimenta la classifica di questo gioco, nella sua pagina e nella pagina Classifica, dove il tuo nickname, la tua pedina e il tuo punteggio sono visibili solo ai giocatori connessi (i visitatori vedono soltanto voci anonime «Giocatore in classifica»); questi dati sono conservati finché l'account esiste e cancellati insieme a esso;
 - lista amici (richieste inviate e accettate); alla fine di una partita online, il pulsante «Aggiungi tutto il tavolo agli amici» invia con un solo gesto una richiesta di amicizia a ciascuno degli altri giocatori del tavolo (bot esclusi), con le stesse regole di una richiesta inviata singolarmente (giocatori bloccati e account bannati esclusi), senza registrare altri dati;
+- il tuo **angolo** («Il tuo angolo» sul sito): ciò che vi scegli (personaggio e pedine ritoccate, icona, effetto del nome, bordo, carta da parati, obiettivi appesi, lampada). Un giocatore connesso può passarci se è allo stesso tavolo online, se è tra i tuoi amici o se gli hai lasciato un biglietto, salvo che uno dei due abbia bloccato l'altro. Vi vede il tuo nickname, il tuo livello, questo arredo, il numero delle tue partite e vittorie online, il gioco a cui giochi di più, la tua serie di settimane, nonché il numero di serate passate allo stesso tavolo e di vittorie tra voi due; né la tua email, né la tua esperienza esatta, né i biglietti ricevuti. Può lasciarvi un **biglietto** scelto da un elenco già pronto (mai testo libero): registriamo il biglietto scelto, il suo autore e la data, visibili solo a te e a quell'autore, e conserviamo gli ultimi ricevuti. Una semplice visita non viene né registrata né segnalata;
 - stato «online» visibile ai tuoi amici: indica soltanto se il tuo account è stato attivo sul sito negli ultimi 3 minuti (data di ultima attività dell'account), che tu abbia accettato o meno le statistiche di visita; né l'ora esatta né la tua cronologia vengono comunicate loro;
 - lista di giocatori sincronizzata (nickname locali che crei).
 
@@ -189,6 +190,7 @@ L'editore resta il titolare dei trattamenti descritti nella presente informativa
 - **Storico delle visite di un account** (inizio, fine, tempi con pagina visualizzata / attivo / in partita, tipo di dispositivo): **6 mesi** dall'inizio di ogni visita; cancellato immediatamente alla revoca del consenso alle statistiche di visita da un browser connesso a quell'account in cui erano state accettate, o quando l'account entra nel team di moderazione, ed eliminato insieme all'account.
 - **Sessioni di accesso**: eliminate alla disconnessione o, automaticamente, una volta scadute.
 - **Messaggi di chat**: **12 mesi**.
+- **Biglietti lasciati in un angolo** (biglietto scelto, autore, data): **30 giorni**, ed eliminati con l'account del loro autore o di chi li ha ricevuti.
 - **Registro delle partite avviate** (gioco, data, durata del tavolo, motivo di chiusura, partecipanti): **12 mesi**.
 - **Tracce di moderazione dei nickname**: **12 mesi**.
 - **Dati di misurazione dell'audience**: **13 mesi**.

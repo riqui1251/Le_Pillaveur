@@ -194,9 +194,9 @@
     "activePlayers": "{count, plural, one {# giocatore online} other {# giocatori online}}",
     "account": {
       "guest": "Ospite",
-      "open": "Il mio account: {name}",
-      "openLevel": "Il mio account: {name}, livello {level}",
-      "openGuest": "Il mio account: {name}, account ospite"
+      "open": "Il tuo angolo: {name}",
+      "openLevel": "Il tuo angolo: {name}, livello {level}",
+      "openGuest": "Il tuo angolo: {name}, account ospite"
     }
   },
   "common": {
@@ -541,11 +541,9 @@
     "unlockEffect": "effetto {name}",
     "unlockFrame": "cornice {name}",
     "unlockFrames": "{count, plural, one {# cornice} other {# cornici}}",
+    "unlockWall": "carta da parati {name}",
     "equipNow": "Equipaggia ora",
-    "profileLoop": "Ogni livello sblocca icone, effetti del nome e cornici che vede tutto il tavolo. Hai già: {icons, plural, one {# icona} other {# icone}} e {effects, plural, one {# effetto} other {# effetti}}.",
-    "customizeProfile": "Personalizza il mio profilo",
-    "lookSaved": "Il tuo nuovo look sarà visibile dalla prossima partita.",
-    "lookSaveFailed": "Impossibile salvare il tuo look. Riprova.",
+    "profileLoop": "Ogni livello sblocca personaggi, icone ed effetti del nome che vede tutto il tavolo. Hai già: {icons, plural, one {# icona} other {# icone}} e {effects, plural, one {# effetto} other {# effetti}}.",
     "guestRisk": "Account ospite: il tuo livello {level} e i tuoi {xp} XP spariscono dopo 90 giorni di inattività.",
     "guestRiskAchievements": "Account ospite: il tuo livello {level}, i tuoi {xp} XP e {achievements, plural, one {il tuo obiettivo} other {i tuoi # obiettivi}} spariscono dopo 90 giorni di inattività.",
     "guestSaveCta": "Salva il mio account",
@@ -558,23 +556,6 @@
     "achievementsCount": "{count, plural, one {# obiettivo} other {# obiettivi}}"
   },
   "onlineCollection": {
-    "title": "Collezione di {name}",
-    "preview": "Anteprima",
-    "icons": "Icone",
-    "effects": "Effetti del nome",
-    "frames": "Cornici",
-    "roleFrames": "Cornici di grado",
-    "roleFramesHint": "Riservate al tuo grado — non ottenibili per livello.",
-    "vipFrames": "Cornici VIP",
-    "vipFramesHint": "Fuori dalla progressione: assegnate da un Fondatore o conquistate durante un evento a tempo limitato — mai per livello.",
-    "unlockAt": "Lv. {level}",
-    "grantOnly": "Solo su assegnazione",
-    "rarity": {
-      "commun": "Comune",
-      "rare": "Rara",
-      "epique": "Epica",
-      "legendaire": "Leggendaria"
-    },
     "seriesNames": {
       "apero": "Aperitivo",
       "trognes": "Facce",
@@ -685,10 +666,10 @@
       "kick": "Togli {name} dal tavolo",
       "kickConfirm": "Togliere?",
       "kickConfirmLabel": "Tocca di nuovo per togliere {name}",
-      "customize": "Cambia la tua pedina, l’icona e la cornice",
-      "customizeHint": "Tocca la tua pedina per cambiarla",
-      "icon": "La mia icona",
-      "kickAction": "Togli"
+      "customize": "Apri il tuo angolo",
+      "customizeHint": "Tocca la tua pedina ed entri nel tuo angolo.",
+      "visit": "Passa dal suo angolo",
+      "visitHint": "Tocca qualcuno ed entri nel suo angolo."
     },
     "settings": {
       "title": "Impostazioni",
@@ -1050,12 +1031,6 @@
     "onlineSection": {
       "title": "Account online"
     },
-    "onlineName": {
-      "title": "Nickname online (account)",
-      "hint": "Questo nickname viene usato automaticamente nelle partite online (un giocatore per account). Valgono le stesse restrizioni sui nickname.",
-      "placeholder": "Il tuo nickname online",
-      "saved": "Nickname online salvato."
-    },
     "tables": {
       "title": "I miei ultimi tavoli",
       "loading": "Caricamento dei tuoi ultimi tavoli…",
@@ -1087,7 +1062,7 @@
       "level": "Livello {level}",
       "xpToNext": "{current} / {required} XP al livello successivo",
       "totalXp": "{xp} XP",
-      "hint": "Guadagna XP giocando online (vittoria +50, sconfitta +20) e sblocca effetti del nome e cornici in «Personalizza»."
+      "hint": "Guadagna XP giocando online (vittoria +50, sconfitta +20): ogni livello porta novità nel tuo angolo."
     },
     "playersList": {
       "title": "Giocatori registrati",
@@ -1189,7 +1164,7 @@
     },
     "firstSteps": {
       "title": "Primi passi",
-      "intro": "Ogni livello sblocca icone, effetti del nome e cornici da equipaggiare per le prossime partite. Ecco da dove iniziare.",
+      "intro": "Ogni livello porta novità nel tuo angolo: personaggi, icone, effetti del nome, cornici. Ecco da dove iniziare.",
       "dismiss": "Nascondi",
       "dismissLabel": "Nascondi i primi passi",
       "progressLabel": "{completed, plural, one {# passo completato} other {# passi completati}} su {total}",
@@ -1246,8 +1221,6 @@
       "cardLevel": "Le Pillaveur · livello {level}",
       "cardGuest": "Le Pillaveur · account ospite",
       "noEmail": "Senza e-mail",
-      "profileTitle": "Profilo online",
-      "onlineNameLabel": "Nome online",
       "preferencesTitle": "Preferenze",
       "language": "Lingua",
       "fullAccount": "I miei tavoli, amici e giocatori"
@@ -10663,14 +10636,10 @@
     "back": "Indietro",
     "loading": "Caricamento della pedina…",
     "subtitle": {
-      "account": "Account di livello {level} · {unlocked} pezzi su {total}",
       "local": "{name}, giocatore locale · {unlocked} pezzi su {total}"
     },
     "chip": {
-      "local": "Locale",
-      "fondateur": "Fondatore",
-      "vip": "VIP",
-      "level": "Lv. {level}"
+      "local": "Locale"
     },
     "stage": {
       "label": "Anteprima della tua pedina: {name}",
@@ -10780,7 +10749,6 @@
       "saving": "Salvataggio…"
     },
     "toast": {
-      "saved": "Pedina salvata.",
       "savedLocal": "Pedina di {name} salvata.",
       "savedTryOn": "Pedina salvata, senza il pezzo provato.",
       "cancelled": "Torni all’ultima pedina salvata.",
@@ -10799,7 +10767,6 @@
       "loginCta": "Accedi"
     },
     "entry": {
-      "account": "La mia pedina",
       "accountHint": "La tua pedina sui tabelloni",
       "player": "Pedina",
       "playerHint": "La sua pedina sui tabelloni (Petit Buveur, Black Jack, PMU)"
@@ -11150,6 +11117,187 @@
           "desc": "Pioggia di gettoni d’oro e striscione."
         }
       }
+    }
+  },
+  "corner": {
+    "title": "Il tuo angolo",
+    "sign": "Da <n>{name}</n>",
+    "signName": "Il tuo nome",
+    "done": "Fatto",
+    "retry": "Riprova",
+    "failedOwn": "Il tuo angolo non risponde.",
+    "failedVisit": "La porta è chiusa.",
+    "change": "Cambia",
+    "tabs": {
+      "gens": "Personaggi",
+      "tenue": "Look",
+      "decor": "Arredo"
+    },
+    "sections": {
+      "mur": "Parete",
+      "succes": "Obiettivi",
+      "enseigne": "Insegna",
+      "bord": "Bordo",
+      "icone": "Icona"
+    },
+    "hint": "Tocca qualcuno e vi scambiate di posto.",
+    "level": "Livello {level}",
+    "locked": "{name}, livello {level}",
+    "trying": "Prova: {name}, livello {level}, mancano {xp, number} XP.",
+    "later": "{name} passerà al livello {level}, mancano {xp, number} XP.",
+    "nextLevel": "Mancano {xp, number} XP al livello {level}.",
+    "retouched": "{name}, a modo tuo.",
+    "restore": "Torna all’originale",
+    "howTo": "{title}: {how}.",
+    "saveFailed": "Il tuo angolo non è stato salvato.",
+    "renamed": "Tutti ti vedranno con questo nome.",
+    "frameStates": {
+      "hung": "Alla parete",
+      "earned": "Ottenuto",
+      "missing": "Da ottenere"
+    },
+    "walls": {
+      "rayures": "Righe",
+      "pois": "Pois",
+      "briques": "Mattoni",
+      "losanges": "Rombi",
+      "carreaux": "Quadri",
+      "lambris": "Boiserie",
+      "etoiles": "Stelle",
+      "feuilles": "Foglie"
+    },
+    "handmade": "A mano",
+    "people": {
+      "soi": "Tu",
+      "classique": "Classico",
+      "fetard": "Festaiolo",
+      "videur": "Buttafuori",
+      "croupier": "Croupier",
+      "matelot": "Marinaio",
+      "timide": "Timido",
+      "barman": "Barman",
+      "artiste": "Artista",
+      "sommelier": "Sommelier",
+      "prince": "Principe",
+      "canasson": "Ronzino",
+      "loup": "Lupo",
+      "flambeur": "Giocatore",
+      "vacancier": "Turista",
+      "diablotin": "Diavoletto",
+      "ange": "Angelo",
+      "alien": "Alieno",
+      "roi": "Re"
+    },
+    "peopleThe": {
+      "soi": "Tu",
+      "classique": "Il Classico",
+      "fetard": "Il Festaiolo",
+      "videur": "Il Buttafuori",
+      "croupier": "Il Croupier",
+      "matelot": "Il Marinaio",
+      "timide": "Il Timido",
+      "barman": "Il Barman",
+      "artiste": "L’Artista",
+      "sommelier": "Il Sommelier",
+      "prince": "Il Principe",
+      "canasson": "Il Ronzino",
+      "loup": "Il Lupo",
+      "flambeur": "Il Giocatore",
+      "vacancier": "Il Turista",
+      "diablotin": "Il Diavoletto",
+      "ange": "L’Angelo",
+      "alien": "L’Alieno",
+      "roi": "Il Re"
+    },
+    "random": "A caso",
+    "plates": {
+      "character": "Personaggio",
+      "account": "Account",
+      "settings": "Impostazioni",
+      "save": "Da salvare",
+      "level": "Livello"
+    },
+    "room": {
+      "wall": "La tua parete. Cambiala",
+      "lampOff": "Spegni la lampada",
+      "lampOn": "Accendi la lampada",
+      "slate": "Lavagna: {text}. Vedi altro",
+      "frame": "Quadro: {title}",
+      "nail": "Chiodo libero",
+      "swap": "{name}. Scambiatevi di posto",
+      "arrived": "{name}, appena arrivato. Scambiatevi di posto",
+      "sign": "La tua insegna. Cambia il nome e il suo colore",
+      "icon": "La tua icona. Cambiala",
+      "character": "Il tuo personaggio: {name}. Cambialo",
+      "randomGens": "Un personaggio a caso",
+      "randomTenue": "Un look a caso",
+      "randomDecor": "Una parete a caso",
+      "win": "Tu. Rivedi la tua vittoria"
+    },
+    "slate": {
+      "toNext": "mancano {xp, number} XP",
+      "wins": "{count, plural, one {# vittoria} other {# vittorie}}",
+      "games": "su {count, plural, one {# partita} other {# partite}}",
+      "streak": "{weeks} settimane di fila",
+      "yours": "Il tuo gioco",
+      "theirs": "Il suo gioco",
+      "empty": "Nessuna partita",
+      "emptyYours": "La prima si scriverà qui",
+      "emptyTheirs": "Tutto da giocare"
+    },
+    "note": {
+      "from": "Un biglietto di {name}",
+      "today": "{name}, oggi",
+      "yesterday": "{name}, ieri",
+      "daysAgo": "{name}, {days} giorni fa",
+      "visit": "Passa da {name}",
+      "tidy": "Riponi",
+      "close": "Chiudi il biglietto"
+    },
+    "notes": {
+      "deco": "Che bello!",
+      "revanche": "Rivincita?",
+      "sante": "Salute!",
+      "verre": "Mi devi un drink"
+    },
+    "visit": {
+      "title": "Tu e {name}",
+      "never": "Ancora nessuna partita insieme.",
+      "first": "Prima serata insieme.",
+      "evenings": "{count, plural, one {# serata insieme} other {# serate insieme}}",
+      "scoreNone": "{evenings}.",
+      "scoreTie": "{evenings}, {count, plural, one {# vittoria} other {# vittorie}} a testa.",
+      "scoreMine": "{evenings}, {high, plural, one {# vittoria} other {# vittorie}} a {low} per te.",
+      "scoreTheirs": "{evenings}, {high, plural, one {# vittoria} other {# vittorie}} a {low} per {name}.",
+      "leave": "Lascia un biglietto, o brindate.",
+      "left": "{name} troverà il tuo biglietto sul bancone.",
+      "notSent": "Il biglietto non è partito. Riprova.",
+      "noteLabel": "Lascia un biglietto",
+      "toast": "Brindisi",
+      "cheers": "CIN CIN!",
+      "same": "{thing}: ce l’hai anche tu.",
+      "later": "{thing}: per te al livello {level}.",
+      "rare": "{thing}: un pezzo raro.",
+      "handmade": "Fatto a mano: non ce ne sono due uguali.",
+      "wall": "Carta da parati {name}",
+      "sign": "Insegna {name}",
+      "icon": "Icona {name}",
+      "nail": "Un chiodo libero, per il suo prossimo obiettivo.",
+      "home": "Torna nel tuo angolo",
+      "corners": "Gli angoli del tavolo"
+    },
+    "arrival": {
+      "since": "proprio ora",
+      "moves": "{name} si sistema sulla tua mensola.",
+      "movesAndFrame": "{name} si sistema sulla tua mensola, e c’è un quadro in più alla parete: {title}.",
+      "taken": "{name}: ora sei tu. La tua vecchia pedina ti tiene il posto sulla mensola.",
+      "take": "Sono io",
+      "isYou": "Sei tu",
+      "open": "Il mio angolo"
+    },
+    "entry": {
+      "hint": "La tua pedina, il tuo nome, la tua parete: quello che gli altri vedono al tavolo.",
+      "open": "Apri il mio angolo"
     }
   }
 }

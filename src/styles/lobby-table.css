@@ -204,8 +204,7 @@
   font-weight: 700;
 }
 
-.lobby-seat-card > button,
-.lobby-seat-card > a {
+.lobby-seat-card > button {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -221,35 +220,11 @@
   background: rgb(253 236 203 / 0.24);
 }
 
-.lobby-seat-card > button[data-armed] {
-  background: #bd2c37;
-}
-
 .lobby-seat-card > span {
   flex: 1 1 5rem;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lobby-seat-card > em {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-style: normal;
-  opacity: 0.85;
-}
-
-/* Un joueur : son nom et la croix, puis ce qu'on peut faire de lui, à pleine largeur. */
-.lobby-seat-card[data-player] > span {
-  flex-basis: calc(100% - 60px);
-}
-
-.lobby-seat-card[data-player] > span ~ :not(:nth-child(2)) {
-  flex: 1 1 0;
-  justify-content: center;
   white-space: nowrap;
 }
 
@@ -454,15 +429,6 @@
   .lobby-seat-card {
     grid-area: note;
     justify-self: center;
-  }
-
-  .lobby-seat-card[data-player] > span {
-    flex-basis: auto;
-    max-width: 14rem;
-  }
-
-  .lobby-seat-card[data-player] > :nth-child(2) {
-    order: 1;
   }
 
   .lobby-ticket {

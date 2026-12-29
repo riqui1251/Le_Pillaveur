@@ -1,14 +1,18 @@
 "use client"
 
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import dynamic from 'next/dynamic'
 import { useFormatter, useTranslations } from 'next-intl'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Check, ChevronDown, ChevronsUp, Flame, Loader2, ShieldAlert, Trophy, Users } from 'lucide-react'
+import { ChevronDown, ChevronsUp, Flame, ShieldAlert, Trophy, Users } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnlineProgression } from '@/hooks/useOnlineProgression'
-import { useSaveOnlinePreferences } from '@/hooks/useSaveOnlinePreferences'
-import { OnlineCollection } from '@/components/online/OnlineCollection'
+import { useAccountSheets } from '@/components/account/AccountSheets'
+import { charactersBetweenLevels, nextCharacterAfter } from '@/lib/corner/characters'
+import type { CornerSection } from '@/lib/corner/choices'
+import { wallsBetweenLevels } from '@/lib/corner/walls'
+import type { AchievementType } from '@/lib/online/achievements'
 import {
   SOLO_BOTS_LEVEL_CAP,
   cosmeticKey,
@@ -17,14 +21,18 @@ import {
   nextUnlockForXp,
   progressForXp,
   unlocksBetweenLevels,
-  type LevelUnlocks,
 } from '@/lib/online/cosmetics'
-import { DEFAULT_ONLINE_PREFERENCES, type OnlinePreferences } from '@/lib/online-preferences'
 import { nextWeekStreakBonus, streakThisWeek } from '@/lib/online/streak'
 import type { XpGainDetail } from '@/lib/online/xp'
 import { Notice } from '@/components/ui/Notice'
 import { cn } from '@/lib/utils'
 import { xpSummaryParts } from './end-screen'
+
+// Chargée à part : elle ne sert qu'aux niveaux qui amènent quelqu'un.
+const NewcomerCard = dynamic(
+  () => import('@/components/corner/NewcomerCard').then((m) => m.NewcomerCard),
+  { ssr: false }
+)
 
 /**
  * Fin de partie : le gain d'XP, le niveau atteint, la série de la semaine et
@@ -44,21 +52,23 @@ import { xpSummaryParts } from './end-screen'
  * débloquent icônes, effets de pseudo et cadres. L'écran de fin est le bon
  * moment (le joueur vient de gagner de l'XP) ; on y ajoute, sans surcharger —
  * UNE seule incitation sous l'XP, par ordre de priorité :
- *  1. passage de niveau : carte « Nouveau : … » + « Équiper maintenant » ;
- *  2. 1re partie : rien — la place revient à l'avis de 1re partie, que
+ *  1. niveau qui amène un personnage : il s'annonce lui-même (NewcomerCard),
+ *     sans passer par « Détails » — une douzaine de fois dans la vie d'un compte ;
+ *  2. autre passage de niveau : carte « Nouveau : … » + « Équiper maintenant » ;
+ *  3. 1re partie : rien — la place revient à l'avis de 1re partie, que
  *     l'écran de fin pose en bandeau au-dessus de « Rejouer ». Guide, carte
  *     invité et avis empilés faisaient défiler trois appels à l'action
  *     (~650 px à 375 px) avant « Rejouer » ;
- *  3. look encore par défaut : une ligne discrète et un lien « Personnaliser
- *     mon profil » (cf. isDefaultOnlineLook) — pas une carte : elle revient
- *     à chaque fin de partie tant que le joueur garde la chope.
+ *  4. look encore par défaut : une ligne discrète et un lien vers son coin
+ *     (cf. isDefaultOnlineLook) — pas une carte : elle revient à chaque fin
+ *     de partie tant que le joueur n'a rien choisi.
  * L'invité garde en plus UNE ligne (ce qu'il perdrait, et le lien pour
  * sauvegarder). Rien en aplat : le geste principal de l'écran reste
  * « Rejouer » (25 nouveaux sur 36 rejouent après une 1re partie à plusieurs
  * — rien ne doit lui voler la vedette).
  *
- * La collection s'ouvre SUR PLACE, jamais par une navigation : quitter
- * l'écran de fin coûte la revanche et la place à table.
+ * Le coin s'ouvre SUR PLACE, jamais par une navigation : quitter l'écran de
+ * fin coûte la revanche et la place à table.
  *
  * Version COMPACTE par défaut : une ligne « +20 XP · Niveau 1 · 2 succès »
  * et un bouton « Détails » qui déplie la barre, la série, les succès et
@@ -75,13 +85,6 @@ const FILLER_BOT_RE = /^bot-\d+$/
  * première lecture, on relit une fois, un peu plus tard.
  */
 const GAIN_RETRY_DELAY_MS = 1500
-
-/**
- * Au-dessus des écrans de fin en surcouche (Petit Buveur, Toucher-Coulé :
- * z-[110]) — voile compris, sinon l'écran de fin resterait visible, non
- * voilé, entre la modale et la page.
- */
-const COLLECTION_LAYER = 'z-[120]'
 
 /** Au-delà, les cadres gagnés d'un coup se comptent au lieu de se nommer (niveau 22 : dix Orbites). */
 const MAX_NAMED_FRAMES = 2
@@ -108,14 +111,14 @@ export function gainForCurrentXp(
 
 /** Classes du bouton d'incitation : discret à côté de « Rejouer », cible tactile ≥ 44 px. */
 const GUIDE_BUTTON =
-  'mt-3 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-line bg-sheet px-4 font-poster text-[22px] leading-none text-ink transition-colors hover:bg-paper aria-busy:opacity-60'
+  'mt-3 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-line bg-sheet px-4 font-poster text-[22px] leading-none text-ink transition-colors hover:bg-paper'
 
 /**
  * Lien-bouton de la ligne « look par défaut » : un lien texte, pas un bouton
  * pleine largeur — mais la cible tactile garde ses 44 px de haut.
  */
 const PROFILE_LINK =
-  'inline-flex min-h-[44px] items-center gap-1.5 px-2 text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line aria-busy:opacity-60'
+  'inline-flex min-h-[44px] items-center gap-1.5 px-2 text-[15px] font-bold underline decoration-line/40 decoration-2 underline-offset-4 hover:decoration-line'
 
 export function XpGainBanner({
   playerIds,
@@ -135,6 +138,7 @@ export function XpGainBanner({
   className?: string
 }) {
   const t = useTranslations('onlineXp')
+  const tCorner = useTranslations('corner')
   const tAchievements = useTranslations('achievements')
   const tSeries = useTranslations('onlineCollection.seriesNames')
   const tFrames = useTranslations('players.frames')
@@ -149,11 +153,7 @@ export function XpGainBanner({
   // partie, dont le gain mémorisé colle à l'XP d'avant — la bannière
   // réannonçait alors le gain et les succès de la partie précédente.
   const { progression, lastGain: rawGain, loading, fresh, refresh } = useOnlineProgression()
-  const { save, saving } = useSaveOnlinePreferences()
-  const [collectionOpen, setCollectionOpen] = useState(false)
-  // Issue du dernier enregistrement depuis la collection ouverte ici.
-  const [lookStatus, setLookStatus] = useState<'saved' | 'failed' | null>(null)
-  const savedRef = useRef<HTMLParagraphElement>(null)
+  const { openCorner } = useAccountSheets()
   const [expanded, setExpanded] = useState(false)
   const detailsId = useId()
 
@@ -174,18 +174,6 @@ export function XpGainBanner({
     }, GAIN_RETRY_DELAY_MS)
     return () => clearTimeout(timer)
   }, [needsRetry, refresh])
-
-  // Enregistré : la ligne de guidage (et son bouton, qui portait le focus
-  // rendu par la collection à sa fermeture) cède la place au message. Sans
-  // ce report, le focus retombait sur <body> — hors de la surcouche
-  // aria-modal dans la variante « sheet » — et le clavier repartait du haut.
-  // Seulement s'il est perdu : un joueur qui a déjà touché « Rejouer » le garde.
-  useEffect(() => {
-    if (lookStatus !== 'saved') return
-    const active = document.activeElement
-    if (active && active !== document.body) return
-    savedRef.current?.focus({ preventScroll: true })
-  }, [lookStatus])
 
   // Invité : le nombre de succès qu'il perdrait. Relu quand l'XP bouge (la
   // relecture ci-dessus peut arriver avec le succès « Première Tablée »).
@@ -242,107 +230,76 @@ export function XpGainBanner({
   // Le passage de niveau se juge sur le total CRÉDITÉ (bonus de série compris).
   const leveledUp = lastGain ? lastGain.levelAfter > lastGain.levelBefore : false
 
-  // ── Ce que le passage de niveau vient d'ouvrir, nommé ──
-  const unlockLabels = (unlocks: LevelUnlocks): string[] => {
-    const labels: string[] = []
+  // ── Ce que le passage de niveau vient d'ouvrir : chaque nom, et où il se porte ──
+  const news: { label: string; section: CornerSection }[] = []
+  if (leveledUp && lastGain) {
+    const { levelBefore, levelAfter } = lastGain
+    const unlocks = unlocksBetweenLevels(levelBefore, levelAfter)
     for (const id of unlocks.seriesIds) {
-      if (tSeries.has(id)) labels.push(t('unlockSeries', { name: tSeries(id) }))
+      if (tSeries.has(id)) news.push({ label: t('unlockSeries', { name: tSeries(id) }), section: 'icone' })
     }
     for (const id of unlocks.effectIds) {
-      if (tEffects.has(id)) labels.push(t('unlockEffect', { name: tEffects(id) }))
+      if (tEffects.has(id)) news.push({ label: t('unlockEffect', { name: tEffects(id) }), section: 'enseigne' })
     }
     if (unlocks.frameIds.length > MAX_NAMED_FRAMES) {
-      labels.push(t('unlockFrames', { count: unlocks.frameIds.length }))
+      news.push({ label: t('unlockFrames', { count: unlocks.frameIds.length }), section: 'bord' })
     } else {
       for (const id of unlocks.frameIds) {
-        if (tFrames.has(id)) labels.push(t('unlockFrame', { name: tFrames(id) }))
+        if (tFrames.has(id)) news.push({ label: t('unlockFrame', { name: tFrames(id) }), section: 'bord' })
       }
     }
-    return labels
+    for (const id of wallsBetweenLevels(levelBefore, levelAfter)) {
+      news.push({ label: t('unlockWall', { name: tCorner(`walls.${id}`) }), section: 'mur' })
+    }
   }
-  const newLabels =
-    leveledUp && lastGain ? unlockLabels(unlocksBetweenLevels(lastGain.levelBefore, lastGain.levelAfter)) : []
-  const newItems = newLabels.length > 0 ? format.list(newLabels, { type: 'conjunction' }) : null
+  // Plusieurs niveaux d'un coup : le dernier arrivé se présente, les autres attendent sur l'étagère.
+  const newcomer = leveledUp && lastGain ? charactersBetweenLevels(lastGain.levelBefore, lastGain.levelAfter).pop() : undefined
 
   // ── Incitation à personnaliser : une seule, par priorité (voir l'en-tête) ──
   // 1re partie : la place revient à l'avis de 1re partie (OnlineEndScreen).
   const firstGame = lastGain?.achievements.includes('first_game') ?? false
-  const guide: 'unlock' | 'profile' | null = newItems
-    ? 'unlock'
-    : !firstGame && isDefaultOnlineLook(user.onlinePreferences)
-      ? 'profile'
-      : null
+  const invite = !newcomer && news.length === 0 && !firstGame && isDefaultOnlineLook(user.onlinePreferences)
   // Ce que le joueur a DÉJÀ sous la main (au niveau 1 : la série Apéro et les
   // effets Rouge et Bleu) — « tu as déjà de quoi » pousse plus qu'un « plus tard ».
   const ownedIcons = progression.unlockedKeys.filter((key) => key.startsWith(cosmeticKey('icon', ''))).length
   const ownedEffects = progression.unlockedKeys.filter((key) => key.startsWith(cosmeticKey('effect', ''))).length
 
-  // Pas de `disabled` pendant l'enregistrement : la modale qui se ferme rend
-  // le focus à ce bouton, et un bouton désactivé le perdrait (retour en haut
-  // de page au clavier / lecteur d'écran). On ignore simplement le toucher.
-  const openCollection = () => {
-    if (saving) return
-    setLookStatus(null)
-    setCollectionOpen(true)
-  }
-  // La collection se ferme dès « Enregistrer » ; l'issue s'annonce ici. Le
-  // PATCH ne publie aucun événement de salle : les autres ne verront le
-  // nouveau look qu'à la prochaine partie — on le dit.
-  const handleSave = (preferences: Partial<OnlinePreferences>) => {
-    void save(preferences).then((ok) => setLookStatus(ok ? 'saved' : 'failed'))
-  }
-
-  const saveFailed =
-    lookStatus === 'failed' ? (
-      <p role="alert" className="mt-1.5 text-center text-[15px] font-bold text-red-300">
-        {t('lookSaveFailed')}
-      </p>
-    ) : null
-
   let guideCard: ReactNode = null
-  if (lookStatus === 'saved') {
-    guideCard = (
-      <p
-        ref={savedRef}
-        tabIndex={-1}
-        role="status"
-        className="mt-2.5 flex items-center justify-center gap-2 rounded-2xl border-[2.5px] border-emerald-700 bg-emerald-500/10 px-3 py-2.5 text-center text-[15px] font-bold text-emerald-300 outline-none"
-      >
-        <Check aria-hidden strokeWidth={3} className="h-4 w-4 shrink-0" />
-        {t('lookSaved')}
-      </p>
-    )
-  } else if (guide === 'unlock') {
-    // Le moment fort : une vraie carte, avec son bouton.
+  if (news.length > 0) {
+    // Le moment fort : une vraie carte, avec son bouton (le nouveau venu a déjà le sien).
     guideCard = (
       <div className="mt-2.5 rounded-[18px] border-[2.5px] border-line bg-gold px-4 pb-4 pt-3 text-center text-coal">
-        <p className="text-balance font-poster text-[28px] leading-[0.95]">{t('unlockedNew', { items: newItems ?? '' })}</p>
-        {saveFailed}
-        <button
-          type="button"
-          onClick={openCollection}
-          aria-busy={saving || undefined}
-          className={GUIDE_BUTTON}
-        >
-          {saving && <Loader2 aria-hidden className="h-4 w-4 shrink-0 animate-spin" />}
-          {t('equipNow')}
-        </button>
+        <p className="text-balance font-poster text-[28px] leading-[0.95]">
+          {t('unlockedNew', { items: format.list(news.map((item) => item.label), { type: 'conjunction' }) })}
+        </p>
+        {!newcomer && (
+          <button type="button" onClick={() => openCorner({ from: 'end', section: news[0].section })} className={GUIDE_BUTTON}>
+            {t('equipNow')}
+          </button>
+        )}
       </div>
     )
-  } else if (guide === 'profile') {
+  } else if (invite) {
     // Rappel récurrent (chaque fin de partie, tant que le look reste celui de
     // l'inscription) : une ligne et un lien, sans cadre ni bouton plein.
     guideCard = (
       <div className="mt-3 px-1 text-center">
         <p className="text-pretty text-[15px] font-medium leading-snug">{t('profileLoop', { icons: ownedIcons, effects: ownedEffects })}</p>
-        {saveFailed}
-        <button type="button" onClick={openCollection} aria-busy={saving || undefined} className={PROFILE_LINK}>
-          {saving && <Loader2 aria-hidden className="h-3.5 w-3.5 shrink-0 animate-spin" />}
-          {t('customizeProfile')}
+        <button type="button" onClick={() => openCorner({ from: 'end' })} className={PROFILE_LINK}>
+          {tCorner('entry.open')}
         </button>
       </div>
     )
   }
+
+  const newcomerCard = newcomer ? (
+    <NewcomerCard
+      id={newcomer}
+      level={progress.level}
+      achievement={(unlockedTypes[0] as AchievementType | undefined) ?? null}
+      className="mt-2.5"
+    />
+  ) : null
 
   // Invité : la purge (90 jours d'inactivité) chiffrée juste sous la carte
   // d'XP — c'est le moment où le joueur voit ce qu'il perdrait (niveau, XP,
@@ -391,10 +348,16 @@ export function XpGainBanner({
   const streakNext =
     lastGain && lastGain.streakBonus > 0 ? nextWeekStreakBonus(lastGain.streakCount) : null
 
-  // Prochain déblocage : une série d'icônes en priorité, sinon cadre/effet.
+  // Prochain déblocage : le personnage qui viendra s'installer s'il arrive en premier,
+  // sinon une série d'icônes, sinon cadre/effet.
   const next = nextUnlockForXp(xp)
+  const nextPerson = nextCharacterAfter(progress.level)
+  let nextLevel = next?.level ?? 0
   let nextLabel: string | null = null
-  if (next) {
+  if (nextPerson && (!next || nextPerson.level <= next.level)) {
+    nextLevel = nextPerson.level
+    nextLabel = tCorner(`peopleThe.${nextPerson.id}` as Parameters<typeof tCorner>[0])
+  } else if (next) {
     if (next.seriesIds.length > 0 && tSeries.has(next.seriesIds[0])) {
       nextLabel = tSeries(next.seriesIds[0])
     } else if (next.frameIds.length > 0 && tFrames.has(next.frameIds[0])) {
@@ -469,9 +432,9 @@ export function XpGainBanner({
       <p className="mt-1.5 text-center text-[15px] font-semibold tabular-nums">
         {t('progress', { current: progress.current, required: progress.required })}
       </p>
-      {nextLabel && next && (
+      {nextLabel && (
         <p className="mt-0.5 text-center text-[15px] font-medium">
-          {t('nextUnlock', { level: next.level, name: nextLabel })}
+          {t('nextUnlock', { level: nextLevel, name: nextLabel })}
         </p>
       )}
       {isSolo && <p className="mt-1 text-pretty text-center text-[15px] font-medium">{t('soloHint')}</p>}
@@ -481,25 +444,6 @@ export function XpGainBanner({
   const cardFrame = leveledUp
     ? 'rounded-[18px] border-[2.5px] border-line bg-gold px-4 py-3 text-coal'
     : 'rounded-[18px] border-[2.5px] border-line bg-sheet px-4 py-3'
-
-  const collection = (
-    <OnlineCollection
-      open={collectionOpen}
-      onOpenChange={setCollectionOpen}
-      displayName={user.onlineDisplayName ?? user.displayName}
-      role={user.role}
-      // Couleur forcée comme sur la fiche compte : le catalogue en ligne n'en a qu'une.
-      preferences={{
-        ...DEFAULT_ONLINE_PREFERENCES,
-        ...user.onlinePreferences,
-        color: DEFAULT_ONLINE_PREFERENCES.color,
-      }}
-      progression={progression}
-      onSave={handleSave}
-      contentClassName={COLLECTION_LAYER}
-      overlayClassName={COLLECTION_LAYER}
-    />
-  )
 
   const appear = {
     initial: reduceMotion ? false : { opacity: 0, y: 8 },
@@ -522,10 +466,10 @@ export function XpGainBanner({
             {progressBody}
           </div>
         )}
+        {newcomerCard}
         {achievementsCard}
         {guideCard}
         {guestCard}
-        {collection}
       </motion.div>
     )
   }
@@ -614,8 +558,8 @@ export function XpGainBanner({
           {guideCard}
         </div>
       )}
+      {newcomerCard}
       {guestCard}
-      {collection}
     </motion.div>
   )
 }

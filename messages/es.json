@@ -194,9 +194,9 @@
     "activePlayers": "{count, plural, one {# jugador en línea} other {# jugadores en línea}}",
     "account": {
       "guest": "Invitado",
-      "open": "Mi cuenta: {name}",
-      "openLevel": "Mi cuenta: {name}, nivel {level}",
-      "openGuest": "Mi cuenta: {name}, cuenta de invitado"
+      "open": "Tu rincón: {name}",
+      "openLevel": "Tu rincón: {name}, nivel {level}",
+      "openGuest": "Tu rincón: {name}, cuenta de invitado"
     }
   },
   "common": {
@@ -541,11 +541,9 @@
     "unlockEffect": "efecto {name}",
     "unlockFrame": "marco {name}",
     "unlockFrames": "{count, plural, one {# marco} other {# marcos}}",
+    "unlockWall": "papel pintado {name}",
     "equipNow": "Equipar ahora",
-    "profileLoop": "Cada nivel desbloquea iconos, efectos de nombre y marcos que ve toda la mesa. Ya tienes: {icons, plural, one {# icono} other {# iconos}} y {effects, plural, one {# efecto} other {# efectos}}.",
-    "customizeProfile": "Personalizar mi perfil",
-    "lookSaved": "Tu nuevo look se verá en tu próxima partida.",
-    "lookSaveFailed": "No se pudo guardar tu look. Inténtalo de nuevo.",
+    "profileLoop": "Cada nivel desbloquea personajes, iconos y efectos de nombre que ve toda la mesa. Ya tienes: {icons, plural, one {# icono} other {# iconos}} y {effects, plural, one {# efecto} other {# efectos}}.",
     "guestRisk": "Cuenta de invitado: tu nivel {level} y tus {xp} XP desaparecen tras 90 días de inactividad.",
     "guestRiskAchievements": "Cuenta de invitado: tu nivel {level}, tus {xp} XP y {achievements, plural, one {tu logro} other {tus # logros}} desaparecen tras 90 días de inactividad.",
     "guestSaveCta": "Guardar mi cuenta",
@@ -558,23 +556,6 @@
     "achievementsCount": "{count, plural, one {# logro} other {# logros}}"
   },
   "onlineCollection": {
-    "title": "Colección de {name}",
-    "preview": "Vista previa",
-    "icons": "Iconos",
-    "effects": "Efectos de nombre",
-    "frames": "Marcos",
-    "roleFrames": "Marcos de rango",
-    "roleFramesHint": "Reservados a tu rango — no se ganan por nivel.",
-    "vipFrames": "Marcos VIP",
-    "vipFramesHint": "Fuera de la progresión: concedidos por un Fundador o ganados en un evento por tiempo limitado — nunca por nivel.",
-    "unlockAt": "Nv. {level}",
-    "grantOnly": "Solo por concesión",
-    "rarity": {
-      "commun": "Común",
-      "rare": "Raro",
-      "epique": "Épico",
-      "legendaire": "Legendario"
-    },
     "seriesNames": {
       "apero": "Aperitivo",
       "trognes": "Caras",
@@ -685,10 +666,10 @@
       "kick": "Quitar a {name} de la mesa",
       "kickConfirm": "¿Quitar?",
       "kickConfirmLabel": "Toca de nuevo para quitar a {name}",
-      "customize": "Cambia tu ficha, tu icono y tu marco",
-      "customizeHint": "Toca tu ficha para cambiarla",
-      "icon": "Mi icono",
-      "kickAction": "Quitar"
+      "customize": "Abrir tu rincón",
+      "customizeHint": "Toca tu ficha y entras en tu rincón.",
+      "visit": "Pasar por su rincón",
+      "visitHint": "Toca a alguien y entras en su rincón."
     },
     "settings": {
       "title": "Ajustes",
@@ -1050,12 +1031,6 @@
     "onlineSection": {
       "title": "Cuenta en línea"
     },
-    "onlineName": {
-      "title": "Apodo en línea (cuenta)",
-      "hint": "Este apodo se usa automáticamente en las partidas en línea (un jugador por cuenta). Se aplican las mismas restricciones de apodo.",
-      "placeholder": "Tu apodo en línea",
-      "saved": "Apodo en línea guardado."
-    },
     "tables": {
       "title": "Mis últimas mesas",
       "loading": "Cargando tus últimas mesas…",
@@ -1087,7 +1062,7 @@
       "level": "Nivel {level}",
       "xpToNext": "{current} / {required} XP para el siguiente nivel",
       "totalXp": "{xp} XP",
-      "hint": "Gana XP jugando en línea (victoria +50, derrota +20) y desbloquea efectos de nombre y marcos en «Personalizar»."
+      "hint": "Gana XP jugando en línea (victoria +50, derrota +20): cada nivel trae novedades a tu rincón."
     },
     "playersList": {
       "title": "Jugadores registrados",
@@ -1189,7 +1164,7 @@
     },
     "firstSteps": {
       "title": "Primeros pasos",
-      "intro": "Cada nivel desbloquea iconos, efectos de nombre y marcos para equipar en tus próximas partidas. Empieza por aquí.",
+      "intro": "Cada nivel trae novedades a tu rincón: personajes, iconos, efectos de nombre, marcos. Empieza por aquí.",
       "dismiss": "Ocultar",
       "dismissLabel": "Ocultar primeros pasos",
       "progressLabel": "{completed, plural, one {# paso hecho} other {# pasos hechos}} de {total}",
@@ -1246,8 +1221,6 @@
       "cardLevel": "Le Pillaveur · nivel {level}",
       "cardGuest": "Le Pillaveur · cuenta de invitado",
       "noEmail": "Sin correo",
-      "profileTitle": "Perfil en línea",
-      "onlineNameLabel": "Apodo en línea",
       "preferencesTitle": "Preferencias",
       "language": "Idioma",
       "fullAccount": "Mis mesas, amigos y jugadores"
@@ -10663,14 +10636,10 @@
     "back": "Volver",
     "loading": "Cargando la ficha…",
     "subtitle": {
-      "account": "Cuenta de nivel {level} · {unlocked} de {total} piezas",
       "local": "{name}, jugador local · {unlocked} de {total} piezas"
     },
     "chip": {
-      "local": "Local",
-      "fondateur": "Fundador",
-      "vip": "VIP",
-      "level": "Nv. {level}"
+      "local": "Local"
     },
     "stage": {
       "label": "Vista previa de tu ficha: {name}",
@@ -10780,7 +10749,6 @@
       "saving": "Guardando…"
     },
     "toast": {
-      "saved": "Ficha guardada.",
       "savedLocal": "Ficha de {name} guardada.",
       "savedTryOn": "Ficha guardada, sin la pieza que probaste.",
       "cancelled": "Vuelves a la última ficha guardada.",
@@ -10799,7 +10767,6 @@
       "loginCta": "Iniciar sesión"
     },
     "entry": {
-      "account": "Mi ficha",
       "accountHint": "Tu ficha en los tableros",
       "player": "Ficha",
       "playerHint": "Su ficha en los tableros (Petit Buveur, Black Jack, PMU)"
@@ -11150,6 +11117,187 @@
           "desc": "Lluvia de fichas de oro y pancarta."
         }
       }
+    }
+  },
+  "corner": {
+    "title": "Tu rincón",
+    "sign": "Casa <n>{name}</n>",
+    "signName": "Tu nombre",
+    "done": "Listo",
+    "retry": "Reintentar",
+    "failedOwn": "Tu rincón no responde.",
+    "failedVisit": "La puerta está cerrada.",
+    "change": "Cambiar",
+    "tabs": {
+      "gens": "Personajes",
+      "tenue": "Look",
+      "decor": "Decoración"
+    },
+    "sections": {
+      "mur": "Pared",
+      "succes": "Logros",
+      "enseigne": "Letrero",
+      "bord": "Borde",
+      "icone": "Icono"
+    },
+    "hint": "Toca a alguien y cambiáis de sitio.",
+    "level": "Nivel {level}",
+    "locked": "{name}, nivel {level}",
+    "trying": "Prueba: {name}, nivel {level}, faltan {xp, number} XP.",
+    "later": "{name} se pasará en el nivel {level}, faltan {xp, number} XP.",
+    "nextLevel": "Faltan {xp, number} XP para el nivel {level}.",
+    "retouched": "{name}, a tu manera.",
+    "restore": "Volver al original",
+    "howTo": "{title}: {how}.",
+    "saveFailed": "Tu rincón no se ha guardado.",
+    "renamed": "Todo el mundo te verá con este nombre.",
+    "frameStates": {
+      "hung": "En la pared",
+      "earned": "Ganado",
+      "missing": "Por ganar"
+    },
+    "walls": {
+      "rayures": "Rayas",
+      "pois": "Lunares",
+      "briques": "Ladrillos",
+      "losanges": "Rombos",
+      "carreaux": "Cuadros",
+      "lambris": "Friso",
+      "etoiles": "Estrellas",
+      "feuilles": "Hojas"
+    },
+    "handmade": "A mano",
+    "people": {
+      "soi": "Tú",
+      "classique": "Clásico",
+      "fetard": "Fiestero",
+      "videur": "Portero",
+      "croupier": "Crupier",
+      "matelot": "Marinero",
+      "timide": "Tímido",
+      "barman": "Barman",
+      "artiste": "Artista",
+      "sommelier": "Sumiller",
+      "prince": "Príncipe",
+      "canasson": "Jamelgo",
+      "loup": "Lobo",
+      "flambeur": "Apostador",
+      "vacancier": "Turista",
+      "diablotin": "Diablillo",
+      "ange": "Ángel",
+      "alien": "Alien",
+      "roi": "Rey"
+    },
+    "peopleThe": {
+      "soi": "Tú",
+      "classique": "El Clásico",
+      "fetard": "El Fiestero",
+      "videur": "El Portero",
+      "croupier": "El Crupier",
+      "matelot": "El Marinero",
+      "timide": "El Tímido",
+      "barman": "El Barman",
+      "artiste": "El Artista",
+      "sommelier": "El Sumiller",
+      "prince": "El Príncipe",
+      "canasson": "El Jamelgo",
+      "loup": "El Lobo",
+      "flambeur": "El Apostador",
+      "vacancier": "El Turista",
+      "diablotin": "El Diablillo",
+      "ange": "El Ángel",
+      "alien": "El Alien",
+      "roi": "El Rey"
+    },
+    "random": "Al azar",
+    "plates": {
+      "character": "Personaje",
+      "account": "Cuenta",
+      "settings": "Ajustes",
+      "save": "Sin guardar",
+      "level": "Nivel"
+    },
+    "room": {
+      "wall": "Tu pared. Cambiarla",
+      "lampOff": "Apagar la lámpara",
+      "lampOn": "Encender la lámpara",
+      "slate": "Pizarra: {text}. Ver más",
+      "frame": "Cuadro: {title}",
+      "nail": "Clavo libre",
+      "swap": "{name}. Cambiar de sitio",
+      "arrived": "{name}, que acaba de llegar. Cambiar de sitio",
+      "sign": "Tu letrero. Cambiar tu nombre y su color",
+      "icon": "Tu icono. Cambiarlo",
+      "character": "Tu personaje: {name}. Cambiarlo",
+      "randomGens": "Un personaje al azar",
+      "randomTenue": "Un look al azar",
+      "randomDecor": "Una pared al azar",
+      "win": "Tú. Repetir tu victoria"
+    },
+    "slate": {
+      "toNext": "faltan {xp, number} XP",
+      "wins": "{count, plural, one {# victoria} other {# victorias}}",
+      "games": "de {count, plural, one {# partida} other {# partidas}}",
+      "streak": "{weeks} semanas seguidas",
+      "yours": "Tu juego",
+      "theirs": "Su juego",
+      "empty": "Sin partidas",
+      "emptyYours": "La primera se escribirá aquí",
+      "emptyTheirs": "Todo por jugar"
+    },
+    "note": {
+      "from": "Una nota de {name}",
+      "today": "{name}, hoy",
+      "yesterday": "{name}, ayer",
+      "daysAgo": "{name}, hace {days} días",
+      "visit": "Visitar a {name}",
+      "tidy": "Guardar",
+      "close": "Cerrar la nota"
+    },
+    "notes": {
+      "deco": "¡Qué bonito!",
+      "revanche": "¿Revancha?",
+      "sante": "¡Salud!",
+      "verre": "Me debes una copa"
+    },
+    "visit": {
+      "title": "Tú y {name}",
+      "never": "Todavía ninguna partida en común.",
+      "first": "Primera noche en la misma mesa.",
+      "evenings": "{count, plural, one {# noche en la misma mesa} other {# noches en la misma mesa}}",
+      "scoreNone": "{evenings}.",
+      "scoreTie": "{evenings}, {count, plural, one {# victoria} other {# victorias}} por cabeza.",
+      "scoreMine": "{evenings}, {high, plural, one {# victoria} other {# victorias}} a {low} para ti.",
+      "scoreTheirs": "{evenings}, {high, plural, one {# victoria} other {# victorias}} a {low} para {name}.",
+      "leave": "Deja una nota, o brindad.",
+      "left": "{name} encontrará tu nota en la barra.",
+      "notSent": "Tu nota no se ha enviado. Inténtalo de nuevo.",
+      "noteLabel": "Dejar una nota",
+      "toast": "Brindar",
+      "cheers": "¡CHIN CHIN!",
+      "same": "{thing}: también es tuyo.",
+      "later": "{thing}: para ti en el nivel {level}.",
+      "rare": "{thing}: una pieza rara.",
+      "handmade": "Hecho a mano: no hay dos iguales.",
+      "wall": "Papel pintado {name}",
+      "sign": "Letrero {name}",
+      "icon": "Icono {name}",
+      "nail": "Un clavo libre, para su próximo logro.",
+      "home": "Volver a tu rincón",
+      "corners": "Los rincones de la mesa"
+    },
+    "arrival": {
+      "since": "ahora mismo",
+      "moves": "{name} se instala en tu estante.",
+      "movesAndFrame": "{name} se instala en tu estante, y un cuadro más en la pared: {title}.",
+      "taken": "{name}: ahora eres tú. Tu antigua ficha te guarda el sitio en el estante.",
+      "take": "Soy yo",
+      "isYou": "Eres tú",
+      "open": "Ver mi rincón"
+    },
+    "entry": {
+      "hint": "Tu ficha, tu nombre, tu pared: lo que los demás ven en la mesa.",
+      "open": "Abrir mi rincón"
     }
   }
 }

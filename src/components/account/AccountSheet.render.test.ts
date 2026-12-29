@@ -31,6 +31,7 @@ vi.mock('@/hooks/useOnlineProgression', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useOnlineProgression')>()),
   useOnlineProgression: () => ({ progression: session.progression, loading: false, fresh: true }),
 }))
+vi.mock('./AccountSheets', () => ({ useAccountSheets: () => ({ openCorner: () => {} }) }))
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ href, className, children }: { href: string; className?: string; children?: ReactNode }) =>
     createElement('a', { href, className }, children),
@@ -106,8 +107,8 @@ describe('feuille « Mon compte »', () => {
     expect(html).toContain('Riton')
     expect(html).toContain('LP-ABC123')
     expect(html).toContain('riton@example.com')
-    expect(html).toContain('value="Riton du 13"')
-    expect(html).toContain(expected('account.sheet.profileTitle'))
+    expect(html).toContain(expected('corner.title'))
+    expect(html).toContain(expected('corner.entry.hint'))
     expect(html).toContain(expected('account.sheet.preferencesTitle'))
     expect(html).toContain(expected('hub.ambianceMode.label'))
     expect(html).toContain(expected('account.reminder.title'))

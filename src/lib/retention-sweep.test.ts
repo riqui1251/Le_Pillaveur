@@ -8,6 +8,7 @@ const { prismaMock, deleteUserAccountMock } = vi.hoisted(() => ({
     sitePresence: { deleteMany: vi.fn(), updateMany: vi.fn() },
     accountVisit: { deleteMany: vi.fn() },
     chatMessage: { deleteMany: vi.fn() },
+    cornerNote: { deleteMany: vi.fn() },
     nameModerationAttempt: { deleteMany: vi.fn() },
     dailyVisitor: { deleteMany: vi.fn() },
     localGameDaily: { deleteMany: vi.fn() },
@@ -89,6 +90,7 @@ describe('balayage de conservation', () => {
       prismaMock.sitePresence,
       prismaMock.accountVisit,
       prismaMock.chatMessage,
+      prismaMock.cornerNote,
       prismaMock.nameModerationAttempt,
       prismaMock.dailyVisitor,
       prismaMock.localGameDaily,
@@ -132,6 +134,13 @@ describe('balayage de conservation', () => {
     )
     // Aucun paramètre : ni date (piège ISO / millisecondes), ni identifiant.
     expect(orphanIps!.slice(1)).toEqual([])
+  })
+
+  it('purge les petits mots laissés dans les coins il y a plus de 30 jours', async () => {
+    await runSweep()
+    expect(prismaMock.cornerNote.deleteMany).toHaveBeenCalledWith({
+      where: { createdAt: { lt: new Date(NOW - 30 * DAY_MS) } },
+    })
   })
 
   it('purge les visites de compte commencées il y a plus de 6 mois', async () => {
@@ -313,7 +322,7 @@ describe('balayage de conservation', () => {
         'User.staleGuests': 1,
       })
       // Un bloc par purge simple, plus les deux blocs de comptes.
-      expect(Object.keys(lastRun.counts)).toHaveLength(21)
+      expect(Object.keys(lastRun.counts)).toHaveLength(22)
       const stored = prismaMock.siteSetting.upsert.mock.calls[0][0].update.value as string
       for (const id of ['guest-a', 'guest-b', 'guest-old']) expect(stored).not.toContain(id)
     })

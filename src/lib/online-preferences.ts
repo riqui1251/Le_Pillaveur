@@ -7,9 +7,9 @@ import { sanitizePawnLook } from '@/lib/pawns/look'
  * cadre et pion des plateaux. Séparée du catalogue local (PLAYER_ICONS/EFFECTS/FRAMES) : les
  * valeurs valides viennent du catalogue de progression en ligne
  * (src/lib/online/cosmetics.ts), pas de la grille libre du local. Le
- * déblocage par niveau/rôle/grant est vérifié séparément (voir la route
- * PATCH /api/auth/online-preferences) — cette structure ne valide que la
- * FORME (« est-ce un id online reconnu ? »).
+ * déblocage par niveau/rôle/grant est vérifié séparément (gateCornerLook,
+ * src/lib/corner/corner.ts) — cette structure ne valide que la FORME
+ * (« est-ce un id online reconnu ? »).
  */
 
 export type OnlinePreferences = Pick<

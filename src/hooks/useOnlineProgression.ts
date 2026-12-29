@@ -190,7 +190,7 @@ const getServerSnapshot = () => EMPTY_SNAPSHOT
 
 /**
  * Relance la lecture de la progression de `userId` hors d'un composant
- * abonné (cf. useSaveOnlinePreferences) : tous les abonnés sont notifiés,
+ * abonné (cf. FirstStepsCard) : tous les abonnés sont notifiés,
  * sans monter un abonné de plus — donc sans requête de montage en prime.
  */
 export function refreshOnlineProgression(userId: string): Promise<void> {

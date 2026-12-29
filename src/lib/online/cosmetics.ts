@@ -261,18 +261,17 @@ export function nextUnlockForXp(xp: number): ({ level: number } & LevelUnlocks) 
 }
 
 /**
- * Look en ligne encore celui de l'inscription : icône par défaut, ni effet de
- * pseudo ni cadre. Critère des incitations à personnaliser (écran de fin,
- * siège à la Table Ronde) — rien à stocker ni à purger : l'incitation
- * s'éteint d'elle-même au premier changement, ce qui est précisément ce qu'on
- * cherche (23 joueurs niveau 2+ n'avaient jamais touché à leur profil). Qui
- * garde délibérément la chope nue garde une ligne discrète : prix accepté.
+ * Look en ligne encore celui de l'inscription : aucun pion choisi, icône par
+ * défaut, ni effet de pseudo ni cadre. Critère de l'incitation à personnaliser
+ * (écran de fin) — rien à stocker ni à purger : elle s'éteint d'elle-même au
+ * premier changement, ce qui est précisément ce qu'on cherche (23 joueurs
+ * niveau 2+ n'avaient jamais touché à leur profil).
  */
 export function isDefaultOnlineLook(
-  prefs: { icon?: string | null; specialEffect?: string | null; iconFrame?: string | null } | null | undefined
+  prefs: { pawn?: unknown; icon?: string | null; specialEffect?: string | null; iconFrame?: string | null } | null | undefined
 ): boolean {
   if (!prefs) return true
-  return (prefs.icon || DEFAULT_ONLINE_ICON) === DEFAULT_ONLINE_ICON && !prefs.specialEffect && !prefs.iconFrame
+  return !prefs.pawn && (prefs.icon || DEFAULT_ONLINE_ICON) === DEFAULT_ONLINE_ICON && !prefs.specialEffect && !prefs.iconFrame
 }
 
 /** Clé unique d'un cosmétique (les ids se recoupent entre effets/cadres/icônes). */

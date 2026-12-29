@@ -1,16 +1,16 @@
 "use client"
 
-import { Suspense, useCallback, useMemo, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { HubShell } from '@/components/hub/HubShell'
-import { AccountPawnEditor, PawnLoading as Loading } from '@/components/pawns/AccountPawnEditor'
 import { PawnEditor } from '@/components/pawns/PawnEditor'
 import { PawnCoaster } from '@/components/pawns/PawnCoaster'
 import { localStartLook, pawnTotalCount, pawnUnlockContext } from '@/components/pawns/pawn-screen'
 import { PageTitle, SectionTitle } from '@/components/layout/PageTitle'
 import { buttonVariants } from '@/components/ui/button'
 import { Notice } from '@/components/ui/Notice'
+import { Spinner } from '@/components/ui/Spinner'
 import { useAuth } from '@/hooks/useAuth'
 import { useLocalPawnUnlocks } from '@/hooks/useLocalPawnUnlocks'
 import { useOnlineProgression } from '@/hooks/useOnlineProgression'
@@ -21,10 +21,10 @@ import { getColorFromClass } from '@/lib/playerUtils'
 import type { Player } from '@/lib/players'
 
 /**
- * « Mon pion » : le pion qui représente le joueur sur les plateaux.
- * - `?joueur=<id>` : le pion d'un joueur local (pièces gratuites, rangé dans
- *   ses préférences sur l'appareil) ; `?joueur=` vide : choisir le joueur ;
- * - sinon, compte connecté : son pion, pièces selon sa progression ;
+ * « Mon pion » : le pion d'un joueur local sur les plateaux.
+ * - `?joueur=<id>` : le sien (pièces du compte de l'appareil, gratuites sans
+ *   compte ; rangé dans ses préférences) ; `?joueur=` vide : choisir le joueur ;
+ * - sinon, compte connecté : son coin, où son pion se règle avec le reste ;
  * - sinon : choisir un joueur local, avec l'invitation à se connecter.
  */
 export default function PionPage() {
@@ -39,6 +39,11 @@ export default function PionPage() {
   )
 }
 
+function Loading() {
+  const t = useTranslations('pawns')
+  return <Spinner label={t('loading')} className="py-20" />
+}
+
 function PionContent() {
   const searchParams = useSearchParams()
   const playerId = searchParams.get('joueur')
@@ -46,21 +51,24 @@ function PionContent() {
   const { players, loading: playersLoading, updatePlayerPreferences } = usePlayers()
   const router = useRouter()
 
-  const back = useCallback(
-    (fallback: string) => {
-      if (window.history.length > 1) router.back()
-      else router.push(fallback)
-    },
-    [router]
-  )
+  const back = useCallback(() => {
+    if (window.history.length > 1) router.back()
+    else router.push('/joueurs')
+  }, [router])
+
+  const toCorner = playerId === null && user !== null
+  useEffect(() => {
+    if (toCorner) router.replace('/compte?focus=profil')
+  }, [toCorner, router])
 
   if (playerId !== null) {
     if (playersLoading) return <Loading />
     if (playerId === '') return <LocalPicker players={players} showLogin={!loading && !user} />
     const player = players.find((p) => p.id === playerId)
     if (!player) return <LocalPicker players={players} notFound showLogin={!loading && !user} />
+    // Marge négative : la barre d'enregistrement finit au bord de l'écran, malgré la marge basse de la page.
     return (
-      <EditorSheet>
+      <div className="-mb-16">
         <LocalPawnEditor
           key={player.id}
           player={player}
@@ -68,27 +76,14 @@ function PionContent() {
             updatePlayerPreferences(player.id, { pawn: look })
             return true
           }}
-          onBack={() => back('/joueurs')}
+          onBack={back}
         />
-      </EditorSheet>
+      </div>
     )
   }
 
-  if (loading) return <Loading />
-  if (user) {
-    return (
-      <EditorSheet>
-        <AccountPawnEditor key={user.id} user={user} onBack={() => back('/compte')} />
-      </EditorSheet>
-    )
-  }
-  if (playersLoading) return <Loading />
+  if (loading || user || playersLoading) return <Loading />
   return <LocalPicker players={players} showLogin />
-}
-
-/** Rend la marge basse de la page : la barre d'enregistrement finit au bord de l'écran. */
-function EditorSheet({ children }: { children: ReactNode }) {
-  return <div className="-mb-16">{children}</div>
 }
 
 function LocalPawnEditor({

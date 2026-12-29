@@ -3,9 +3,7 @@ import { xpForLevel, type UnlockContext } from '@/lib/online/cosmetics'
 import { PAWN_CATALOG, PAWN_SLOTS, PAWN_VIP_GRANT_KEY, findPawnPiece } from '@/lib/pawns/catalog'
 import { DEFAULT_PAWN_LOOK, defaultPawnLook, type PawnLook } from '@/lib/pawns/look'
 import {
-  accountStartLook,
   localStartLook,
-  pawnHeaderChip,
   pawnLockText,
   pawnRequirementShort,
   pawnSlotCounts,
@@ -112,21 +110,6 @@ describe('comptes par onglet', () => {
 })
 
 describe('pion de départ', () => {
-  it('compte sans pion : le pion de base tiré de son id', () => {
-    expect(accountStartLook(undefined, 'u1', ctx(1))).toEqual(defaultPawnLook('u1'))
-    expect(accountStartLook({ color: 'x' } as { pawn?: unknown }, 'u1', ctx(1))).toEqual(defaultPawnLook('u1'))
-  })
-
-  it('compte avec pion : le sien', () => {
-    const look: PawnLook = { ...DEFAULT_PAWN_LOOK, shape: 'roi', finish: 'or' }
-    expect(accountStartLook({ pawn: look }, 'u1', ctx(40))).toEqual(look)
-  })
-
-  it('compte : une pièce qui n’est plus à lui retombe sur la gratuite', () => {
-    const look: PawnLook = { ...DEFAULT_PAWN_LOOK, shape: 'diamant', hat: 'pointu' }
-    expect(accountStartLook({ pawn: look }, 'u1', ctx(5))).toEqual({ ...DEFAULT_PAWN_LOOK, hat: 'pointu' })
-  })
-
   it('joueur local : le sien en pièces gratuites, sinon celui de son id', () => {
     expect(localStartLook({}, 'player-1')).toEqual(defaultPawnLook('player-1'))
     expect(localStartLook(null, 'player-1')).toEqual(defaultPawnLook('player-1'))
@@ -163,13 +146,6 @@ describe('essai et choix des pièces', () => {
 })
 
 describe('en-tête', () => {
-  it('pastille : local, fondateur, VIP, sinon niveau', () => {
-    expect(pawnHeaderChip(null)).toEqual({ key: 'chip.local' })
-    expect(pawnHeaderChip(ctx(3, 'fondateur'))).toEqual({ key: 'chip.fondateur' })
-    expect(pawnHeaderChip(ctx(3, 'user', [PAWN_VIP_GRANT_KEY]))).toEqual({ key: 'chip.vip' })
-    expect(pawnHeaderChip(ctx(12))).toEqual({ key: 'chip.level', values: { level: 12 } })
-  })
-
   it('contexte de déblocage depuis la progression', () => {
     const c = pawnUnlockContext('admin', { xp: 1200, grantedKeys: [PAWN_VIP_GRANT_KEY] })
     expect(c.xp).toBe(1200)

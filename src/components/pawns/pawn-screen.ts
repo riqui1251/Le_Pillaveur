@@ -1,17 +1,15 @@
-import { XP_WIN, levelForXp, xpForLevel, type UnlockContext } from '@/lib/online/cosmetics'
-import { roleRank } from '@/lib/roles'
+import { XP_WIN, xpForLevel, type UnlockContext } from '@/lib/online/cosmetics'
 import {
   PAWN_CATALOG,
   PAWN_SLOTS,
-  PAWN_VIP_GRANT_KEY,
   findPawnPiece,
   isPawnPieceUnlocked,
   type PawnPiece,
   type PawnRarity,
   type PawnSlot,
 } from '@/lib/pawns/catalog'
-import { DEFAULT_PAWN_LOOK, defaultPawnLook, gatePawnLook, type PawnLook } from '@/lib/pawns/look'
-import { accountPawn, localPlayerPawn, type LocalPawnUnlocks } from '@/lib/pawns/players'
+import { DEFAULT_PAWN_LOOK, defaultPawnLook, type PawnLook } from '@/lib/pawns/look'
+import { localPlayerPawn, type LocalPawnUnlocks } from '@/lib/pawns/players'
 
 /**
  * Logique pure de l'écran « Mon pion » : ce que la page affiche (condition
@@ -114,17 +112,6 @@ export function pawnTotalCount(ctx: UnlockContext | null): PawnSlotCount {
   )
 }
 
-/**
- * Pion de départ d'un compte : celui qu'il a enregistré, sinon le pion de base
- * tiré de son pseudo de table, la graine qu'emploie onlineTablePawns en partie
- * en ligne (la TV ne reçoit pas les ids de compte). Une pièce qui n'est plus à
- * lui (Carré VIP retiré, grade perdu) retombe sur la pièce gratuite : l'écran
- * ne doit pas la montrer équipée.
- */
-export function accountStartLook(preferences: { pawn?: unknown } | null | undefined, tableName: string, ctx: UnlockContext): PawnLook {
-  return gatePawnLook(accountPawn(preferences) ?? defaultPawnLook(tableName), ctx)
-}
-
 /** Pion de départ d'un joueur local : le sien (ramené aux pièces du compte de l'appareil), sinon le pion de base tiré de son id. */
 export function localStartLook(preferences: { pawn?: unknown } | null | undefined, playerId: string, unlocks: LocalPawnUnlocks = 'free'): PawnLook {
   return localPlayerPawn(preferences, unlocks) ?? defaultPawnLook(playerId)
@@ -161,15 +148,4 @@ export function pickPawnPiece(
 /** Contexte de déblocage d'un compte, depuis la session et GET /api/online/progression. */
 export function pawnUnlockContext(role: string, progression: { xp: number; grantedKeys: readonly string[] } | null): UnlockContext {
   return { xp: progression?.xp ?? 0, role, grantedKeys: new Set(progression?.grantedKeys ?? []) }
-}
-
-/**
- * Pastille de l'en-tête : le grade de la Maison d'abord, puis le Carré VIP,
- * sinon le niveau. Rend une clé de `pawns.chip`.
- */
-export function pawnHeaderChip(ctx: UnlockContext | null): PawnText {
-  if (!ctx) return { key: 'chip.local' }
-  if (roleRank(ctx.role) >= roleRank('fondateur')) return { key: 'chip.fondateur' }
-  if (ctx.grantedKeys.has(PAWN_VIP_GRANT_KEY)) return { key: 'chip.vip' }
-  return { key: 'chip.level', values: { level: levelForXp(ctx.xp) } }
 }

@@ -471,5 +471,7 @@ describe('look en ligne par défaut (isDefaultOnlineLook)', () => {
     expect(isDefaultOnlineLook({ icon: 'renard' })).toBe(false)
     expect(isDefaultOnlineLook({ icon: DEFAULT_ONLINE_ICON, specialEffect: 'red' })).toBe(false)
     expect(isDefaultOnlineLook({ icon: DEFAULT_ONLINE_ICON, iconFrame: 'silver' })).toBe(false)
+    // Le Classique, au comptoir de son coin, garde la chope : seul son pion dit qu'il a été choisi.
+    expect(isDefaultOnlineLook({ icon: DEFAULT_ONLINE_ICON, pawn: { shape: 'pion' } })).toBe(false)
   })
 })

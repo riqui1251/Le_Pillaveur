@@ -50,9 +50,14 @@ export const PATCH = withApiRoute('auth/online-display-name PATCH', async (reque
     )
   }
 
+  // `displayName` aussi : c'est lui que lisent les tables, les amis, les
+  // classements et la TV. Écrire `name` seul changeait le pseudo à ses propres
+  // yeux, et à ceux de personne d'autre. La colonne `onlineDisplayName`, que
+  // plus rien n'écrit, passe encore devant dans les classements : la vider évite
+  // qu'un compte ancien y garde son pseudo d'avant.
   await prisma.user.update({
     where: { id: user.id },
-    data: { name: onlineDisplayName },
+    data: { displayName: onlineDisplayName, name: onlineDisplayName, onlineDisplayName: null },
   })
 
   return NextResponse.json({ ok: true, onlineDisplayName })

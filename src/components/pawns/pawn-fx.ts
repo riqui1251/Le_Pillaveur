@@ -476,16 +476,18 @@ export function playPawnWin(opts: {
   x: number
   y: number
   unit: number
+  /** Unité de l'image, si elle vit dans un bloc agrandi (`transform: scale`) que le canvas, lui, mesure à l'écran. */
+  imgUnit?: number
   onEnd?: () => void
 }): () => void {
-  const { fx, img, win, x, y, unit, onEnd } = opts
+  const { fx, img, win, x, y, unit, imgUnit = unit, onEnd } = opts
   const burst = Object.prototype.hasOwnProperty.call(BURSTS, win) ? BURSTS[win] : null
   const anim = Object.prototype.hasOwnProperty.call(PAWN_WIN_ANIM, win) ? PAWN_WIN_ANIM[win] : PAWN_WIN_ANIM.saut
   burst?.(fx, x, y, unit)
   const stop = runPawnAnim(
     anim,
     (pose) => {
-      img.style.transform = pawnTransform(pose, unit)
+      img.style.transform = pawnTransform(pose, imgUnit)
     },
     () => {
       img.style.transform = ''
@@ -515,17 +517,19 @@ export function playPawnTrail(opts: {
   img: HTMLElement
   trail: string
   unit: number
+  /** Voir playPawnWin. */
+  imgUnit?: number
   feet: (pose: PawnPose) => { x: number; y: number }
   onEnd?: () => void
 }): () => void {
-  const { fx, img, trail, unit, feet, onEnd } = opts
+  const { fx, img, trail, unit, imgUnit = unit, feet, onEnd } = opts
   let last = performance.now()
   const walk: PawnAnim = { dur: fx.reducedMotion ? 900 : PAWN_TRAIL_WALK.dur, f: PAWN_TRAIL_WALK.f }
   const stop = runPawnAnim(
     walk,
     (pose, k) => {
       const t = performance.now()
-      img.style.transform = pawnTransform(pose, unit)
+      img.style.transform = pawnTransform(pose, imgUnit)
       if (k < 1) {
         const p = feet(pose)
         emitPawnTrail(fx, trail, p.x, p.y, unit, (t - last) / 1000)

@@ -1,6 +1,6 @@
 # Politique de confidentialité
 
-**Dernière mise à jour :** 23 décembre 2026
+**Dernière mise à jour :** 29 décembre 2026
 
 ## 1. Introduction
 
@@ -38,6 +38,7 @@ Si vous utilisez un compte, nous pouvons stocker :
 - gorgées bues par votre compte dans chaque partie en ligne terminée (jeu, date, nombre de gorgées) : elles alimentent le classement des gorgées par jeu de la page Classement, où votre pseudo et votre total ne sont visibles que des joueurs connectés (les visiteurs n'y voient que des « Joueur classé » anonymes) ; une partie où l'un des comptes de la table est en « Sans alcool » n'est pas enregistrée ; ces données sont conservées tant que le compte existe et supprimées avec lui ;
 - votre meilleur score de chaque semaine à la série solo du jeu La Rafale (semaine, points, date du score), si vous jouez connecté à un compte, invité compris : il alimente le classement de ce jeu, sur sa page et sur la page Classement, où votre pseudo, votre pion et votre score ne sont visibles que des joueurs connectés (les visiteurs n'y voient que des « Joueur classé » anonymes) ; ces données sont conservées tant que le compte existe et supprimées avec lui ;
 - liste d'amis (demandes envoyées et acceptées) ; à la fin d'une partie en ligne, le bouton « Ajouter la tablée en amis » envoie d'un seul geste une demande d'ami à chacun des autres joueurs de la table (bots exceptés), selon les mêmes règles qu'une demande envoyée une à une (joueurs bloqués et comptes bannis écartés), sans enregistrer d'autre donnée ;
+- votre **coin** (« Ton coin » sur le site) : ce que vous y choisissez (personnage et pions retouchés, icône, effet de nom, bord, papier peint, succès accrochés, lampe). Un joueur connecté peut y passer s'il est à la même table en ligne que vous, s'il fait partie de vos amis ou si vous lui avez laissé un mot, sauf si l'un de vous a bloqué l'autre. Il y voit votre pseudo, votre niveau, ce décor, vos nombres de parties et de victoires en ligne, votre jeu le plus joué, votre série de semaines, ainsi que le nombre de soirées passées à la même table et de victoires entre vous deux ; ni votre email, ni votre expérience exacte, ni les mots reçus. Il peut y laisser un **petit mot** choisi dans une liste toute faite (jamais de texte libre) : nous enregistrons le mot choisi, son auteur et sa date, visibles de vous et de cet auteur seulement, en gardant les derniers reçus. Une simple visite n'est ni enregistrée ni signalée ;
 - statut « en ligne » visible par vos amis : il indique seulement si votre compte a été actif sur le site au cours des 3 dernières minutes (date de dernière activité du compte), que vous ayez accepté ou non les statistiques de visite ; ni l'heure exacte ni votre historique ne leur sont communiqués ;
 - liste de joueurs synchronisée (pseudos locaux que vous créez).
 
@@ -189,6 +190,7 @@ L'éditeur reste responsable des traitements décrits dans la présente politiqu
 - **Historique des visites d'un compte** (début, fin, durées page affichée / active / en partie, type d'appareil) : **6 mois** après le début de chaque visite ; effacé immédiatement au retrait du consentement aux statistiques de visite depuis un navigateur connecté à ce compte où elles avaient été acceptées, ou quand le compte rejoint l'équipe de modération, et supprimé avec le compte.
 - **Sessions de connexion** : supprimées à la déconnexion, ou automatiquement après leur expiration.
 - **Messages de chat** : **12 mois**.
+- **Petits mots laissés dans un coin** (mot choisi, auteur, date) : **30 jours**, et supprimés avec le compte de l'auteur ou de celui qui les a reçus.
 - **Journal des parties lancées** (jeu, date, durée de la table, motif de fin, participants) : **12 mois**.
 - **Traces de modération de pseudo** : **12 mois**.
 - **Données de mesure d'audience** : **13 mois**.

@@ -1,166 +1,21 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { DoorOpen, Hourglass, Lock, LogOut, Mic, Pencil, UserMinus, UserPlus, Users, X } from 'lucide-react'
-import { useAuth } from '@/components/providers/AuthProvider'
+import { DoorOpen, Hourglass, Lock, LogOut, Mic } from 'lucide-react'
+import { useAccountSheets } from '@/components/account/AccountSheets'
 import { PlusIcon } from '@/components/hub/moods/icons'
 import { LobbyPoster, LobbySeats, LobbyTicket, type LobbySeat } from '@/components/online/LobbyTable'
-import { OnlineCollection } from '@/components/online/OnlineCollection'
 import { JoinQR } from '@/components/tv/JoinQR'
 import { VoiceDockButton } from '@/components/voice/VoiceDockButton'
 import { answerVoicePrompt, useVoiceDockStatus } from '@/components/voice/voice-dock-store'
 import { useCopyFeedback, type CopyFeedback } from '@/hooks/useCopyFeedback'
-import type { useFriends } from '@/hooks/useFriends'
-import { useOnlineProgression } from '@/hooks/useOnlineProgression'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
-import { useSaveOnlinePreferences } from '@/hooks/useSaveOnlinePreferences'
 import { useWaitingTablePawns } from '@/hooks/useTablePawns'
+import { memberVisit } from '@/lib/corner/visit'
 import { soloBotsCount, type GameMeta } from '@/lib/games'
 import { copyText } from '@/lib/native-share'
 import type { RoomDto } from '@/lib/online-room'
-import { DEFAULT_ONLINE_PREFERENCES } from '@/lib/online-preferences'
 import { defaultPawnLook } from '@/lib/pawns/look'
-import { accountPawn } from '@/lib/pawns/players'
-
-/**
- * Fenêtre du second toucher qui confirme le retrait d'un joueur. Assez
- * courte pour qu'un pouce qui tremble ne vide pas la table, assez longue
- * pour ne pas avoir à viser deux fois de suite.
- */
-const KICK_CONFIRM_MS = 3000
-/**
- * Un second toucher plus tôt que ça n'est pas une confirmation mais le
- * rebond du premier (double-tap involontaire, doigt qui glisse) : ignoré.
- */
-const KICK_BOUNCE_MS = 250
-
-/**
- * La collection de la fiche compte (icône, effet de pseudo, cadre), ouverte
- * depuis son siège. Composant À PART, monté au premier toucher seulement (puis
- * gardé, pour que la modale se referme en douceur) : un abonné à la progression
- * lance une lecture à son montage. Monté avec le salon, il en coûtait une à
- * chaque page de jeu en ligne et à chaque retour à la table.
- *
- * Au-dessus du dock vocal (z-90), sur le même plan que la feuille « Changer de
- * jeu » : une modale dont un bouton du dock recouvrirait le coin perdrait son
- * « Enregistrer » sur mobile. La collection se ferme dès « Enregistrer » :
- * l'issue remonte à la table (onSaved / onSaveFailed), qui l'affiche.
- */
-function SeatCollection({
-  open,
-  onOpenChange,
-  onSaved,
-  onSaveFailed,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onSaved: () => void
-  onSaveFailed: () => void
-}) {
-  const { user } = useAuth()
-  const { progression } = useOnlineProgression()
-  const { save } = useSaveOnlinePreferences()
-  if (!user) return null
-  return (
-    <OnlineCollection
-      open={open}
-      onOpenChange={onOpenChange}
-      displayName={user.onlineDisplayName ?? user.displayName}
-      role={user.role}
-      // Couleur forcée comme sur la fiche compte : le catalogue en ligne n'en a qu'une.
-      preferences={{
-        ...DEFAULT_ONLINE_PREFERENCES,
-        ...user.onlinePreferences,
-        color: DEFAULT_ONLINE_PREFERENCES.color,
-      }}
-      progression={progression}
-      onSave={(preferences) => {
-        void save(preferences).then((ok) => (ok ? onSaved() : onSaveFailed()))
-      }}
-      contentClassName="z-[100]"
-      overlayClassName="z-[100]"
-    />
-  )
-}
-
-/** Sur un écran bas, la fiche s'ouvrirait sous la barre de lancement. */
-const showCard = (card: HTMLElement | null) => card?.scrollIntoView({ block: 'nearest' })
-
-/** La fiche du joueur touché : amitié et, pour l'hôte, son retrait de la table. */
-function PlayerCard({
-  member,
-  isHost,
-  social,
-  onClose,
-}: {
-  member: RoomDto['members'][number]
-  isHost: boolean
-  social: ReturnType<typeof useFriends>
-  onClose: () => void
-}) {
-  const t = useTranslations('onlineLobby')
-  const tFriends = useTranslations('account.friends')
-  const { kickMember } = useOnlineRoom()
-  // « Retirer » s'ARME au premier toucher et n'agit qu'au second : une
-  // confirmation qui ne demande rien à lire à minuit.
-  const [armed, setArmed] = useState(false)
-  const armedAt = useRef(0)
-  useEffect(() => {
-    if (!armed) return
-    const timer = setTimeout(() => setArmed(false), KICK_CONFIRM_MS)
-    return () => clearTimeout(timer)
-  }, [armed])
-  const kick = () => {
-    if (!armed) {
-      armedAt.current = Date.now()
-      setArmed(true)
-      return
-    }
-    if (Date.now() - armedAt.current < KICK_BOUNCE_MS) return
-    setArmed(false)
-    void kickMember(member.userId)
-  }
-  const { friends, incoming, outgoing, acceptRequest, sendRequestToUser } = social
-  const request = incoming.find((r) => r.userId === member.userId)
-  return (
-    <div ref={showCard} data-player className="lobby-seat-card">
-      <span>{member.displayName}</span>
-      <button type="button" aria-label={t('close')} onClick={onClose}>
-        <X aria-hidden />
-      </button>
-      {friends.some((f) => f.userId === member.userId) ? (
-        <em>
-          <Users aria-hidden />
-          {tFriends('alreadyFriend')}
-        </em>
-      ) : request ? (
-        <button type="button" onClick={() => void acceptRequest(request.id)}>
-          <UserPlus aria-hidden />
-          {tFriends('accept')}
-        </button>
-      ) : outgoing.some((r) => r.userId === member.userId) ? (
-        <em>{tFriends('requestSent')}</em>
-      ) : (
-        <button type="button" onClick={() => void sendRequestToUser(member.userId)}>
-          <UserPlus aria-hidden />
-          {tFriends('sendRequest')}
-        </button>
-      )}
-      {isHost && (
-        <button
-          type="button"
-          data-armed={armed || undefined}
-          aria-label={t(armed ? 'seat.kickConfirmLabel' : 'seat.kick', { name: member.displayName })}
-          onClick={kick}
-        >
-          <UserMinus aria-hidden />
-          {t(armed ? 'seat.kickConfirm' : 'seat.kickAction')}
-        </button>
-      )}
-    </div>
-  )
-}
 
 function MicQuestion() {
   const t = useTranslations('voice.prompt')
@@ -193,13 +48,11 @@ export function WaitingTable({
   missing,
   waitingFor,
   ranks,
-  social,
   shared,
   onShare,
   onQuit,
   gameSwitchOpen,
   onSwitchGame,
-  onEditPawn,
 }: {
   room: RoomDto
   game: GameMeta
@@ -215,27 +68,18 @@ export function WaitingTable({
   waitingFor: string | null
   /** Les cinq premiers du classement de ce jeu. */
   ranks: ReadonlyMap<string, number>
-  social: ReturnType<typeof useFriends>
   shared: CopyFeedback
   onShare: () => void
   onQuit: () => void
   gameSwitchOpen: boolean
   onSwitchGame: () => void
-  onEditPawn: () => void
 }) {
   const t = useTranslations('onlineLobby')
   const tWho = useTranslations('hub.table.who')
-  const tPawns = useTranslations('pawns')
-  const tXp = useTranslations('onlineXp')
-  const { user } = useAuth()
-  const { updateSettings, refreshRoom } = useOnlineRoom()
+  const { updateSettings } = useOnlineRoom()
   const { asking } = useVoiceDockStatus()
+  const { openCorner } = useAccountSheets()
   const [codeCopy, setCodeCopy] = useCopyFeedback()
-  const [selected, setSelected] = useState<string | null>(null)
-  const [collection, setCollection] = useState<'never' | 'open' | 'closed'>('never')
-  // La collection s'est déjà refermée : l'échec se dit ici, sous le pion.
-  const [lookSaveFailed, setLookSaveFailed] = useState(false)
-  const customizeId = useId()
 
   const looks = useWaitingTablePawns(room.id, room.members, bots)
   const memberOf = new Map(room.members.map((m) => [m.userId, m]))
@@ -268,9 +112,6 @@ export function WaitingTable({
     // le joueur peut alors dicter.
     void copyText(room.code).then((ok) => setCodeCopy(ok ? 'copied' : 'failed'))
   }
-
-  const self = selected === user?.id
-  const other = selected && !self ? memberOf.get(selected) : undefined
 
   return (
     <LobbyPoster
@@ -328,12 +169,13 @@ export function WaitingTable({
             <button
               type="button"
               data-pawn
-              aria-expanded={selected === seat.id}
-              aria-describedby={member.isSelf ? customizeId : undefined}
-              onClick={() => setSelected((open) => (open === seat.id ? null : seat.id))}
+              aria-haspopup="dialog"
+              onClick={() => openCorner({ from: 'table', visit: member.isSelf ? undefined : memberVisit(member, seat.look) })}
             >
               {figure}
-              <span className="sr-only">{t(seat.ready ? 'seat.ready' : 'seat.notReady')}</span>
+              <span className="sr-only">
+                {t(seat.ready ? 'seat.ready' : 'seat.notReady')}. {t(member.isSelf ? 'seat.customize' : 'seat.visit')}
+              </span>
             </button>
           )
         }}
@@ -343,57 +185,20 @@ export function WaitingTable({
           </button>
         )}
       />
-      {/* Masqué mais lu comme description (aria-describedby suit aussi un élément caché). */}
-      <span id={customizeId} hidden>
-        {t('seat.customize')}
-      </span>
 
-      {self ? (
-        <div ref={showCard} className="lobby-seat-card">
-          <button type="button" onClick={onEditPawn}>
-            <Pencil aria-hidden />
-            {tPawns('entry.account')}
-          </button>
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => {
-              setLookSaveFailed(false)
-              setCollection('open')
-            }}
-          >
-            {t('seat.icon')}
-          </button>
-          <button type="button" aria-label={t('close')} onClick={() => setSelected(null)}>
-            <X aria-hidden />
-          </button>
-        </div>
-      ) : other ? (
-        <PlayerCard key={other.userId} member={other} isHost={isHost} social={social} onClose={() => setSelected(null)} />
-      ) : asking ? (
+      {asking ? (
         <MicQuestion />
       ) : (
         <div className="lobby-table-note">
-          {lookSaveFailed ? (
-            <p role="alert">{tXp('lookSaveFailed')}</p>
-          ) : waitingFor ? (
+          {waitingFor ? (
             <>
               <Hourglass aria-hidden />
               <p>{waitingFor}</p>
             </>
-          ) : user && !accountPawn(user.onlinePreferences) ? (
-            <p>{t('seat.customizeHint')}</p>
-          ) : null}
+          ) : (
+            <p>{t(room.members.length > 1 ? 'seat.visitHint' : 'seat.customizeHint')}</p>
+          )}
         </div>
-      )}
-      {collection !== 'never' && (
-        <SeatCollection
-          open={collection === 'open'}
-          onOpenChange={(open) => setCollection(open ? 'open' : 'closed')}
-          // Le look se lit dans le DTO de la salle : relu tout de suite, sans attendre le prochain sondage.
-          onSaved={() => void refreshRoom(room.id)}
-          onSaveFailed={() => setLookSaveFailed(true)}
-        />
       )}
 
       <LobbyTicket

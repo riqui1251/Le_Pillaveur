@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** 23 December 2026
+**Last updated:** 29 December 2026
 
 ## 1. Introduction
 
@@ -38,6 +38,7 @@ If you use an account, we may store:
 - drinks taken by your account in each finished online game (game, date, number of drinks): they feed the per-game drinks ranking on the Ranking page, where your nickname and your total are visible only to signed-in players (visitors only see anonymous "Ranked player" entries); a game where one of the table's accounts is in "Alcohol-free" mode is not recorded; this data is kept as long as the account exists and deleted with it;
 - your best score of each week in the solo run of the game Rapid Fire (week, points, date of the score), if you play while signed in to an account, guest accounts included: it feeds this game's ranking, on its own page and on the Ranking page, where your nickname, your pawn and your score are visible only to signed-in players (visitors only see anonymous "Ranked player" entries); this data is kept as long as the account exists and deleted with it;
 - friends list (sent and accepted requests); at the end of an online game, the "Add the whole table as friends" button sends, in a single action, a friend request to each of the other players at the table (bots excepted), under the same rules as a request sent one at a time (blocked players and banned accounts are left out), without storing any other data;
+- your **corner** ("Your corner" on the site): what you choose there (character and customised pawns, icon, name effect, border, wallpaper, achievements on the wall, lamp). A signed-in player can step in if they are at the same online table as you, if they are one of your friends or if you left them a note, unless one of you has blocked the other. They see your nickname, your level, this decor, your numbers of online games and wins, your most played game, your streak of weeks, as well as the number of evenings spent at the same table and of wins between the two of you; not your email, your exact experience or the notes you received. They can leave a **short note** there, picked from a ready-made list (never free text): we store the note chosen, its author and its date, visible only to you and to that author, and keep the latest ones received. A mere visit is neither recorded nor reported to you;
 - online status visible to your friends: it only shows whether your account has been active on the site within the last 3 minutes (the account's last activity date), whether or not you accepted visit statistics; neither the exact time nor your history is shared with them;
 - synchronised player list (local nicknames you create).
 
@@ -189,6 +190,7 @@ The publisher remains the controller of the processing described in this policy.
 - **Account visit history** (start, end, displayed / active / in-game times, device type): **6 months** after the start of each visit; erased immediately when consent to visit statistics is withdrawn from a browser signed in to that account where they had been accepted, or when the account joins the moderation team, and deleted together with the account.
 - **Sign-in sessions**: deleted on sign-out, or automatically once they have expired.
 - **Chat messages**: **12 months**.
+- **Short notes left in a corner** (note chosen, author, date): **30 days**, and deleted with the account of their author or of the person who received them.
 - **Launched-game log** (game, date, table duration, end reason, participants): **12 months**.
 - **Nickname moderation traces**: **12 months**.
 - **Audience measurement data**: **13 months**.

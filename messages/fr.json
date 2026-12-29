@@ -194,9 +194,9 @@
     "activePlayers": "{count, plural, one {# joueur en ligne} other {# joueurs en ligne}}",
     "account": {
       "guest": "Invité",
-      "open": "Mon compte : {name}",
-      "openLevel": "Mon compte : {name}, niveau {level}",
-      "openGuest": "Mon compte : {name}, compte invité"
+      "open": "Ton coin : {name}",
+      "openLevel": "Ton coin : {name}, niveau {level}",
+      "openGuest": "Ton coin : {name}, compte invité"
     }
   },
   "common": {
@@ -541,11 +541,9 @@
     "unlockEffect": "effet {name}",
     "unlockFrame": "cadre {name}",
     "unlockFrames": "{count, plural, one {# cadre} other {# cadres}}",
+    "unlockWall": "papier peint {name}",
     "equipNow": "Équiper maintenant",
-    "profileLoop": "Chaque niveau débloque des icônes, des effets de pseudo et des cadres, visibles par toute la table. Déjà à toi : {icons, plural, one {# icône} other {# icônes}} et {effects, plural, one {# effet} other {# effets}}.",
-    "customizeProfile": "Personnaliser mon profil",
-    "lookSaved": "Ton nouveau look sera visible à ta prochaine partie.",
-    "lookSaveFailed": "Impossible d'enregistrer ton look. Réessaie.",
+    "profileLoop": "Chaque niveau débloque des personnages, des icônes et des effets de nom que toute la table voit. Déjà à toi : {icons, plural, one {# icône} other {# icônes}} et {effects, plural, one {# effet} other {# effets}}.",
     "guestRisk": "Compte invité : ton niveau {level} et tes {xp} XP disparaissent après 90 jours d'inactivité.",
     "guestRiskAchievements": "Compte invité : ton niveau {level}, tes {xp} XP et {achievements, plural, one {ton succès} other {tes # succès}} disparaissent après 90 jours d'inactivité.",
     "guestSaveCta": "Sauvegarder mon compte",
@@ -558,23 +556,6 @@
     "achievementsCount": "{count, plural, one {# succès} other {# succès}}"
   },
   "onlineCollection": {
-    "title": "Collection de {name}",
-    "preview": "Aperçu",
-    "icons": "Icônes",
-    "effects": "Effets de pseudo",
-    "frames": "Cadres",
-    "roleFrames": "Cadres de rôle",
-    "roleFramesHint": "Réservés à ton grade — non attribuables par niveau.",
-    "vipFrames": "Cadres VIP",
-    "vipFramesHint": "Hors progression : accordés par un Fondateur ou gagnés lors d'un événement limité dans le temps — jamais par le niveau.",
-    "unlockAt": "Nv. {level}",
-    "grantOnly": "Sur attribution",
-    "rarity": {
-      "commun": "Commun",
-      "rare": "Rare",
-      "epique": "Épique",
-      "legendaire": "Légendaire"
-    },
     "seriesNames": {
       "apero": "Apéro",
       "trognes": "Trognes",
@@ -685,10 +666,10 @@
       "kick": "Retirer {name} de la table",
       "kickConfirm": "Retirer ?",
       "kickConfirmLabel": "Touche à nouveau pour retirer {name}",
-      "customize": "Change ton pion, ton icône et ton cadre",
-      "customizeHint": "Touche ton pion pour le changer",
-      "icon": "Mon icône",
-      "kickAction": "Retirer"
+      "customize": "Ouvrir ton coin",
+      "customizeHint": "Touche ton pion, tu entres dans ton coin.",
+      "visit": "Passer dans son coin",
+      "visitHint": "Touche quelqu’un, tu entres dans son coin."
     },
     "settings": {
       "title": "Réglages",
@@ -1050,12 +1031,6 @@
     "onlineSection": {
       "title": "Compte en ligne"
     },
-    "onlineName": {
-      "title": "Pseudo en ligne (compte)",
-      "hint": "Ce pseudo est utilisé automatiquement pour les parties en ligne (un joueur par compte). Les mêmes restrictions de pseudo s’appliquent.",
-      "placeholder": "Ton pseudo en ligne",
-      "saved": "Pseudo en ligne enregistré."
-    },
     "tables": {
       "title": "Mes dernières tables",
       "loading": "Chargement de tes dernières tables…",
@@ -1087,7 +1062,7 @@
       "level": "Niveau {level}",
       "xpToNext": "{current} / {required} XP vers le niveau suivant",
       "totalXp": "{xp} XP",
-      "hint": "Gagne de l'XP en jouant en ligne (victoire +50, défaite +20) et débloque effets de pseudo et cadres dans « Personnaliser »."
+      "hint": "Gagne de l’XP en jouant en ligne (victoire +50, défaite +20) : chaque niveau amène du nouveau dans ton coin."
     },
     "playersList": {
       "title": "Joueurs enregistrés",
@@ -1189,7 +1164,7 @@
     },
     "firstSteps": {
       "title": "Premiers pas",
-      "intro": "Chaque niveau débloque des icônes, des effets de pseudo et des cadres à équiper pour tes prochaines parties. Voici par où commencer.",
+      "intro": "Chaque niveau amène du nouveau dans ton coin : personnages, icônes, effets de pseudo, cadres. Voici par où commencer.",
       "dismiss": "Masquer",
       "dismissLabel": "Masquer les premiers pas",
       "progressLabel": "{completed, plural, one {# étape faite} other {# étapes faites}} sur {total}",
@@ -1246,8 +1221,6 @@
       "cardLevel": "Le Pillaveur · niveau {level}",
       "cardGuest": "Le Pillaveur · compte invité",
       "noEmail": "Sans e-mail",
-      "profileTitle": "Profil en ligne",
-      "onlineNameLabel": "Pseudo en ligne",
       "preferencesTitle": "Préférences",
       "language": "Langue",
       "fullAccount": "Mes tables, amis et joueurs"
@@ -10663,14 +10636,10 @@
     "back": "Retour",
     "loading": "Chargement du pion…",
     "subtitle": {
-      "account": "Compte niveau {level} · {unlocked} pièces sur {total}",
       "local": "{name}, joueur local · {unlocked} pièces sur {total}"
     },
     "chip": {
-      "local": "Local",
-      "fondateur": "Fondateur",
-      "vip": "VIP",
-      "level": "Niv. {level}"
+      "local": "Local"
     },
     "stage": {
       "label": "Aperçu de ton pion : {name}",
@@ -10780,7 +10749,6 @@
       "saving": "Enregistrement…"
     },
     "toast": {
-      "saved": "Pion enregistré.",
       "savedLocal": "Pion enregistré pour {name}.",
       "savedTryOn": "Pion enregistré, sans la pièce essayée.",
       "cancelled": "Retour au dernier pion enregistré.",
@@ -10799,7 +10767,6 @@
       "loginCta": "Se connecter"
     },
     "entry": {
-      "account": "Mon pion",
       "accountHint": "Ton pion sur les plateaux",
       "player": "Pion",
       "playerHint": "Son pion sur les plateaux (Petit Buveur, Black Jack, PMU)"
@@ -11150,6 +11117,187 @@
           "desc": "Pluie de jetons d’or et bannière."
         }
       }
+    }
+  },
+  "corner": {
+    "title": "Ton coin",
+    "sign": "Chez <n>{name}</n>",
+    "signName": "Ton nom",
+    "done": "C’est bon",
+    "retry": "Réessayer",
+    "failedOwn": "Ton coin ne répond pas.",
+    "failedVisit": "La porte est fermée.",
+    "change": "Changer",
+    "tabs": {
+      "gens": "Personnages",
+      "tenue": "Tenue",
+      "decor": "Décor"
+    },
+    "sections": {
+      "mur": "Mur",
+      "succes": "Succès",
+      "enseigne": "Enseigne",
+      "bord": "Bord",
+      "icone": "Icône"
+    },
+    "hint": "Touche quelqu’un, vous changez de place.",
+    "level": "Niveau {level}",
+    "locked": "{name}, niveau {level}",
+    "trying": "Essai : {name}, niveau {level}, encore {xp, number} XP.",
+    "later": "{name} passera au niveau {level}, encore {xp, number} XP.",
+    "nextLevel": "Encore {xp, number} XP avant le niveau {level}.",
+    "retouched": "{name}, à ta façon.",
+    "restore": "Remettre d’origine",
+    "howTo": "{title} : {how}.",
+    "saveFailed": "Ton coin n’est pas enregistré.",
+    "renamed": "Tout le monde te verra sous ce nom.",
+    "frameStates": {
+      "hung": "Au mur",
+      "earned": "Gagné",
+      "missing": "À gagner"
+    },
+    "walls": {
+      "rayures": "Rayures",
+      "pois": "Pois",
+      "briques": "Briques",
+      "losanges": "Losanges",
+      "carreaux": "Carreaux",
+      "lambris": "Lambris",
+      "etoiles": "Étoiles",
+      "feuilles": "Feuillage"
+    },
+    "handmade": "Fait main",
+    "people": {
+      "soi": "Toi",
+      "classique": "Classique",
+      "fetard": "Fêtard",
+      "videur": "Videur",
+      "croupier": "Croupier",
+      "matelot": "Matelot",
+      "timide": "Timide",
+      "barman": "Barman",
+      "artiste": "Artiste",
+      "sommelier": "Sommelier",
+      "prince": "Prince",
+      "canasson": "Canasson",
+      "loup": "Loup",
+      "flambeur": "Flambeur",
+      "vacancier": "Vacancier",
+      "diablotin": "Diablotin",
+      "ange": "Ange",
+      "alien": "Alien",
+      "roi": "Roi"
+    },
+    "peopleThe": {
+      "soi": "Toi",
+      "classique": "Le Classique",
+      "fetard": "Le Fêtard",
+      "videur": "Le Videur",
+      "croupier": "Le Croupier",
+      "matelot": "Le Matelot",
+      "timide": "Le Timide",
+      "barman": "Le Barman",
+      "artiste": "L’Artiste",
+      "sommelier": "Le Sommelier",
+      "prince": "Le Prince",
+      "canasson": "Le Canasson",
+      "loup": "Le Loup",
+      "flambeur": "Le Flambeur",
+      "vacancier": "Le Vacancier",
+      "diablotin": "Le Diablotin",
+      "ange": "L’Ange",
+      "alien": "L’Alien",
+      "roi": "Le Roi"
+    },
+    "random": "Au hasard",
+    "plates": {
+      "character": "Personnage",
+      "account": "Compte",
+      "settings": "Réglages",
+      "save": "À sauvegarder",
+      "level": "Niveau"
+    },
+    "room": {
+      "wall": "Ton mur. Le changer",
+      "lampOff": "Éteindre la lampe",
+      "lampOn": "Allumer la lampe",
+      "slate": "Ardoise : {text}. Voir la suite",
+      "frame": "Cadre : {title}",
+      "nail": "Clou libre",
+      "swap": "{name}. Changer de place",
+      "arrived": "{name}, qui vient d’arriver. Changer de place",
+      "sign": "Ton enseigne. Changer ton nom et sa couleur",
+      "icon": "Ton icône. La changer",
+      "character": "Ton personnage : {name}. En changer",
+      "randomGens": "Un personnage au hasard",
+      "randomTenue": "Une tenue au hasard",
+      "randomDecor": "Un mur au hasard",
+      "win": "Toi. Rejouer ta victoire"
+    },
+    "slate": {
+      "toNext": "encore {xp, number} XP",
+      "wins": "{count, plural, one {# victoire} other {# victoires}}",
+      "games": "sur {count, plural, one {# partie} other {# parties}}",
+      "streak": "{weeks} semaines d’affilée",
+      "yours": "Ton jeu",
+      "theirs": "Son jeu",
+      "empty": "Aucune partie",
+      "emptyYours": "La première s’écrira ici",
+      "emptyTheirs": "Tout reste à jouer"
+    },
+    "note": {
+      "from": "Un mot de {name}",
+      "today": "{name}, aujourd’hui",
+      "yesterday": "{name}, hier",
+      "daysAgo": "{name}, il y a {days} jours",
+      "visit": "Passer chez {name}",
+      "tidy": "Ranger",
+      "close": "Refermer le mot"
+    },
+    "notes": {
+      "deco": "Jolie déco !",
+      "revanche": "Revanche ?",
+      "sante": "À la tienne !",
+      "verre": "Tu me dois un verre"
+    },
+    "visit": {
+      "title": "Toi et {name}",
+      "never": "Pas encore de partie ensemble.",
+      "first": "Première soirée ensemble.",
+      "evenings": "{count, plural, one {# soirée ensemble} other {# soirées ensemble}}",
+      "scoreNone": "{evenings}.",
+      "scoreTie": "{evenings}, {count, plural, one {# victoire} other {# victoires}} partout.",
+      "scoreMine": "{evenings}, {high, plural, one {# victoire} other {# victoires}} à {low} pour toi.",
+      "scoreTheirs": "{evenings}, {high, plural, one {# victoire} other {# victoires}} à {low} pour {name}.",
+      "leave": "Laisse un mot, ou trinquez.",
+      "left": "{name} trouvera ton mot sur son comptoir.",
+      "notSent": "Ton mot n’est pas parti. Réessaie.",
+      "noteLabel": "Laisser un mot",
+      "toast": "Trinquer",
+      "cheers": "TCHIN !",
+      "same": "{thing}, tu l’as aussi.",
+      "later": "{thing}, à toi au niveau {level}.",
+      "rare": "{thing}, une pièce rare.",
+      "handmade": "Fait main : il n’y en a pas deux comme ça.",
+      "wall": "Papier peint : {name}",
+      "sign": "Enseigne : {name}",
+      "icon": "Icône : {name}",
+      "nail": "Un clou libre, pour son prochain succès.",
+      "home": "Rentrer chez toi",
+      "corners": "Les coins de la table"
+    },
+    "arrival": {
+      "since": "à l’instant",
+      "moves": "{name} s’installe sur ton étagère.",
+      "movesAndFrame": "{name} s’installe sur ton étagère, et un cadre de plus au mur : {title}.",
+      "taken": "{name}, c’est toi maintenant. Ton ancien pion garde ta place sur l’étagère.",
+      "take": "C’est moi",
+      "isYou": "C’est toi",
+      "open": "Voir mon coin"
+    },
+    "entry": {
+      "hint": "Ton pion, ton nom, ton mur : ce que les autres voient à table.",
+      "open": "Ouvrir mon coin"
     }
   }
 }

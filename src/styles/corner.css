@@ -1,0 +1,53 @@
+/* Le coin d'un joueur (src/components/corner) : ses mouvements, en transform et
+   opacity seulement. Les composants les coupent en mouvement réduit
+   (motion-reduce:animate-none). */
+@keyframes corner-open {
+  0% { opacity: 0; transform: translateY(44px); }
+  35% { opacity: 1; }
+}
+@keyframes corner-settle {
+  0% { transform: translateY(-24px); }
+  55% { transform: scale(1.07, 0.91); }
+  100% { transform: none; }
+}
+@keyframes corner-ring {
+  0%, 100% { transform: none; }
+  20% { transform: rotate(17deg); }
+  40% { transform: rotate(-13deg); }
+  60% { transform: rotate(9deg); }
+  80% { transform: rotate(-5deg); }
+}
+@keyframes corner-swing {
+  0%, 100% { transform: none; }
+  30% { transform: rotate(7deg); }
+  60% { transform: rotate(-4deg); }
+}
+@keyframes corner-bubble {
+  from { opacity: 0; transform: translateY(10px) scale(0.9); }
+}
+@keyframes corner-letter {
+  from { opacity: 0; transform: rotate(-9deg) scale(0.6); }
+}
+@keyframes corner-cheers {
+  0% { opacity: 0; transform: rotate(-8deg) scale(0.3); }
+  60% { opacity: 1; transform: rotate(3deg) scale(1.12); }
+  100% { transform: none; }
+}
+@keyframes corner-arrive {
+  from { opacity: 0; transform: translateX(-120%); }
+}
+@keyframes corner-fall {
+  0% { opacity: 0; transform: translateY(-110px); }
+  62% { opacity: 1; transform: scale(1.08, 0.9); }
+  100% { transform: none; }
+}
+@keyframes corner-fade {
+  from { opacity: 0; }
+}
+
+.corner-row {
+  scrollbar-width: none;
+}
+.corner-row::-webkit-scrollbar {
+  display: none;
+}

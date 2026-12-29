@@ -30,6 +30,7 @@ import {
   type PioneerRewardDto,
   type PioneerRewardState,
 } from '@/lib/online/first-steps'
+import type { CornerSection } from '@/lib/corner/choices'
 import type { PlayerIconFrame } from '@/lib/players'
 import { OnlinePlayerIcon, type MemberCosmetics } from './OnlinePlayerTag'
 import { cn } from '@/lib/utils'
@@ -40,7 +41,7 @@ import { cn } from '@/lib/utils'
  * pourquoi et la détection, faite côté serveur par GET /api/online/first-steps).
  *
  * Chaque étape à faire porte SON geste : jouer mène aux jeux, l'icône et
- * l'effet ouvrent la Collection, la sauvegarde amène la carte de
+ * l'effet ouvrent son coin à leur rubrique, la sauvegarde amène la carte de
  * pérennisation à l'écran. Seule la PREMIÈRE étape à faire a le bouton plein
  * — on montre par où commencer, pas six appels qui crient en même temps.
  *
@@ -51,8 +52,8 @@ import { cn } from '@/lib/utils'
  * limite n'est pas passée, la carte la montre portée par le joueur — son
  * icône dans le cadre, pas une vignette générique : on voit ce qu'on gagne.
  * Une fois accordée (par la route, au moment où la liste se boucle), la
- * carte reste le temps de l'annoncer, avec « L'équiper » qui ouvre la
- * Collection ; elle s'efface quand le cadre est équipé, ou sur « Masquer »
+ * carte reste le temps de l'annoncer, avec « L'équiper » qui ouvre son
+ * coin ; elle s'efface quand le cadre est équipé, ou sur « Masquer »
  * (clé distincte : avoir masqué la LISTE ne dit pas qu'on refuse d'apprendre
  * qu'on a gagné). Date passée sans l'avoir : plus un mot de la récompense.
  */
@@ -114,8 +115,8 @@ export function FirstStepsCard({
    * de demander une liste aussitôt périmée.
    */
   refreshKey?: string | null
-  /** Ouvre la Collection (étapes icône et effet). */
-  onCustomize: () => void
+  /** Ouvre son coin à la bonne rubrique (étapes icône et effet, récompense). */
+  onCustomize: (section: CornerSection) => void
   /** Amène la carte de sauvegarde du compte invité à l'écran. */
   onSave: () => void
   /**
@@ -137,8 +138,8 @@ export function FirstStepsCard({
   const titleId = useId()
   const cardRef = useRef<HTMLElement>(null)
   // Abonné au store PARTAGÉ de la progression (la fiche compte l'est déjà :
-  // même requête, aucune de plus) — pour savoir si la Collection voit le
-  // cadre Pionnier qu'on s'apprête à faire équiper.
+  // même requête, aucune de plus) — pour savoir si elle connaît le cadre
+  // Pionnier qu'on s'apprête à faire équiper.
   const { progression } = useOnlineProgression()
 
   const [data, setData] = useState<FirstStepsResponse | null>(null)
@@ -204,9 +205,8 @@ export function FirstStepsCard({
   const justEquipped = sawUnlocked && granted && equipped
 
   // La route vient de poser la ligne CosmeticGrant, mais la progression déjà
-  // chargée par la fiche compte la précède : « L'équiper » ouvrirait une
-  // Collection sans le cadre. Une relecture, une seule, et seulement si elle
-  // manque vraiment (un octroi plus ancien y est déjà).
+  // chargée par la fiche compte la précède. Une relecture, une seule, et
+  // seulement si elle manque vraiment (un octroi plus ancien y est déjà).
   const syncedForRef = useRef<string | null>(null)
   useEffect(() => {
     if (!userId || !granted || !progression) return
@@ -246,9 +246,9 @@ export function FirstStepsCard({
     window.requestAnimationFrame(() => revealElement(cardRef.current))
   }, [visible, focusOnReady])
 
-  // Étape faite pendant que son bouton portait le focus (Collection fermée
-  // sur « Enregistrer » : Radix rend le focus au bouton « Choisir », puis la
-  // liste rechargée le retire) : le focus retombait sur <body> et le clavier
+  // Étape faite pendant que son bouton portait le focus (coin refermé :
+  // Radix rend le focus au bouton « Choisir », puis la liste rechargée le
+  // retire) : le focus retombait sur <body> et le clavier
   // repartait du haut de page. On le reporte sur la prochaine étape à faire,
   // sinon sur la carte — seulement s'il a bien été perdu.
   const actionRefs = useRef(new Map<FirstStepId, HTMLElement>())
@@ -333,7 +333,7 @@ export function FirstStepsCard({
       case 'icon':
       case 'effect':
         return (
-          <button ref={ref} type="button" onClick={act(onCustomize)} className={className}>
+          <button ref={ref} type="button" onClick={act(() => onCustomize(id === 'icon' ? 'icone' : 'enseigne'))} className={className}>
             {label}
           </button>
         )
@@ -409,7 +409,7 @@ export function FirstStepsCard({
         {state === 'unlocked' && (
           <button
             type="button"
-            onClick={onCustomize}
+            onClick={() => onCustomize('bord')}
             className={cn(
               // Liste encore à finir (cadre accordé à la main, étape défaite) :
               // le bouton plein reste celui de la prochaine étape.

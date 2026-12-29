@@ -1,7 +1,7 @@
 "use client"
 
 import { Link, usePathname } from '@/i18n/navigation'
-import { Menu, X, User, Users, MessageCircle, Smartphone, Maximize2, Minimize2, Loader2, GraduationCap } from 'lucide-react'
+import { Menu, X, User, Users, MessageCircle, Smartphone, Maximize2, Minimize2, GraduationCap } from 'lucide-react'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
@@ -17,6 +17,7 @@ import { FeedbackMenuButton } from '@/components/feedback/FeedbackMenuButton'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { AwningFringe } from '@/components/layout/AwningFringe'
 import { MenuCount, MenuTitle, menuCourse, menuExtra } from '@/components/layout/MenuCard'
+import { PanelLoading } from '@/components/layout/PanelLoading'
 import { BrandMark } from '@/components/brand/BrandLogo'
 import { BistroCard } from '@/components/ui/BistroCard'
 import { openAnalyticsConsent } from '@/components/legal/AgeGate'
@@ -39,34 +40,13 @@ import { cn } from '@/lib/utils'
  * contenu serveur à préserver, rien ne peut sauter.
  */
 
-/**
- * Voile affiché le temps de télécharger un panneau, à sa PREMIÈRE ouverture :
- * sur mobile, le tiroir se referme avant que le morceau n'arrive et, sans ce
- * voile, rien ne répondait au tap tant que le réseau n'avait pas livré (sur
- * desktop, le bouton de la barre passe en style actif ; pas dans le tiroir).
- * Sans framer-motion, sur le même plan que les surcouches des panneaux.
- */
-function PanelLoading() {
-  const t = useTranslations('nav')
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      aria-label={t('loading')}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-coal/60"
-    >
-      <Loader2 className="h-8 w-8 animate-spin text-cream" aria-hidden />
-    </div>
-  )
-}
-
 const FriendsPanel = dynamic(
   () => import('@/components/layout/FriendsPanel').then((m) => m.FriendsPanel),
-  { ssr: false, loading: PanelLoading }
+  { ssr: false, loading: () => <PanelLoading /> }
 )
 const FeedbackDialog = dynamic(
   () => import('@/components/feedback/FeedbackDialog').then((m) => m.FeedbackDialog),
-  { ssr: false, loading: PanelLoading }
+  { ssr: false, loading: () => <PanelLoading /> }
 )
 
 /**
@@ -85,17 +65,17 @@ type ChatPanelProps = {
 }
 const ChatPanel = dynamic<ChatPanelProps>(
   () => import('@/components/chat/ChatPanel').then((m) => m.ChatPanel),
-  { ssr: false, loading: PanelLoading }
+  { ssr: false, loading: () => <PanelLoading /> }
 )
 
 function NeutralAccountIcon() {
   return <User className="h-5 w-5" aria-hidden />
 }
 
-// Le catalogue des icônes de compte (≈ 140 Ko de tracés) ne voyage qu'avec
-// un compte qui en a choisi une, pas avec chaque page de chaque visiteur.
-const AccountIcon = dynamic(
-  () => import('@/components/icons/PlayerIcons').then((m) => m.PlayerIconById),
+// Le dessin des pions ne voyage qu'avec un compte connecté, pas avec chaque
+// page de chaque visiteur.
+const AccountPawn = dynamic(
+  () => import('@/components/corner/AccountPawn').then((m) => m.AccountPawn),
   { ssr: false, loading: NeutralAccountIcon }
 )
 
@@ -107,16 +87,16 @@ const barBadge =
 
 /**
  * Accès au compte, à droite de la barre : « Se connecter » pour un visiteur,
- * sinon une pastille (icône, pseudo, niveau — ou « Invité », en jaune : c'est
- * le chemin vers la sauvegarde du compte). Les deux ouvrent une feuille. Rien
- * tant que la session n'est pas lue, ni quand elle n'a pas pu l'être (hors
- * ligne) : on ne propose pas de se connecter à qui l'est peut-être déjà.
+ * sinon le pion du joueur (avec son pseudo, son niveau, ou « Invité »), qui
+ * ouvre son coin ; les réglages du compte sont derrière, sur une plaque du
+ * comptoir. Rien tant que la session n'est pas lue, ni quand elle n'a pas pu
+ * l'être (hors ligne) : on ne propose pas de se connecter à qui l'est peut-être déjà.
  */
 function AccountControl({ level, compact }: { level: number | null; compact: boolean }) {
   const t = useTranslations('nav')
   const tAuth = useTranslations('auth')
   const { user, loading, unavailable } = useAuth()
-  const { openAuth, openAccount } = useAccountSheets()
+  const { openAuth, openCorner } = useAccountSheets()
 
   if (loading || (!user && unavailable)) return null
 
@@ -139,7 +119,6 @@ function AccountControl({ level, compact }: { level: number | null; compact: boo
   }
 
   const name = user.displayName
-  const icon = user.onlinePreferences?.icon
   const label = user.isGuest
     ? t('account.openGuest', { name })
     : level !== null
@@ -152,18 +131,17 @@ function AccountControl({ level, compact }: { level: number | null; compact: boo
       aria-haspopup="dialog"
       aria-label={label}
       title={name}
-      onClick={openAccount}
+      onClick={() => openCorner()}
       className={cn(
         barButton,
-        'max-w-[13rem] gap-1.5 pl-1.5 pr-2.5 text-[15px] font-bold sm:gap-2',
+        'z-[1] max-w-[13rem] gap-1.5 pl-1 pr-2 text-[15px] font-bold sm:gap-2 sm:pr-2.5',
         compact && 'px-1.5 xs:pr-2.5'
       )}
     >
-      <span
-        aria-hidden
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-coal bg-carton text-coal"
-      >
-        {icon ? <AccountIcon id={icon} className="h-5 w-5" /> : <NeutralAccountIcon />}
+      {/* Il dépasse de la barre, debout sur la frange du store. En jeu, il
+          rentre dedans : rien ne doit mordre sur la partie. */}
+      <span aria-hidden className={cn('relative flex h-11 shrink-0 items-center justify-center', compact ? 'w-7' : 'w-12')}>
+        <AccountPawn account={user} height={compact ? 40 : 68} className={cn('absolute left-0', compact ? 'top-0.5' : '-top-[3px]')} />
       </span>
       {/* Le pseudo ne s'affiche que là où il tient sans écraser le titre de
           la page : de `xs` à `sm` (amis et chat sont alors dans le menu) et

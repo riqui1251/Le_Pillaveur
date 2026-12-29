@@ -14,6 +14,10 @@ model User {
   displayName      String    @default("Joueur")
   onlineDisplayName String?
   onlinePreferencesJson String?
+  // Le « coin » du joueur (src/lib/corner) : étagère, papier peint, succès
+  // accrochés, tenues rangées. À part de onlinePreferencesJson, que chaque
+  // sondage d'une table relit pour tous ses joueurs.
+  cornerJson       String?
   accountCode      String?   @unique
   role             String    @default("user")
   // Compte invité : pseudo saisi pour rejoindre une table (code ou QR, JoinGate)
@@ -104,6 +108,8 @@ model User {
   abuseReportsReviewed  AbuseReport[]      @relation("AbuseReportReviewer")
   blocksMade            UserBlock[]        @relation("UserBlockBlocker")
   blocksReceived        UserBlock[]        @relation("UserBlockBlocked")
+  cornerNotesReceived   CornerNote[]       @relation("CornerNoteOwner")
+  cornerNotesLeft       CornerNote[]       @relation("CornerNoteAuthor")
 
   // Balayage des invités (retention-sweep) : isGuest puis borne sur
   // lastSeenAt. Sans index, chaque passage lisait la table entière.
@@ -736,6 +742,25 @@ model UserBlock {
 
   @@unique([blockerId, blockedId])
   @@index([blockedId])
+}
+
+/// Petit mot laissé sur le comptoir d'un autre joueur, dans son « coin ».
+/// `code` désigne une phrase toute prête (src/lib/corner/notes.ts), jamais un
+/// texte libre. Un seul par auteur et par coin : le dernier remplace l'autre.
+/// Effacé au bout de 30 jours (retention-sweep), ou quand on le range.
+model CornerNote {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     User     @relation("CornerNoteOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation("CornerNoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  code      String
+  createdAt DateTime @default(now())
+
+  @@unique([ownerId, authorId])
+  // La cascade d'une suppression de compte cherche aussi les mots laissés.
+  @@index([authorId])
+  @@index([createdAt])
 }
 
 /// Plantage CÔTÉ JOUEUR : ce qu'un écran d'erreur React (ErrorBoundary,

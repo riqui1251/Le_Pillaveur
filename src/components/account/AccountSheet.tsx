@@ -1,18 +1,18 @@
 "use client"
 
-// Pseudo animé, cadre et Collection : ces styles ne sont servis qu'aux
+// Cadre de l'icône : ces styles ne sont servis qu'aux
 // segments qui en ont besoin (compte, jeux, TV) — la feuille s'ouvre depuis
 // n'importe quelle page, ils arrivent donc avec elle.
 import '@/styles/online-cosmetics.css'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronRight, LogOut, Mail, Shield, Trophy, Users } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { AmbianceModeToggle } from '@/components/auth/AmbianceModeToggle'
 import { GuestUpgradeCard } from '@/components/auth/GuestUpgradeCard'
+import { CornerEntry } from '@/components/corner/CornerEntry'
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { OnlinePlayerIcon } from '@/components/online/OnlinePlayerTag'
-import { AccountPawnLink } from '@/components/pawns/PawnEntryLink'
 import { FridayReminderSetting } from '@/components/ui/FridayReminderSetting'
 import { PlayingCard } from '@/components/ui/PlayingCard'
 import { fieldLabel } from '@/components/ui/input'
@@ -26,7 +26,7 @@ import type { AccountSheetProps } from './AccountSheets'
 import { BottomSheet } from './BottomSheet'
 import { DeleteAccountSection } from './DeleteAccountSection'
 import { GuestExpiryNotice } from './GuestExpiryNotice'
-import { AccountOnlineCollection, OnlineProfileEditor, useOnlineIdentity } from './OnlineProfileEditor'
+import { useOnlineIdentity } from './useOnlineIdentity'
 
 /**
  * « Mon compte » en feuille du bas, ouverte depuis la barre ou l'accueil :
@@ -62,7 +62,6 @@ export function AccountSheetContent({ onNavigate }: { onNavigate: () => void }) 
   const tNav = useTranslations('nav')
   const tAmbiance = useTranslations('hub.ambianceMode')
   const { user } = useAuth()
-  const [customizing, setCustomizing] = useState(false)
   const upgradeCardRef = useRef<HTMLDivElement>(null)
 
   if (!user) return null
@@ -83,10 +82,7 @@ export function AccountSheetContent({ onNavigate }: { onNavigate: () => void }) 
           <GuestUpgradeCard />
         </div>
 
-        <SheetGroup title={t('sheet.profileTitle')}>
-          <OnlineProfileEditor variant="sheet" onCustomize={() => setCustomizing(true)} />
-          <AccountPawnLink onNavigate={onNavigate} />
-        </SheetGroup>
+        <CornerEntry />
 
         <SheetGroup title={t('sheet.preferencesTitle')}>
           <div>
@@ -128,8 +124,6 @@ export function AccountSheetContent({ onNavigate }: { onNavigate: () => void }) 
           <DeleteAccountSection />
         </div>
       </div>
-
-      <AccountOnlineCollection open={customizing} onOpenChange={setCustomizing} />
     </>
   )
 }

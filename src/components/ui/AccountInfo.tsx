@@ -26,8 +26,9 @@ import { AccountIdentityCard } from '@/components/account/AccountSheet'
 import { AccountLogoutButton } from '@/components/account/AccountLogoutButton'
 import { DeleteAccountSection } from '@/components/account/DeleteAccountSection'
 import { GuestExpiryNotice } from '@/components/account/GuestExpiryNotice'
-import { AccountOnlineCollection, OnlineProfileEditor, useOnlineIdentity } from '@/components/account/OnlineProfileEditor'
-import { AccountPawnLink } from '@/components/pawns/PawnEntryLink'
+import { useAccountSheets } from '@/components/account/AccountSheets'
+import { useOnlineIdentity } from '@/components/account/useOnlineIdentity'
+import { CornerEntry } from '@/components/corner/CornerEntry'
 import { Player, getPlayerNameValidationError } from '@/lib/players'
 import { nameValidationI18nKey } from '@/lib/name-moderation'
 import { reportProfanityIfNeeded } from '@/lib/name-moderation-attempt-client'
@@ -94,6 +95,7 @@ export function AccountInfo() {
   // l'objet `user` (nouvelle référence à chaque rafraîchissement de session).
   const userId = user?.id
   const { name: onlineDisplayName, progression, progressionLoading } = useOnlineIdentity()
+  const { openCorner } = useAccountSheets()
   const { players, loading, removePlayer, updatePlayer, updatePlayerPreferences } = usePlayers()
   const tFriends = useTranslations('account.friends')
   const tNav = useTranslations('nav')
@@ -108,25 +110,17 @@ export function AccountInfo() {
 
   const upgradeCardRef = useRef<HTMLDivElement>(null)
 
-  const [customizingOnline, setCustomizingOnline] = useState(false)
   // Liste des joueurs locaux repliée par défaut (elle peut être très longue).
   const [showLocalPlayers, setShowLocalPlayers] = useState(false)
   const [showOnlineSection, setShowOnlineSection] = useState(false)
   const [showFriends, setShowFriends] = useState(false)
 
-  // Ouvrir la Collection, c'est aussi déplier la section en ligne : à la
-  // fermeture, le joueur voit tout de suite son aperçu avec le nouveau look.
-  const openOnlineCollection = () => {
-    setShowOnlineSection(true)
-    setCustomizingOnline(true)
-  }
-
   // Liens profonds (fin de partie, bannières, e-mail du rappel) :
-  // ?focus=profil ouvre la Collection, ?focus=sauvegarde amène la carte de
+  // ?focus=profil ouvre son coin, ?focus=sauvegarde amène la carte de
   // pérennisation, ?focus=premiers-pas la carte Premiers pas, ?focus=rappel
   // l'interrupteur du rappel du vendredi. Lu UNE fois au montage puis
   // retiré de l'URL (sans navigation, comme replaceUrlParam en Supervision) :
-  // un rechargement ou un retour arrière ne rouvrirait pas la Collection.
+  // un rechargement ou un retour arrière ne rouvrirait pas le coin.
   // Les deux cartes ne sont dans la page qu'après le chargement des joueurs
   // (spinner avant) : la demande attend donc son tour.
   const [pendingUpgradeFocus, setPendingUpgradeFocus] = useState(false)
@@ -139,11 +133,11 @@ export function AccountInfo() {
     if (focus === null) return
     url.searchParams.delete('focus')
     window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
-    if (focus === 'profil') openOnlineCollection()
+    if (focus === 'profil') openCorner()
     else if (focus === 'sauvegarde') setPendingUpgradeFocus(true)
     else if (focus === 'premiers-pas') setFocusFirstSteps(true)
     else if (focus === 'rappel') setPendingReminderFocus(true)
-  }, [])
+  }, [openCorner])
 
   // Même attente que la carte de pérennisation : l'interrupteur n'est dans la
   // page qu'une fois les joueurs chargés.
@@ -161,7 +155,7 @@ export function AccountInfo() {
   }, [pendingUpgradeFocus, loading])
 
   // Ce que mesure la carte Premiers pas et qui change sur cette page même :
-  // icône, effet (Collection), statut d'invité (sauvegarde), XP. Une
+  // icône, effet (son coin), statut d'invité (sauvegarde), XP. Une
   // nouvelle clé = la liste est redemandée. Null tant que la progression de
   // CETTE visite n'est pas arrivée : au chargement à froid, l'XP passait de
   // « 0 » (rien encore) à sa vraie valeur, et la carte demandait sa liste
@@ -291,11 +285,13 @@ export function AccountInfo() {
         <GuestUpgradeCard />
       </div>
 
+      <CornerEntry />
+
       {/* Visible sans rien déplier : c'est le guide du nouveau venu. La carte
           se masque d'elle-même (sans compte, tout fait, « Masquer »). */}
       <FirstStepsCard
         refreshKey={firstStepsKey}
-        onCustomize={openOnlineCollection}
+        onCustomize={(section) => openCorner({ section })}
         onSave={() => revealElement(upgradeCardRef.current)}
         focusOnReady={focusFirstSteps}
       />
@@ -352,8 +348,6 @@ export function AccountInfo() {
                 <p className="mt-0.5 text-sm font-medium leading-snug text-ink/80">{t('progression.hint')}</p>
               </div>
             )}
-
-            <OnlineProfileEditor onCustomize={() => setCustomizingOnline(true)} />
 
             <RecentTables />
 
@@ -529,12 +523,9 @@ export function AccountInfo() {
         onSave={updatePlayerPreferences}
       />
 
-      <AccountOnlineCollection open={customizingOnline} onOpenChange={setCustomizingOnline} />
-
       {/* Mêmes gabarits que les lignes qui se déplient : la flèche › dit
           « ça ouvre un autre écran ». */}
       <section className="space-y-2.5">
-        <AccountPawnLink />
         <Link href="/achievements" className={ACCOUNT_ROW_CLASS}>
           <Trophy className="h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden />
           {tNav('pages.achievements.title')}

@@ -1,6 +1,6 @@
 # Política de privacidad
 
-**Última actualización:** 23 de diciembre de 2026
+**Última actualización:** 29 de diciembre de 2026
 
 ## 1. Introducción
 
@@ -38,6 +38,7 @@ Si utiliza una cuenta, podemos almacenar:
 - tragos bebidos por su cuenta en cada partida en línea terminada (juego, fecha, número de tragos): alimentan la clasificación de tragos por juego de la página Clasificación, donde su apodo y su total solo son visibles para los jugadores conectados (los visitantes solo ven entradas anónimas «Jugador clasificado»); una partida en la que una de las cuentas de la mesa esté en «Sin alcohol» no se registra; estos datos se conservan mientras exista la cuenta y se eliminan con ella;
 - su mejor puntuación de cada semana en la serie en solitario del juego La Ráfaga (semana, puntos, fecha de la puntuación), si juega con una cuenta conectada, incluida una cuenta de invitado: alimenta la clasificación de este juego, en su página y en la página Clasificación, donde su apodo, su ficha y su puntuación solo son visibles para los jugadores conectados (los visitantes solo ven entradas anónimas «Jugador clasificado»); estos datos se conservan mientras exista la cuenta y se eliminan con ella;
 - lista de amigos (solicitudes enviadas y aceptadas); al final de una partida en línea, el botón «Añadir a toda la mesa como amigos» envía con un solo gesto una solicitud de amistad a cada uno de los demás jugadores de la mesa (salvo los bots), con las mismas reglas que una solicitud enviada una a una (se excluyen los jugadores bloqueados y las cuentas baneadas), sin registrar ningún otro dato;
+- su **rincón** («Tu rincón» en el sitio): lo que elige en él (personaje y fichas retocadas, icono, efecto de nombre, borde, papel pintado, logros colgados, lámpara). Un jugador conectado puede pasar por él si está en la misma mesa en línea que usted, si es uno de sus amigos o si usted le ha dejado una nota, salvo que uno de los dos haya bloqueado al otro. Allí ve su apodo, su nivel, esa decoración, su número de partidas y de victorias en línea, su juego más jugado, su racha de semanas, así como el número de noches pasadas en la misma mesa y de victorias entre ustedes dos; ni su email, ni su experiencia exacta, ni las notas recibidas. Puede dejarle una **nota breve** elegida de una lista ya escrita (nunca texto libre): registramos la nota elegida, su autor y su fecha, visibles solo para usted y para ese autor, y conservamos las últimas recibidas. Una simple visita no se registra ni se le notifica;
 - estado «en línea» visible para sus amigos: solo indica si su cuenta ha tenido actividad en el sitio en los últimos 3 minutos (fecha de última actividad de la cuenta), haya aceptado o no las estadísticas de visita; no se les comunica ni la hora exacta ni su historial;
 - lista de jugadores sincronizada (apodos locales que usted crea).
 
@@ -189,6 +190,7 @@ El editor sigue siendo el responsable de los tratamientos descritos en esta pol�
 - **Historial de visitas de una cuenta** (inicio, final, tiempos con la página mostrada / activo / en partida, tipo de dispositivo): **6 meses** desde el inicio de cada visita; se borra inmediatamente al retirar el consentimiento a las estadísticas de visita desde un navegador conectado a esa cuenta en el que se habían aceptado, o cuando la cuenta se une al equipo de moderación, y se elimina junto con la cuenta.
 - **Sesiones de conexión**: se eliminan al cerrar sesión o, automáticamente, una vez caducadas.
 - **Mensajes de chat**: **12 meses**.
+- **Notas breves dejadas en un rincón** (nota elegida, autor, fecha): **30 días**, y se eliminan junto con la cuenta de su autor o de quien las recibió.
 - **Registro de partidas iniciadas** (juego, fecha, duración de la mesa, motivo de finalización, participantes): **12 meses**.
 - **Trazas de moderación de apodos**: **12 meses**.
 - **Datos de medición de audiencia**: **13 meses**.

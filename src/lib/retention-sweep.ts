@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { errorTrace } from '@/lib/error-trace'
+import { NOTE_TTL_MS } from '@/lib/corner/notes'
 import { ANALYTICS_CONSENT_GRANTED } from '@/lib/auth-cookies'
 import { deleteUserAccount } from '@/lib/user-activity-server'
 import {
@@ -324,6 +325,8 @@ export async function runRetentionSweep({ force = false }: RetentionSweepOptions
       // SQL brut en chaînes ISO d'IpSeenLog ci-dessus.
       ['AccountVisit', prisma.accountVisit.deleteMany({ where: { startedAt: { lt: sixMonthsAgo } } })],
       ['ChatMessage', prisma.chatMessage.deleteMany({ where: { createdAt: { lt: twelveMonthsAgo } } })],
+      // Petits mots laissés dans les coins : ils ne se lisent plus passé ce délai.
+      ['CornerNote', prisma.cornerNote.deleteMany({ where: { createdAt: { lt: new Date(now - NOTE_TTL_MS) } } })],
       [
         'NameModerationAttempt',
         prisma.nameModerationAttempt.deleteMany({ where: { createdAt: { lt: twelveMonthsAgo } } }),

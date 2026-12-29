@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
+import type { CornerScreenProps, CornerStart } from '@/components/corner/CornerScreen'
+import { PanelLoading } from '@/components/layout/PanelLoading'
 import { usePathname } from '@/i18n/navigation'
 // Pas depuis soiree-ui : ce module lit les textes « soiree », absents du socle des autres pages.
 import { scrollPageTop } from '@/lib/scroll-page-top'
@@ -27,6 +29,8 @@ export type AccountSheetProps = { open: boolean; onOpenChange: (open: boolean) =
 type AccountSheetsContext = {
   openAuth: (options?: AuthSheetOptions) => void
   openAccount: () => void
+  /** Son coin (pion, nom, mur…), ou celui d'un autre joueur (`visit`). */
+  openCorner: (start?: CornerStart) => void
   close: () => void
 }
 
@@ -39,11 +43,16 @@ const Ctx = createContext<AccountSheetsContext | null>(null)
  */
 const AuthSheet = dynamic<AuthSheetProps>(() => import('./AuthSheet').then((m) => m.AuthSheet), { ssr: false })
 const AccountSheet = dynamic<AccountSheetProps>(() => import('./AccountSheet').then((m) => m.AccountSheet), { ssr: false })
+const CornerScreen = dynamic<CornerScreenProps>(() => import('@/components/corner/CornerScreen').then((m) => m.CornerScreen), {
+  ssr: false,
+  // Au-dessus des écrans de fin, comme le coin ; déjà en cache, il s'ouvre avant que le voile ne paraisse.
+  loading: () => <PanelLoading className="z-[120] animate-[soiree-backdrop-in_.2s_ease-out_.15s_backwards]" />,
+})
 
 /**
- * Ouvre la connexion ou « Mon compte » depuis n'importe quelle page (barre,
- * accueil, hub) : une seule feuille à la fois, dont le code n'est téléchargé
- * qu'à sa première ouverture.
+ * Ouvre la connexion, « Mon compte » ou un coin depuis n'importe quelle page
+ * (barre, accueil, hub, table) : un seul écran à la fois, dont le code n'est
+ * téléchargé qu'à sa première ouverture.
  *
  * Sur /compte, la page EST déjà le formulaire de connexion ou le compte : la
  * feuille monterait une seconde fois la carte invité, la suppression et
@@ -53,10 +62,11 @@ const AccountSheet = dynamic<AccountSheetProps>(() => import('./AccountSheet').t
 export function AccountSheetsProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const onAccountPage = pathname === '/compte'
-  const [open, setOpen] = useState<'auth' | 'account' | null>(null)
+  const [open, setOpen] = useState<'auth' | 'account' | 'corner' | null>(null)
   const [authOptions, setAuthOptions] = useState<AuthSheetOptions>({})
   const [authMounted, setAuthMounted] = useState(false)
   const [accountMounted, setAccountMounted] = useState(false)
+  const [corner, setCorner] = useState<CornerStart | null>(null)
 
   const openAuth = useCallback((options: AuthSheetOptions = {}) => {
     if (onAccountPage) return scrollPageTop()
@@ -69,9 +79,13 @@ export function AccountSheetsProvider({ children }: { children: ReactNode }) {
     setAccountMounted(true)
     setOpen('account')
   }, [onAccountPage])
+  const openCorner = useCallback((start: CornerStart = {}) => {
+    setCorner(start)
+    setOpen('corner')
+  }, [])
   const close = useCallback(() => setOpen(null), [])
 
-  const value = useMemo(() => ({ openAuth, openAccount, close }), [openAuth, openAccount, close])
+  const value = useMemo(() => ({ openAuth, openAccount, openCorner, close }), [openAuth, openAccount, openCorner, close])
 
   return (
     <Ctx.Provider value={value}>
@@ -81,6 +95,14 @@ export function AccountSheetsProvider({ children }: { children: ReactNode }) {
       )}
       {accountMounted && (
         <AccountSheet open={open === 'account'} onOpenChange={(next) => setOpen(next ? 'account' : null)} />
+      )}
+      {corner && (
+        <CornerScreen
+          open={open === 'corner'}
+          start={corner}
+          onOpenChange={(next) => setOpen((now) => (next ? 'corner' : now === 'corner' ? null : now))}
+          onAccount={openAccount}
+        />
       )}
     </Ctx.Provider>
   )

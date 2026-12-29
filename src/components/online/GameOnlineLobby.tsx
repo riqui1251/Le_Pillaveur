@@ -31,7 +31,6 @@ import { LiveDot } from '@/components/online/OpenLobbiesList'
 import { lobbyPosterStyle } from '@/components/online/LobbyTable'
 import { LobbyTeams } from '@/components/online/LobbyTeams'
 import { WaitingTable } from '@/components/online/WaitingTable'
-import { AccountPawnEditor } from '@/components/pawns/AccountPawnEditor'
 import { cn } from '@/lib/utils'
 import { isCapacitorApp } from '@/lib/native-app'
 import { HUB_CLOSED, hubViewSearch } from '@/lib/moods/view'
@@ -342,18 +341,11 @@ export function GameOnlineLobby({ gameId, game: gameProp }: GameOnlineLobbyProps
   const drinkLevelOf = useGameDrinkLevel()
   const pathname = usePathname()
   const { user } = useAuth()
-  const { room, loading, error, setError, createRoom, joinRoom, leaveRoom, setReady, launchGame, updateSettings, setTeam, inviteFriend, changeGame, refreshRoom } = useOnlineRoom()
-  // « Mon pion » s'ouvre à la place du salon : la table, elle, continue d'attendre.
-  const [editingPawn, setEditingPawn] = useState(false)
-  const waiting = room?.status === 'waiting'
-  useEffect(() => {
-    if (!waiting) setEditingPawn(false)
-  }, [waiting])
+  const { room, loading, error, setError, createRoom, joinRoom, leaveRoom, setReady, launchGame, updateSettings, setTeam, inviteFriend, changeGame } = useOnlineRoom()
   const router = useRouter()
   // Assis à cette table, plus rien n'affiche celles des autres : la sienne suit son propre flux (useOnlineRoom).
   const { lobbies, liveGames, liveGamesTotal } = useOpenLobbies({ pollMs: 15_000, enabled: room?.gameId !== gameId })
-  const social = useFriends()
-  const { friends } = social
+  const { friends } = useFriends()
   // Coquille mobile : connue seulement après montage (comme dans la Navbar),
   // pour que le premier rendu client reste celui du HTML serveur.
   const [inApp, setInApp] = useState(false)
@@ -971,20 +963,6 @@ export function GameOnlineLobby({ gameId, game: gameProp }: GameOnlineLobbyProps
     <p className="pb-3 text-pretty text-[15px] font-medium leading-snug">{tOnline('settings.hostOnly', { name: hostName })}</p>
   )
 
-  // « Mon pion », ouvert depuis son siège : la barre du bas est celle de l'éditeur.
-  if (editingPawn) {
-    return (
-      <div className="px-4 pt-3 [--pawn-top:0px]">
-        <AccountPawnEditor
-          user={user}
-          onBack={() => setEditingPawn(false)}
-          // Le pion se lit dans le DTO de la salle : relu tout de suite, sans attendre le prochain sondage.
-          onSaved={() => void refreshRoom(room.id)}
-        />
-      </div>
-    )
-  }
-
   // Dans le lobby en attente
   return (
     <LobbyShell
@@ -999,7 +977,6 @@ export function GameOnlineLobby({ gameId, game: gameProp }: GameOnlineLobbyProps
           missing={launchStatus.missingPlayers}
           waitingFor={waitingFor}
           ranks={top5}
-          social={social}
           shared={linkShare}
           onShare={() => void shareTableLink()}
           onQuit={() => void quitTable()}
@@ -1008,7 +985,6 @@ export function GameOnlineLobby({ gameId, game: gameProp }: GameOnlineLobbyProps
             setError(null)
             setShowGameSwitch(true)
           }}
-          onEditPawn={() => setEditingPawn(true)}
         />
       }
     >
