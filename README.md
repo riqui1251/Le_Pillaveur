@@ -17,7 +17,7 @@ sur un VPS Ubuntu, derrière Caddy puis Cloudflare. Les ports 80/443 ne sont ouv
 - `npm test` — tous les tests Vitest ; `npx vitest run <fichier>` pour un seul.
 - `npm run lint` — `next lint` (déprécié par Next 16 : passer à `eslint .` le jour venu, la config
   `eslint.config.mjs` est déjà au format plat). Zéro erreur exigé, les avertissements se résorbent au fil de l'eau.
-- `npx tsc --noEmit -p .` — vérification des types, lancée aussi par le build.
+- `npx tsc --noEmit -p .` — vérification des types, tests compris ; le build la relance sans eux (`tsconfig.build.json`), faute de mémoire sur le VPS.
 
 ## Où vivent les jeux
 

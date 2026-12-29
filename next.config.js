@@ -93,6 +93,9 @@ const nextConfig = {
   // Activer la vérification des types pour le build
   typescript: {
     ignoreBuildErrors: false,
+    // Sans les fichiers de test : Next ignore leurs erreurs, mais les lire
+    // dépassait la mémoire du VPS. `npm run deploy` les vérifie avant l'envoi.
+    tsconfigPath: 'tsconfig.build.json',
   },
   // next/image n'est pas utilisé dans l'application : on désactive l'Image
   // Optimizer pour supprimer l'endpoint /_next/image (réduction de la surface
