@@ -14,6 +14,7 @@ import { playingRoundOf } from "@/lib/soiree/state"
 import { GameHiddenStaffBanner, GameUnavailableNotice } from "@/components/game/GameUnavailableNotice"
 import { useKeepScreenAwake } from "@/components/tv/use-keep-screen-awake"
 import { ConnectionBanner, ConnectionLiveRegion } from "@/components/online/ConnectionBanner"
+import { TablePause } from "@/components/online/TablePause"
 import { gameIdOf, SoireeRoundBar } from "@/components/soiree/SoireeRoundBar"
 import { SoireeEndActions } from "@/components/soiree/SoireeEndActions"
 import { useSiteBackdrop } from "@/components/soiree/site-backdrop"
@@ -133,6 +134,8 @@ export default function GamesLayout({
             exister vide avant de parler, et `sr-only` en fin de liste ne
             décale aucun frère visible (cf. ConnectionLiveRegion). */}
         {user?.playMode === "online" && <ConnectionLiveRegion />}
+        {/* Partie arrêtée le temps qu'un joueur coupé revienne. */}
+        {user?.playMode === "online" && <TablePause />}
       </div>
       {/* Vocal de salle — monté pour TOUS les jeux en ligne (actuels et
           futurs), lobby inclus, mais il ne se MONTRE que sur la page du jeu de

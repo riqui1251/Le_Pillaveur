@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/lib/auth-server'
 import { applyActionToRoom, loadActionRoom } from '@/lib/online/room-actions'
 import { PRESENCE_WRITE_INTERVAL_MS, touchMemberPresence } from '@/lib/online-room'
 import { onlineErrorBody } from '@/lib/online-errors'
+import { noteSeatContact } from '@/lib/online/presence'
 import { readJsonBodyLimited } from '@/lib/rate-limit'
 
 type Params = { params: Promise<{ roomId: string }> }
@@ -54,6 +55,7 @@ export async function POST(request: Request, { params }: Params) {
     return NextResponse.json(checked.result.body, { status: checked.result.status })
   }
 
+  noteSeatContact(roomId, user.id)
   // Le coup vaut présence (même règle que le vote « Rejouer ») : en partie,
   // GET /state ne rafraîchit pas `lastSeenAt`, c'est donc lui qui dit qu'un
   // humain est encore à table — au minuteur de service (table abandonnée,

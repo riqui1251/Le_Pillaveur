@@ -31,7 +31,9 @@ if (!globalForStreams.__lpStreamCounts) {
  * Le budget réel d'un onglet est de DEUX flux, pas un : useOnlineRoom ouvre
  * celui de la salle, et useVoiceChat en ouvre un SECOND sur la même route —
  * dédié à la signalisation WebRTC, et tenu ouvert TOUT le temps que le vocal
- * est actif (pas seulement pendant une renégociation). À six, un joueur avec
+ * est actif (pas seulement pendant une renégociation). Un troisième ne s'y
+ * ajoute que sur la page des jeux et au guichet d'un jeu, où l'on choisit sa
+ * table (useOpenLobbies) : il se ferme une fois assis. À six, un joueur avec
  * son téléphone et sa tablette en vocal n'avait déjà plus qu'une place de
  * marge, et une reconnexion le mettait au plafond : le compteur ne redescend
  * qu'à la MORT d'une connexion, et un client parti en silence n'est ramassé
@@ -44,6 +46,13 @@ if (!globalForStreams.__lpStreamCounts) {
  * compte associé, et garde son propre quota par IP.
  */
 export const MAX_STREAMS_PER_USER = 12
+
+/**
+ * Délai conseillé quand le compte est au plafond de flux. Le temps qu'un
+ * onglet oublié se fasse ramasser par son propre ping : un plafond de flux ne
+ * se libère pas au bout d'une fenêtre, il se libère quand une connexion meurt.
+ */
+export const STREAM_RETRY_AFTER_SEC = 30
 
 /**
  * Réserve une place de flux pour ce compte.

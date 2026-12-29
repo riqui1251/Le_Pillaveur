@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+// Importé par la salle partagée (useOnlineRoom) : pas de routeur sous Node.
+vi.mock('@/i18n/navigation', () => ({ usePathname: () => '/' }))
+
 import { gameActionErrorCode, serverViewFromActionResponse } from './useGameAction'
 
 /**

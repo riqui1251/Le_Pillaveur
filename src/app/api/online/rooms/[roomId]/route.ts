@@ -9,6 +9,8 @@ import { getGameAdapter } from '@/lib/online/game-adapters'
 import { onlineErrorBody } from '@/lib/online-errors'
 import { takeDeparture } from '@/lib/online/departures'
 import { armRoomTicker } from '@/lib/online/room-ticker'
+import { gameNow } from '@/lib/online/pause-registry'
+import { leaveSeat } from '@/lib/online/reconnect-pause'
 import { hasRematchVotes, settleRematch } from '@/lib/online-room-launch'
 import { withApiRoute } from '@/lib/api-route'
 
@@ -47,7 +49,7 @@ async function markLeftInGame(
     const state = adapter.parse(room.gameStateJson)
     // Partie terminée : markLeft ne fait rien, l'écran de fin et les votes
     // « Rejouer » restent à ceux qui sont encore à table.
-    const next = state ? adapter.markLeft(state, userId, Date.now()) : null
+    const next = state ? adapter.markLeft(state, userId, gameNow(roomId)) : null
     if (!next) return null
     const stateVersion = room.stateVersion + 1
     const { count } = await prisma.onlineRoom.updateMany({
@@ -161,6 +163,7 @@ export const DELETE = withApiRoute('online/rooms/[roomId] DELETE', async (_reque
   // marqué « parti » dans l'état — il peut revenir (bouton Rejoindre) pendant
   // 3 min avant d'être remplacé par un bot. Voir src/lib/online/replacement.ts.
   const stateVersion = await markLeftInGame(roomId, user.id, room)
+  leaveSeat(roomId, user.id)
   if (stateVersion !== null) {
     // Le tour a pu passer à un bot, ou le dernier humain partir : le
     // minuteur de service se recale sur l'état écrit (online/room-ticker.ts)

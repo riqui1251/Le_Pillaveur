@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { GameBadge } from '@/components/game/GameBadge'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/providers/AuthProvider'
+import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { usePagePresence } from '@/hooks/usePagePresence'
 import { Button } from '@/components/ui/button'
 import { PhaseCountdown } from './PhaseCountdown'
@@ -44,6 +45,8 @@ export function RejoinBanner({ onJoin, joining }: RejoinBannerProps) {
   const visible = usePagePresence()
   const [rejoinable, setRejoinable] = useState<Rejoinable | null>(null)
   const inFlightRef = useRef(false)
+  // Coupé, mais toujours assis : le renvoi du site (RunningGameBanner) suffit.
+  const { room } = useOnlineRoom()
 
   const fetchRejoinable = useCallback(async () => {
     if (inFlightRef.current) return
@@ -84,7 +87,7 @@ export function RejoinBanner({ onJoin, joining }: RejoinBannerProps) {
     return () => clearInterval(timer)
   }, [userId, visible, fetchRejoinable])
 
-  if (!rejoinable) return null
+  if (!rejoinable || rejoinable.roomId === room?.id) return null
 
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border-[2.5px] border-line bg-gold p-3.5 text-coal">

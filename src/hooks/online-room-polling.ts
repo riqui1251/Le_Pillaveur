@@ -1,4 +1,5 @@
 import type { RoomDto } from '@/lib/online-room'
+import type { TablePauseView } from '@/lib/online/pause-registry'
 
 /**
  * LOGIQUE PURE du sondage de salle (cf. useOnlineRoom) : cadences, tri des
@@ -67,6 +68,40 @@ export const DEFERRED_REFRESH_MAX_MS = 1500
  */
 export const STREAM_HEARTBEAT_MS = 25_000
 export const STREAM_WATCHDOG_MS = 2 * STREAM_HEARTBEAT_MS
+
+/**
+ * Délai avant de ROUVRIR un flux SSE que le navigateur a abandonné. Un
+ * EventSource ne se reconnecte tout seul qu'après une coupure en cours de
+ * route (readyState CONNECTING) ; s'il reçoit un statut non-200 (502 du proxy
+ * pendant un redéploiement) ou une réponse qui n'est pas du text/event-stream
+ * (portail captif), il passe CLOSED et n'y revient JAMAIS : tous les clients
+ * de la table restaient alors au sondage serré (1,5 s) jusqu'au changement de
+ * salle ou au rechargement — exactement les requêtes que la cadence longue
+ * économise. Cinq secondes : le temps qu'un redéploiement finisse de
+ * répondre, sans marteler un serveur qui redémarre.
+ */
+export const STREAM_REOPEN_MS = 5_000
+
+/**
+ * Plafond de l'attente entre deux réouvertures refusées d'affilée.
+ *
+ * Un EventSource ne sait pas lire le STATUT qui l'a fait tomber : un 429 du
+ * plafond de flux par compte (stream-registry.ts) le met CLOSED exactement
+ * comme un 502 de redéploiement. À cadence fixe, l'onglet au plafond rejouait
+ * donc /stream toutes les 5 s indéfiniment — douze requêtes par minute, chacune
+ * avec sa lecture de session et de membre — et le refus ne peut PAS se lever
+ * tout seul en cinq secondes : une place de flux ne se libère qu'à la mort
+ * d'une connexion. On double l'attente à chaque échec consécutif jusqu'à une
+ * minute ; le premier événement reçu (`ready`, `ping`…) remet le compteur à
+ * zéro. Pendant ce temps le sondage de secours continue : la table reste à
+ * jour, elle perd seulement le temps réel.
+ */
+export const STREAM_REOPEN_MAX_MS = 60_000
+
+/** Attente avant de rouvrir un flux refusé `refusals` fois d'affilée (1 au premier refus). */
+export function streamReopenDelayMs(refusals: number): number {
+  return Math.min(STREAM_REOPEN_MS * 2 ** (refusals - 1), STREAM_REOPEN_MAX_MS)
+}
 
 export type PollRoom = Pick<RoomDto, 'status' | 'currentTurnUserId'>
 
@@ -163,10 +198,26 @@ export function mergeServerView(prev: RoomDto | null, view: ServerView): RoomDto
     stateVersion: view.stateVersion,
     gameStateJson: view.gameStateJson,
     currentTurnUserId: view.currentTurnUserId,
+    // Un coup accepté : la table n'est pas en pause.
+    pause: null,
   }
 }
 
-export type PolledState = Omit<ServerView, 'roomId'>
+export type PolledState = Omit<ServerView, 'roomId'> & { pause?: TablePauseView | null }
+
+/**
+ * Même attente, des mêmes joueurs : seul le temps restant a coulé, et l'écran le
+ * compte déjà. Tombé à zéro (table vide) ou reparti de zéro, c'en est une autre.
+ */
+function samePause(a: TablePauseView | null | undefined, b: TablePauseView | null | undefined): boolean {
+  if (!a || !b) return !a && !b
+  return (
+    a.id === b.id &&
+    a.resuming === b.resuming &&
+    (a.leftMs > 0) === (b.leftMs > 0) &&
+    a.names.join() === b.names.join()
+  )
+}
 
 /**
  * Applique la réponse d'un SONDAGE (GET /state). Un sondage lit l'état
@@ -190,10 +241,12 @@ export function mergePolledState(
   if (!prev || prev.id !== roomId) return prev
   const movedMeanwhile = knownAtRequest !== null && prev.stateVersion !== knownAtRequest
   if (movedMeanwhile && data.stateVersion < prev.stateVersion) return prev
+  const pause = samePause(prev.pause, data.pause) ? prev.pause : data.pause
   if (
     prev.stateVersion === data.stateVersion &&
     prev.gameStateJson === data.gameStateJson &&
-    prev.currentTurnUserId === data.currentTurnUserId
+    prev.currentTurnUserId === data.currentTurnUserId &&
+    prev.pause === pause
   ) {
     return prev
   }
@@ -202,5 +255,6 @@ export function mergePolledState(
     stateVersion: data.stateVersion,
     gameStateJson: data.gameStateJson,
     currentTurnUserId: data.currentTurnUserId,
+    pause,
   }
 }

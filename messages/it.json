@@ -668,7 +668,14 @@
       "emptySeat": "Posto libero: invia il link",
       "addBots": "Completa con {count, plural, one {un bot} other {# bot}}",
       "oneMoreBot": "Ancora un bot",
-      "removeBot": "Togli questo bot"
+      "removeBot": "Togli questo bot",
+      "access": {
+        "public": "Tavolo aperto: lo vedono tutti",
+        "private": "Tavolo privato: con codice o link",
+        "invite": "Tavolo su invito",
+        "openToAll": "Apri a tutti",
+        "makePrivate": "Rendi privato"
+      }
     },
     "seat": {
       "you": "Tu",
@@ -748,6 +755,12 @@
       "reconnecting": "Connessione persa — riconnessione…",
       "offline": "Offline — controlla la connessione"
     },
+    "pause": {
+      "title": "Aspettiamo {names}",
+      "hint": "Connessione persa: la partita è in pausa.",
+      "resumeTitle": "Si riparte!",
+      "resumeHint": "Ci siamo tutti."
+    },
     "errors": {
       "generic": "Errore",
       "network": "Errore di rete",
@@ -767,6 +780,7 @@
       "code_required": "Serve il codice o l'identificativo della lobby.",
       "game_already_started": "La partita è già iniziata.",
       "game_not_active": "La partita non è attiva.",
+      "game_paused": "Partita in pausa: aspettiamo un giocatore.",
       "game_not_finished": "La partita non è ancora finita.",
       "invalid_game": "Gioco non valido.",
       "unsupported_game": "Questo gioco non è disponibile online.",

@@ -10,6 +10,8 @@ import { publishRoomChanged } from '@/lib/online/room-bus'
 import { closeGameSession, closeGameSessionsOfPurgedRooms } from '@/lib/online/game-sessions'
 import { invalidateLobbiesCache } from '@/lib/online/lobbies-cache'
 import { recordDeparture, type DepartureReason } from '@/lib/online/departures'
+import { gameNow, tablePauseView, type TablePauseView } from '@/lib/online/pause-registry'
+import { forgetSeat } from '@/lib/online/presence'
 
 const ROOM_CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 const ROOM_CODE_LENGTH = 6
@@ -68,6 +70,8 @@ export type RoomDto = {
   gameStateJson: string | null
   /** Briefing tuto en cours (statut 'briefing') : qui a fini de lire. */
   briefing: RoomBriefing | null
+  /** La table attend un joueur coupé (online/reconnect-pause.ts). */
+  pause?: TablePauseView | null
 }
 
 export type LobbyListItem = {
@@ -279,6 +283,7 @@ export type TvRoomDto = {
   stateVersion: number
   currentTurnUserId: string | null
   gameStateJson: string | null
+  pause?: TablePauseView | null
 }
 
 /**
@@ -312,6 +317,7 @@ export async function buildTvRoomDto(code: string): Promise<TvRoomDto | null> {
     stateVersion: room.stateVersion,
     currentTurnUserId: room.currentTurnUserId,
     gameStateJson: stripEngineSecretForSpectator(room.gameId, room.gameStateJson),
+    pause: tablePauseView(room.id),
   }
 }
 
@@ -372,6 +378,7 @@ export async function buildRoomDto(roomId: string, currentUserId: string): Promi
     currentTurnUserId: room.currentTurnUserId,
     gameStateJson: stripEngineSecretForUser(room.gameId, room.gameStateJson, currentUserId),
     briefing: room.status === 'briefing' ? parseBriefing(room.briefingJson) : null,
+    pause: tablePauseView(room.id),
   }
 }
 
@@ -693,6 +700,7 @@ export async function kickMember(
 ): Promise<void> {
   const { count } = await prisma.onlineRoomMember.deleteMany({ where: { roomId, userId: kickedUserId } })
   if (reason && count > 0) recordDeparture(kickedUserId, roomId, reason)
+  forgetSeat(roomId, kickedUserId)
   if (hostUserId === kickedUserId) {
     const nextHost = await prisma.onlineRoomMember.findFirst({
       where: { roomId },
@@ -871,7 +879,7 @@ export async function leaveOtherRooms(userId: string, exceptRoomId?: string): Pr
     const adapter = getGameAdapter(room.gameId)
     if (adapter && room.status === 'playing') {
       const state = adapter.parse(room.gameStateJson)
-      const next = state ? adapter.markLeft(state, userId, Date.now()) : null
+      const next = state ? adapter.markLeft(state, userId, gameNow(room.id)) : null
       if (next) {
         // Compare-and-swap sur la version, comme /action : un coup joué entre
         // notre lecture et cette écriture gagne, et une salle disparue
@@ -901,6 +909,9 @@ export async function leaveOtherRooms(userId: string, exceptRoomId?: string): Pr
       // le changement de table ne doit pas échouer à cause du filet.
       await import('@/lib/online/room-ticker')
         .then((ticker) => ticker.armRoomTicker(room.id))
+        .catch(() => {})
+      await import('@/lib/online/reconnect-pause')
+        .then((reconnect) => reconnect.leaveSeat(room.id, userId))
         .catch(() => {})
     }
     // Import dynamique, même raison ; publie lui-même l'événement s'il clôt.

@@ -152,7 +152,7 @@ export function PatateChaudeOnline() {
   const holderRef = useRef(false)
   holderRef.current = isHolder
   useFuseTicker({
-    active: Boolean(burning),
+    active: Boolean(burning) && !room?.pause,
     roundStartedAt: burning ? (view?.game.roundStartedAt ?? null) : null,
     maxFuseMs: view?.maxFuseMs ?? 0,
     onTick: () => {

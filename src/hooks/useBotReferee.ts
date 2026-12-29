@@ -196,15 +196,16 @@ export const ADVANCE_TICK_EARLY_RETRIES = 3
  * sondage ne réarme rien tant que la version ne bouge pas — la phase (vote,
  * question de quiz…) restait figée. On reprend donc quelques fois à 1 s
  * d'écart. Un conflit de version dit que l'état a bougé : l'effet se réarme
- * sur la nouvelle version, inutile d'insister. PHASE_CHANGED reprend pour
- * rien (un 409 de plus, puis la nouvelle version coupe tout).
+ * sur la nouvelle version, inutile d'insister. Une table en pause aussi : la
+ * reprise change la version. PHASE_CHANGED reprend pour rien (un 409 de plus,
+ * puis la nouvelle version coupe tout).
  */
 export function shouldRetryAdvanceTick(
   status: number,
   error: string | undefined,
   attempt: number
 ): boolean {
-  if (status !== 409 || error === 'version_conflict') return false
+  if (status !== 409 || error === 'version_conflict' || error === 'game_paused') return false
   return attempt < ADVANCE_TICK_EARLY_RETRIES
 }
 

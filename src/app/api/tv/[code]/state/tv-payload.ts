@@ -82,5 +82,7 @@ export function toTvDisplayPayload(
     stateVersion: room.stateVersion,
     currentTurnUserId,
     gameStateJson,
+    // Des prénoms et des durées : aucun identifiant.
+    pause: room.pause,
   }
 }

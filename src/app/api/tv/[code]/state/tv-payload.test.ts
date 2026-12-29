@@ -54,6 +54,11 @@ describe('toTvDisplayPayload', () => {
     expect(payload.currentTurnUserId).toBe('alias-02')
   })
 
+  it('laisse passer la pause : des prénoms et des durées', () => {
+    const pause = { id: 3, names: ['Bob'], leftMs: 9_000, totalMs: 15_000, resuming: false }
+    expect(toTvDisplayPayload(buildRoom({ pause }), fakeAlias).pause).toEqual(pause)
+  })
+
   it('garde les correspondances dont dépend le rendu', () => {
     const payload = toTvDisplayPayload(buildRoom(), fakeAlias)
     const state = JSON.parse(payload.gameStateJson ?? '{}') as {

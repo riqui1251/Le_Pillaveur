@@ -321,6 +321,39 @@
   touch-action: manipulation;
 }
 
+/* Qui peut venir, et le geste qui le change. */
+.lobby-table-access {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+  margin-top: 6px;
+  padding: 0 6px;
+  font-size: 16px;
+}
+
+.lobby-table-access > p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.lobby-table-access svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+
+.lobby-table-access > button {
+  flex: none;
+  min-height: 48px;
+  margin: 0;
+}
+
 .lobby-table-bot {
   display: flex;
   align-items: center;
@@ -358,6 +391,7 @@
       'tools scene' auto
       'head scene' auto
       'ticket scene' auto
+      'access scene' auto
       'bot scene' auto
       '. note' auto / min(400px, 40%) minmax(0, 1fr);
     column-gap: 48px;
@@ -452,6 +486,12 @@
   .lobby-ticket .lobby-ticket-code {
     margin-top: 6px;
     font-size: 58px;
+  }
+
+  .lobby-table-access {
+    grid-area: access;
+    margin-top: 10px;
+    font-size: 17px;
   }
 
   .lobby-table-bot {

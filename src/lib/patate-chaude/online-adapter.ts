@@ -1,6 +1,7 @@
 import type { GameAdapter, ServiceTick, ServiceTickOptions } from '@/lib/online/game-adapters'
 import { phaseKey, type TimedPhaseState } from '@/lib/online/phase-clock'
 import { humanDrinkTally } from '@/lib/online/drink-tally'
+import { opensPhase, shiftAt, shiftPhaseClock } from '@/lib/online/game-pause'
 import { pcTally } from './engine'
 import {
   PC_ONLINE_MAX_PLAYERS,
@@ -139,6 +140,19 @@ export const patateChaudeAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markPcPlayerLeft(state as PcOnlineState, userId, at),
   rejoin: (state, userId) => rejoinPcPlayer(state as PcOnlineState, userId),
+  pause: {
+    // Mèche allumée : la bombe est chez lui, elle s'éteint le temps de l'attendre.
+    awaits: (state, userId) => currentPcActorId(state as PcOnlineState) === userId,
+    opensRound: opensPhase('ready'),
+    shiftClock(rawState, ms) {
+      const state = rawState as PcOnlineState
+      const { roundStartedAt, explodeAt } = state.game
+      return {
+        ...shiftPhaseClock(state, ms),
+        game: { ...state.game, roundStartedAt: shiftAt(roundStartedAt, ms), explodeAt: shiftAt(explodeAt, ms) },
+      }
+    },
+  },
   // PatateChaudeOnline : compte à rebours et écran du BOUM (échéances publiques, aussi tirées
   // par useAdvanceTick). Pendant la mèche, le client ignore l'échéance : ce tick est SEUL à
   // faire exploser la bombe d'un porteur qui ne joue plus.

@@ -20,6 +20,7 @@ import { BistroCard } from '@/components/ui/BistroCard'
 import { Input, pageField } from '@/components/ui/input'
 import { EndHeading, EndScores } from '@/components/game/EndScores'
 import { RankingRow } from '@/components/ranking/RankingRow'
+import { abortAfter, ONLINE_REQUEST_TIMEOUT_MS } from '@/lib/abort-after'
 import { cn } from '@/lib/utils'
 import { playGameSound } from '@/lib/sound/game-sounds'
 import {
@@ -145,6 +146,8 @@ export function CrobardOnline() {
 
   useEffect(() => () => {
     if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current)
+    // Écran quitté : plus de traits à renvoyer (la boucle ci-dessous s'arrête).
+    strokeQueueRef.current = []
   }, [])
 
   // Le choix du mot ne dure que 10 s et n'importe qui peut lancer la manche
@@ -198,7 +201,10 @@ export function CrobardOnline() {
     p.isBot ? botAvatarFromName(p.name) : room.members.find((m) => m.userId === p.id)?.preferences?.icon ?? '👤'
   const nameOf = (id: string | null | undefined) => view.players.find((p) => p.id === id)?.name ?? '—'
 
-  /** Vide la file de traits, un envoi à la fois (retente sur 409/5xx/réseau). */
+  /**
+   * Vide la file de traits, un envoi à la fois (retente sur 409/5xx). Réseau
+   * coupé ou table en pause : la partie attend le dessinateur, son trait aussi.
+   */
   const pumpStrokeQueue = async () => {
     if (strokePumpingRef.current || !room) return
     strokePumpingRef.current = true
@@ -206,19 +212,25 @@ export function CrobardOnline() {
       while (strokeQueueRef.current.length > 0) {
         const item = strokeQueueRef.current[0]
         let done = false
-        for (let attempt = 0; attempt < 3 && !done; attempt += 1) {
+        let attempt = 0
+        while (attempt < 3 && !done && strokeQueueRef.current.includes(item)) {
+          let waiting = false
           try {
             const res = await fetch(`/api/online/rooms/${room.id}/action`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'include',
               body: JSON.stringify(item),
+              signal: abortAfter(ONLINE_REQUEST_TIMEOUT_MS),
             })
             // Refus définitif (mauvaise phase, plafond…) : on jette le trait.
             done = res.ok || (res.status !== 409 && res.status < 500)
+            waiting = res.status === 409 && ((await res.json()) as { error?: string }).error === 'game_paused'
           } catch {
-            await new Promise((r) => setTimeout(r, 300))
+            waiting = true
           }
+          if (waiting) await new Promise((r) => setTimeout(r, 500))
+          else attempt += 1
         }
         // Retrait PAR IDENTITÉ : « Tout effacer » remplace la file pendant
         // l'envoi d'un trait, et un shift() aveugle jetait alors l'effacement

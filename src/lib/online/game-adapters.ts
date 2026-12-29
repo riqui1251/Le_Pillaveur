@@ -47,6 +47,7 @@ import {
 import {
   currentMenteurActorId,
   menteurHumanSeated,
+  isMenteurAlive,
   menteurSipsTotal,
   toMenteurClientView,
   MENTEUR_MAX_PLAYERS,
@@ -357,6 +358,7 @@ import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import { phaseKey, type TimedPhaseState } from '@/lib/online/phase-clock'
 import { botTickDelayMs } from '@/lib/online/bot-personas'
 import { humanDrinkTally, type DrinkTally } from '@/lib/online/drink-tally'
+import { opensPhase, phaseClockOnly, shiftAt, shiftPhaseClock, type GamePause } from '@/lib/online/game-pause'
 
 /**
  * REGISTRE des jeux serveur-autoritaires.
@@ -416,6 +418,8 @@ export type GameAdapter = {
   markLeft(state: unknown, userId: string, at: number): unknown
   /** Retour d'un joueur parti (tant qu'un bot ne l'a pas remplacé). Null = impossible. */
   rejoin(state: unknown, userId: string): unknown
+  /** Joueur qui perd la connexion : quand la table l'attend (online/reconnect-pause.ts). */
+  pause: GamePause
   /**
    * Tick de service que le SERVEUR s'applique lui-même si aucun client ne l'a
    * envoyé (src/lib/online/room-ticker.ts) : le coup d'un bot, ou l'`advance`
@@ -582,6 +586,15 @@ const petitBuveurAdapter: GameAdapter = {
   },
   markLeft: (state, userId, at) => markPlayerLeft(state as EngineState, userId, at),
   rejoin: (state, userId) => rejoinPlayer(state as EngineState, userId),
+  pause: {
+    awaits: () => true,
+    // Seule échéance : le choix pile ou face de la cible.
+    shiftClock(rawState, ms) {
+      const state = rawState as EngineState
+      const { pending } = state
+      return pending ? { ...state, pending: { ...pending, deadlineAt: shiftAt(pending.deadlineAt, ms) } } : state
+    },
+  },
   // PetitBuveurOnline : décision d'un bot ou d'un joueur parti → un coup, au
   // tempo d'un bot ; cible humaine de pile ou face → tirage à l'échéance.
   serviceTick(rawState, now, options) {
@@ -650,6 +663,13 @@ const toucherCouleAdapter: GameAdapter = {
     const player = state.players.find((p) => p.id === userId && !p.isBot && p.leftAt)
     if (!player) return null
     return reduceTC(state, { type: 'REJOIN', playerId: userId })
+  },
+  pause: {
+    awaits: () => true,
+    shiftClock(rawState, ms) {
+      const state = rawState as TCState
+      return { ...state, placementEndsAt: shiftAt(state.placementEndsAt, ms) }
+    },
   },
   // ToucherCouleOnline : tir d'un bot ou d'un joueur parti au tour, au tempo
   // d'un bot (le placement des bots est immédiat côté moteur) ; échéance du
@@ -724,6 +744,13 @@ const menteurAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markMenteurPlayerLeft(state as MenteurState, userId, at),
   rejoin: (state, userId) => rejoinMenteurPlayer(state as MenteurState, userId),
+  pause: {
+    awaits: (state, userId) => (state as MenteurState).players.some((p) => p.id === userId && isMenteurAlive(p)),
+    shiftClock(rawState, ms) {
+      const state = rawState as MenteurState
+      return { ...state, revealAt: shiftAt(state.revealAt, ms) }
+    },
+  },
   // MenteurOnline : bot au tour (enchère, ou « continuer » de la révélation
   // qu'il mène), délai calculé par la même fonction que le client
   // (menteurBotTickDelayMs) : 5 s de lecture dès qu'un humain est assis.
@@ -812,6 +839,10 @@ const imposteurAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markImposteurPlayerLeft(state as ImposteurState, userId, at),
   rejoin: (state, userId) => rejoinImposteurPlayer(state as ImposteurState, userId),
+  pause: {
+    awaits: (state, userId) => (state as ImposteurState).players.some((p) => p.id === userId && !p.eliminated),
+    shiftClock: phaseClockOnly,
+  },
   // ImposteurOnline : échéance de phase + tick bot calculé par la même
   // fonction que le client (imposteurBotTickDelayMs) — indice du bot au tour,
   // « continuer » après 3,2 s de révélation, et tick « au cas où » dès qu'un
@@ -883,6 +914,17 @@ const quizAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markQuizPlayerLeft(state as QuizState, userId, at),
   rejoin: (state, userId) => rejoinQuizPlayer(state as QuizState, userId),
+  pause: {
+    awaits: () => false,
+    opensRound: opensPhase('question'),
+    shiftClock(rawState, ms) {
+      const state = rawState as QuizState
+      const answers = Object.fromEntries(
+        Object.entries(state.answers).map(([id, a]) => [id, { ...a, answeredAt: a.answeredAt + ms }])
+      )
+      return { ...shiftPhaseClock(state, ms), questionStartAt: state.questionStartAt + ms, answers }
+    },
+  },
   // QuizOnline : échéance de la question / du reveal + réponse de TOUS les
   // bots retardataires d'un coup, 2,5 à 7 s après la question.
   serviceTick(rawState, now, options) {
@@ -972,6 +1014,13 @@ const loupGarouAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markLGPlayerLeft(state as LGState, userId, at),
   rejoin: (state, userId) => rejoinLGPlayer(state as LGState, userId),
+  pause: {
+    // Un mort ne retient personne, sauf le chasseur à qui il reste un tir.
+    awaits: (state, userId) =>
+      currentLGActorId(state as LGState) === userId ||
+      (state as LGState).players.some((p) => p.id === userId && p.alive),
+    shiftClock: phaseClockOnly,
+  },
   // LoupGarouOnline : échéance de phase (nuit, débat, votes) + tick bot « au
   // cas où » dès qu'un bot est à table, 2,5 à 5,5 s après l'état. Le moteur
   // répond NOT_BOT_TURN si aucun bot n'a rien à faire : le minuteur retombe
@@ -1049,6 +1098,7 @@ const game1220Adapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markGame1220PlayerLeft(state as Game1220State, userId, at),
   rejoin: (state, userId) => rejoinGame1220Player(state as Game1220State, userId),
+  pause: { awaits: () => true, shiftClock: phaseClockOnly },
   // Game1220Online : l'échéance de mise en place seule (les bots sont prêts
   // d'office, aucun tick bot). Le client la réarme toutes les 5 s faute de
   // mieux ; le serveur, dont l'horloge fait foi, n'a pas à insister.
@@ -1117,6 +1167,7 @@ const purpleAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markPurplePlayerLeft(state as PurpleState, userId, at),
   rejoin: (state, userId) => rejoinPurplePlayer(state as PurpleState, userId),
+  pause: { awaits: () => true, shiftClock: (state) => state },
   // PurpleOnline : bot au tour ; 1,6 s seulement quand il n'a qu'à prendre
   // acte (pioche ratée à accuser, bonne pioche à poursuivre ou passer).
   serviceTick(rawState, now, options) {
@@ -1168,6 +1219,7 @@ const blackjackAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markBjPlayerLeft(state as BjState, userId, at),
   rejoin: (state, userId) => rejoinBjPlayer(state as BjState, userId),
+  pause: { awaits: () => true, shiftClock: (state) => state },
   // BlackjackOnline : main d'un bot au tour, au rythme de sa persona.
   serviceTick(rawState, now, options) {
     const state = rawState as BjState
@@ -1226,6 +1278,15 @@ const bluffAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markBluffPlayerLeft(state as BluffState, userId, at),
   rejoin: (state, userId) => rejoinBluffPlayer(state as BluffState, userId),
+  pause: {
+    // Le bilan n'a pas de chrono : seul son meneur le ferme.
+    awaits: (state, userId) => currentBluffActorId(state as BluffState) === userId,
+    opensRound: opensPhase('submit'),
+    shiftClock(rawState, ms) {
+      const state = rawState as BluffState
+      return { ...shiftPhaseClock(state, ms), revealAt: shiftAt(state.revealAt, ms) }
+    },
+  },
   // BluffOnline : échéance de phase + bots en attente (bluff, vote) ou bot
   // meneur du reveal (plancher de lecture + 1 s).
   serviceTick(rawState, now, options) {
@@ -1340,6 +1401,19 @@ const espionAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markEspionPlayerLeft(state as EspionState, userId, at),
   rejoin: (state, userId) => rejoinEspionPlayer(state as EspionState, userId),
+  pause: {
+    awaits: () => true,
+    // Le fil aussi : la question en attente et le tempo des bots se comptent depuis ses entrées.
+    shiftClock(rawState, ms) {
+      const state = rawState as EspionState
+      const accusation = state.activeAccusation
+      return {
+        ...shiftPhaseClock(state, ms),
+        activeAccusation: accusation && { ...accusation, endsAt: accusation.endsAt + ms },
+        speech: state.speech?.map((entry) => ({ ...entry, at: entry.at + ms })),
+      }
+    },
+  },
   // EspionOnline : `advance` à la PLUS PROCHE des deux échéances (accusation
   // en cours ou chrono principal) + tick bot calculé par la même fonction que
   // le client (espionBotTickDelayMs), sur la vue publique : la prochaine
@@ -1413,6 +1487,11 @@ const tabouAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markTabouPlayerLeft(state as TabouState, userId, at),
   rejoin: (state, userId) => rejoinTabouPlayer(state as TabouState, userId),
+  pause: {
+    awaits: (state, userId) => currentTabouActorId(state as TabouState) === userId,
+    opensRound: opensPhase('describing'),
+    shiftClock: phaseClockOnly,
+  },
   // TabouOnline : échéance de phase + bot meneur du bilan de manche.
   serviceTick(rawState, now, options) {
     const state = rawState as TabouState
@@ -1490,6 +1569,15 @@ const crobardAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markCrobardPlayerLeft(state as CrobardState, userId, at),
   rejoin: (state, userId) => rejoinCrobardPlayer(state as CrobardState, userId),
+  pause: {
+    // Personne n'est « au tour » pendant le dessin, mais tout le monde regarde le dessinateur.
+    awaits(rawState, userId) {
+      const state = rawState as CrobardState
+      return (state.phase === 'drawing' ? state.drawerId : currentCrobardActorId(state)) === userId
+    },
+    opensRound: opensPhase('choosing'),
+    shiftClock: phaseClockOnly,
+  },
   // CrobardOnline : échéance de phase (choix du mot, dessin, bilan) + bot
   // meneur du bilan de manche. Un dessinateur bot n'a pas de tick : sa manche
   // s'écourte d'elle-même côté moteur.
@@ -1572,6 +1660,8 @@ const telephoneAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markTelephonePlayerLeft(state as TelephoneState, userId, at),
   rejoin: (state, userId) => rejoinTelephonePlayer(state as TelephoneState, userId),
+  // Chaque maillon est une manche : un carnet sans son joueur casse la chaîne.
+  pause: { awaits: () => false, opensRound: opensPhase('contributing'), shiftClock: phaseClockOnly },
   // TelephoneDessineOnline : échéance de phase + maillons des bots (tous d'un
   // coup) ou bot meneur du reveal (un maillon toutes les 4 s, 8 s une fois la
   // chaîne complète : le temps de la regarder). Seule adaptation : le client ne
@@ -1649,6 +1739,11 @@ const sansFiltreAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markSFPlayerLeft(state as SFState, userId, at),
   rejoin: (state, userId) => rejoinSFPlayer(state as SFState, userId),
+  pause: {
+    awaits: (state, userId) => currentSFActorId(state as SFState) === userId,
+    opensRound: opensPhase('submit'),
+    shiftClock: phaseClockOnly,
+  },
   // SansFiltreOnline : échéance de phase + prochain bot à agir — le PREMIER
   // en attente en submit (un par tick), le juge bot, le meneur bot du reveal.
   serviceTick(rawState, now, options) {
@@ -1722,6 +1817,7 @@ const motsCodesAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markMCPlayerLeft(state as MCState, userId, at),
   rejoin: (state, userId) => rejoinMCPlayer(state as MCState, userId),
+  pause: { awaits: () => true, shiftClock: phaseClockOnly },
   // MotsCodesOnline : échéance de phase + maître-mot devenu bot, ou équipe
   // dont tous les devineurs présents sont des bots. Comme chez le client,
   // une équipe SANS devineur présent compte comme « tous bots » (`every`
@@ -1794,6 +1890,12 @@ const dilemmesAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markDilPlayerLeft(state as DilState, userId, at),
   rejoin: (state, userId) => rejoinDilPlayer(state as DilState, userId),
+  pause: {
+    // Comme au Grand Bluff : le meneur ferme le bilan, et lui seul.
+    awaits: (state, userId) => currentDilActorId(state as DilState) === userId,
+    opensRound: opensPhase('vote'),
+    shiftClock: phaseClockOnly,
+  },
   // DilemmesOnline : échéance de phase + votes des bots au tempo de leur
   // persona, ou bot meneur du reveal (au moins 3,5 s de lecture).
   serviceTick(rawState, now, options) {
@@ -1869,6 +1971,7 @@ const petitBacAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markPbcPlayerLeft(state as PbcState, userId, at),
   rejoin: (state, userId) => rejoinPbcPlayer(state as PbcState, userId),
+  pause: { awaits: () => false, opensRound: opensPhase('write'), shiftClock: phaseClockOnly },
   // PetitBacOnline : échéance de phase + bot meneur du reveal (5 s). Le
   // dépôt des brouillons humains au flush reste au client : le serveur n'a
   // pas leurs grilles.
@@ -1934,6 +2037,14 @@ const presidentAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markPrePlayerLeft(state as PreState, userId, at),
   rejoin: (state, userId) => rejoinPrePlayer(state as PreState, userId),
+  pause: {
+    // Main vidée : la donne se finit sans lui, il n'est attendu qu'à la suivante.
+    awaits(rawState, userId) {
+      const state = rawState as PreState
+      return state.phase !== 'playing' || state.players.some((p) => p.id === userId && p.hand.length > 0)
+    },
+    shiftClock: phaseClockOnly,
+  },
   // PresidentOnline : échéance de phase + bot au tour (pose, ou « continuer »
   // de l'interlude après 5 s) ; sinon tick spéculatif de fermeture de carré
   // hors tour, 0,9 à 2,1 s après la pose — NOT_BOT_TURN si aucun bot ne tient

@@ -8,6 +8,7 @@ import { fontVariables } from '../fonts'
 import { Providers } from '../providers'
 import Navbar from '@/components/layout/Navbar'
 import { LocaleSync } from '@/components/layout/LocaleSync'
+import { RunningGameBanner } from '@/components/online/RunningGameBanner'
 import { SiteBackdrop } from '@/components/soiree/site-backdrop'
 import { FullscreenLayoutProvider } from '@/components/providers/FullscreenLayoutProvider'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
@@ -175,6 +176,7 @@ export default async function LocaleLayout({
                       encoche, une colonne de contenu passe sous la caméra, et
                       les boutons collés en bas passent sous la barre d'accueil. */}
                   <div className="content-container relative flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip safe-x">
+                    <RunningGameBanner />
                     {children}
                   </div>
                 </div>

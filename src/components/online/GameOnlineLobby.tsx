@@ -350,7 +350,8 @@ export function GameOnlineLobby({ gameId, game: gameProp }: GameOnlineLobbyProps
     if (!waiting) setEditingPawn(false)
   }, [waiting])
   const router = useRouter()
-  const { lobbies, liveGames, liveGamesTotal } = useOpenLobbies({ pollMs: 15_000 }) // la table, elle, est sondée par useOnlineRoom
+  // Assis à cette table, plus rien n'affiche celles des autres : la sienne suit son propre flux (useOnlineRoom).
+  const { lobbies, liveGames, liveGamesTotal } = useOpenLobbies({ pollMs: 15_000, enabled: room?.gameId !== gameId })
   const social = useFriends()
   const { friends } = social
   // Coquille mobile : connue seulement après montage (comme dans la Navbar),

@@ -294,6 +294,8 @@ async function fire(roomId: string, entry: TickerEntry): Promise<void> {
     if (result.status === 200 && result.body.ok === true) return
     // Un armement plus récent (écriture d'un client, relance) a pris la main.
     if (!stillLatest()) return
+    // La table attend un joueur coupé : la reprise réarmera (reconnect-pause.ts).
+    if (result.body.error === 'game_paused') return
     if (result.body.error === 'version_conflict') {
       // Un client est passé avant : c'est la règle. Réarmé sur l'état frais,
       // au cas où son écriture ne l'aurait pas fait elle-même.

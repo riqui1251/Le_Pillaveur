@@ -3,6 +3,7 @@ import { phaseKey, type TimedPhaseState } from '@/lib/online/phase-clock'
 import { botTickDelayMs } from '@/lib/online/bot-personas'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import { humanDrinkTally } from '@/lib/online/drink-tally'
+import { opensPhase, shiftAt, shiftPhaseClock } from '@/lib/online/game-pause'
 import { VDN_MIN_PLAYERS, sipsDrunk } from './engine'
 import { VDN_ONLINE_MAX_PLAYERS, vdnBotDueAt, vdnPendingBot } from './online-view'
 import {
@@ -118,6 +119,14 @@ export const vueDeNezAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markVdnPlayerLeft(state as VdnOnlineState, userId, at),
   rejoin: (state, userId) => rejoinVdnPlayer(state as VdnOnlineState, userId),
+  pause: {
+    awaits: () => false,
+    opensRound: opensPhase('answering'),
+    shiftClock(rawState, ms) {
+      const state = rawState as VdnOnlineState
+      return { ...shiftPhaseClock(state, ms), revealAt: shiftAt(state.revealAt, ms) }
+    },
+  },
   // VueDeNezOnline : échéance de phase (useAdvanceTick) + un bot en attente au
   // tempo de son persona compté depuis le début de la question (useBotReferee,
   // vdnBotDueAt) — MÊME formule de délai.

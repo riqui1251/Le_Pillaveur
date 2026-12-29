@@ -2,6 +2,7 @@ import type { GameAdapter, ServiceTick } from '@/lib/online/game-adapters'
 import { phaseKey } from '@/lib/online/phase-clock'
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import { humanDrinkTally } from '@/lib/online/drink-tally'
+import { shiftAt, shiftPhaseClock } from '@/lib/online/game-pause'
 import { RAFALE_ONLINE_MAX_PLAYERS, RAFALE_ONLINE_MIN_PLAYERS, rafalePresentHumans } from './online-view'
 import {
   applyRafaleRoomAction,
@@ -84,6 +85,17 @@ export const rafaleAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markRafalePlayerLeft(state as RafaleOnlineState, userId, at),
   rejoin: (state, userId) => rejoinRafalePlayer(state as RafaleOnlineState, userId),
+  pause: {
+    awaits: () => false,
+    // La patate relance `round` à chaque passage, au sein de la même manche.
+    opensRound: (before, after) =>
+      (after as RafaleOnlineState).phase === 'round' && (before as RafaleOnlineState).phase !== 'round',
+    // `at` est l'heure du serveur à l'écriture : les téléphones y calent leur horloge.
+    shiftClock(rawState, ms, now) {
+      const state = rawState as RafaleOnlineState
+      return { ...shiftPhaseClock(state, ms), playAt: shiftAt(state.playAt, ms), at: now }
+    },
+  },
   // Les bots jouent au moment de la révélation : il n'y a que des échéances à
   // honorer, et seulement tant qu'un humain est à table.
   serviceTick(rawState): ServiceTick | null {

@@ -73,7 +73,7 @@ export function TvPatateChaude({ room, state }: { room: TvRoomDto; state: PcClie
   const crowded = state.players.length > CROWDED_TABLE
 
   useFuseTicker({
-    active: burning,
+    active: burning && !room.pause,
     roundStartedAt: burning ? game.roundStartedAt : null,
     maxFuseMs: state.maxFuseMs,
     onTick: () => {

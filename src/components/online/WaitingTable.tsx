@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Hourglass, LogOut, Mic, Pencil, UserMinus, UserPlus, Users, X } from 'lucide-react'
+import { DoorOpen, Hourglass, Lock, LogOut, Mic, Pencil, UserMinus, UserPlus, Users, X } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { PlusIcon } from '@/components/hub/moods/icons'
 import { LobbyPoster, LobbySeats, LobbyTicket, type LobbySeat } from '@/components/online/LobbyTable'
@@ -256,6 +256,7 @@ export function WaitingTable({
     })),
   ]
 
+  const openToAll = room.visibility === 'public'
   const freeSeats = Math.max(0, (game.maxPlayers ?? 12) - seats.length)
   // Seul à table, l'hôte reçoit la table solo du jeu (soloBots), la même que
   // « Essayer avec des bots » — pas un duel au minimum de joueurs.
@@ -408,6 +409,23 @@ export function WaitingTable({
           </button>
         }
       />
+      {/* Ouverte depuis l'affiche d'un jeu, une table naît privée : personne ne la
+          voit dans la liste. L'hôte doit le savoir, et pouvoir la montrer d'un geste. */}
+      {isHost && (
+        <div className="lobby-table-access">
+          <p role="status">
+            {openToAll ? <DoorOpen aria-hidden /> : <Lock aria-hidden />}
+            {t(openToAll ? 'table.access.public' : room.visibility === 'invite' ? 'table.access.invite' : 'table.access.private')}
+          </p>
+          <button
+            type="button"
+            className="lobby-table-link"
+            onClick={() => void updateSettings({ visibility: openToAll ? 'private' : 'public' })}
+          >
+            {t(openToAll ? 'table.access.makePrivate' : 'table.access.openToAll')}
+          </button>
+        </div>
+      )}
       {isHost && game.botsFillable && freeSeats > 0 && (
         <button type="button" className="lobby-table-bot" onClick={() => void updateSettings({ botsCount: bots.length + botsToAdd })}>
           <PlusIcon />

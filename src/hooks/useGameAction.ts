@@ -2,6 +2,7 @@
 
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { abortAfter, ONLINE_REQUEST_TIMEOUT_MS } from '@/lib/abort-after'
 import { resolveOnlineErrorCode, type OnlineErrorCode } from '@/lib/online-errors'
 import { OnlineRoomContext } from '@/hooks/useOnlineRoom'
 import type { ServerView } from '@/hooks/online-room-polling'
@@ -127,6 +128,8 @@ export function useGameAction(roomId: string | null | undefined) {
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify(body),
+          // Un coup perdu dans une coupure garderait les boutons bloqués au retour.
+          signal: abortAfter(ONLINE_REQUEST_TIMEOUT_MS),
         })
         const data = ((await res.json().catch(() => ({}))) ?? {}) as GameActionResult['data']
         const code = gameActionErrorCode(res.status, data.error)

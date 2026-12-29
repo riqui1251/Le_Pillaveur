@@ -2,6 +2,7 @@ import type { GameAdapter, ServiceTick, ServiceTickOptions } from '@/lib/online/
 import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import { phaseKey, type TimedPhaseState } from '@/lib/online/phase-clock'
 import { humanDrinkTally } from '@/lib/online/drink-tally'
+import { phaseClockOnly } from '@/lib/online/game-pause'
 import {
   applyChiffrePiegeRoomAction,
   chiffrePiegeClientViewJson,
@@ -117,6 +118,7 @@ export const chiffrePiegeAdapter: GameAdapter = {
   }),
   markLeft: (state, userId, at) => markChiffrePiegePlayerLeft(state as ChiffrePiegeOnlineState, userId, at),
   rejoin: (state, userId) => rejoinChiffrePiegePlayer(state as ChiffrePiegeOnlineState, userId),
+  pause: { awaits: () => true, shiftClock: phaseClockOnly },
   // ChiffrePiegeOnline : bot au tour (même formule que son botTick) et
   // échéance du BOUM (même clé que son useAdvanceTick).
   serviceTick(rawState, now, options) {

@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { RoomDto } from '@/lib/online-room'
+import { abortAfter, ONLINE_REQUEST_TIMEOUT_MS } from '@/lib/abort-after'
 import { parseApiJson } from '@/lib/api-response'
 import {
   DEPARTURE_MESSAGE_KEYS,
@@ -13,6 +14,10 @@ import {
 import { isOnlineGameFinished, parseOnlineGameState } from '@/lib/online-game-state'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { usePagePresence } from '@/hooks/usePagePresence'
+import { useSeatBeats } from '@/hooks/useSeatBeats'
+import { isAtTable, seatToken } from '@/hooks/table-presence'
+import { usePathname } from '@/i18n/navigation'
+import type { TablePauseView } from '@/lib/online/pause-registry'
 import {
   DEFERRED_REFRESH_MAX_MS,
   mergePolledState,
@@ -20,6 +25,7 @@ import {
   pollDelayMs,
   roomEventDecision,
   STREAM_WATCHDOG_MS,
+  streamReopenDelayMs,
   type ServerView,
 } from '@/hooks/online-room-polling'
 import { connectionStatus, serverReached, type ConnectionStatus } from '@/hooks/connection-status'
@@ -27,35 +33,6 @@ import { connectionStatus, serverReached, type ConnectionStatus } from '@/hooks/
 // Cadences de sondage, tri des événements SSE et garde de version : logique
 // pure dans ./online-room-polling.ts (testée sans React ni réseau). Verdict
 // « connexion perdue » dit au joueur : ./connection-status.ts, même régime.
-
-/**
- * Délai avant de ROUVRIR un flux SSE que le navigateur a abandonné. Un
- * EventSource ne se reconnecte tout seul qu'après une coupure en cours de
- * route (readyState CONNECTING) ; s'il reçoit un statut non-200 (502 du proxy
- * pendant un redéploiement) ou une réponse qui n'est pas du text/event-stream
- * (portail captif), il passe CLOSED et n'y revient JAMAIS : tous les clients
- * de la table restaient alors au sondage serré (1,5 s) jusqu'au changement de
- * salle ou au rechargement — exactement les requêtes que la cadence longue
- * économise. Cinq secondes : le temps qu'un redéploiement finisse de
- * répondre, sans marteler un serveur qui redémarre.
- */
-const STREAM_REOPEN_MS = 5_000
-
-/**
- * Plafond de l'attente entre deux réouvertures refusées d'affilée.
- *
- * Un EventSource ne sait pas lire le STATUT qui l'a fait tomber : un 429 du
- * plafond de flux par compte (stream-registry.ts) le met CLOSED exactement
- * comme un 502 de redéploiement. À cadence fixe, l'onglet au plafond rejouait
- * donc /stream toutes les 5 s indéfiniment — douze requêtes par minute, chacune
- * avec sa lecture de session et de membre — et le refus ne peut PAS se lever
- * tout seul en cinq secondes : une place de flux ne se libère qu'à la mort
- * d'une connexion. On double l'attente à chaque échec consécutif jusqu'à une
- * minute ; le premier événement reçu (`ready`, `ping`…) remet le compteur à
- * zéro. Pendant ce temps le sondage de secours continue : la table reste à
- * jour, elle perd seulement le temps réel.
- */
-const STREAM_REOPEN_MAX_MS = 60_000
 
 /**
  * Délai de la seconde relecture de la salle après le signal `finished` : le
@@ -185,6 +162,10 @@ export function useOnlineRoomState() {
    */
   const roomRefreshSeqRef = useRef(0)
   const roomRefreshAppliedRef = useRef(0)
+  /** Siège tenu par les battements de présence ; l'objet change à chaque ouverture du flux. */
+  const [seat, setSeat] = useState<{ token: string } | null>(null)
+  /** Remplace le flux courant sur-le-champ ; posé par l'effet du flux. */
+  const renewStreamRef = useRef<() => void>(() => {})
 
   roomRef.current = room
   userIdRef.current = user?.id
@@ -273,7 +254,10 @@ export function useOnlineRoomState() {
       return null
     }
     try {
-      const res = await fetch('/api/online/rooms/me', { credentials: 'include' })
+      const res = await fetch('/api/online/rooms/me', {
+        credentials: 'include',
+        signal: abortAfter(ONLINE_REQUEST_TIMEOUT_MS),
+      })
       notePollReach(serverReached(res.status))
       if (!res.ok) return null
       const data = await parseApiJson<{ room?: RoomDto }>(res)
@@ -347,7 +331,10 @@ export function useOnlineRoomState() {
     /** Un refreshRoom plus récent a déjà répondu : cette réponse est périmée. */
     const superseded = () => seq < roomRefreshAppliedRef.current
     try {
-      const res = await fetch(`/api/online/rooms/${roomId}`, { credentials: 'include' })
+      const res = await fetch(`/api/online/rooms/${roomId}`, {
+        credentials: 'include',
+        signal: abortAfter(ONLINE_REQUEST_TIMEOUT_MS),
+      })
       notePollReach(serverReached(res.status))
       if (leavingRoomIdRef.current === roomId) return null
       if (superseded()) return null
@@ -380,7 +367,10 @@ export function useOnlineRoomState() {
     // la réponse a pu se faire doubler (cf. mergePolledState).
     const knownAtRequest = knownVersionRef.current
     try {
-      const res = await fetch(`/api/online/rooms/${roomId}/state`, { credentials: 'include' })
+      const res = await fetch(`/api/online/rooms/${roomId}/state`, {
+        credentials: 'include',
+        signal: abortAfter(ONLINE_REQUEST_TIMEOUT_MS),
+      })
       notePollReach(serverReached(res.status))
       if (leavingRoomIdRef.current === roomId) return null
       if (!res.ok) {
@@ -394,6 +384,7 @@ export function useOnlineRoomState() {
         stateVersion: number
         currentTurnUserId: string | null
         gameStateJson: string | null
+        pause?: TablePauseView | null
       }>(res)
       // État vidé sous une partie qu'on croyait en cours : la table a changé
       // de statut (retour à la table d'attente, relance qui se distribue) —
@@ -949,7 +940,7 @@ export function useOnlineRoomState() {
     // bougé entre le dernier sondage serré et le `ready` serait perdu.
     let lost = false
     // Réouvertures ABANDONNÉES d'affilée, sans le moindre événement entre
-    // elles : le compteur du recul exponentiel (cf. STREAM_REOPEN_MAX_MS).
+    // elles : le compteur du recul exponentiel (cf. streamReopenDelayMs).
     let refusals = 0
     /**
      * Ferme le flux courant et en ouvre un autre après `delay`. Un seul
@@ -966,6 +957,21 @@ export function useOnlineRoomState() {
         if (!unmounted) open()
       }, delay)
     }
+    /** Flux présumé mort : fermé, rouvert, et le sondage serré prend le relais. */
+    const renew = () => {
+      streamAliveRef.current = false
+      // Un soupçon, pas une coupure : rien n'est dit au joueur tant que le
+      // sondage serré passe (cf. connectionStatus, cas du flux zombie).
+      syncConnection()
+      schedulePoll()
+      // Ce qui a bougé pendant la fenêtre zombie n'a pas été poussé : le
+      // `ready` du flux neuf déclenche un rattrapage (onReady) — le tick
+      // serré planifié juste au-dessus, lui, est annulé par ce même `ready`
+      // qui ramène la cadence longue.
+      lost = true
+      reopen(0)
+    }
+    renewStreamRef.current = renew
     // Chien de garde : un flux « zombie » (Wi-Fi → 4G, coupure TCP que l'OS
     // met des minutes à voir) ne produit ni `error` ni événement. Passé
     // STREAM_WATCHDOG_MS sans rien recevoir — le `ping` serveur compris —, on
@@ -979,18 +985,7 @@ export function useOnlineRoomState() {
       if (watchdog) clearTimeout(watchdog)
       watchdog = setTimeout(() => {
         watchdog = null
-        if (!streamAliveRef.current) return
-        streamAliveRef.current = false
-        // Un soupçon, pas une coupure : rien n'est dit au joueur tant que le
-        // sondage serré passe (cf. connectionStatus, cas du flux zombie).
-        syncConnection()
-        schedulePoll()
-        // Ce qui a bougé pendant la fenêtre zombie n'a pas été poussé : le
-        // `ready` du flux neuf déclenche un rattrapage (onReady) — le tick
-        // serré planifié juste au-dessus, lui, est annulé par ce même `ready`
-        // qui ramène la cadence longue.
-        lost = true
-        reopen(0)
+        if (streamAliveRef.current) renew()
       }, STREAM_WATCHDOG_MS)
     }
     // Un événement, quel qu'il soit, prouve que le flux vit : cadence longue.
@@ -1011,8 +1006,10 @@ export function useOnlineRoomState() {
     // tout de suite. Le rattrapage attend un onglet visible — `lost` reste
     // armé jusque-là (le retour au premier plan refait de toute façon un
     // fetchRoom complet).
-    const onReady = () => {
+    const onReady = (e: Event) => {
       markAlive()
+      const token = seatToken((e as MessageEvent).data)
+      setSeat(token ? { token } : null)
       if (lost && pollEnabledRef.current) {
         lost = false
         void pollTick()
@@ -1026,7 +1023,7 @@ export function useOnlineRoomState() {
     // pour mort — et à chaque tentative ratée de l'EventSource, qui rejoue
     // `error`. Sauf s'il a ABANDONNÉ (CLOSED : statut non-200, mauvais type
     // de contenu) : là, personne ne rouvrira à notre place — on s'en charge
-    // (cf. STREAM_REOPEN_MS).
+    // (cf. streamReopenDelayMs).
     const onError = () => {
       lost = true
       if (watchdog) clearTimeout(watchdog)
@@ -1037,11 +1034,8 @@ export function useOnlineRoomState() {
       syncConnection()
       if (wasAlive) schedulePoll()
       if (es?.readyState === EventSource.CLOSED) {
-        // Recul exponentiel, plafonné : le refus peut être un 429 du plafond
-        // de flux, que le navigateur nous cache et qui ne se lèvera pas en
-        // cinq secondes (cf. STREAM_REOPEN_MAX_MS).
         refusals += 1
-        reopen(Math.min(STREAM_REOPEN_MS * 2 ** (refusals - 1), STREAM_REOPEN_MAX_MS))
+        reopen(streamReopenDelayMs(refusals))
       }
     }
     const onChanged = (e: Event) => {
@@ -1102,6 +1096,8 @@ export function useOnlineRoomState() {
 
     return () => {
       unmounted = true
+      renewStreamRef.current = () => {}
+      setSeat(null)
       if (reopenTimer) clearTimeout(reopenTimer)
       if (finishedRecheck) clearTimeout(finishedRecheck)
       streamAliveRef.current = false
@@ -1155,6 +1151,27 @@ export function useOnlineRoomState() {
       window.removeEventListener('offline', sync)
     }
   }, [syncConnection, pollTickIfVisible])
+
+  /**
+   * Battements de présence : le serveur met la partie en pause pour un joueur
+   * coupé (online/reconnect-pause.ts), et la page apprend par eux que son
+   * réseau est tombé, en quelques secondes au lieu des 50 du chien de garde.
+   */
+  const pathname = usePathname()
+  useSeatBeats({
+    roomId: room?.status === 'playing' ? room.id : null,
+    seat,
+    atTable: isAtTable(pathname, room?.gameId),
+    onSilence: useCallback(() => {
+      pollFailedRef.current = true
+      renewStreamRef.current()
+    }, []),
+    onBack: useCallback(() => {
+      if (!streamAliveRef.current) renewStreamRef.current()
+      void pollTick()
+    }, [pollTick]),
+    onUnknown: useCallback(() => renewStreamRef.current(), []),
+  })
 
   /** La salle change (entrée, sortie, disparition) : le verdict la suit. */
   useEffect(() => {

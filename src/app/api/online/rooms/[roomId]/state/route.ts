@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/auth-server'
 import { stripEngineSecretForUser } from '@/lib/online-room'
 import { onlineErrorBody } from '@/lib/online-errors'
+import { tablePauseView } from '@/lib/online/pause-registry'
 
 type Params = { params: Promise<{ roomId: string }> }
 
@@ -38,6 +39,7 @@ export async function GET(_request: Request, { params }: Params) {
       stateVersion: room.stateVersion,
       currentTurnUserId: room.currentTurnUserId,
       gameStateJson: stripEngineSecretForUser(room.gameId, room.gameStateJson, user.id),
+      pause: tablePauseView(roomId),
     },
     { headers: { 'Cache-Control': 'no-store' } }
   )

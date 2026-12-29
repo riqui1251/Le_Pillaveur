@@ -29,6 +29,8 @@ import { launchRafaleRoom } from '@/lib/rafale/online-launch'
 import { isOnlineGameFinished, parseOnlineGameState, parseRoomSettings } from '@/lib/online-game-state'
 import { recordGameSessionStart } from '@/lib/online/game-sessions'
 import { armRoomTicker, cancelRoomTicker } from '@/lib/online/room-ticker'
+import { clearTablePause } from '@/lib/online/pause-registry'
+import { settleSeats, standSeats } from '@/lib/online/presence'
 import { recordDeparture } from '@/lib/online/departures'
 import { launchRosterRefusal } from '@/lib/online/launch-roster'
 import { publishRoomChanged } from '@/lib/online/room-bus'
@@ -63,8 +65,11 @@ export async function resetRoomToWaitingLobby(roomId: string) {
     where: { roomId },
     data: { isReady: false, lastSeenAt: new Date() },
   })
-  // Plus de partie : le minuteur de service n'a plus rien à surveiller.
+  // Plus de partie : le minuteur de service n'a plus rien à surveiller, et un
+  // joueur silencieux n'est plus un joueur coupé.
   cancelRoomTicker(roomId)
+  clearTablePause(roomId)
+  standSeats(roomId)
   // La table repasse 'waiting' : elle réapparaît dans `lobbies` du guichet,
   // quel que soit l'appelant.
   invalidateLobbiesCache()
@@ -124,6 +129,7 @@ async function launchPetitBuveurWithBots(roomId: string, room: RoomWithMembers) 
 /** Lance (ou relance) une partie avec état initial synchronisé selon le jeu */
 export async function launchOnlineRoom(roomId: string, room: RoomWithMembers) {
   await recordGameHistory(room)
+  settleSeats(roomId)
   switch (room.gameId ?? '') {
     case 'petit-buveur':
       await launchPetitBuveurWithBots(roomId, room)

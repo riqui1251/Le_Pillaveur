@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { publishRoomChanged } from '@/lib/online/room-bus'
 import { kickMember } from '@/lib/online-room'
-import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
+import { ONLINE_REPLACE_GRACE_MS, type ReplaceablePlayer } from '@/lib/online/replacement'
 import { getGameAdapter, type GameAdapter } from '@/lib/online/game-adapters'
 import { recordMatchResults } from '@/lib/online/match-results'
 import { onlineErrorBody, resolveOnlineErrorCode } from '@/lib/online-errors'
@@ -10,6 +10,8 @@ import { recordGameDrinks } from '@/lib/game-drinks-server'
 import { onlineUserIdFromPlayerId } from '@/lib/online-players'
 import type { DrinkTally } from '@/lib/online/drink-tally'
 import { recordOnlineDrinkResults } from '@/lib/online/drink-results'
+import { tablePause } from '@/lib/online/pause-registry'
+import { holdRound, stateWritten } from '@/lib/online/reconnect-pause'
 
 /**
  * CŒUR « appliquer une action à une salle » — SERVEUR-AUTORITAIRE, générique
@@ -45,6 +47,7 @@ export const SERVICE_ACTOR_ID = '__service__'
  * restent des décisions de la table, horloge serveur à l'appui).
  */
 const SERVICE_ACTIONS: ReadonlySet<unknown> = new Set(['bot', 'advance'])
+export const isServiceAction = (action: unknown): boolean => SERVICE_ACTIONS.has(action)
 
 type ActionRoom = {
   id: string
@@ -73,6 +76,21 @@ function afkCandidate(room: ActionRoom, requesterId: string): { userId: string }
   const elapsed = Date.now() - room.updatedAt.getTime()
   if (elapsed < ONLINE_REPLACE_GRACE_MS) return { error: 'NOT_AFK_YET' }
   return { userId: room.currentTurnUserId }
+}
+
+/**
+ * Membres dont le joueur vient de passer bot. Une coupure laisse son siège au
+ * joueur (reconnect-pause.ts) : une fois remplacé, il n'a plus rien à y faire.
+ * L'hôte en dernier : la main va alors à quelqu'un qui reste.
+ */
+function membersTurnedBot(room: ActionRoom, before: unknown, after: unknown): string[] {
+  const humans = (state: unknown) =>
+    new Set(
+      ((state as { players?: ReplaceablePlayer[] }).players ?? []).filter((p) => !p.isBot).map((p) => p.id)
+    )
+  const left = humans(after)
+  const replaced = [...humans(before)].filter((id) => !left.has(id) && room.members.some((m) => m.userId === id))
+  return replaced.sort((a, b) => Number(a === room.hostUserId) - Number(b === room.hostUserId))
 }
 
 /**
@@ -199,6 +217,11 @@ export async function applyActionToRoom(
   }
   const actorId = actorUserId ?? SERVICE_ACTOR_ID
 
+  // La table attend un joueur coupé : rien ne s'écrit avant la reprise.
+  if (tablePause(roomId)) {
+    return { status: 409, body: onlineErrorBody('game_paused') }
+  }
+
   // Concurrence optimiste : évite les actions basées sur un état périmé.
   const expectedVersion =
     typeof body.expectedVersion === 'number' ? body.expectedVersion : room.stateVersion
@@ -249,6 +272,11 @@ export async function applyActionToRoom(
   const nextVersion = room.stateVersion + 1
   const finished = adapter.isFinished(next)
   const wasFinished = adapter.isFinished(state)
+
+  if (!finished && (await holdRound(roomId, { adapter, state, next, held: { actorUserId, body } }))) {
+    return { status: 409, body: onlineErrorBody('game_paused') }
+  }
+
   // Calculé une fois : écrit en base ET renvoyé au client, à l'identique.
   const currentTurnUserId = finished ? null : adapter.currentActorId(next)
 
@@ -276,6 +304,11 @@ export async function applyActionToRoom(
   // Remplacé par un bot en pleine partie : son prochain 403 dira pourquoi
   // (online/departures.ts, via kickMember).
   if (kickedUserId) await kickMember(roomId, room.hostUserId, kickedUserId, 'replaced_by_bot')
+  if (body.action === 'replace-left') {
+    for (const userId of membersTurnedBot(room, state, next)) {
+      await kickMember(roomId, room.hostUserId, userId, 'replaced_by_bot')
+    }
+  }
 
   // Partie qui VIENT de se terminer → résultats du classement en ligne.
   // Le jeu est recopié dans une constante : le narrowing d'une propriété ne
@@ -327,6 +360,7 @@ export async function applyActionToRoom(
     type: finished ? 'finished' : 'changed',
     stateVersion: nextVersion,
   })
+  stateWritten(roomId)
 
   // La réponse porte tout ce que GET /state renverrait (version, vue, tour) :
   // le client l'applique telle quelle et l'écho SSE de son propre coup ne

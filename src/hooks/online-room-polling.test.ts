@@ -15,6 +15,7 @@ import {
   pollDelayMs,
   roomEventDecision,
   roomEventVersion,
+  type PolledState,
 } from './online-room-polling'
 
 /**
@@ -243,6 +244,38 @@ describe('mergePolledState', () => {
     expect(mergePolledState(prev, 'r1', polled(1), 40)).toMatchObject({ stateVersion: 1 })
     // Version connue inconnue au départ (salle chargée entre-temps) : idem.
     expect(mergePolledState(prev, 'r1', polled(1), null)).toMatchObject({ stateVersion: 1 })
+  })
+
+  describe('pause', () => {
+    const pause = { id: 1, names: ['Léa'], leftMs: 15_000, totalMs: 15_000, resuming: false }
+    const same = (over: Partial<PolledState> = {}) => ({ ...polled(5), ...over })
+    const paused = roomFixture({ currentTurnUserId: 'u2', pause })
+
+    it('la même pause : seul son temps restant a coulé, l’écran le compte déjà', () => {
+      expect(mergePolledState(paused, 'r1', same({ pause: { ...pause, leftMs: 9_000 } }), 5)).toBe(paused)
+    })
+
+    it('un retour, une coupure de plus ou une autre pause : applique', () => {
+      for (const change of [{ resuming: true }, { names: ['Léa', 'Tom'] }, { id: 2 }]) {
+        const next = { ...pause, ...change }
+        expect(mergePolledState(paused, 'r1', same({ pause: next }), 5)?.pause).toBe(next)
+      }
+    })
+
+    it('table vide réveillée par un autre que ceux qu’elle attend : le décompte repart', () => {
+      const empty = roomFixture({ currentTurnUserId: 'u2', pause: { ...pause, leftMs: 0 } })
+      expect(mergePolledState(empty, 'r1', same({ pause }), 5)?.pause).toBe(pause)
+    })
+
+    it('elle commence, et finit, sans que la version ait à bouger', () => {
+      expect(mergePolledState(roomFixture({ currentTurnUserId: 'u2' }), 'r1', same({ pause }), 5)?.pause).toBe(pause)
+      expect(mergePolledState(paused, 'r1', same({ pause: null }), 5)?.pause).toBeNull()
+    })
+
+    it('un coup accepté dit qu’elle est finie', () => {
+      const view = { roomId: 'r1', ...polled(6) }
+      expect(mergeServerView(paused, view)?.pause).toBeNull()
+    })
   })
 
   it('ignore une réponse d’une autre salle, ou sans salle', () => {

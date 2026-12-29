@@ -9,6 +9,7 @@ import type { TCClientView } from '@/lib/toucher-coule/engine'
 import type { CastFrame, CastState, PlinkoCastFrame, PmuCastFrame } from '@/lib/cast-types'
 import { TvStage } from './TvStage'
 import { TvLobby } from './TvLobby'
+import { TvPause } from './TvPause'
 import { TvPetitBuveur, TvPetitBuveurCast } from './TvPetitBuveur'
 import { TvToucherCoule } from './TvToucherCoule'
 import { TvQuiz } from './TvQuiz'
@@ -282,6 +283,7 @@ export function TvRoomScreen({
   return (
     <TvStage title={title} code={room.code} joinUrl={headerJoinUrl}>
       {content}
+      {room.pause && <TvPause pause={room.pause} />}
     </TvStage>
   )
 }

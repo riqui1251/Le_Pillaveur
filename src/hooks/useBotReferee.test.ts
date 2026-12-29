@@ -201,6 +201,10 @@ describe('shouldRetryAdvanceTick', () => {
     expect(shouldRetryAdvanceTick(409, 'version_conflict', 0)).toBe(false)
   })
 
+  it('table en pause : la reprise change la version, inutile d’insister', () => {
+    expect(shouldRetryAdvanceTick(409, 'game_paused', 0)).toBe(false)
+  })
+
   it('ne reprend ni un succès, ni un refus franc (403, 400), ni une erreur serveur', () => {
     expect(shouldRetryAdvanceTick(200, undefined, 0)).toBe(false)
     expect(shouldRetryAdvanceTick(403, 'replaced_by_bot', 0)).toBe(false)

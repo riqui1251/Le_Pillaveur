@@ -250,6 +250,18 @@ describe('le client reste prioritaire', () => {
     expect(applyRoomActionMock.mock.calls[1][2]).toMatchObject({ phaseKey: 'b#2', expectedVersion: 4 })
   })
 
+  it('table en pause : ni nouvelle tentative ni journal, la reprise réarmera', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    putRoom('r1', { tick: advanceTick(T0) })
+    applyRoomActionMock.mockResolvedValue({ status: 409, body: { error: 'game_paused' } })
+    await armRoomTicker('r1')
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(applyRoomActionMock).toHaveBeenCalledTimes(1)
+    expect(roomTickerCount()).toBe(0)
+    expect(warn).not.toHaveBeenCalled()
+  })
+
   it('tick bot refusé : retombe une fois sur l’échéance de la même version', async () => {
     putRoom('r1', { tick: botTick(T0 + 3_000), fallback: advanceTick(T0 + 20_000) })
     await armRoomTicker('r1')

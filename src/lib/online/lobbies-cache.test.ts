@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   LOBBIES_CACHE_TTL_MS,
+  LOBBIES_NOTICE_GAP_MS,
   invalidateLobbiesCache,
   readLobbiesCached,
+  subscribeLobbiesChanged,
   type LobbiesResponse,
 } from '@/lib/online/lobbies-cache'
 
@@ -142,5 +144,82 @@ describe('readLobbiesCached', () => {
 
     expect(next.recentLaunches[0].id).toBe('retry')
     expect(load).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('subscribeLobbiesChanged', () => {
+  const unsubscribes: (() => void)[] = []
+  // La dernière annonce survit d'un cas à l'autre (globalThis) : chacun se joue une heure après le précédent.
+  let clock = Date.now()
+  const listen = () => {
+    const listener = vi.fn()
+    unsubscribes.push(subscribeLobbiesChanged(listener))
+    return listener
+  }
+
+  beforeEach(() => {
+    clock += 60 * 60 * 1000
+    vi.setSystemTime(clock)
+  })
+
+  afterEach(() => {
+    for (const unsubscribe of unsubscribes.splice(0)) unsubscribe()
+    vi.runAllTimers()
+  })
+
+  it('une table qui s’ouvre est annoncée tout de suite à chaque écran', () => {
+    const [first, second] = [listen(), listen()]
+
+    invalidateLobbiesCache()
+
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(second).toHaveBeenCalledTimes(1)
+  })
+
+  it('une rafale tient en deux annonces : la première et la dernière', () => {
+    const listener = listen()
+
+    for (let i = 0; i < 6; i += 1) invalidateLobbiesCache()
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    vi.advanceTimersByTime(LOBBIES_NOTICE_GAP_MS)
+    expect(listener).toHaveBeenCalledTimes(2)
+
+    vi.advanceTimersByTime(10 * LOBBIES_NOTICE_GAP_MS)
+    expect(listener).toHaveBeenCalledTimes(2)
+  })
+
+  it('à l’annonce, la liste relue est déjà la nouvelle', async () => {
+    const load = vi.fn().mockResolvedValueOnce(response('avant')).mockResolvedValueOnce(response('après'))
+    await readLobbiesCached(load)
+    let reading: Promise<LobbiesResponse> | null = null
+    unsubscribes.push(subscribeLobbiesChanged(() => void (reading = readLobbiesCached(load))))
+
+    invalidateLobbiesCache()
+
+    expect((await reading!).recentLaunches[0].id).toBe('après')
+  })
+
+  it('un écran fermé n’est plus prévenu, un écran en panne ne prive pas les autres', () => {
+    const gone = vi.fn()
+    subscribeLobbiesChanged(gone)()
+    unsubscribes.push(
+      subscribeLobbiesChanged(() => {
+        throw new Error('flux mort')
+      })
+    )
+    const alive = listen()
+
+    expect(() => invalidateLobbiesCache()).not.toThrow()
+
+    expect(gone).not.toHaveBeenCalled()
+    expect(alive).toHaveBeenCalledTimes(1)
+  })
+
+  it('sans écran ouvert, aucun minuteur', () => {
+    invalidateLobbiesCache()
+    invalidateLobbiesCache()
+
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
