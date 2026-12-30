@@ -201,7 +201,7 @@ export function VisitCorner({
   }, [scene, playDuo])
 
   const name = view?.name ?? visit.name
-  const level = view?.level ?? visit.level ?? 1
+  const level = view?.level ?? visit.level
   const look = view ? { ...view.look, pawn: visit.drawnPawn ?? view.look.pawn } : visit.look
   const who = view?.who ?? null
   const voice = voiceOf(look, visit.userId, who ?? undefined)
@@ -418,6 +418,12 @@ export function VisitCorner({
                   onClose()
                 }
               : undefined
+          }
+          onBlock={() =>
+            void social.blockPlayer(visit.userId).then((blocked) => {
+              if (blocked) onClose()
+              else tell(t('visit.blockFailed'))
+            })
           }
           corners={corners}
           onClose={onClose}

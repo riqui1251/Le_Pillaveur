@@ -21,25 +21,31 @@ import { useCornerNames } from './useCornerNames'
 
 /** Hauteur d'une carte, et de la rangée qui les porte. */
 export const CARD_HEIGHT = 104
+/** Les cartes quand il y a la place de plusieurs rangs. */
+export const CARD_GRID = 'grid grid-cols-[repeat(auto-fill,82px)] justify-between gap-x-2.5 gap-y-[11px]'
 
 export type TryOn = { section: CornerSection; id: string | null; level: number }
 
 /** Une carte : ce que c'est, en image ; son nom, ou le niveau qui l'ouvre. Sans `text`, l'image prend tout. */
-function Card({
+export function Card({
   label,
   text,
   on,
   trying,
-  locked,
+  locked = false,
+  kept,
   tint,
   children,
   onTouch,
 }: {
   label: string
   text: string | null
-  on: boolean
+  /** Portée ou non ; absent : la carte ne se porte pas, elle mène ailleurs. */
+  on?: boolean
   trying?: boolean
-  locked: boolean
+  locked?: boolean
+  /** Celle qu'on doit retrouver sous les yeux, sans qu'elle soit portée. */
+  kept?: boolean
   tint?: string
   children: ReactNode
   onTouch: () => void
@@ -49,6 +55,7 @@ function Card({
       type="button"
       aria-label={label}
       aria-pressed={on}
+      data-kept={kept || undefined}
       onClick={onTouch}
       className={cn(
         'relative block w-[82px] shrink-0 overflow-hidden rounded-[14px] border-[2.5px] border-coal text-coal transition-transform active:scale-[0.97] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-focus',

@@ -12,6 +12,7 @@ import type { CornerSection } from '@/lib/corner/choices'
 import type { CornerVisit } from '@/lib/corner/visit'
 import { isOnlineGameFinished, parseOnlineGameState } from '@/lib/online-game-state'
 import { OwnCorner, type CornerOrigin } from './OwnCorner'
+import { useNeighbours } from './useNeighbours'
 import { VisitCorner } from './VisitCorner'
 
 /** Ce qui s'ouvre : son coin (à telle rubrique), ou celui d'un autre. */
@@ -97,10 +98,11 @@ export function CornerScreen({ open, start, onOpenChange, onAccount }: CornerScr
   )
 }
 
-type Place = { visit?: CornerVisit; section?: CornerSection }
+/** `backFrom` : son coin tel qu'on l'a quitté pour passer chez ce joueur, la liste des autres ouverte. */
+type Place = { visit?: CornerVisit; section?: CornerSection; backFrom?: string }
 
 /**
- * Les écrans empilés : son coin, puis celui de l'auteur d'un mot. Le bouton
+ * Les écrans empilés : son coin, puis celui de qui on va voir. Le bouton
  * retour du téléphone en referme un, comme la croix.
  */
 function useCornerStack(start: Place, onClosed: () => void) {
@@ -125,9 +127,10 @@ function useCornerStack(start: Place, onClosed: () => void) {
     if (depthNow() > 1) window.history.back()
     else leave()
   }, [leave])
-  const push = useCallback((place: Place) => {
+  /** `left` : ce qu'on retrouvera en revenant. */
+  const push = useCallback((place: Place, left?: Place) => {
     window.history.pushState({ [MARK]: depthNow() + 1 }, '')
-    setStack((places) => [...places, place])
+    setStack((places) => [...(left ? [...places.slice(0, -1), left] : places), place])
   }, [])
   const swap = useCallback((place: Place) => setStack((places) => [...places.slice(0, -1), place]), [])
   return { place: stack[stack.length - 1], nested: stack.length > 1, leave, back, push, swap }
@@ -187,6 +190,8 @@ function CornerStage({
   const { place, nested, leave, back, push, swap } = useCornerStack(start, onClosed)
   const [writing, setWriting] = useState(false)
   const { ref, size } = useStageSize(writing)
+  // Tenue ici : la liste survit au temps passé chez quelqu'un.
+  const neighbours = useNeighbours()
 
   // Une partie commence (revanche comprise), ou la page change : le coin s'efface.
   const running = useGameRunning()
@@ -229,9 +234,11 @@ function CornerStage({
               user={user}
               size={size}
               start={place.section}
+              backFrom={place.backFrom}
+              neighbours={neighbours}
               from={start.from ?? 'site'}
               onClose={back}
-              onVisit={(next) => push({ visit: next })}
+              onVisit={(next, listed) => push({ visit: next }, listed ? { backFrom: next.userId } : undefined)}
               onAccount={() => {
                 leave()
                 onAccount()

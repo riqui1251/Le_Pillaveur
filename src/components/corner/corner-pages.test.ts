@@ -36,6 +36,7 @@ describe('ardoise', () => {
       { title: 'Son jeu', middle: 'PMU', small: '1 victoire' },
     ])
     expect(visitPages(t, 9, null, title)).toEqual([{ title: 'Niveau 9' }])
+    expect(visitPages(t, undefined, null, title)).toEqual([{ title: '…' }])
   })
 
   it('se lit à voix haute d’une traite', () => {

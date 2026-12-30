@@ -12,6 +12,7 @@ import {
   type PartnerAccount,
   type PartnerMatchRow,
 } from './match-history'
+import { accountLook } from '@/lib/corner/visit'
 
 const T0 = new Date('2026-09-20T21:00:00.000Z')
 const at = (offsetMs: number) => new Date(T0.getTime() + offsetMs)
@@ -29,8 +30,10 @@ function own(overrides: Partial<OwnMatchRow> = {}): OwnMatchRow {
   }
 }
 
+const lookOf = (id: string, displayName = id) => accountLook({ id, displayName })
+
 function account(displayName: string, onlineDisplayName: string | null = null): PartnerAccount {
-  return { displayName, onlineDisplayName }
+  return { displayName, onlineDisplayName, look: lookOf(displayName) }
 }
 
 describe('assembleRecentTables (regroupement par partie)', () => {
@@ -94,7 +97,7 @@ describe('assembleRecentTables (regroupement par partie)', () => {
       accounts: new Map([['lea', account('Léa')]]),
       friendIds: new Set(['supprime']),
     })
-    expect(tables[0].partners).toEqual([{ userId: 'lea', name: 'Léa', isFriend: false }])
+    expect(tables[0].partners).toEqual([{ userId: 'lea', name: 'Léa', isFriend: false, look: lookOf('Léa') }])
   })
 
   it('nom de table (pseudo en ligne sinon pseudo du compte), amis en tête', () => {
@@ -114,9 +117,9 @@ describe('assembleRecentTables (regroupement par partie)', () => {
       friendIds: new Set(['zoe']),
     })
     expect(tables[0].partners).toEqual([
-      { userId: 'zoe', name: 'Zoé', isFriend: true },
-      { userId: 'bob', name: 'Bob', isFriend: false },
-      { userId: 'max', name: 'Max', isFriend: false },
+      { userId: 'zoe', name: 'Zoé', isFriend: true, look: lookOf('Zoé') },
+      { userId: 'bob', name: 'Bob', isFriend: false, look: lookOf('Robert') },
+      { userId: 'max', name: 'Max', isFriend: false, look: lookOf('Max') },
     ])
     expect(tables[0]).toMatchObject({
       gameId: 'quiz',
@@ -173,7 +176,7 @@ describe('listRecentTables (client factice)', () => {
     data: {
       ownRows: OwnMatchRow[]
       partnerRows: PartnerMatchRow[]
-      users: { id: string; onlineDisplayName: string | null; displayName: string }[]
+      users: { id: string; onlineDisplayName: string | null; displayName: string; onlinePreferencesJson?: string | null }[]
       friendships: { requesterId: string; addresseeId: string }[]
       /** Blocages enregistrés (qui a bloqué qui) — aucun par défaut. */
       blocks?: { blockerId: string; blockedId: string }[]
@@ -250,12 +253,14 @@ describe('listRecentTables (client factice)', () => {
         { roomId: 'room-1', userId: 'parti', finishedAt: T0 },
       ],
       // `parti` a supprimé son compte : plus de ligne User.
-      users: [{ id: 'lea', onlineDisplayName: 'Léa', displayName: 'lea42' }],
+      users: [{ id: 'lea', onlineDisplayName: 'Léa', displayName: 'lea42', onlinePreferencesJson: JSON.stringify({ specialEffect: 'red' }) }],
       friendships: [{ requesterId: 'lea', addresseeId: 'me' }],
     })
 
     const tables = await listRecentTables('me', 10, client)
-    expect(tables[0].partners).toEqual([{ userId: 'lea', name: 'Léa', isFriend: true }])
+    expect(tables[0].partners).toEqual([
+      { userId: 'lea', name: 'Léa', isFriend: true, look: { ...lookOf('lea', 'lea42'), specialEffect: 'red' } },
+    ])
 
     expect(captured.partnerArgs?.where?.userId).toEqual({ not: 'me' })
     expect(captured.partnerArgs?.where?.OR).toEqual([
@@ -265,11 +270,12 @@ describe('listRecentTables (client factice)', () => {
       },
     ])
     expect(captured.userArgs?.where?.id?.in?.sort()).toEqual(['lea', 'parti'])
-    // Ni e-mail ni code de compte : seuls l'id et les deux pseudos sont lus.
+    // Ni e-mail ni code de compte : seuls l'id, les deux pseudos et la tenue sont lus.
     expect(Object.keys(captured.userArgs?.select ?? {}).sort()).toEqual([
       'displayName',
       'id',
       'onlineDisplayName',
+      'onlinePreferencesJson',
     ])
   })
 
@@ -295,7 +301,7 @@ describe('listRecentTables (client factice)', () => {
     })
 
     const tables = await listRecentTables('me', 10, client)
-    expect(tables[0].partners).toEqual([{ userId: 'lea', name: 'Léa', isFriend: false }])
+    expect(tables[0].partners.map((p) => p.userId)).toEqual(['lea'])
     expect(captured.userArgs?.where?.id?.in).toEqual(['lea'])
   })
 })

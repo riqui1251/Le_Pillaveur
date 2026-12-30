@@ -200,7 +200,7 @@ describe('GET /api/rafale/leaderboard', () => {
       period: 'week',
       signedIn: false,
       total: 1,
-      top: [{ position: 1, points: 512, name: null, pawn: null, me: false }],
+      top: [{ position: 1, points: 512, userId: null, name: null, pawn: null, me: false }],
     })
   })
 

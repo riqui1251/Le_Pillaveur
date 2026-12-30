@@ -1,4 +1,5 @@
-import type { Prisma, PrismaClient } from '@prisma/client'
+import type { PrismaClient } from '@prisma/client'
+import { notBanned } from '@/lib/ban-filter'
 import { parseOnlinePreferences } from '@/lib/online-preferences'
 import { defaultPawnLook } from '@/lib/pawns/look'
 import { accountPawn } from '@/lib/pawns/players'
@@ -9,11 +10,6 @@ import { rafaleWeekAt } from './week'
  * Classement en ligne de La Rafale : une ligne par compte et par semaine (`RafaleScore`), son
  * meilleur score. À égalité, le premier à l'avoir atteint passe devant.
  */
-
-/** Un compte suspendu disparaît du classement le temps de sa suspension, et y revient ensuite. */
-function activeAccount(now: Date): Prisma.UserWhereInput {
-  return { OR: [{ banType: null }, { banType: 'temporary', OR: [{ bannedUntil: null }, { bannedUntil: { lte: now } }] }] }
-}
 
 /**
  * Garde le meilleur score du compte pour la semaine. L'écriture est conditionnelle : deux envois
@@ -49,8 +45,9 @@ export async function readRafaleBoard(
 ): Promise<RafaleBoard> {
   const { period, viewerId, now } = args
   const week = rafaleWeekAt(now)
+  // Un compte suspendu disparaît du classement le temps de sa suspension, et y revient ensuite.
   const scores = await client.rafaleScore.findMany({
-    where: { ...(period === 'week' ? { week: week.key } : {}), user: activeAccount(new Date(now)) },
+    where: { ...(period === 'week' ? { week: week.key } : {}), user: notBanned(new Date(now)) },
     orderBy: [{ points: 'desc' }, { achievedAt: 'asc' }, { id: 'asc' }],
     select: { userId: true, points: true },
   })
@@ -75,7 +72,8 @@ export async function readRafaleBoard(
     return {
       position: index + 1,
       points,
-      // Un pseudo en ligne n'est visible que des joueurs connectés (politique de confidentialité).
+      // Un pseudo en ligne, et le compte derrière, ne sont visibles que des joueurs connectés (politique de confidentialité).
+      userId: viewerId ? userId : null,
       name: viewerId ? name : null,
       // Sans pion choisi, celui que son pseudo lui donne aux tables en ligne (onlineTablePawns).
       pawn: viewerId ? (accountPawn(parseOnlinePreferences(user?.onlinePreferencesJson)) ?? defaultPawnLook(name)) : null,

@@ -1044,7 +1044,6 @@
       "bots": "{count, plural, one {di cui # bot} other {di cui # bot}}",
       "partners": "Compagni: {names}",
       "friendMark": "{name} (amico)",
-      "more": "+{count}",
       "rematch": "Rivincita",
       "rematching": "Creazione…",
       "rematchLabel": "Rivincita: nuovo tavolo di {game}",
@@ -11300,6 +11299,16 @@
     "later": "{name} passerà al livello {level}, mancano {xp, number} XP.",
     "retouched": "{name}, a modo tuo.",
     "restore": "Torna all’originale",
+    "calls": {
+      "go": "Fai visita",
+      "hint": "Da chi passi?",
+      "table": "Al tuo tavolo",
+      "friends": "I tuoi amici",
+      "recent": "I tuoi ultimi tavoli",
+      "top": "In testa alla classifica",
+      "empty": "Per ora nessuno da cui passare. Gioca una partita online e torna a vedere.",
+      "failed": "Impossibile vedere chi c’è."
+    },
     "howTo": "{title}: {how}.",
     "saveFailed": "Il tuo angolo non è stato salvato.",
     "renamed": "Tutti ti vedranno con questo nome.",
@@ -11386,6 +11395,7 @@
       "randomCar": "Un carattere a caso",
       "randomTenue": "Un look a caso",
       "randomDecor": "Una parete a caso",
+      "randomVisit": "Qualcuno a caso",
       "speak": "Tu. Di’ qualcos’altro",
       "face": "Tu. Cambia faccia"
     },
@@ -11441,7 +11451,11 @@
       "icon": "Icona {name}",
       "nail": "Un chiodo libero, per il suo prossimo obiettivo.",
       "home": "Torna nel tuo angolo",
-      "corners": "Gli angoli del tavolo"
+      "corners": "Gli angoli del tavolo",
+      "block": "Blocca {name}",
+      "blockArmed": "Bloccare?",
+      "blockConfirm": "Tocca di nuovo per bloccare {name}",
+      "blockFailed": "Il blocco non è riuscito. Riprova."
     },
     "arrival": {
       "since": "proprio ora",

@@ -21,9 +21,9 @@ export function recordPages(t: Translate, record: CornerRecord, mine: boolean, g
   return pages
 }
 
-/** L'ardoise d'un autre : son niveau et ses parties, puis son jeu. */
-export function visitPages(t: Translate, level: number, record: CornerRecord | null, gameTitle: (id: string) => string | undefined): SlatePage[] {
-  const title = t('level', { level })
+/** L'ardoise d'un autre : son niveau et ses parties, puis son jeu. Sans `level`, on ne le connaît pas encore. */
+export function visitPages(t: Translate, level: number | undefined, record: CornerRecord | null, gameTitle: (id: string) => string | undefined): SlatePage[] {
+  const title = level === undefined ? '…' : t('level', { level })
   if (!record) return [{ title }]
   if (record.games === 0) return [{ title, small: t('slate.emptyTheirs') }]
   const first = { title, middle: t('slate.wins', { count: record.wins }), small: t('slate.games', { count: record.games }) }

@@ -10,7 +10,8 @@ export type RafaleBoardPeriod = 'week' | 'all'
 export type RafaleBoardRow = {
   position: number
   points: number
-  /** null : pseudo masqué, le lecteur n'est pas connecté. */
+  /** Le compte, pour passer dans son coin ; null, comme le pseudo : le lecteur n'est pas connecté. */
+  userId: string | null
   name: string | null
   /** Pion du joueur, null quand son pseudo est masqué. */
   pawn: PawnLook | null

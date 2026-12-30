@@ -5,14 +5,18 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, Flag, Send, UserX } from 'lucide-react'
 import { BarPanel, panelIconButton, panelTitle } from '@/components/layout/BarPanel'
 import { useAuth } from '@/components/providers/AuthProvider'
+import { PawnHead } from '@/components/corner/PawnFace'
+import { PlayerDoor } from '@/components/corner/PlayerDoor'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/Notice'
 import type { Friend } from '@/hooks/useFriends'
+import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { usePagePresence } from '@/hooks/usePagePresence'
 import type { ChatUnread } from '@/hooks/useChatUnread'
 import { ReportDialog, type ReportTarget } from '@/components/chat/ReportDialog'
 import { chatCursorQuery, mergeMessages } from '@/lib/chat-delta'
+import type { Passerby } from '@/lib/corner/visit'
 import { cn } from '@/lib/utils'
 
 /** Cadence conservée : une relève en delta ne coûte presque rien au repos. */
@@ -39,10 +43,13 @@ type ChatScope = { scope: 'room' } | { scope: 'friend'; friendUserId: string }
  */
 function ChatConversation({
   target,
+  senderOf,
   onRead,
   onReport,
 }: {
   target: ChatScope
+  /** Qui a écrit : son nom mène à son coin. */
+  senderOf: (message: { senderId: string; senderName: string }) => Passerby
   onRead?: () => void
   onReport: (report: ReportTarget) => void
 }) {
@@ -172,7 +179,9 @@ function ChatConversation({
                         <PlayerAvatarGlyph value={m.senderIcon} />
                       </span>
                     )}
-                    {m.senderName}
+                    <PlayerDoor player={senderOf(m)} className="touch-target min-w-0 truncate">
+                      {m.senderName}
+                    </PlayerDoor>
                     {/* Seule prise de la victime sur un abus : un signalement
                         par message, à portée de pouce. */}
                     <button
@@ -259,6 +268,7 @@ interface ChatPanelProps {
 export function ChatPanel({ open, onClose, unread, onRead, friends, refreshFriends }: ChatPanelProps) {
   const t = useTranslations('chat')
   const { user } = useAuth()
+  const { room } = useOnlineRoom()
   const tCommon = useTranslations('common')
   const [tab, setTab] = useState<'game' | 'friends'>('game')
   const [friendId, setFriendId] = useState<string | null>(null)
@@ -277,6 +287,7 @@ export function ChatPanel({ open, onClose, unread, onRead, friends, refreshFrien
   if (!user) return null
 
   const activeFriend = friends.find((f) => f.userId === friendId) ?? null
+  const friendVisit = activeFriend && { userId: activeFriend.userId, name: activeFriend.displayName, look: activeFriend.look }
 
   /**
    * Blocage depuis la conversation : coupe l'amitié ET toute relance. On
@@ -319,7 +330,12 @@ export function ChatPanel({ open, onClose, unread, onRead, friends, refreshFrien
             <button type="button" onClick={() => setFriendId(null)} aria-label={t('back')} className={cn(panelIconButton, '-ml-3')}>
               <ArrowLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden />
             </button>
-            <h2 className={cn(panelTitle, 'flex-1')}>{activeFriend.displayName}</h2>
+            <h2 className="min-w-0 flex-1">
+              <PlayerDoor player={friendVisit} className="flex min-h-[44px] max-w-full items-center gap-2">
+                <PawnHead look={activeFriend.look} size={38} />
+                <span className={panelTitle}>{activeFriend.displayName}</span>
+              </PlayerDoor>
+            </h2>
             <button
               type="button"
               onClick={() => setConfirmBlockId(activeFriend.userId)}
@@ -376,10 +392,11 @@ export function ChatPanel({ open, onClose, unread, onRead, friends, refreshFrien
       {/* `key` par cible : les deux conversations occupent le même
           emplacement, sans elle React réutiliserait l'instance (et sa
           liste) en passant d'un ami à la partie. */}
-      {activeFriend ? (
+      {friendVisit ? (
         <ChatConversation
-          key={`friend:${activeFriend.userId}`}
-          target={{ scope: 'friend', friendUserId: activeFriend.userId }}
+          key={`friend:${friendVisit.userId}`}
+          target={{ scope: 'friend', friendUserId: friendVisit.userId }}
+          senderOf={() => friendVisit}
           onRead={onRead}
           onReport={setReportTarget}
         />
@@ -387,6 +404,10 @@ export function ChatPanel({ open, onClose, unread, onRead, friends, refreshFrien
         <ChatConversation
           key="room"
           target={{ scope: 'room' }}
+          senderOf={({ senderId, senderName }) => {
+            const member = room?.members.find((m) => m.userId === senderId)
+            return { userId: senderId, name: senderName, preferences: member?.preferences, level: member?.level }
+          }}
           onRead={onRead}
           onReport={setReportTarget}
         />

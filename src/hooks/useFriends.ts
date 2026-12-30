@@ -1,7 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import { useAuth } from '@/components/providers/AuthProvider'
+import type { CornerLook } from '@/lib/corner/characters'
 
 export type Friend = {
   friendshipId: string
@@ -9,6 +10,7 @@ export type Friend = {
   displayName: string
   accountCode: string | null
   isOnline: boolean
+  look: CornerLook
 }
 
 export type FriendRequest = {
@@ -17,6 +19,19 @@ export type FriendRequest = {
   displayName: string
   accountCode: string | null
   createdAt: string
+  look: CornerLook
+}
+
+/** Deux écrans peuvent tenir la liste à la fois (le panneau d'amis, et un coin ouvert par-dessus) : ce que l'un change, l'autre le relit. */
+const CHANGED = 'lp:friends-changed'
+
+/** Rappelle quand un écran a changé les amis ou les blocages ; `self` : sauf celui-là. */
+export function onFriendsChanged(listener: () => void, self?: string): () => void {
+  const heard = (event: Event) => {
+    if (self === undefined || (event as CustomEvent<string>).detail !== self) listener()
+  }
+  window.addEventListener(CHANGED, heard)
+  return () => window.removeEventListener(CHANGED, heard)
 }
 
 /**
@@ -26,6 +41,7 @@ export type FriendRequest = {
  */
 export function useFriends() {
   const { user } = useAuth()
+  const self = useId()
   const [friends, setFriends] = useState<Friend[]>([])
   const [incoming, setIncoming] = useState<FriendRequest[]>([])
   const [outgoing, setOutgoing] = useState<FriendRequest[]>([])
@@ -59,6 +75,11 @@ export function useFriends() {
   useEffect(() => {
     void refresh()
   }, [refresh])
+  useEffect(() => onFriendsChanged(() => void refresh(), self), [refresh, self])
+  const refreshAll = useCallback(async () => {
+    await refresh()
+    window.dispatchEvent(new CustomEvent(CHANGED, { detail: self }))
+  }, [refresh, self])
 
   const postFriendRequest = useCallback(
     async (body: { accountCode: string } | { userId: string }) => {
@@ -74,10 +95,10 @@ export function useFriends() {
         setError(data.error ?? 'Erreur')
         return null
       }
-      await refresh()
+      await refreshAll()
       return data.status as 'sent' | 'auto-accepted' | 'already-friends' | 'already-pending'
     },
-    [refresh]
+    [refreshAll]
   )
 
   const sendRequest = useCallback(
@@ -103,10 +124,10 @@ export function useFriends() {
         setError(data.error ?? 'Erreur')
         return false
       }
-      await refresh()
+      await refreshAll()
       return true
     },
-    [refresh]
+    [refreshAll]
   )
 
   const declineRequest = useCallback(
@@ -121,10 +142,10 @@ export function useFriends() {
         setError(data.error ?? 'Erreur')
         return false
       }
-      await refresh()
+      await refreshAll()
       return true
     },
-    [refresh]
+    [refreshAll]
   )
 
   const removeFriend = useCallback(
@@ -135,11 +156,27 @@ export function useFriends() {
         credentials: 'include',
       })
       if (!res.ok) return false
-      await refresh()
+      await refreshAll()
       return true
     },
-    [refresh]
+    [refreshAll]
   )
 
-  return { friends, incoming, outgoing, loading, error, sendRequest, sendRequestToUser, acceptRequest, declineRequest, removeFriend, refresh }
+  /** Bloque un joueur : l'amitié et les demandes tombent avec. */
+  const blockPlayer = useCallback(
+    async (userId: string) => {
+      const res = await fetch('/api/friends/blocks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ userId }),
+      }).catch(() => null)
+      if (!res?.ok) return false
+      await refreshAll()
+      return true
+    },
+    [refreshAll]
+  )
+
+  return { friends, incoming, outgoing, loading, error, sendRequest, sendRequestToUser, acceptRequest, declineRequest, removeFriend, blockPlayer, refresh }
 }

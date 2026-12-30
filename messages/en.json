@@ -1044,7 +1044,6 @@
       "bots": "{count, plural, one {incl. # bot} other {incl. # bots}}",
       "partners": "Played with: {names}",
       "friendMark": "{name} (friend)",
-      "more": "+{count}",
       "rematch": "Rematch",
       "rematching": "Creating…",
       "rematchLabel": "Rematch: new {game} table",
@@ -11300,6 +11299,16 @@
     "later": "{name} will drop by at level {level}, {xp, number} XP to go.",
     "retouched": "{name}, your way.",
     "restore": "Restore the original",
+    "calls": {
+      "go": "Pay a visit",
+      "hint": "Who are you dropping in on?",
+      "table": "At your table",
+      "friends": "Your friends",
+      "recent": "Your latest tables",
+      "top": "Top of the ranking",
+      "empty": "No one to visit yet. Play a game online, then check back.",
+      "failed": "Can’t see who’s around."
+    },
     "howTo": "{title}: {how}.",
     "saveFailed": "Your corner wasn’t saved.",
     "renamed": "Everyone will see you under this name.",
@@ -11386,6 +11395,7 @@
       "randomCar": "A random attitude",
       "randomTenue": "A random outfit",
       "randomDecor": "A random wall",
+      "randomVisit": "Someone at random",
       "speak": "You. Say something else",
       "face": "You. Change your face"
     },
@@ -11441,7 +11451,11 @@
       "icon": "Icon: {name}",
       "nail": "A free nail, for their next achievement.",
       "home": "Back to your corner",
-      "corners": "The table’s corners"
+      "corners": "The table’s corners",
+      "block": "Block {name}",
+      "blockArmed": "Block?",
+      "blockConfirm": "Tap again to block {name}",
+      "blockFailed": "The block didn’t go through. Try again."
     },
     "arrival": {
       "since": "just now",

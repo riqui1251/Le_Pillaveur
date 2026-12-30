@@ -3,10 +3,12 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Trash2, X } from 'lucide-react'
+import { PawnHead } from '@/components/corner/PawnFace'
+import { PlayerDoor } from '@/components/corner/PlayerDoor'
 import { Button } from '@/components/ui/button'
 import { Input, pageField } from '@/components/ui/input'
 import { Notice } from '@/components/ui/Notice'
-import { useFriends } from '@/hooks/useFriends'
+import { useFriends, type Friend } from '@/hooks/useFriends'
 import { apiErrorMessage } from '@/lib/api-response'
 import { cn } from '@/lib/utils'
 
@@ -61,6 +63,24 @@ function OwnedFriendsManager({ compact }: { compact: boolean }) {
       declineRequest={declineRequest}
       removeFriend={removeFriend}
     />
+  )
+}
+
+/** La tête et le nom de quelqu'un : les toucher mène à son coin. `online` : la pastille des amis. */
+function Person({ person: { userId, displayName, look }, online }: { person: Pick<Friend, 'userId' | 'displayName' | 'look'>; online?: boolean }) {
+  return (
+    <PlayerDoor player={{ userId, name: displayName, look }} className="flex min-h-[44px] min-w-0 items-center gap-2.5 text-[17px] font-bold">
+      <span className="relative shrink-0">
+        <PawnHead look={look} size={42} />
+        {online !== undefined && (
+          <span
+            aria-hidden
+            className={cn('absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-line', online ? 'bg-emerald-600' : 'bg-sheet')}
+          />
+        )}
+      </span>
+      <span className="min-w-0 truncate">{displayName}</span>
+    </PlayerDoor>
   )
 }
 
@@ -146,10 +166,10 @@ function FriendsManagerView({
             {incoming.map((r) => (
               <li
                 key={r.id}
-                className="flex items-center justify-between gap-3 border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0"
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t-2 border-dashed border-line/40 py-2 first:border-t-0"
               >
-                <span className="truncate text-[17px] font-bold">{r.displayName}</span>
-                <div className="flex shrink-0 items-center gap-1.5">
+                <Person person={r} />
+                <div className="ml-auto flex shrink-0 items-center gap-1.5">
                   <Button className="touch-target" onClick={() => acceptRequest(r.id)}>
                     {tFriends('accept')}
                   </Button>
@@ -168,8 +188,8 @@ function FriendsManagerView({
           <p className="font-poster text-[26px] leading-none">{tFriends('outgoingRequests')}</p>
           <ul>
             {outgoing.map((r) => (
-              <li key={r.id} className="flex items-center justify-between gap-3 border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0">
-                <span className="truncate text-[17px] font-medium">{r.displayName}</span>
+              <li key={r.id} className="flex items-center justify-between gap-3 border-t-2 border-dashed border-line/40 py-2 first:border-t-0">
+                <Person person={r} />
                 <Button
                   variant="ghost"
                   size="icon"
@@ -195,14 +215,10 @@ function FriendsManagerView({
               return (
                 <li
                   key={f.friendshipId}
-                  className="flex items-center justify-between gap-3 border-t-2 border-dashed border-line/40 py-2.5 first:border-t-0"
+                  className="flex items-center justify-between gap-3 border-t-2 border-dashed border-line/40 py-2 first:border-t-0"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      aria-hidden
-                      className={cn('h-3 w-3 shrink-0 rounded-full border-2 border-line', f.isOnline ? 'bg-emerald-600' : 'bg-transparent')}
-                    />
-                    <span className="truncate text-[17px] font-bold">{f.displayName}</span>
+                    <Person person={f} online={f.isOnline} />
                     {f.isOnline && (
                       <span className="shrink-0 text-[15px] font-bold text-emerald-300">
                         {tFriends('online')}

@@ -11,6 +11,7 @@ import { getGameById } from '@/lib/games'
 import { useLocalizedGames } from '@/lib/games-i18n'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/Notice'
+import { EndDoors } from '@/components/corner/EndDoors'
 import { EndActionDock } from '@/components/game/EndActionDock'
 import { onDemandPiece } from '@/components/layout/on-demand'
 import { VoiceDockButton } from '@/components/voice/VoiceDockButton'
@@ -19,7 +20,7 @@ import type { Finisher } from '@/lib/corner/end-stage'
 import { shareLink } from '@/lib/native-share'
 import { isMultiHumanTable } from '@/lib/rematch-night'
 import { EndConfetti } from './EndConfetti'
-import { EndStage } from './EndStage'
+import { EndStage, stagePeople } from './EndStage'
 import { endShareClipboardText, endShareUrl, mayBringTableBack, rematchCounter } from './end-screen'
 import '@/styles/end-screen.css'
 
@@ -47,7 +48,8 @@ const RematchNightCard = onDemandPiece(() =>
  * plus que ce qui lui est propre — le titre (`header`), qui a gagné (`stage`)
  * et son contenu (`ranking` : rôles du Loup-Garou, scores du Quiz, grille des
  * Mots Codés…) — et l'écran rend, dans l'ordre : l'estrade où chacun a son
- * mot à dire (EndStage), ce contenu, l'XP, la carte « On remet
+ * mot à dire (EndStage), ce contenu, dont les noms mènent aux coins
+ * (EndDoors), l'XP, la carte « On remet
  * ça ? » (tables de plusieurs humains : amis + rappel du vendredi — elle
  * s'efface quand l'avis est dû), puis le DOCK d'actions (EndActionDock) :
  * le bandeau d'avis de première partie (une seule fois dans la vie d'un
@@ -171,6 +173,8 @@ export function OnlineEndScreen({
   const localizedGames = useLocalizedGames()
   const { user } = useAuth()
   const { room, error, backToTable: hookBackToTable } = useOnlineRoom()
+  // La table telle qu'elle a fini : qui s'en va ensuite n'y perd ni son pion ni sa place.
+  const [people] = useState(() => stagePeople(stage, room?.members ?? []))
   // « Retour à la table » : `backToTable()` du hook (true = table revenue en
   // attente ; sinon l'erreur traduite est posée dans `error`). Offert à
   // l'hôte, ou à tous quand l'hôte n'est plus là (cf. mayBringTableBack).
@@ -359,9 +363,9 @@ export function OnlineEndScreen({
   const spread = (
     <div className="end-spread">
       <div className="end-spread-title">{header}</div>
-      <EndStage finishers={stage} className="end-spread-stage" />
+      <EndStage people={people} className="end-spread-stage" />
       <div className="end-spread-rest">
-        {ranking}
+        <EndDoors people={people}>{ranking}</EndDoors>
         {xp}
         {rematchNight}
       </div>

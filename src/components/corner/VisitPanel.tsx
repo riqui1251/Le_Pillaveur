@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { UserMinus, UserPlus, Users } from 'lucide-react'
+import { UserMinus, UserPlus, Users, UserX, type LucideIcon } from 'lucide-react'
 import type { useFriends } from '@/hooks/useFriends'
 import type { CornerLook } from '@/lib/corner/characters'
 import type { NoteCode } from '@/lib/corner/notes'
@@ -14,7 +14,7 @@ import { PawnHead } from './PawnFace'
 import { ReactionRow } from './ReactionRow'
 import { PaperButton } from './room-parts'
 
-/** « Retirer » reste armé trois secondes ; un double toucher ne suffit pas à confirmer. */
+/** « Retirer » et « Bloquer » restent armés trois secondes ; un double toucher ne suffit pas à confirmer. */
 const ARMED_MS = 3000
 const BOUNCE_MS = 250
 
@@ -22,7 +22,7 @@ const ring = 'focus-visible:outline focus-visible:outline-[3px] focus-visible:ou
 
 export type TableCorner = { userId: string; name: string; look: CornerLook; here: boolean; label: string; onTouch: () => void }
 
-/** Ce qui se fait chez quelqu'un : réagir, trinquer, l'ajouter en ami. */
+/** Ce qui se fait chez quelqu'un : réagir, trinquer, l'ajouter en ami, ou ne plus en entendre parler. */
 export function VisitPanel({
   roomy,
   cross,
@@ -38,6 +38,7 @@ export function VisitPanel({
   onToast,
   social,
   onKick,
+  onBlock,
   corners,
   onClose,
 }: {
@@ -62,10 +63,16 @@ export function VisitPanel({
   social: ReturnType<typeof useFriends>
   /** L'hôte d'une table qui attend, face à un de ses joueurs. */
   onKick?: () => void
+  onBlock: () => void
   corners: readonly TableCorner[]
   onClose: () => void
 }) {
   const t = useTranslations('corner')
+  const tSeat = useTranslations('onlineLobby.seat')
+  // Une seule place : à sa table, l'hôte retire ; partout ailleurs, on bloque.
+  const away = onKick
+    ? { icon: UserMinus, text: tSeat('kick', { name }), armedText: tSeat('kickConfirm'), armedLabel: tSeat('kickConfirmLabel', { name }), onAct: onKick }
+    : { icon: UserX, text: t('visit.block', { name }), armedText: t('visit.blockArmed'), armedLabel: t('visit.blockConfirm', { name }), onAct: onBlock }
   const score = together && scoreText(t, together, name, atTable)
   const phrase = aside ?? t(hears ? (left ? 'visit.left' : 'visit.leave') : left ? 'visit.leftAway' : 'visit.leaveAway', { name })
 
@@ -74,7 +81,7 @@ export function VisitPanel({
       <div className="flex h-full flex-col">
         <div className="flex items-center gap-2 pl-4 pr-2.5 pt-2.5">
           <h2 className="min-w-0 flex-1 truncate font-poster text-[32px] leading-[34px]">{t('visit.title', { name })}</h2>
-          {onKick && <Kick name={name} onKick={onKick} />}
+          <TwoTaps {...away} />
         </div>
         <p className="min-h-[22px] truncate px-4 text-[15px] font-semibold leading-[22px]">{score}</p>
         <ReactionRow look={look} chosen={left} onReact={onReact} className="mt-1.5" />
@@ -108,7 +115,7 @@ export function VisitPanel({
         </PaperButton>
         <Friendship userId={userId} social={social} className={cn('rounded-[18px] text-[25px]', cross ? 'h-[56px]' : 'h-[68px]')} />
       </div>
-      {onKick && <Kick name={name} onKick={onKick} spelled />}
+      <TwoTaps {...away} spelled />
       {corners.length > 1 && (
         <>
           <h3 className="mb-3 mt-7 font-poster text-[30px] leading-none">{t('visit.corners')}</h3>
@@ -169,9 +176,22 @@ function Friendship({ userId, social, className }: { userId: string; social: Ret
   )
 }
 
-/** Le retrait d'un joueur s'arme au premier toucher et n'agit qu'au second. `spelled` : la place d'écrire ce qu'il fait. */
-function Kick({ name, onKick, spelled = false }: { name: string; onKick: () => void; spelled?: boolean }): ReactNode {
-  const t = useTranslations('onlineLobby.seat')
+/** Un geste lourd s'arme au premier toucher et n'agit qu'au second. `spelled` : la place d'écrire ce qu'il fait. */
+function TwoTaps({
+  icon: Icon,
+  text,
+  armedText,
+  armedLabel,
+  onAct,
+  spelled = false,
+}: {
+  icon: LucideIcon
+  text: string
+  armedText: string
+  armedLabel: string
+  onAct: () => void
+  spelled?: boolean
+}) {
   const [armed, setArmed] = useState(false)
   const armedAt = useRef(0)
   useEffect(() => {
@@ -182,7 +202,7 @@ function Kick({ name, onKick, spelled = false }: { name: string; onKick: () => v
   return (
     <button
       type="button"
-      aria-label={t(armed ? 'kickConfirmLabel' : 'kick', { name })}
+      aria-label={armed ? armedLabel : text}
       onClick={() => {
         if (!armed) {
           armedAt.current = Date.now()
@@ -190,17 +210,17 @@ function Kick({ name, onKick, spelled = false }: { name: string; onKick: () => v
         }
         if (Date.now() - armedAt.current < BOUNCE_MS) return
         setArmed(false)
-        onKick()
+        onAct()
       }}
       className={cn(
-        'flex h-11 shrink-0 items-center justify-center gap-2 text-[15px] font-bold',
+        'flex shrink-0 items-center justify-center gap-2 text-[15px] font-bold',
         ring,
-        spelled ? 'mx-auto mt-1 rounded-xl px-4' : 'my-[-5px] min-w-[44px] rounded-full px-3',
+        spelled ? 'mx-auto mt-1 h-11 rounded-xl px-4' : cn('touch-target my-[-1px] h-9 rounded-full', armed ? 'px-3.5' : 'w-9'),
         armed ? 'bg-coal text-cream' : !spelled && 'bg-cream'
       )}
     >
-      <UserMinus className="h-[18px] w-[18px]" strokeWidth={2.6} aria-hidden />
-      {armed ? t('kickConfirm') : spelled && t('kick', { name })}
+      <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={2.6} aria-hidden />
+      {armed ? armedText : spelled && <span className="min-w-0 truncate">{text}</span>}
     </button>
   )
 }

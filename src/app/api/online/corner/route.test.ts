@@ -13,8 +13,6 @@ const { db, currentUserMock } = vi.hoisted(() => ({
     cosmeticGrant: { findMany: vi.fn() },
     cornerNote: { findMany: vi.fn(), findUnique: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() },
     userBlock: { findFirst: vi.fn(), findMany: vi.fn() },
-    friendship: { findFirst: vi.fn() },
-    onlineRoomMember: { findFirst: vi.fn() },
     onlineMatchResult: { findMany: vi.fn(), groupBy: vi.fn() },
   },
   currentUserMock: vi.fn(),
@@ -65,8 +63,6 @@ beforeEach(() => {
   db.cornerNote.findUnique.mockResolvedValue(null)
   db.userBlock.findFirst.mockResolvedValue(null)
   db.userBlock.findMany.mockResolvedValue([])
-  db.friendship.findFirst.mockResolvedValue(null)
-  db.onlineRoomMember.findFirst.mockResolvedValue(null)
   db.onlineMatchResult.findMany.mockResolvedValue([])
   db.onlineMatchResult.groupBy.mockResolvedValue([])
 })
@@ -111,32 +107,37 @@ describe('GET : son coin', () => {
 })
 
 describe('GET ?user : passer chez quelqu’un', () => {
-  it('ni table, ni ami, ni mot reçu → 404', async () => {
-    currentUserMock.mockResolvedValue(me())
-    expect((await get('?user=lina')).status).toBe(404)
+  it('sans compte → 401, sans rien lire', async () => {
+    currentUserMock.mockResolvedValue(null)
+    expect((await get('?user=lina')).status).toBe(401)
     expect(db.user.findUnique).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['à la même table', () => db.onlineRoomMember.findFirst.mockResolvedValue({ id: 'm' })],
-    ['un ami', () => db.friendship.findFirst.mockResolvedValue({ id: 'f' })],
-    ['l’auteur d’un mot chez soi', () => db.cornerNote.findUnique.mockResolvedValueOnce({ id: 'n' })],
-  ])('%s → sa porte est ouverte', async (_cas, open) => {
+  it('tout joueur connecté y entre, sans être de la table ni de ses amis', async () => {
     currentUserMock.mockResolvedValue(me())
-    open()
     expect((await get('?user=lina')).status).toBe(200)
   })
 
-  it('un blocage ferme la porte, même entre voisins de table', async () => {
+  it('bloqué ou inconnu : la même réponse, qui n’apprend rien', async () => {
     currentUserMock.mockResolvedValue(me())
-    db.onlineRoomMember.findFirst.mockResolvedValue({ id: 'm' })
     db.userBlock.findFirst.mockResolvedValue({ id: 'b' })
-    expect((await get('?user=lina')).status).toBe(404)
+    const blocked = await get('?user=lina')
+    db.userBlock.findFirst.mockResolvedValue(null)
+    db.user.findUnique.mockResolvedValue(null)
+    const unknown = await get('?user=personne')
+    expect([blocked.status, unknown.status]).toEqual([404, 404])
+    expect(await blocked.json()).toEqual(await unknown.json())
+  })
+
+  it('une soixantaine de visites par minute, pas plus ; son propre coin reste ouvert', async () => {
+    currentUserMock.mockResolvedValue({ ...me(), id: 'curieux' })
+    for (let i = 0; i < 60; i += 1) expect((await get('?user=lina')).status).toBe(200)
+    expect((await get('?user=lina')).status).toBe(429)
+    expect((await get()).status).toBe(200)
   })
 
   it('ne dit que ce qui se voit : ni XP, ni cadeaux, ni tenues rangées, ni mots des autres', async () => {
     currentUserMock.mockResolvedValue(me())
-    db.onlineRoomMember.findFirst.mockResolvedValue({ id: 'm' })
     db.user.findUnique.mockResolvedValue(
       row({ cornerJson: JSON.stringify({ who: 'loup', looks: { soi: LOOK }, shelf: ['soi', 'videur'], wall: 'pois', seenLevel: 9 }) })
     )
@@ -144,7 +145,7 @@ describe('GET ?user : passer chez quelqu’un', () => {
     expect(corner).toMatchObject({ mine: false, name: 'Lina', level: 9, who: 'loup', wall: 'pois', leftNote: null })
     expect(corner.shelf.slice(0, 2)).toEqual([{ id: 'soi', look: LOOK }, expect.objectContaining({ id: 'videur' })])
     for (const secret of ['xp', 'grantedKeys', 'corner', 'notes', 'earned', 'email', 'accountCode']) expect(corner).not.toHaveProperty(secret)
-    expect(db.user.findUnique.mock.calls[0][0].select).not.toHaveProperty('email')
+    for (const [{ select }] of db.user.findUnique.mock.calls) expect(select).not.toHaveProperty('email')
   })
 })
 
@@ -212,7 +213,6 @@ describe('le caractère', () => {
 describe('les petits mots', () => {
   it('se laissent chez quelqu’un qu’on peut visiter', async () => {
     currentUserMock.mockResolvedValue({ ...me(), id: 'zoe' })
-    db.onlineRoomMember.findFirst.mockResolvedValue({ id: 'm' })
     expect((await post({ userId: 'lina', code: 'deco' })).status).toBe(200)
     expect(db.cornerNote.upsert.mock.calls[0][0]).toMatchObject({
       where: { ownerId_authorId: { ownerId: 'lina', authorId: 'zoe' } },
@@ -223,15 +223,18 @@ describe('les petits mots', () => {
 
   it('les réactions de la table et les anciens mots passent tous', async () => {
     currentUserMock.mockResolvedValue({ ...me(), id: 'zoe' })
-    db.onlineRoomMember.findFirst.mockResolvedValue({ id: 'm' })
     for (const code of [...REACTIONS, 'deco', 'verre']) expect((await post({ userId: 'lina', code })).status, code).toBe(200)
   })
 
-  it('jamais de texte libre, ni chez un inconnu, ni chez soi', async () => {
+  it('jamais de texte libre, ni chez soi, ni chez un compte disparu, ni entre joueurs bloqués', async () => {
     currentUserMock.mockResolvedValue({ ...me(), id: 'zoe' })
     expect((await post({ userId: 'lina', code: 'bonjour <b>' })).status).toBe(400)
-    expect((await post({ userId: 'lina', code: 'deco' })).status).toBe(404)
     expect((await post({ userId: 'zoe', code: 'deco' })).status).toBe(404)
+    db.user.findUnique.mockResolvedValue(null)
+    expect((await post({ userId: 'parti', code: 'deco' })).status).toBe(404)
+    db.user.findUnique.mockResolvedValue(row())
+    db.userBlock.findFirst.mockResolvedValue({ id: 'b' })
+    expect((await post({ userId: 'lina', code: 'deco' })).status).toBe(404)
     expect(db.cornerNote.upsert).not.toHaveBeenCalled()
   })
 

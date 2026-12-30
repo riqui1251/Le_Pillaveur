@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/Notice'
 import { PlayingCard } from '@/components/ui/PlayingCard'
 import { JokerFace } from '@/components/president/JokerFace'
+import { RowName } from '@/components/ranking/row-name'
 import { EndHeading, EndScores } from '@/components/game/EndScores'
 import { ranked } from '@/lib/corner/end-stage'
 import { cn } from '@/lib/utils'
@@ -51,7 +52,7 @@ import { ONLINE_REPLACE_GRACE_MS } from '@/lib/online/replacement'
 import { useAdvanceTick, useBotReferee } from '@/hooks/useBotReferee'
 import { useGameAction } from '@/hooks/useGameAction'
 import { GameTutorialModal, TutorialReopenButton, useGameTutorial } from './GameTutorialModal'
-import { OnlinePlayerName, useMemberCosmetics } from './OnlinePlayerTag'
+import { OnlinePlayerName, useMemberCosmetics, type MemberCosmetics } from './OnlinePlayerTag'
 import { PlayerAvatarGlyph } from '@/components/icons/PlayerIcons'
 import { XpGainBanner } from './XpGainBanner'
 import { OnlineEndScreen } from './OnlineEndScreen'
@@ -179,12 +180,14 @@ function RankingRows({
   ranking,
   players,
   selfId,
+  cosmetics,
   iconOf,
   labelOf,
 }: {
   ranking: readonly string[]
   players: readonly PrePlayerView[]
   selfId: string
+  cosmetics: ReadonlyMap<string, MemberCosmetics>
   iconOf: (p: PrePlayerView) => string
   labelOf: (role: PreRole, p: PrePlayerView) => string
 }) {
@@ -199,7 +202,7 @@ function RankingRows({
           <li
             key={id}
             className={cn(
-              'flex items-center gap-2.5 border-t-2 border-dashed border-line/40 py-2 first:border-t-0',
+              'relative flex items-center gap-2.5 border-t-2 border-dashed border-line/40 py-2 first:border-t-0',
               p.id === selfId && '-mx-2 rounded-xl bg-[#fee1a0] px-2'
             )}
           >
@@ -212,7 +215,11 @@ function RankingRows({
               <PlayerAvatarGlyph value={iconOf(p)} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-poster text-[28px] leading-[1.1]">{p.name}</span>
+              <span className="block truncate font-poster text-[28px] leading-[1.1]">
+                <RowName.Provider value>
+                  <OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />
+                </RowName.Provider>
+              </span>
               {role && (
                 <span className={cn('block font-poster text-[21px] leading-none', bad ? 'text-red-300' : 'text-pop')}>
                   {labelOf(role, p)}
@@ -390,6 +397,7 @@ export function PresidentOnline() {
                 ranking={ranking}
                 players={view.players}
                 selfId={user.id}
+                cosmetics={cosmetics}
                 iconOf={iconOf}
                 labelOf={rankingLabel}
               />
@@ -445,6 +453,7 @@ export function PresidentOnline() {
               ranking={ranking}
               players={view.players}
               selfId={user.id}
+              cosmetics={cosmetics}
               iconOf={iconOf}
               labelOf={rankingLabel}
             />

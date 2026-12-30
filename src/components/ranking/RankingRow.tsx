@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { RowName } from './row-name'
 
 /**
  * Une ligne de classement, écrite comme un plat sur une carte de bistrot :
@@ -36,7 +37,7 @@ export function RankingRow({
   const first = lead ?? position === 1
   return (
     <li
-      className={cn('flex items-center gap-2 py-1.5', mine && '-mx-2 rounded-xl bg-[#fee1a0] px-2', className)}
+      className={cn('relative flex items-center gap-2 py-1.5', mine && '-mx-2 rounded-xl bg-[#fee1a0] px-2', className)}
       style={style}
     >
       {position !== undefined && (
@@ -53,7 +54,9 @@ export function RankingRow({
       {figure}
       <span className="min-w-0 flex-1 pl-1">
         <span className="flex items-baseline gap-2 font-poster text-[29px] leading-[1.1]">
-          <span className="truncate">{name}</span>
+          <span className="truncate">
+            <RowName.Provider value>{name}</RowName.Provider>
+          </span>
           {mark && <span className="shrink-0 font-sans text-sm font-bold text-ink/75">{mark}</span>}
           <span aria-hidden className="dots-leader" />
           <span className={cn('shrink-0', first && 'text-pop')}>{value}</span>

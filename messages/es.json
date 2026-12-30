@@ -1044,7 +1044,6 @@
       "bots": "{count, plural, one {incl. # bot} other {incl. # bots}}",
       "partners": "Compañeros: {names}",
       "friendMark": "{name} (amigo)",
-      "more": "+{count}",
       "rematch": "Revancha",
       "rematching": "Creando…",
       "rematchLabel": "Revancha: nueva mesa de {game}",
@@ -11300,6 +11299,16 @@
     "later": "{name} se pasará en el nivel {level}, faltan {xp, number} XP.",
     "retouched": "{name}, a tu manera.",
     "restore": "Volver al original",
+    "calls": {
+      "go": "Ir de visita",
+      "hint": "¿A quién visitas?",
+      "table": "En tu mesa",
+      "friends": "Tus amigos",
+      "recent": "Tus últimas mesas",
+      "top": "Lo alto de la clasificación",
+      "empty": "Nadie a quien visitar por ahora. Juega una partida en línea y vuelve a mirar.",
+      "failed": "No se puede ver quién está."
+    },
     "howTo": "{title}: {how}.",
     "saveFailed": "Tu rincón no se ha guardado.",
     "renamed": "Todo el mundo te verá con este nombre.",
@@ -11386,6 +11395,7 @@
       "randomCar": "Un carácter al azar",
       "randomTenue": "Un look al azar",
       "randomDecor": "Una pared al azar",
+      "randomVisit": "Alguien al azar",
       "speak": "Tú. Decir otra cosa",
       "face": "Tú. Cambiar de cara"
     },
@@ -11441,7 +11451,11 @@
       "icon": "Icono {name}",
       "nail": "Un clavo libre, para su próximo logro.",
       "home": "Volver a tu rincón",
-      "corners": "Los rincones de la mesa"
+      "corners": "Los rincones de la mesa",
+      "block": "Bloquear a {name}",
+      "blockArmed": "¿Bloquear?",
+      "blockConfirm": "Toca de nuevo para bloquear a {name}",
+      "blockFailed": "El bloqueo no se ha hecho. Inténtalo de nuevo."
     },
     "arrival": {
       "since": "ahora mismo",

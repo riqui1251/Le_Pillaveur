@@ -9,12 +9,15 @@ import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { useLocalizedGames, type LocalizedGameMeta } from '@/lib/games-i18n'
 import { isGameInCatalog } from '@/lib/game-catalog'
 import { useGameCatalog } from '@/hooks/useGameCatalog'
+import { PawnHead } from '@/components/corner/PawnFace'
+import { PlayerDoor } from '@/components/corner/PlayerDoor'
 import { GameBadge } from '@/components/game/GameBadge'
 import { Button } from '@/components/ui/button'
+import type { CornerLook } from '@/lib/corner/characters'
 import { cn } from '@/lib/utils'
 
 /** Partenaire humain d'une partie (voir GET /api/online/matches). */
-type TablePartner = { userId: string; name: string; isFriend: boolean }
+type TablePartner = { userId: string; name: string; isFriend: boolean; look: CornerLook }
 
 type RecentTable = {
   gameId: string
@@ -26,17 +29,8 @@ type RecentTable = {
   partners: TablePartner[]
 }
 
-/** Au-delà, la ligne déborde à 375 px : le reste passe dans « +n ». */
-const SHOWN_PARTNERS = 3
-
 /** Clé stable d'une partie : la réponse ne porte pas l'identifiant de salle. */
 const tableKey = (table: RecentTable) => `${table.gameId}|${table.finishedAt}`
-
-/** Initiale d'un pseudo pour la pastille — le premier caractère visible, emoji compris. */
-function initialOf(name: string): string {
-  const first = Array.from(name.trim())[0]
-  return first ? first.toUpperCase() : '?'
-}
 
 /**
  * « Mes dernières tables » (fiche compte, section En ligne) : les dix
@@ -188,8 +182,6 @@ export function RecentTables() {
               const game = gameById.get(table.gameId)
               const title = game?.title ?? table.gameId
               const bots = Math.max(0, table.playerCount - table.humanCount)
-              const shown = table.partners.slice(0, SHOWN_PARTNERS)
-              const extra = table.partners.length - shown.length
               const friends = table.partners.filter((p) => p.isFriend).length
               const others = table.partners.length - friends
               const canReplay = replayable(game)
@@ -230,75 +222,63 @@ export function RecentTables() {
                     </span>
                   </div>
 
-                  {(table.partners.length > 0 || canReplay) && (
-                    <div className="mt-2 flex items-center gap-2">
-                      {table.partners.length > 0 ? (
-                        <div
-                          className="flex min-w-0 flex-1 items-center gap-2"
-                          aria-label={t('partners', {
-                            names: table.partners
-                              .map((p) => (p.isFriend ? t('friendMark', { name: p.name }) : p.name))
-                              .join(', '),
-                          })}
-                          role="group"
-                        >
-                          <span className="flex shrink-0 -space-x-1.5" aria-hidden>
-                            {shown.map((p) => (
-                              <span
-                                key={p.userId}
-                                className={cn(
-                                  'flex h-8 w-8 items-center justify-center rounded-full border-2 border-line text-sm font-bold',
-                                  p.isFriend ? 'bg-gold text-coal' : 'bg-sheet text-ink'
-                                )}
-                              >
-                                {initialOf(p.name)}
-                              </span>
-                            ))}
-                          </span>
-                          <span className="min-w-0 truncate text-[15px] font-medium" aria-hidden>
-                            {shown.map((p) => p.name).join(', ')}
-                          </span>
-                          {extra > 0 && (
-                            <span className="shrink-0 text-[15px] font-bold" aria-hidden>
-                              {t('more', { count: extra })}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="flex-1" />
-                      )}
-
-                      {canReplay && (
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="game"
-                          disabled={busy || seated}
-                          onClick={() => { void startRematch(table, game) }}
-                          // Pendant la création, le texte visible (« Création… »)
-                          // devient le nom : un libellé fixe l'aurait masqué.
-                          aria-label={busyKey === key ? undefined : t('rematchLabel', { game: title })}
-                          aria-busy={busyKey === key || undefined}
-                          aria-describedby={seated ? inRoomId : undefined}
-                          className="h-11 shrink-0 gap-1.5 rounded-xl px-3"
-                        >
-                          <RotateCcw className="h-4 w-4" strokeWidth={2.8} aria-hidden />
-                          {busyKey === key ? t('rematching') : t('rematch')}
-                        </Button>
-                      )}
-                    </div>
+                  {/* Ceux de la table, chacun menant à son coin ; un ami est en jaune. */}
+                  {table.partners.length > 0 && (
+                    <ul
+                      className="mt-2.5 flex flex-wrap gap-2"
+                      aria-label={t('partners', {
+                        names: table.partners
+                          .map((p) => (p.isFriend ? t('friendMark', { name: p.name }) : p.name))
+                          .join(', '),
+                      })}
+                    >
+                      {table.partners.map(({ userId, name, look, isFriend }) => (
+                        <li key={userId} className="max-w-full">
+                          <PlayerDoor
+                            player={{ userId, name, look }}
+                            className={cn(
+                              'flex h-11 max-w-full items-center gap-2 rounded-full border-2 border-line pl-[3px] pr-3.5 text-[15px] font-bold',
+                              isFriend ? 'bg-gold text-coal' : 'bg-sheet text-ink'
+                            )}
+                          >
+                            <PawnHead look={look} size={34} />
+                            <span className="min-w-0 truncate">{name}</span>
+                          </PlayerDoor>
+                        </li>
+                      ))}
+                    </ul>
                   )}
 
-                  {/* Qui sera invité, dit AVANT le clic : l'invitation est
-                      réservée aux amis (route /invite, not_friends). */}
-                  {canReplay && table.partners.length > 0 && (
-                    <p className="mt-1.5 text-sm font-medium leading-snug text-ink/80">
-                      {others === 0
-                        ? t('inviteAll', { count: friends })
-                        : friends === 0
-                          ? t('inviteNone')
-                          : t('inviteSome', { count: friends })}
-                    </p>
+                  {canReplay && (
+                    <div className="mt-2 flex items-center justify-end gap-3">
+                      {/* Qui sera invité, dit AVANT le clic : l'invitation est
+                          réservée aux amis (route /invite, not_friends). */}
+                      {table.partners.length > 0 && (
+                        <p className="min-w-0 flex-1 text-sm font-medium leading-snug text-ink/80">
+                          {others === 0
+                            ? t('inviteAll', { count: friends })
+                            : friends === 0
+                              ? t('inviteNone')
+                              : t('inviteSome', { count: friends })}
+                        </p>
+                      )}
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="game"
+                        disabled={busy || seated}
+                        onClick={() => { void startRematch(table, game) }}
+                        // Pendant la création, le texte visible (« Création… »)
+                        // devient le nom : un libellé fixe l'aurait masqué.
+                        aria-label={busyKey === key ? undefined : t('rematchLabel', { game: title })}
+                        aria-busy={busyKey === key || undefined}
+                        aria-describedby={seated ? inRoomId : undefined}
+                        className="h-11 shrink-0 gap-1.5 rounded-xl px-3"
+                      >
+                        <RotateCcw className="h-4 w-4" strokeWidth={2.8} aria-hidden />
+                        {busyKey === key ? t('rematching') : t('rematch')}
+                      </Button>
+                    </div>
                   )}
 
                   {failure?.key === key && (

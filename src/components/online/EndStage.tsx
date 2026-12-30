@@ -3,17 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { useTranslations } from 'next-intl'
+import { useAccountSheets } from '@/components/account/AccountSheets'
 import { PAWN_RATIO, PosedPawn } from '@/components/corner/PosedPawn'
 import { SpeechBubble } from '@/components/corner/SpeechBubble'
 import { useCornerFx } from '@/components/corner/useCornerFx'
 import { useSpeech } from '@/components/corner/useSpeech'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useElementSize } from '@/hooks/useElementSize'
-import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { voiceOf } from '@/lib/corner/characters'
 import { onStage, stageLayout, stageLines, stageSeats, strangerVoice, type Finisher } from '@/lib/corner/end-stage'
 import { speechOf } from '@/lib/corner/temperaments'
 import { memberVisit } from '@/lib/corner/visit'
+import type { RoomMemberDto } from '@/lib/online-room'
 import { gamePoster, posterBackground } from '@/lib/moods'
 import { defaultPawnLook } from '@/lib/pawns/look'
 import { pawnArtKey, pawnArtState, subscribePawnArt } from '@/lib/pawns/render'
@@ -31,25 +32,30 @@ const RAYS = posterBackground({ ...gamePoster('cap-ou-pas-cap'), pattern: 'rays'
 /** Qui parle ; `round` : la table fait son tour, du premier au dernier. */
 type Turn = { id: string; round: boolean; count: number }
 
-/** L'estrade de fin : chacun sur sa marche, avec la tête et le mot de son caractère. Toucher quelqu'un le fait parler. */
-export function EndStage({ finishers, className }: { finishers: readonly Finisher[]; className?: string }) {
+/** Ceux qui ont fini la partie, avec leur pion et leur voix ; `visit` : leur coin, qu'un bot n'a pas. */
+export function stagePeople(finishers: readonly Finisher[], members: readonly RoomMemberDto[]) {
+  const { looks } = onlineTablePawns(finishers, members)
+  return finishers.map((one) => {
+    const look = looks.get(one.id) ?? defaultPawnLook(one.name)
+    const member = one.isBot ? undefined : members.find((m) => m.userId === one.id)
+    const visit = member && memberVisit(member, look)
+    return { ...one, look, visit, voice: visit ? voiceOf(visit.look, visit.userId) : strangerVoice(one) }
+  })
+}
+
+const STEP = 'absolute bottom-0 flex flex-col overflow-hidden rounded-t-[8px] border-[2.5px] border-b-0 border-coal pt-[8px] text-center font-poster leading-[.92]'
+
+/**
+ * L'estrade de fin : chacun sur sa marche, avec la tête et le mot de son
+ * caractère. Toucher un pion le fait parler ; toucher un nom mène à son coin.
+ */
+export function EndStage({ people, className }: { people: ReturnType<typeof stagePeople>; className?: string }) {
   const t = useTranslations('corner')
   const you = useTranslations('onlineLobby')('seat.you')
   const speech = useSpeech()
   const reduced = useReducedMotion() ?? false
   const { user } = useAuth()
-  const { room } = useOnlineRoom()
-
-  // La table telle qu'elle a fini : qui s'en va ensuite n'y perd ni son pion ni sa place.
-  const [people] = useState(() => {
-    const members = room?.members ?? []
-    const { looks } = onlineTablePawns(finishers, members)
-    return finishers.map((one) => {
-      const look = looks.get(one.id) ?? defaultPawnLook(one.name)
-      const member = one.isBot ? undefined : members.find((m) => m.userId === one.id)
-      return { ...one, look, voice: member ? voiceOf(memberVisit(member, look).look, member.userId) : strangerVoice(one) }
-    })
-  })
+  const { openCorner } = useAccountSheets()
 
   const { stageRef, canvasRef, playWin, playMood } = useCornerFx(1)
   const size = useElementSize(stageRef)
@@ -102,32 +108,50 @@ export function EndStage({ finishers, className }: { finishers: readonly Finishe
       )}
       style={{ background: RAYS, '--poster-x': layout ? `${layout.spots[0].cx}px` : '50%', '--poster-y': '40%' } as CSSProperties}
     >
-      {layout?.spots.map(({ left, width, height, ground, ink, label }, i) => (
-        <span
-          key={cast[i].id}
-          aria-hidden
-          className="absolute bottom-0 block overflow-hidden rounded-t-[8px] border-[2.5px] border-b-0 border-coal pt-[8px] text-center font-poster leading-[.92]"
-          style={{ left, width, height, background: ground, color: ink, fontSize: label.size }}
-        >
-          {label.lines.map((line) => (
-            <span key={line} className="block truncate px-1">
-              {line}
+      {layout?.spots.map(({ left, width, height, ground, ink, label }, i) => {
+        const { id, visit } = cast[i]
+        const style = { left, width, height, background: ground, color: ink, fontSize: label.size }
+        const words = label.lines.map((line) => (
+          <span key={line} className="block truncate px-1">
+            {line}
+          </span>
+        ))
+        if (!visit) {
+          return (
+            <span key={id} aria-hidden className={STEP} style={style}>
+              {words}
             </span>
-          ))}
-        </span>
-      ))}
+          )
+        }
+        const mine = id === user?.id
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={mine ? t('title') : t('note.visit', { name: visit.name })}
+            onClick={() => openCorner({ from: 'end', visit: mine ? undefined : visit })}
+            className={cn(STEP, 'underline decoration-2 underline-offset-[3px] focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-4 focus-visible:outline-focus')}
+            style={style}
+          >
+            {words}
+          </button>
+        )
+      })}
       {layout?.spots.map(({ cx, left, width, height }, i) => {
-        const { id, name, look, voice, moment, place } = cast[i]
+        const { id, name, look, voice, moment, place, visit } = cast[i]
         const who = id === user?.id ? you : name
         const tall = layout.pawn * PAWN_RATIO
+        // Un bot n'a pas de coin : sa marche aussi le fait parler.
+        const step = visit ? height - 3 : 0
         return (
           <button
             key={id}
             type="button"
             aria-label={t('said', { name: place === undefined ? who : `${place}. ${who}`, text: lines.get(id) ?? '' })}
             onClick={() => speak(id, false)}
-            className="absolute bottom-0 block focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-4 focus-visible:outline-focus"
-            style={{ left, width, height: height - 3 + tall, zIndex: i === speaking ? 4 : moment === 'gagne' ? 3 : 2 }}
+            className="absolute block focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-4 focus-visible:outline-focus"
+            style={{ left, width, bottom: step, height: height - 3 - step + tall, zIndex: i === speaking ? 4 : moment === 'gagne' ? 3 : 2 }}
           >
             <span className="absolute top-0 block" style={{ left: cx - left - layout.pawn / 2, width: layout.pawn, height: tall }}>
               <PosedPawn

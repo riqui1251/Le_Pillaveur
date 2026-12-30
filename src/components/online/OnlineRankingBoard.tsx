@@ -4,11 +4,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown } from 'lucide-react'
 import { useAuth } from '@/components/providers/AuthProvider'
+import { PlayerDoor } from '@/components/corner/PlayerDoor'
 import { Mascot } from '@/components/hub/moods/Mascot'
 import { PlayerPawn } from '@/components/pawns/PlayerPawn'
 import { RankingEmpty, RankingGap, RankingHeading, RankingRow as RankingLine } from '@/components/ranking/RankingRow'
 import { Spinner } from '@/components/ui/Spinner'
 import { chipClass } from '@/components/ui/chip'
+import type { Passerby } from '@/lib/corner/visit'
 import { useLocalizedGames } from '@/lib/games-i18n'
 import { defaultPawnLook } from '@/lib/pawns/look'
 import { accountPawn } from '@/lib/pawns/players'
@@ -56,7 +58,7 @@ const OVERVIEW_TOP = 5
 type RankingRow = {
   userId: string
   displayName: string
-  preferences: { pawn?: unknown }
+  preferences: NonNullable<Passerby['preferences']>
   wins: number
   losses: number
   games: number
@@ -85,15 +87,21 @@ export type OverviewResponse = {
 /** Période du classement — 'week' repart de zéro chaque lundi (00:00 Paris). */
 type RankingPeriod = 'all' | 'week'
 
-function RowCard({ row, isMe, minGames, className }: { row: RankingRow; isMe: boolean; minGames: number; className?: string }) {
+function RowCard({ row, isMe, named, minGames, className }: { row: RankingRow; isMe: boolean; named: boolean; minGames: number; className?: string }) {
   const t = useTranslations('ranking.online')
-  // L'aperçu public n'a ni pseudo ni pion : le siège tire le sien de sa clé de rendu.
-  const look = useMemo(() => accountPawn(row.preferences) ?? defaultPawnLook(row.userId), [row.preferences, row.userId])
+  const { userId, displayName, preferences } = row
+  // Sans pion choisi, celui que son pseudo lui donne aux tables et dans son coin. L'aperçu public
+  // n'a ni pseudo ni pion : le siège tire le sien de sa clé de rendu.
+  const look = useMemo(() => accountPawn(preferences) ?? defaultPawnLook(named ? displayName : userId), [preferences, named, displayName, userId])
   return (
     <RankingLine
       position={row.position}
       figure={<PlayerPawn look={look} height={52} />}
-      name={row.displayName}
+      name={
+        <PlayerDoor row player={named ? { userId, name: displayName, preferences } : null} className="block max-w-full truncate">
+          {displayName}
+        </PlayerDoor>
+      }
       mark={isMe ? t('you') : undefined}
       value={<span className={cn(row.games < minGames && 'text-ink/60')}>{t('rate', { value: row.winRate })}</span>}
       note={t('record', { wins: row.wins, losses: row.losses })}
@@ -112,6 +120,7 @@ function BoardCard({
   period,
   minGames,
   viewerId,
+  named,
   locked = false,
 }: {
   figure?: ReactNode
@@ -122,6 +131,8 @@ function BoardCard({
   period: RankingPeriod
   minGames: number
   viewerId: string | undefined
+  /** Les vraies lignes, pas l'aperçu public : des pseudos, et des comptes derrière. */
+  named: boolean
   /** Sans session : le classement complet (API sous session) n'est pas proposé. */
   locked?: boolean
 }) {
@@ -162,13 +173,13 @@ function BoardCard({
         <>
           <ol className={cn(expanded && 'max-h-[26rem] overflow-y-auto overscroll-contain px-2')}>
             {rows.map((row) => (
-              <RowCard key={row.userId} row={row} isMe={row.userId === viewerId} minGames={minGames} />
+              <RowCard key={row.userId} row={row} isMe={row.userId === viewerId} named={named} minGames={minGames} />
             ))}
             {me && !meInTop && (
               <>
                 <RankingGap />
                 {/* En liste complète, « toi » reste épinglé au bas du panneau pendant le défilement. */}
-                <RowCard row={me} isMe minGames={minGames} className={expanded ? 'sticky bottom-0' : undefined} />
+                <RowCard row={me} isMe named={named} minGames={minGames} className={expanded ? 'sticky bottom-0' : undefined} />
               </>
             )}
           </ol>
@@ -206,9 +217,11 @@ export function OnlineRankingBoard({
   initialOverview?: OverviewResponse | null
 }) {
   const t = useTranslations('ranking.online')
+  const tSeat = useTranslations('onlineLobby.seat')
   const { user } = useAuth()
   const games = useLocalizedGames()
   const [data, setData] = useState<OverviewResponse | null>(initialOverview)
+  const [named, setNamed] = useState(false)
   const [loading, setLoading] = useState(initialOverview === null)
   const [needsLogin, setNeedsLogin] = useState(false)
   const [filter, setFilter] = useState<'all' | (typeof RANKED_GAME_IDS)[number]>('all')
@@ -231,8 +244,11 @@ export function OnlineRankingBoard({
           setNeedsLogin(true)
           return
         }
+        if (!res.ok) return
         const json = (await res.json()) as OverviewResponse
-        if (!cancelled) setData(json)
+        if (cancelled) return
+        setData(json)
+        setNamed(true)
       } catch {
         // Réseau : on reste sur l'état vide.
       } finally {
@@ -329,6 +345,8 @@ export function OnlineRankingBoard({
         ))}
       </div>
 
+      {named && <p className="text-balance text-center text-[15px] font-semibold leading-snug text-ink/80">{tSeat('visitHint')}</p>}
+
       {/* Classement général — tous jeux confondus (masqué quand on filtre). */}
       {filter === 'all' && (
         <BoardCard
@@ -339,6 +357,7 @@ export function OnlineRankingBoard({
           period={period}
           minGames={minGames}
           viewerId={user?.id}
+          named={named}
           locked={needsLogin}
         />
       )}
@@ -355,6 +374,7 @@ export function OnlineRankingBoard({
             period={period}
             minGames={minGames}
             viewerId={user?.id}
+            named={named}
             locked={needsLogin}
           />
         ))}

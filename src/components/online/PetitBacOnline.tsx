@@ -321,7 +321,7 @@ export function PetitBacOnline() {
                 key={p.id}
                 position={podium.findIndex((q) => q.total === p.total) + 1}
                 figure={<Coaster icon={iconOf(p)} />}
-                name={p.name}
+                name={<OnlinePlayerName name={p.name} cosmetics={cosmetics.get(p.id)} />}
                 value={p.total}
                 mine={p.id === user.id}
                 lead={p.total === best && best > 0}

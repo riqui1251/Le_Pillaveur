@@ -69,16 +69,16 @@ describe('readRafaleBoard', () => {
     const board = await readRafaleBoard(client, { period: 'week', viewerId: null, now: NOW })
     expect(user.findMany).not.toHaveBeenCalled()
     expect(board).toMatchObject({ signedIn: false, me: null, total: 14 })
-    expect(board.top[0]).toEqual({ position: 1, points: 700, name: null, pawn: null, me: false })
+    expect(board.top[0]).toEqual({ position: 1, points: 700, userId: null, name: null, pawn: null, me: false })
     expect(JSON.stringify(board)).not.toMatch(/u1\b|Compte/)
   })
 
-  it('n’envoie jamais l’identifiant d’un compte, même à un joueur connecté', async () => {
-    score.findMany.mockResolvedValue([{ userId: 'secret-id', points: 10 }])
-    user.findMany.mockResolvedValue([account('secret-id', { displayName: 'Nora', onlineDisplayName: 'Nono' })])
+  it('dit à un joueur connecté chez qui mène chaque ligne ; jamais à un visiteur', async () => {
+    score.findMany.mockResolvedValue([{ userId: 'nora-id', points: 10 }])
+    user.findMany.mockResolvedValue([account('nora-id', { displayName: 'Nora', onlineDisplayName: 'Nono' })])
     const board = await readRafaleBoard(client, { period: 'week', viewerId: 'moi', now: NOW })
-    expect(board.top[0].name).toBe('Nono')
-    expect(JSON.stringify(board)).not.toContain('secret-id')
+    expect(board.top[0]).toMatchObject({ userId: 'nora-id', name: 'Nono' })
+    expect(JSON.stringify(await readRafaleBoard(client, { period: 'week', viewerId: null, now: NOW }))).not.toContain('nora-id')
   })
 })
 

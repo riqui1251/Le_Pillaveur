@@ -1,12 +1,13 @@
 "use client"
 
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import type { RoomDto } from '@/lib/online-room'
 import type { OnlinePreferences } from '@/lib/online-preferences'
 import { crestTierForRole, roleLabel, type CrestTier } from '@/lib/roles'
 import { DEFAULT_ONLINE_ICON } from '@/lib/online/cosmetics'
 import { PlayerIconById } from '@/components/icons/PlayerIcons'
+import { RowName, RowNameDoor } from '@/components/ranking/row-name'
 import { cn } from '@/lib/utils'
 
 /**
@@ -36,6 +37,7 @@ export function useMemberCosmetics(room: RoomDto | null): Map<string, MemberCosm
   }, [room?.members])
 }
 
+/** Le pseudo et son effet. Au bilan d'une partie, il mène au coin du joueur. */
 export function OnlinePlayerName({
   name,
   cosmetics,
@@ -46,9 +48,10 @@ export function OnlinePlayerName({
   className?: string
 }) {
   const effect = cosmetics?.preferences.specialEffect
-  return (
-    <span className={cn('on-fx', effect && `on-fx-${effect}`, className)}>{name}</span>
-  )
+  const inRow = useContext(RowName)
+  const door = useContext(RowNameDoor)
+  const pseudo = <span className={cn('on-fx', effect && `on-fx-${effect}`, className)}>{name}</span>
+  return inRow && door ? door(name, pseudo) : pseudo
 }
 
 export function OnlinePlayerIcon({

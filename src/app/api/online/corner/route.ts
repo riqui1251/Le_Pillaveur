@@ -14,7 +14,11 @@ export const dynamic = 'force-dynamic'
 const SAVE_LIMIT = 90
 const SAVE_WINDOW_MS = 60_000
 
-/** Son propre coin, ou celui d'un joueur de sa table ou de ses amis (`?user=`). */
+/** Une visite relit jusqu'à trois mille résultats : assez pour passer de coin en coin, pas pour les aspirer tous. */
+const VISIT_LIMIT = 60
+const VISIT_WINDOW_MS = 60_000
+
+/** Son propre coin, ou celui d'un autre joueur (`?user=`). */
 export const GET = withApiRoute('online/corner GET', async (request: Request) => {
   const user = await getCurrentUser()
   if (!user) return apiError('auth_required', 401)
@@ -25,7 +29,10 @@ export const GET = withApiRoute('online/corner GET', async (request: Request) =>
     return corner ? NextResponse.json({ corner }) : apiError('not_found', 404)
   }
 
-  // Inconnu, bloqué ou hors de la table : même réponse, elle n'apprend rien.
+  const rate = checkRateLimit(userRateLimitKey('corner-visit', user.id), VISIT_LIMIT, VISIT_WINDOW_MS)
+  if (!rate.ok) return apiError('rate_limited', 429, { retryAfterSec: rate.retryAfterSec })
+
+  // Inconnu ou bloqué : même réponse, elle n'apprend rien.
   if (!(await canVisit(user.id, ownerId))) return apiError('not_found', 404)
   const corner = await readCornerFor(user.id, ownerId)
   return corner ? NextResponse.json({ corner }) : apiError('not_found', 404)

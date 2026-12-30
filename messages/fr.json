@@ -1044,7 +1044,6 @@
       "bots": "{count, plural, one {dont # bot} other {dont # bots}}",
       "partners": "Partenaires : {names}",
       "friendMark": "{name} (ami)",
-      "more": "+{count}",
       "rematch": "Revanche",
       "rematching": "Création…",
       "rematchLabel": "Revanche : nouvelle table de {game}",
@@ -11300,6 +11299,16 @@
     "later": "{name} passera au niveau {level}, encore {xp, number} XP.",
     "retouched": "{name}, à ta façon.",
     "restore": "Remettre d’origine",
+    "calls": {
+      "go": "Rendre visite",
+      "hint": "Chez qui tu passes ?",
+      "table": "À ta table",
+      "friends": "Tes amis",
+      "recent": "Tes dernières tables",
+      "top": "En tête du classement",
+      "empty": "Personne chez qui passer pour l’instant. Joue une partie en ligne et reviens voir.",
+      "failed": "Impossible de voir qui est là."
+    },
     "howTo": "{title} : {how}.",
     "saveFailed": "Ton coin n’est pas enregistré.",
     "renamed": "Tout le monde te verra sous ce nom.",
@@ -11386,6 +11395,7 @@
       "randomCar": "Un caractère au hasard",
       "randomTenue": "Une tenue au hasard",
       "randomDecor": "Un mur au hasard",
+      "randomVisit": "Chez quelqu’un au hasard",
       "speak": "Toi. Dire autre chose",
       "face": "Toi. Changer de tête"
     },
@@ -11441,7 +11451,11 @@
       "icon": "Icône : {name}",
       "nail": "Un clou libre, pour son prochain succès.",
       "home": "Rentrer chez toi",
-      "corners": "Les coins de la table"
+      "corners": "Les coins de la table",
+      "block": "Bloquer {name}",
+      "blockArmed": "Bloquer ?",
+      "blockConfirm": "Touche à nouveau pour bloquer {name}",
+      "blockFailed": "Le blocage n’est pas passé. Réessaie."
     },
     "arrival": {
       "since": "à l’instant",

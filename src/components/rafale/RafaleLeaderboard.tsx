@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { PlayerDoor } from '@/components/corner/PlayerDoor'
 import { PlayerPawn } from '@/components/pawns/PlayerPawn'
 import { RankingEmpty, RankingGap, RankingRow } from '@/components/ranking/RankingRow'
 import { Button } from '@/components/ui/button'
@@ -21,6 +22,7 @@ type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; boa
  */
 export function RafaleLeaderboard({ initial = null }: { initial?: RafaleBoard | null }) {
   const t = useTranslations('ranking.rafale')
+  const tSeat = useTranslations('onlineLobby.seat')
   const tErrors = useTranslations('errors.page')
   const { user } = useAuth()
   const [period, setPeriod] = useState<RafaleBoardPeriod>(initial?.period ?? 'week')
@@ -80,6 +82,7 @@ export function RafaleLeaderboard({ initial = null }: { initial?: RafaleBoard | 
 
         {board && board.top.length > 0 && (
           <>
+            {board.signedIn && <p className="mb-2 text-balance text-center text-[15px] font-semibold leading-snug text-ink/80">{tSeat('visitHint')}</p>}
             <ol>
               {board.top.map((row, i) => (
                 <BoardRow key={i} row={row} />
@@ -104,11 +107,16 @@ export function RafaleLeaderboard({ initial = null }: { initial?: RafaleBoard | 
 
 function BoardRow({ row }: { row: RafaleBoardRow }) {
   const t = useTranslations('ranking.online')
+  const { userId, name, pawn } = row
   return (
     <RankingRow
       position={row.position}
-      figure={row.pawn && <PlayerPawn look={row.pawn} height={PAWN_HEIGHT} />}
-      name={row.name ?? t('hiddenName')}
+      figure={pawn && <PlayerPawn look={pawn} height={PAWN_HEIGHT} />}
+      name={
+        <PlayerDoor row player={userId !== null && name !== null ? { userId, name, seen: pawn ?? undefined } : null} className="block max-w-full truncate">
+          {name ?? t('hiddenName')}
+        </PlayerDoor>
+      }
       mark={row.me ? t('you') : undefined}
       value={row.points}
       mine={row.me}

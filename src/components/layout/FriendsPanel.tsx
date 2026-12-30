@@ -7,7 +7,7 @@ import { BarPanel, panelTitle } from '@/components/layout/BarPanel'
 import { Button } from '@/components/ui/button'
 import { FriendsManager, type FriendsManagerState } from '@/components/friends/FriendsManager'
 import { useAuth } from '@/components/providers/AuthProvider'
-import type { Friend } from '@/hooks/useFriends'
+import { onFriendsChanged, type Friend } from '@/hooks/useFriends'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { cn } from '@/lib/utils'
 
@@ -130,7 +130,9 @@ function BlockedList({ open }: { open: boolean }) {
   }, [])
 
   useEffect(() => {
-    if (open) void refresh()
+    if (!open) return
+    void refresh()
+    return onFriendsChanged(() => void refresh())
   }, [open, refresh])
 
   if (blocked.length === 0) return null

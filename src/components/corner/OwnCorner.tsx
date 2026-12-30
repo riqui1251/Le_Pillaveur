@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { DoorOpen } from 'lucide-react'
 import { pawnUnlockContext } from '@/components/pawns/pawn-screen'
 import type { AuthUser } from '@/hooks/useAuth'
 import { apiErrorMessage } from '@/lib/api-response'
@@ -36,22 +37,25 @@ import {
   type Voice,
 } from '@/lib/corner/temperaments'
 import type { OwnCornerView } from '@/lib/corner/view'
-import { accountLook, type CornerVisit } from '@/lib/corner/visit'
+import { accountLook, drawNeighbour, visitOf, type CornerVisit } from '@/lib/corner/visit'
 import type { WallId } from '@/lib/corner/walls'
 import { useLocalizedGames } from '@/lib/games-i18n'
 import type { AchievementType } from '@/lib/online/achievements'
 import { progressForXp } from '@/lib/online/cosmetics'
 import { accountPawn } from '@/lib/pawns/players'
+import { cn } from '@/lib/utils'
 import { BlankCards, ChoiceCards, type TryOn } from './ChoiceCards'
 import { CloseCorner, CornerFrame, OpenAccount } from './CornerFrame'
 import { CornerRoom } from './CornerRoom'
 import { recordPages, slateLabel } from './corner-pages'
+import { NeighbourCards } from './NeighbourCards'
 import { DrawerBelow, DrawerBeside } from './OwnDrawer'
 import { quietFace } from './PawnFace'
 import { Bell, Bubble, FaceButton, Letter, LineArrow, NoteOnCounter, Speech, type SlatePage } from './room-parts'
 import { RoomVoices, arrowReach, type RoomVoice } from './RoomVoices'
 import { useCornerFx } from './useCornerFx'
 import { useCornerNames } from './useCornerNames'
+import type { NeighbourList } from './useNeighbours'
 import { useOwnCorner } from './useOwnCorner'
 import { useSpeech } from './useSpeech'
 
@@ -68,6 +72,8 @@ const REPLY_AFTER = 0.55
 /** Assez de hauteur pour garder « C'est bon » sous le pouce ; à côté de la pièce, il en faut moins. */
 const ROOMY = 760
 const ROOMY_BESIDE = 480
+/** En dessous, « Rendre visite » laisse la place de sa porte à la phrase d'à côté. */
+const NARROW = 350
 
 export type CornerOrigin = 'site' | 'table' | 'end'
 
@@ -102,6 +108,8 @@ export function OwnCorner({
   user,
   size,
   start,
+  backFrom,
+  neighbours,
   from,
   onClose,
   onVisit,
@@ -111,9 +119,13 @@ export function OwnCorner({
   user: AuthUser
   size: { width: number; height: number }
   start?: CornerSection
+  /** On revient de chez lui : la liste de chez qui passer était ouverte, elle l'est encore. */
+  backFrom?: string
+  neighbours: NeighbourList
   from: CornerOrigin
   onClose: () => void
-  onVisit: (visit: CornerVisit) => void
+  /** `listed` : choisi dans cette liste. */
+  onVisit: (visit: CornerVisit, listed?: boolean) => void
   onAccount: () => void
   /** Le clavier est ouvert sur l'enseigne : la pièce ne doit pas bouger. */
   onWriting: (writing: boolean) => void
@@ -126,6 +138,8 @@ export function OwnCorner({
   const games = useLocalizedGames()
 
   const [section, setSection] = useState<CornerSection>(start ?? 'gens')
+  /** Le tiroir montre chez qui passer. */
+  const [calling, setCalling] = useState(backFrom !== undefined)
   const [jump, setJump] = useState(0)
   const [tryOn, setTryOn] = useState<TryOn | null>(null)
   const [said, setSaid] = useState<Said | null>(null)
@@ -168,7 +182,12 @@ export function OwnCorner({
   const near = shelf.slice(0, geo.shelf?.places.length ?? 0)
   const progress = progressForXp(view.xp)
   const toNext = progress.required - progress.current
-  const tab = tabOf(section)
+  const tab = calling ? null : tabOf(section)
+
+  const { people, load: readNeighbours } = neighbours
+  useEffect(() => {
+    if (calling) void readNeighbours()
+  }, [calling, readNeighbours])
 
   useEffect(() => {
     if (!said || said.action) return
@@ -212,11 +231,13 @@ export function OwnCorner({
 
   const show = (next: CornerSection) => {
     tidyUp()
+    setCalling(false)
     setSection(next)
     setJump((n) => n + 1)
   }
   const openTab = (next: CornerTab) => {
     tidyUp()
+    setCalling(false)
     if (next !== tab) setSection(SECTIONS[next][0])
   }
   const openSection = (next: CornerSection) => {
@@ -255,6 +276,7 @@ export function OwnCorner({
   /** `seen` : choisi ailleurs que sur sa carte, elle vient alors sous les yeux. */
   const swap = (id: string, seen = false) => {
     tidyUp()
+    setCalling(false)
     if (seen) setJump((n) => n + 1)
     if (id !== corner.who) {
       change((now) => takePlace(now.corner, now.look, id, ctx))
@@ -289,6 +311,12 @@ export function OwnCorner({
   }
 
   const ring = () => {
+    if (calling) {
+      setRung((n) => n + 1)
+      const someone = people && drawNeighbour(people, backFrom ?? null)
+      if (someone) onVisit(visitOf(someone), true)
+      return
+    }
     if (!ready) return
     setRung((n) => n + 1)
     if (tab === 'gens') return swap(drawCharacter(corner.who, ctx), true)
@@ -386,24 +414,56 @@ export function OwnCorner({
     const temper = names.option('arrive', voice.temper).toLocaleLowerCase(locale)
     return t(voice.temper === original.voice.temper ? 'nature.born' : 'nature.changed', { name, temper })
   }
+  const restorable = ready && reworked && !calling
+  // Au téléphone, la rangée ne tient pas tout : « Remettre d'origine » y prend la place de la phrase, et
+  // quand la phrase vient de changer, c'est « Rendre visite » qui se réduit à sa porte.
+  const tight = !layout.roomy && restorable
   const hint = (
     <span className="flex min-w-0 flex-1 items-center gap-3">
-      <span role="status" className={layout.roomy ? 'min-w-0 flex-1' : 'line-clamp-2 min-w-0 flex-1 text-pretty leading-[19px]'}>
-        {arrived ? introduce() : t('hint')}
-      </span>
-      {ready && reworked && (
-        <button
-          type="button"
-          onClick={() => {
-            tidyUp()
-            if (original) change(() => ({ look: original }))
-            fx.playMood('saut')
-          }}
-          className="min-h-[44px] shrink-0 whitespace-nowrap font-bold underline decoration-action decoration-[3px] underline-offset-4 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-focus"
+      <span className={cn('flex min-w-0 flex-1 items-center gap-x-3', layout.roomy && 'flex-wrap')}>
+        <span
+          role="status"
+          className={
+            layout.roomy
+              ? 'min-w-0 flex-[1_1_12rem]'
+              : tight && !arrived
+                ? 'sr-only'
+                : 'line-clamp-2 min-w-0 flex-1 text-pretty leading-[19px]'
+          }
         >
-          {t('restore')}
-        </button>
-      )}
+          {calling ? t('calls.hint') : arrived ? introduce() : t('hint')}
+        </span>
+        {restorable && (
+          <button
+            type="button"
+            onClick={() => {
+              tidyUp()
+              if (original) change(() => ({ look: original }))
+              fx.playMood('saut')
+            }}
+            className="min-h-[44px] shrink-0 whitespace-nowrap font-bold underline decoration-action decoration-[3px] underline-offset-4 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-focus"
+          >
+            {t('restore')}
+          </button>
+        )}
+      </span>
+      <button
+        type="button"
+        aria-pressed={calling}
+        aria-label={t('calls.go')}
+        onClick={() => {
+          tidyUp()
+          setCalling(!calling)
+        }}
+        className={cn(
+          'touch-target flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border-[2.5px] border-coal font-poster text-[21px] font-normal leading-none text-coal transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-focus',
+          tight && arrived ? 'w-10' : 'whitespace-nowrap pl-3 pr-3.5',
+          calling ? 'bg-gold' : 'bg-cream'
+        )}
+      >
+        {(size.width >= NARROW || (tight && arrived)) && <DoorOpen className="h-5 w-5" strokeWidth={2.4} aria-hidden />}
+        {!(tight && arrived) && t('calls.go')}
+      </button>
     </span>
   )
 
@@ -444,7 +504,17 @@ export function OwnCorner({
         }
       : undefined
 
-  const drawer = { section, jump: shown, onTab: openTab, onSection: openSection, onClose, cards, hint }
+  const drawer = {
+    tab,
+    section,
+    jump: shown,
+    onTab: openTab,
+    onSection: openSection,
+    onClose,
+    cards,
+    hint,
+    neighbours: <NeighbourCards neighbours={neighbours} roomy={layout.roomy} last={backFrom ?? null} onVisit={(visit) => onVisit(visit, true)} />,
+  }
   return (
     <CornerFrame
       layout={layout}
@@ -587,7 +657,7 @@ export function OwnCorner({
               }}
             />
           )}
-          <Bell geo={geo} night={corner.lampOff || isMoment(section)} rung={rung} text={t('random')} label={t(`room.random${RANDOM[tab]}`)} onTouch={ring} />
+          <Bell geo={geo} night={corner.lampOff || isMoment(section)} rung={rung} text={t('random')} label={t(`room.random${tab ? RANDOM[tab] : 'Visit'}`)} onTouch={ring} />
         </CornerRoom>
       }
       panel={

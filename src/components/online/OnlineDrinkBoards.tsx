@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuth } from '@/components/providers/AuthProvider'
+import { PlayerDoor } from '@/components/corner/PlayerDoor'
 import { Mascot } from '@/components/hub/moods/Mascot'
 import { PlayerPawn } from '@/components/pawns/PlayerPawn'
 import { RankingEmpty, RankingGap, RankingHeading, RankingRow } from '@/components/ranking/RankingRow'
@@ -26,12 +27,17 @@ function readResponse(json: unknown): DrinkRankingsResponse | null {
 function DrinkRowCard({ row, isMe }: { row: DrinkRankingRow; isMe: boolean }) {
   const t = useTranslations('ranking.online')
   const tDrinks = useTranslations('ranking.drinks')
-  const look = useMemo(() => accountPawn(row.preferences) ?? defaultPawnLook(row.userId), [row.preferences, row.userId])
+  const { userId, displayName, preferences } = row
+  const look = useMemo(() => accountPawn(preferences) ?? defaultPawnLook(displayName ?? userId), [preferences, displayName, userId])
   return (
     <RankingRow
       position={row.position}
       figure={<PlayerPawn look={look} height={52} />}
-      name={row.displayName ?? t('hiddenName')}
+      name={
+        <PlayerDoor row player={displayName === null ? null : { userId, name: displayName, preferences }} className="block max-w-full truncate">
+          {displayName ?? t('hiddenName')}
+        </PlayerDoor>
+      }
       mark={isMe ? t('you') : undefined}
       value={row.drinks}
       note={tDrinks('games', { count: row.games })}
@@ -68,6 +74,7 @@ function DrinkBoardCard({ board, title, viewerId }: { board: DrinkRankingBoard; 
  */
 export function OnlineDrinkBoards() {
   const t = useTranslations('ranking.drinks')
+  const tSeat = useTranslations('onlineLobby.seat')
   const tCommon = useTranslations('common')
   const tErrors = useTranslations('errors.page')
   const { user } = useAuth()
@@ -113,7 +120,7 @@ export function OnlineDrinkBoards() {
 
         {data && data.boards.length > 0 && (
           <>
-            {!data.signedIn && <p className="text-balance text-center text-[15px] font-semibold text-ink/80">{t('loginForNames')}</p>}
+            <p className="text-balance text-center text-[15px] font-semibold text-ink/80">{data.signedIn ? tSeat('visitHint') : t('loginForNames')}</p>
             <div className={cn('grid gap-x-10 gap-y-7', data.boards.length > 1 && 'lg:grid-cols-2')}>
               {data.boards.map((board) => (
                 <DrinkBoardCard

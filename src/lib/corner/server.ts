@@ -112,36 +112,13 @@ export async function readOwnCorner(userId: string): Promise<OwnCornerView | nul
 }
 
 /**
- * Peut-on passer voir quelqu'un ? À la même table, entre amis, ou en réponse à
- * un mot qu'il a laissé chez soi ; jamais si l'un a bloqué l'autre.
+ * Peut-on passer voir quelqu'un ? Tout joueur connecté le peut (les classements
+ * montrent déjà son nom et son pion), sauf si l'un des deux a bloqué l'autre.
  */
 export async function canVisit(visitorId: string, ownerId: string): Promise<boolean> {
   if (visitorId === ownerId) return false
   if (await isBlockedBetween(visitorId, ownerId)) return false
-
-  const table = await prisma.onlineRoomMember.findFirst({
-    where: { userId: visitorId, room: { members: { some: { userId: ownerId } } } },
-    select: { id: true },
-  })
-  if (table) return true
-
-  const friendship = await prisma.friendship.findFirst({
-    where: {
-      status: 'accepted',
-      OR: [
-        { requesterId: visitorId, addresseeId: ownerId },
-        { requesterId: ownerId, addresseeId: visitorId },
-      ],
-    },
-    select: { id: true },
-  })
-  if (friendship) return true
-
-  const note = await prisma.cornerNote.findUnique({
-    where: { ownerId_authorId: { ownerId: visitorId, authorId: ownerId } },
-    select: { id: true },
-  })
-  return note !== null
+  return (await prisma.user.findUnique({ where: { id: ownerId }, select: { id: true } })) !== null
 }
 
 /** Le coin d'un autre, tel qu'on le voit en passant. `canVisit` est l'affaire de l'appelant. */

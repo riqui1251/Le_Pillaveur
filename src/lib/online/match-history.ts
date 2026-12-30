@@ -1,4 +1,7 @@
 import type { PrismaClient } from '@prisma/client'
+import type { CornerLook } from '@/lib/corner/characters'
+import { accountLook } from '@/lib/corner/visit'
+import { parseOnlinePreferences } from '@/lib/online-preferences'
 import { prisma } from '@/lib/prisma'
 
 /**
@@ -15,9 +18,9 @@ import { prisma } from '@/lib/prisma'
  * createMany dans recordMatchResults) ; deux parties d'une même salle sont
  * séparées par au moins une partie entière, bien plus que la fenêtre.
  *
- * Confidentialité : un partenaire n'est décrit que par son identifiant et
- * son nom de table ACTUEL (lu à l'affichage, pas figé à la partie : un
- * pseudo changé depuis apparaît sous sa nouvelle forme). Ni e-mail, ni code
+ * Confidentialité : un partenaire n'est décrit que par son identifiant, son
+ * nom de table et sa tenue ACTUELS (lus à l'affichage, pas figés à la partie :
+ * un pseudo changé depuis apparaît sous sa nouvelle forme). Ni e-mail, ni code
  * de compte : ils ne sont même pas lus. Un blocage, dans un sens ou dans
  * l'autre (moderation/blocks.ts), efface la contrepartie de la liste :
  * sans cela, un joueur bloqué suivait le pseudo de qui l'avait bloqué.
@@ -77,6 +80,7 @@ export type RecentTablePartner = {
   name: string
   /** Amitié acceptée, dans un sens ou dans l'autre : seul un ami peut être invité. */
   isFriend: boolean
+  look: CornerLook
 }
 
 export type RecentTable = {
@@ -114,6 +118,7 @@ export type PartnerMatchRow = {
 export type PartnerAccount = {
   onlineDisplayName: string | null
   displayName: string
+  look: CornerLook
 }
 
 /** Ce que la lecture utilise du client Prisma — un client factice suffit aux tests. */
@@ -129,7 +134,7 @@ export function clampRecentTablesLimit(limit: number): number {
 }
 
 /** Nom affiché à la table : le pseudo en ligne s'il existe, sinon le pseudo du compte. */
-export function tableNameOf(account: PartnerAccount): string {
+export function tableNameOf(account: Pick<PartnerAccount, 'onlineDisplayName' | 'displayName'>): string {
   const online = account.onlineDisplayName?.trim()
   return online ? online : account.displayName
 }
@@ -166,6 +171,7 @@ export function assembleRecentTables(params: {
         userId: row.userId,
         name: tableNameOf(account),
         isFriend: friendIds.has(row.userId),
+        look: account.look,
       })
     }
     // Amis d'abord : ce sont eux que la revanche invite, et la fiche n'en
@@ -254,13 +260,14 @@ export async function listRecentTables(
   const partnerIds = candidateIds.filter((id) => !blocked.has(id))
 
   if (partnerIds.length > 0) {
-    // Comptes encore existants seulement, et rien que le nom de table.
+    // Comptes encore existants seulement, et rien que ce qui se voit à une table.
     const users = await client.user.findMany({
       where: { id: { in: partnerIds } },
-      select: { id: true, onlineDisplayName: true, displayName: true },
+      select: { id: true, onlineDisplayName: true, displayName: true, onlinePreferencesJson: true },
     })
-    for (const user of users) {
-      accounts.set(user.id, { onlineDisplayName: user.onlineDisplayName, displayName: user.displayName })
+    for (const { id, onlineDisplayName, displayName, onlinePreferencesJson } of users) {
+      const look = accountLook({ id, displayName, onlinePreferences: parseOnlinePreferences(onlinePreferencesJson) })
+      accounts.set(id, { onlineDisplayName, displayName, look })
     }
 
     const friendships = await client.friendship.findMany({

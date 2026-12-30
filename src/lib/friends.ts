@@ -1,4 +1,7 @@
 import { prisma } from '@/lib/prisma'
+import type { CornerLook } from '@/lib/corner/characters'
+import { accountLook } from '@/lib/corner/visit'
+import { parseOnlinePreferences } from '@/lib/online-preferences'
 import { isOnline } from '@/lib/presence'
 import { getBanState } from '@/lib/ban-server'
 import { listBlockedCounterpartIds } from '@/lib/moderation/blocks'
@@ -11,6 +14,7 @@ export type FriendDto = {
   displayName: string
   accountCode: string | null
   isOnline: boolean
+  look: CornerLook
 }
 
 export type FriendRequestDto = {
@@ -19,6 +23,20 @@ export type FriendRequestDto = {
   displayName: string
   accountCode: string | null
   createdAt: string
+  look: CornerLook
+}
+
+const PERSON_SELECT = { id: true, displayName: true, accountCode: true, onlinePreferencesJson: true } as const
+
+/** Un compte tel que la liste d'amis le montre : son nom, son code, et ce qu'il porte. */
+function personOf({ id, displayName, accountCode, onlinePreferencesJson }: {
+  id: string
+  displayName: string
+  accountCode: string | null
+  onlinePreferencesJson: string | null
+}) {
+  const look = accountLook({ id, displayName, onlinePreferences: parseOnlinePreferences(onlinePreferencesJson) })
+  return { userId: id, displayName, accountCode, look }
 }
 
 /** Recherche bidirectionnelle — seul point de vérité pour "existe-t-il une relation entre A et B ?". */
@@ -120,7 +138,7 @@ export async function sendFriendRequest(
  * booléen sort d'ici, jamais la date elle-même.
  */
 export async function listFriends(userId: string): Promise<FriendDto[]> {
-  const friendSelect = { id: true, displayName: true, accountCode: true, lastSeenAt: true } as const
+  const friendSelect = { ...PERSON_SELECT, lastSeenAt: true } as const
   const friendships = await prisma.friendship.findMany({
     where: { status: 'accepted', OR: [{ requesterId: userId }, { addresseeId: userId }] },
     include: {
@@ -134,9 +152,7 @@ export async function listFriends(userId: string): Promise<FriendDto[]> {
     const other = f.requesterId === userId ? f.addressee : f.requester
     return {
       friendshipId: f.id,
-      userId: other.id,
-      displayName: other.displayName,
-      accountCode: other.accountCode,
+      ...personOf(other),
       isOnline: isOnline(other.lastSeenAt, now),
     }
   })
@@ -148,31 +164,19 @@ export async function listPendingRequests(
   const [incoming, outgoing] = await Promise.all([
     prisma.friendship.findMany({
       where: { addresseeId: userId, status: 'pending' },
-      include: { requester: { select: { id: true, displayName: true, accountCode: true } } },
+      include: { requester: { select: PERSON_SELECT } },
       orderBy: { createdAt: 'desc' },
     }),
     prisma.friendship.findMany({
       where: { requesterId: userId, status: 'pending' },
-      include: { addressee: { select: { id: true, displayName: true, accountCode: true } } },
+      include: { addressee: { select: PERSON_SELECT } },
       orderBy: { createdAt: 'desc' },
     }),
   ])
 
   return {
-    incoming: incoming.map((f) => ({
-      id: f.id,
-      userId: f.requester.id,
-      displayName: f.requester.displayName,
-      accountCode: f.requester.accountCode,
-      createdAt: f.createdAt.toISOString(),
-    })),
-    outgoing: outgoing.map((f) => ({
-      id: f.id,
-      userId: f.addressee.id,
-      displayName: f.addressee.displayName,
-      accountCode: f.addressee.accountCode,
-      createdAt: f.createdAt.toISOString(),
-    })),
+    incoming: incoming.map((f) => ({ id: f.id, ...personOf(f.requester), createdAt: f.createdAt.toISOString() })),
+    outgoing: outgoing.map((f) => ({ id: f.id, ...personOf(f.addressee), createdAt: f.createdAt.toISOString() })),
   }
 }
 
