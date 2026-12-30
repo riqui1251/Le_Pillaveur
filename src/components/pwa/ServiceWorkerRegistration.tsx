@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { shouldReloadForUpdate } from '@/lib/version-refresh'
+import { isPageOutdated, shouldReloadForUpdate } from '@/lib/version-refresh'
 
 /**
  * Enregistre le service worker du site (/sw.js, généré par
@@ -52,7 +52,12 @@ export function ServiceWorkerRegistration() {
     const onControllerChange = () => {
       if (!hadController) return
       updatePending.current = true
-      if (document.visibilityState === 'hidden') reloadIfSafe()
+      void isPageOutdated().then((outdated) => {
+        // Rechargée depuis le déploiement, la page a devancé le worker : la recharger
+        // encore refermerait pour rien ce que le joueur a ouvert.
+        if (outdated === false) updatePending.current = false
+        else if (document.visibilityState === 'hidden') reloadIfSafe()
+      })
     }
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {

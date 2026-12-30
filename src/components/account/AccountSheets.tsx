@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import type { CornerScreenProps, CornerStart } from '@/components/corner/CornerScreen'
+import { useFreshCorner } from '@/components/corner/useFreshCorner'
 import { PanelLoading } from '@/components/layout/PanelLoading'
 import { usePathname } from '@/i18n/navigation'
 // Pas depuis soiree-ui : ce module lit les textes « soiree », absents du socle des autres pages.
@@ -84,6 +85,7 @@ export function AccountSheetsProvider({ children }: { children: ReactNode }) {
     setOpen('corner')
   }, [])
   const close = useCallback(() => setOpen(null), [])
+  useFreshCorner(open === 'corner' ? corner : null, openCorner)
 
   const value = useMemo(() => ({ openAuth, openAccount, openCorner, close }), [openAuth, openAccount, openCorner, close])
 
