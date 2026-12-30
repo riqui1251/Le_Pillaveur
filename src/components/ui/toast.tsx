@@ -38,6 +38,7 @@ export const Toast: React.FC<ToastProps> = ({
 
   return (
     <div
+      role={type === "error" ? "alert" : "status"}
       className={cn(
         baseClasses,
         typeClasses[type],

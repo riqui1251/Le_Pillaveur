@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { requestAgeVerification } from '@/components/legal/AgeGate'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
@@ -34,6 +34,9 @@ export function TourAutoStart() {
   const seated = room !== null
   const userId = user?.id
   const accountSeen = user?.tourSeen === true
+  // Un tuto qui n'a pas pu se charger se referme sans rien retenir : une seule
+  // proposition par arrivée, sinon il se reproposerait en boucle.
+  const offered = useRef(false)
 
   useEffect(() => {
     if (loading || active || !roomResolved) return
@@ -48,11 +51,13 @@ export function TourAutoStart() {
       markTourSeen('done')
       return
     }
-    if (seated || getStoredPlayers().length > 0 || cameForSomething()) return
+    if (offered.current || seated || getStoredPlayers().length > 0 || cameForSomething()) return
 
     let cancelled = false
     void requestAgeVerification().then((verified) => {
-      if (verified && !cancelled && !hasSeenTour()) startTour()
+      if (!verified || cancelled || hasSeenTour()) return
+      offered.current = true
+      startTour({ offered: true })
     })
     return () => {
       cancelled = true

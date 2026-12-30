@@ -16,7 +16,8 @@
  * bibliothèques chargées à la demande. src/instrumentation-client.ts
  * l'enveloppe avant le premier rendu. Webpack oublie un morceau raté (balise
  * retirée, état remis à zéro) : la tentative suivante repart d'une requête
- * neuve, même adresse, donc toujours servie par le cache quand il l'a.
+ * neuve, même adresse, donc toujours servie par le cache quand il l'a. Les
+ * feuilles de style en font partie grâce à `keepStylesInChunks`, plus bas.
  *
  * Pas de nouvelle tentative :
  * - hors ligne : le service worker a servi ce qu'il avait en cache, le reste
@@ -24,7 +25,8 @@
  * - après un délai dépassé : webpack a déjà attendu 120 s.
  * Un fichier vraiment disparu (page restée ouverte pendant un déploiement)
  * échoue aux trois essais : l'écran d'erreur prend le relais et recharge
- * (src/app/[locale]/error.tsx, src/lib/stale-bundle.ts).
+ * (src/app/[locale]/error.tsx, src/lib/stale-bundle.ts). Un panneau, lui, se
+ * referme sans toucher à la page (src/components/layout/on-demand.tsx).
  */
 
 /** Attente avant chaque nouvelle tentative : deux de plus, 4 s au plus en tout. */
@@ -70,6 +72,22 @@ export function withChunkLoadRetry(ensure: EnsureChunk, options: ChunkRetryOptio
       }
     }
   }
+}
+
+/**
+ * Laisse à webpack la feuille de style d'un morceau, au lieu du détour de Next.
+ *
+ * Next la confie à React (`_N_E_STYLE_LOAD`, next/dist/client/components/
+ * app-router.js), qui retient alors tout affichage né d'un clic jusqu'à son
+ * arrivée, 60 s au plus : sur un réseau qui ne répond plus, toucher son pion
+ * figeait la page, partie comprise (29/12/2026). Et si elle n'arrivait pas, le
+ * morceau s'affichait sans style. Sans cette fonction, la feuille compte dans
+ * le téléchargement du morceau : la page reste libre, un raté est retenté.
+ *
+ * À appeler avant que Next ne pose sa fonction : la propriété l'ignore.
+ */
+export function keepStylesInChunks(scope: object): void {
+  Object.defineProperty(scope, '_N_E_STYLE_LOAD', { configurable: true, get: () => undefined, set: () => undefined })
 }
 
 /** Enveloppe la fonction de chargement du runtime ; `false` quand il n'y a rien à faire. */

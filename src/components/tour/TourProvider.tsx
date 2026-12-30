@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
+import { onDemandPanel } from '@/components/layout/on-demand'
 import { isTourRunning, setTourRunning } from '@/lib/tour/storage'
 
 /**
@@ -17,7 +18,8 @@ import { isTourRunning, setTourRunning } from '@/lib/tour/storage'
 type TourContextValue = {
   /** Un tuto est à l'écran. */
   active: boolean
-  startTour: () => void
+  /** `offered` : proposé d'office, le joueur n'a rien demandé. */
+  startTour: (options?: { offered?: boolean }) => void
 }
 
 const TourContext = createContext<TourContextValue>({ active: false, startTour: () => {} })
@@ -26,10 +28,13 @@ export function useTour(): TourContextValue {
   return useContext(TourContext)
 }
 
-const TourLayer = dynamic(() => import('./TourLayer').then((m) => m.TourLayer), { ssr: false })
+const TourLayer = onDemandPanel(
+  () => dynamic(() => import('./TourLayer').then((m) => m.TourLayer), { ssr: false }),
+  ({ onClose }) => onClose()
+)
 
 export function TourProvider({ children }: { children: ReactNode }) {
-  const [run, setRun] = useState<{ resume: boolean } | null>(null)
+  const [run, setRun] = useState<{ resume: boolean; offered?: boolean } | null>(null)
 
   // Un tuto était en cours dans cet onglet (rechargement de page) : on le
   // reprend, à l'étape de l'écran où se trouve le joueur.
@@ -37,7 +42,10 @@ export function TourProvider({ children }: { children: ReactNode }) {
     if (isTourRunning()) setRun({ resume: true })
   }, [])
 
-  const startTour = useCallback(() => setRun((current) => current ?? { resume: false }), [])
+  const startTour = useCallback(
+    ({ offered = false }: { offered?: boolean } = {}) => setRun((current) => current ?? { resume: false, offered }),
+    []
+  )
   const close = useCallback(() => {
     setTourRunning(false)
     setRun(null)
@@ -48,7 +56,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   return (
     <TourContext.Provider value={value}>
       {children}
-      {run && <TourLayer resume={run.resume} onClose={close} />}
+      {run && <TourLayer resume={run.resume} quiet={run.offered} onClose={close} />}
     </TourContext.Provider>
   )
 }

@@ -18,6 +18,7 @@ import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher'
 import { AwningFringe } from '@/components/layout/AwningFringe'
 import { MenuCount, MenuTitle, menuCourse, menuExtra } from '@/components/layout/MenuCard'
 import { PanelLoading } from '@/components/layout/PanelLoading'
+import { onDemandPanel, onDemandPiece } from '@/components/layout/on-demand'
 import { BrandMark } from '@/components/brand/BrandLogo'
 import { BistroCard } from '@/components/ui/BistroCard'
 import { openAnalyticsConsent } from '@/components/legal/AgeGate'
@@ -40,13 +41,21 @@ import { cn } from '@/lib/utils'
  * contenu serveur à préserver, rien ne peut sauter.
  */
 
-const FriendsPanel = dynamic(
-  () => import('@/components/layout/FriendsPanel').then((m) => m.FriendsPanel),
-  { ssr: false, loading: () => <PanelLoading /> }
+const FriendsPanel = onDemandPanel(
+  () =>
+    dynamic(() => import('@/components/layout/FriendsPanel').then((m) => m.FriendsPanel), {
+      ssr: false,
+      loading: () => <PanelLoading />,
+    }),
+  ({ onClose }) => onClose()
 )
-const FeedbackDialog = dynamic(
-  () => import('@/components/feedback/FeedbackDialog').then((m) => m.FeedbackDialog),
-  { ssr: false, loading: () => <PanelLoading /> }
+const FeedbackDialog = onDemandPanel(
+  () =>
+    dynamic(() => import('@/components/feedback/FeedbackDialog').then((m) => m.FeedbackDialog), {
+      ssr: false,
+      loading: () => <PanelLoading />,
+    }),
+  ({ onOpenChange }) => onOpenChange(false)
 )
 
 /**
@@ -63,9 +72,13 @@ type ChatPanelProps = {
   friends: Friend[]
   refreshFriends: () => Promise<void> | void
 }
-const ChatPanel = dynamic<ChatPanelProps>(
-  () => import('@/components/chat/ChatPanel').then((m) => m.ChatPanel),
-  { ssr: false, loading: () => <PanelLoading /> }
+const ChatPanel = onDemandPanel(
+  () =>
+    dynamic<ChatPanelProps>(() => import('@/components/chat/ChatPanel').then((m) => m.ChatPanel), {
+      ssr: false,
+      loading: () => <PanelLoading />,
+    }),
+  ({ onClose }) => onClose()
 )
 
 function NeutralAccountIcon() {
@@ -74,9 +87,13 @@ function NeutralAccountIcon() {
 
 // Le dessin des pions ne voyage qu'avec un compte connecté, pas avec chaque
 // page de chaque visiteur.
-const AccountPawn = dynamic(
-  () => import('@/components/corner/AccountPawn').then((m) => m.AccountPawn),
-  { ssr: false, loading: NeutralAccountIcon }
+const AccountPawn = onDemandPiece(
+  () =>
+    dynamic(() => import('@/components/corner/AccountPawn').then((m) => m.AccountPawn), {
+      ssr: false,
+      loading: NeutralAccountIcon,
+    }),
+  <NeutralAccountIcon />
 )
 
 /** Un bouton de la barre : crème sur le store, sans boîte tant qu'on ne le touche pas. */
@@ -211,22 +228,14 @@ export default function Navbar() {
     setInApp(isCapacitorApp())
   }, [])
 
-  // Chaque panneau (et le dialogue) est monté à SA première ouverture
-  // seulement — son code n'est pas même téléchargé avant, et ouvrir le chat
-  // ne doit pas télécharger le panneau amis —, puis laissé en place : il
-  // garde son état (conversation ouverte, brouillon) d'une fois à l'autre.
-  const [friendsMounted, setFriendsMounted] = useState(false)
+  // Chaque panneau est monté à SA première ouverture (onDemandPanel), puis
+  // laissé en place : il garde son état (conversation ouverte, brouillon).
+  // Amis et chat attendent en plus ensemble : leur liste d'amis commune
+  // (SocialPanels) ne part qu'avec le premier des deux.
+  const [socialMounted, setSocialMounted] = useState(false)
   useEffect(() => {
-    if (friendsOpen) setFriendsMounted(true)
-  }, [friendsOpen])
-  const [chatMounted, setChatMounted] = useState(false)
-  useEffect(() => {
-    if (chatOpen) setChatMounted(true)
-  }, [chatOpen])
-  const [feedbackMounted, setFeedbackMounted] = useState(false)
-  useEffect(() => {
-    if (feedbackOpen) setFeedbackMounted(true)
-  }, [feedbackOpen])
+    if (friendsOpen || chatOpen) setSocialMounted(true)
+  }, [friendsOpen, chatOpen])
 
   const links = useMemo((): NavLinkItem[] => {
     const base: NavLinkItem[] = NAV_LINK_KEYS.filter(({ key }) => !(key === 'regles' && locale !== 'fr')).map(
@@ -586,12 +595,10 @@ export default function Navbar() {
         </div>
       </aside>
 
-      {feedbackMounted && <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />}
+      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
 
-      {user && (friendsMounted || chatMounted) && (
+      {user && socialMounted && (
         <SocialPanels
-          friendsMounted={friendsMounted}
-          chatMounted={chatMounted}
           friendsOpen={friendsOpen}
           chatOpen={chatOpen}
           onCloseFriends={() => {
@@ -615,12 +622,9 @@ export default function Navbar() {
  * la racine de la barre — donc chargée sur chaque page, pour un compte que
  * /api/me/nav sert déjà — et le chat en rechargeait une deuxième à lui. Ici,
  * elle ne part qu'à la première ouverture d'un des deux panneaux, et les deux
- * lisent la même. Chaque panneau n'est rendu (donc téléchargé) qu'une fois
- * ouvert au moins une fois — `friendsMounted` / `chatMounted`.
+ * lisent la même.
  */
 function SocialPanels({
-  friendsMounted,
-  chatMounted,
   friendsOpen,
   chatOpen,
   onCloseFriends,
@@ -628,8 +632,6 @@ function SocialPanels({
   unread,
   onRead,
 }: {
-  friendsMounted: boolean
-  chatMounted: boolean
   friendsOpen: boolean
   chatOpen: boolean
   onCloseFriends: () => void
@@ -659,19 +661,15 @@ function SocialPanels({
 
   return (
     <>
-      {friendsMounted && (
-        <FriendsPanel open={friendsOpen} onClose={onCloseFriends} friendsState={friendsState} />
-      )}
-      {chatMounted && (
-        <ChatPanel
-          open={chatOpen}
-          onClose={onCloseChat}
-          unread={unread}
-          onRead={onRead}
-          friends={friends}
-          refreshFriends={refreshFriends}
-        />
-      )}
+      <FriendsPanel open={friendsOpen} onClose={onCloseFriends} friendsState={friendsState} />
+      <ChatPanel
+        open={chatOpen}
+        onClose={onCloseChat}
+        unread={unread}
+        onRead={onRead}
+        friends={friends}
+        refreshFriends={refreshFriends}
+      />
     </>
   )
 }

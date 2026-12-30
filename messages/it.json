@@ -8284,6 +8284,10 @@
       "retry": "Riprova",
       "backToGames": "Torna ai giochi"
     },
+    "panel": {
+      "offline": "Non disponibile offline. Riprova quando torna la rete.",
+      "failed": "Impossibile aprire al momento. Riprova tra poco."
+    },
     "notFound": {
       "title": "Questa carta non è nel mazzo",
       "description": "La pagina ha cambiato posto, il tavolo è stato chiuso o il link si è perso per strada.",

@@ -12,6 +12,7 @@ import { decideGameAccess } from "@/lib/game-access"
 import { canAccessSupervision } from "@/lib/roles"
 import { playingRoundOf } from "@/lib/soiree/state"
 import { GameHiddenStaffBanner, GameUnavailableNotice } from "@/components/game/GameUnavailableNotice"
+import { onDemandPiece } from "@/components/layout/on-demand"
 import { useKeepScreenAwake } from "@/components/tv/use-keep-screen-awake"
 import { ConnectionBanner, ConnectionLiveRegion } from "@/components/online/ConnectionBanner"
 import { TablePause } from "@/components/online/TablePause"
@@ -42,9 +43,8 @@ import "@/styles/online-cosmetics.css"
  * qu'on n'est pas dans une salle — il n'y a donc aucun contenu de premier
  * rendu à préserver, rien ne peut sauter ni clignoter.
  */
-const VoiceDock = dynamic(
-  () => import("@/components/voice/VoiceDock").then((m) => m.VoiceDock),
-  { ssr: false }
+const VoiceDock = onDemandPiece(() =>
+  dynamic(() => import("@/components/voice/VoiceDock").then((m) => m.VoiceDock), { ssr: false })
 )
 
 /** Verrou d'écran des pages de jeu : relâché après 15 min sans interaction. */

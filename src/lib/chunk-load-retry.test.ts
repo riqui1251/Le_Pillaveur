@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { describe, expect, it, vi } from 'vitest'
 import {
   CHUNK_RETRY_DELAYS_MS,
   installChunkLoadRetry,
   isRetryableChunkError,
+  keepStylesInChunks,
   withChunkLoadRetry,
   type ChunkRuntime,
 } from './chunk-load-retry'
@@ -83,6 +86,20 @@ describe('isRetryableChunkError', () => {
     expect(isRetryableChunkError(new Error('Loading CSS chunk 12 failed.'))).toBe(true)
     expect(isRetryableChunkError(null)).toBe(true)
     expect(isRetryableChunkError(chunkError('timeout'))).toBe(false)
+  })
+})
+
+describe('keepStylesInChunks', () => {
+  it('la fonction que Next pose ensuite est ignorée : webpack attend la feuille lui-même', () => {
+    const scope: { _N_E_STYLE_LOAD?: unknown } = {}
+    keepStylesInChunks(scope)
+    scope._N_E_STYLE_LOAD = () => Promise.resolve()
+    expect(scope._N_E_STYLE_LOAD).toBeUndefined()
+  })
+
+  it('Next choisit toujours sur cette fonction : à revoir s’il change de méthode', () => {
+    const insert = readFileSync(createRequire(import.meta.url).resolve('next/dist/build/webpack/config/blocks/css/index.js'), 'utf8')
+    expect(insert).toMatch(/typeof _N_E_STYLE_LOAD === 'function'[\s\S]+?\} else \{\s+document\.head\.appendChild\(linkTag\)/)
   })
 })
 

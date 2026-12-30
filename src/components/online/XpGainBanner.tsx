@@ -9,6 +9,7 @@ import { Link } from '@/i18n/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnlineProgression } from '@/hooks/useOnlineProgression'
 import { useAccountSheets } from '@/components/account/AccountSheets'
+import { onDemandPiece } from '@/components/layout/on-demand'
 import { charactersBetweenLevels, nextCharacterAfter } from '@/lib/corner/characters'
 import type { CornerSection } from '@/lib/corner/choices'
 import { wallsBetweenLevels } from '@/lib/corner/walls'
@@ -29,9 +30,8 @@ import { cn } from '@/lib/utils'
 import { xpSummaryParts } from './end-screen'
 
 // Chargée à part : elle ne sert qu'aux niveaux qui amènent quelqu'un.
-const NewcomerCard = dynamic(
-  () => import('@/components/corner/NewcomerCard').then((m) => m.NewcomerCard),
-  { ssr: false }
+const NewcomerCard = onDemandPiece(() =>
+  dynamic(() => import('@/components/corner/NewcomerCard').then((m) => m.NewcomerCard), { ssr: false })
 )
 
 /**

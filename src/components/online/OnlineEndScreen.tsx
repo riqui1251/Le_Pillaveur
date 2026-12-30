@@ -12,6 +12,7 @@ import { useLocalizedGames } from '@/lib/games-i18n'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/Notice'
 import { EndActionDock } from '@/components/game/EndActionDock'
+import { onDemandPiece } from '@/components/layout/on-demand'
 import { VoiceDockButton } from '@/components/voice/VoiceDockButton'
 import { cn } from '@/lib/utils'
 import type { Finisher } from '@/lib/corner/end-stage'
@@ -26,16 +27,14 @@ import '@/styles/end-screen.css'
 // s'affiche qu'une fois dans la vie d'un compte, inutile d'alourdir les
 // dix-huit écrans de fin, et sa décision lit le stockage de l'appareil.
 // Rendu en bandeau dans le dock d'actions, juste au-dessus de « Rejouer ».
-const FirstGameFeedbackCard = dynamic(
-  () => import('@/components/feedback/FirstGameFeedbackCard').then((m) => m.FirstGameFeedbackCard),
-  { ssr: false }
+const FirstGameFeedbackCard = onDemandPiece(() =>
+  dynamic(() => import('@/components/feedback/FirstGameFeedbackCard').then((m) => m.FirstGameFeedbackCard), { ssr: false })
 )
 
 // « On remet ça ? » : même raison — montée seulement aux tables de plusieurs
 // humains, et sa décision attend trois lectures faites côté client.
-const RematchNightCard = dynamic(
-  () => import('./RematchNightCard').then((m) => m.RematchNightCard),
-  { ssr: false }
+const RematchNightCard = onDemandPiece(() =>
+  dynamic(() => import('./RematchNightCard').then((m) => m.RematchNightCard), { ssr: false })
 )
 
 /**

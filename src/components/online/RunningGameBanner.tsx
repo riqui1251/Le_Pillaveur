@@ -1,11 +1,14 @@
 "use client"
 
 import dynamic from 'next/dynamic'
+import { onDemandPiece } from '@/components/layout/on-demand'
 import { useOnlineRoom } from '@/hooks/useOnlineRoom'
 import { usePathname } from '@/i18n/navigation'
 
 /** Monté sur toutes les pages, affiché sur presque aucune : le reste se télécharge au besoin. */
-const RunningGameCard = dynamic(() => import('./RunningGameCard').then((m) => m.RunningGameCard), { ssr: false })
+const RunningGameCard = onDemandPiece(() =>
+  dynamic(() => import('./RunningGameCard').then((m) => m.RunningGameCard), { ssr: false })
+)
 
 /**
  * Assis à une table qui joue, mais ailleurs sur le site : page rouverte par

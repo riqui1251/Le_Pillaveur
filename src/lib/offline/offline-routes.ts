@@ -118,7 +118,7 @@ export function isOfflineLoadableKey(key: string, games: readonly GameMeta[] = G
     'components/online/EndConfetti',
     // Les panneaux de la barre de navigation (retour, amis, chat) sont
     // chargés à la demande sur TOUTES les pages : sans leur morceau, un tap
-    // sur « Donner mon avis » hors ligne ferait tomber la page en erreur.
+    // sur « Donner mon avis » hors ligne n'ouvrirait rien.
     'components/layout/Navbar',
     // Dessins des pions (un petit fichier par forme et par style) : ceux des
     // joueurs de la table ne se connaissent qu'en partie.

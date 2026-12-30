@@ -1,4 +1,4 @@
-import { installChunkLoadRetry, type ChunkRuntime } from '@/lib/chunk-load-retry'
+import { installChunkLoadRetry, keepStylesInChunks, type ChunkRuntime } from '@/lib/chunk-load-retry'
 
 /**
  * Exécuté par Next dans le navigateur, une fois, avant l'hydratation de la
@@ -12,4 +12,5 @@ import { installChunkLoadRetry, type ChunkRuntime } from '@/lib/chunk-load-retry
  */
 declare const __webpack_require__: ChunkRuntime | undefined
 
+keepStylesInChunks(globalThis)
 installChunkLoadRetry(typeof __webpack_require__ === 'undefined' ? undefined : __webpack_require__)

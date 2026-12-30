@@ -8284,6 +8284,10 @@
       "retry": "Try again",
       "backToGames": "Back to games"
     },
+    "panel": {
+      "offline": "Unavailable offline. Try again once you’re back online.",
+      "failed": "This can’t be opened right now. Try again in a moment."
+    },
     "notFound": {
       "title": "This card isn't in the deck",
       "description": "The page has moved, the table has closed, or the link got lost on the way.",

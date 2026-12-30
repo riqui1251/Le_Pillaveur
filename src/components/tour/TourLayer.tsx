@@ -7,6 +7,7 @@ import { useLocale, useTranslations, type AbstractIntlMessages } from 'next-intl
 import { useRouter } from '@/i18n/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { ClientMessages } from '@/components/i18n/ClientMessages'
+import { onDemandPanel } from '@/components/layout/on-demand'
 import { markTourSeen, setTourRunning, type TourOutcome } from '@/lib/tour/storage'
 import { TourLocal } from './TourLocal'
 import { TourBubble, TourModal, TourSpot, TourStage, useAnchorBox, useViewport } from './TourUi'
@@ -20,7 +21,10 @@ import { TourBubble, TourModal, TourSpot, TourStage, useAnchorBox, useViewport }
 
 // La démonstration (une dizaine d'écrans d'exemple) ne part qu'avec le joueur
 // qui choisit de la voir.
-const TourDemo = dynamic(() => import('./TourDemo').then((m) => m.TourDemo), { ssr: false })
+const TourDemo = onDemandPanel(
+  () => dynamic(() => import('./TourDemo').then((m) => m.TourDemo), { ssr: false }),
+  ({ onBack }) => onBack()
+)
 
 type Phase = 'welcome' | 'local' | 'bridge' | 'demo' | 'end' | 'again'
 

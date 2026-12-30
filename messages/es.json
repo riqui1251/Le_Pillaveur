@@ -8284,6 +8284,10 @@
       "retry": "Reintentar",
       "backToGames": "Volver a los juegos"
     },
+    "panel": {
+      "offline": "No disponible sin conexión. Inténtalo de nuevo cuando vuelva la red.",
+      "failed": "No se puede abrir ahora mismo. Inténtalo de nuevo en un momento."
+    },
     "notFound": {
       "title": "Esta carta no está en la baraja",
       "description": "La página ha cambiado de sitio, la mesa se ha cerrado o el enlace se perdió por el camino.",

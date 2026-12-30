@@ -8284,6 +8284,10 @@
       "retry": "Réessayer",
       "backToGames": "Retour aux jeux"
     },
+    "panel": {
+      "offline": "Indisponible hors ligne. Réessaie quand le réseau revient.",
+      "failed": "Ouverture impossible pour le moment. Réessaie dans un instant."
+    },
     "notFound": {
       "title": "Cette carte n'est pas dans le jeu",
       "description": "La page a changé de place, la table a été fermée, ou le lien s'est perdu en route.",

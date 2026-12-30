@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic'
 import type { CornerScreenProps, CornerStart } from '@/components/corner/CornerScreen'
 import { useFreshCorner } from '@/components/corner/useFreshCorner'
 import { PanelLoading } from '@/components/layout/PanelLoading'
+import { onDemandPanel } from '@/components/layout/on-demand'
 import { usePathname } from '@/i18n/navigation'
 // Pas depuis soiree-ui : ce module lit les textes « soiree », absents du socle des autres pages.
 import { scrollPageTop } from '@/lib/scroll-page-top'
@@ -42,13 +43,23 @@ const Ctx = createContext<AccountSheetsContext | null>(null)
  * la barre (Navbar.tsx) : le fournisseur est sur toutes les pages, leur code
  * n'a pas à voyager avec chaque visite. `ssr: false` : fermées au premier rendu.
  */
-const AuthSheet = dynamic<AuthSheetProps>(() => import('./AuthSheet').then((m) => m.AuthSheet), { ssr: false })
-const AccountSheet = dynamic<AccountSheetProps>(() => import('./AccountSheet').then((m) => m.AccountSheet), { ssr: false })
-const CornerScreen = dynamic<CornerScreenProps>(() => import('@/components/corner/CornerScreen').then((m) => m.CornerScreen), {
-  ssr: false,
-  // Au-dessus des écrans de fin, comme le coin ; déjà en cache, il s'ouvre avant que le voile ne paraisse.
-  loading: () => <PanelLoading className="z-[120] animate-[soiree-backdrop-in_.2s_ease-out_.15s_backwards]" />,
-})
+const AuthSheet = onDemandPanel(
+  () => dynamic<AuthSheetProps>(() => import('./AuthSheet').then((m) => m.AuthSheet), { ssr: false }),
+  ({ onOpenChange }) => onOpenChange(false)
+)
+const AccountSheet = onDemandPanel(
+  () => dynamic<AccountSheetProps>(() => import('./AccountSheet').then((m) => m.AccountSheet), { ssr: false }),
+  ({ onOpenChange }) => onOpenChange(false)
+)
+const CornerScreen = onDemandPanel(
+  () =>
+    dynamic<CornerScreenProps>(() => import('@/components/corner/CornerScreen').then((m) => m.CornerScreen), {
+      ssr: false,
+      // Au-dessus des écrans de fin, comme le coin ; déjà en cache, il s'ouvre avant que le voile ne paraisse.
+      loading: () => <PanelLoading className="z-[120] animate-[soiree-backdrop-in_.2s_ease-out_.15s_backwards]" />,
+    }),
+  ({ onOpenChange }) => onOpenChange(false)
+)
 
 /**
  * Ouvre la connexion, « Mon compte » ou un coin depuis n'importe quelle page
@@ -65,19 +76,15 @@ export function AccountSheetsProvider({ children }: { children: ReactNode }) {
   const onAccountPage = pathname === '/compte'
   const [open, setOpen] = useState<'auth' | 'account' | 'corner' | null>(null)
   const [authOptions, setAuthOptions] = useState<AuthSheetOptions>({})
-  const [authMounted, setAuthMounted] = useState(false)
-  const [accountMounted, setAccountMounted] = useState(false)
   const [corner, setCorner] = useState<CornerStart | null>(null)
 
   const openAuth = useCallback((options: AuthSheetOptions = {}) => {
     if (onAccountPage) return scrollPageTop()
     setAuthOptions(options)
-    setAuthMounted(true)
     setOpen('auth')
   }, [onAccountPage])
   const openAccount = useCallback(() => {
     if (onAccountPage) return scrollPageTop()
-    setAccountMounted(true)
     setOpen('account')
   }, [onAccountPage])
   const openCorner = useCallback((start: CornerStart = {}) => {
@@ -92,12 +99,8 @@ export function AccountSheetsProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {children}
-      {authMounted && (
-        <AuthSheet open={open === 'auth'} onOpenChange={(next) => setOpen(next ? 'auth' : null)} options={authOptions} />
-      )}
-      {accountMounted && (
-        <AccountSheet open={open === 'account'} onOpenChange={(next) => setOpen(next ? 'account' : null)} />
-      )}
+      <AuthSheet open={open === 'auth'} onOpenChange={(next) => setOpen(next ? 'auth' : null)} options={authOptions} />
+      <AccountSheet open={open === 'account'} onOpenChange={(next) => setOpen(next ? 'account' : null)} />
       {corner && (
         <CornerScreen
           open={open === 'corner'}
