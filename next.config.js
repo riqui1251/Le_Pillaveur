@@ -44,6 +44,11 @@ const securityHeaders = [
   },
 ];
 
+// Version du site sur chaque réponse : une page restée ouverte pendant un
+// déploiement refuse le contenu d'une autre version (src/lib/version-guard.ts).
+const buildSha = process.env.NEXT_PUBLIC_BUILD_SHA;
+const buildHeader = buildSha ? [{ key: 'x-lp-build', value: buildSha }] : [];
+
 const createNextIntlPlugin = require('next-intl/plugin')
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
@@ -55,7 +60,7 @@ const nextConfig = {
     return [
       {
         source: '/:path*',
-        headers: securityHeaders,
+        headers: [...securityHeaders, ...buildHeader],
       },
     ];
   },
